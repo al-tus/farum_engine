@@ -1,0 +1,2315 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
+import {
+  BookMarked,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Database,
+  Download,
+  Loader2,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wifi,
+  XCircle,
+} from "lucide-react";
+import { useChat } from "../../context/ChatContext";
+import { useSettings } from "../../context/SettingsContext";
+import { formatBytes } from "../../lib/format";
+import {
+  GENERATION_PRESETS,
+  GOOGLE_AI_STUDIO_PROFILE_TEMPLATE,
+} from "../../lib/settingsStorage";
+import {
+  getDbStats,
+  isTauriRuntime,
+  testArchivistConnection,
+  testConnection,
+} from "../../lib/tauriApi";
+import type {
+  ApiProfile,
+  ArchivistTriggerMode,
+  DbStats,
+  GenerationPresetId,
+  ModelCapabilities,
+  SamplerKey,
+  SamplerParam,
+  SendShortcut,
+} from "../../types";
+import {
+  SecretInput,
+  SegmentedControl,
+  SliderField,
+  TextArea,
+  TextInput,
+  Toggle,
+} from "../ui";
+import { SettingGroup, SettingRow } from "./SettingRow";
+
+export type SettingsSectionId =
+  | "general"
+  | "appearance"
+  | "connections"
+  | "generation"
+  | "prompts"
+  | "archivist"
+  | "keybindings"
+  | "data";
+
+export interface SettingsSectionMeta {
+  id: SettingsSectionId;
+  label: string;
+  subtitle: string;
+  description: string;
+}
+
+export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
+  {
+    id: "general",
+    label: "General",
+    subtitle: "Основные",
+    description: "Поведение ввода, автопрокрутки и подтверждений в чате.",
+  },
+  {
+    id: "appearance",
+    label: "Appearance",
+    subtitle: "Внешний вид и чтение",
+    description:
+      "Типографика ленты сообщений и дополнительные метаданные. Изменения применяются сразу.",
+  },
+  {
+    id: "connections",
+    label: "Connections",
+    subtitle: "API и модели",
+    description:
+      "Профили OpenAI-совместимых провайдеров и локальных серверов вывода.",
+  },
+  {
+    id: "generation",
+    label: "Generation",
+    subtitle: "Параметры генерации",
+    description: "Пресеты сэмплирования и тонкие параметры выборки токенов.",
+  },
+  {
+    id: "prompts",
+    label: "Prompts & Persona",
+    subtitle: "Промпты и персона",
+    description: "Профиль пользователя и глобальные системные инструкции.",
+  },
+  {
+    id: "archivist",
+    label: "Archivist",
+    subtitle: "Архивариус (ИИ-память)",
+    description:
+      "Фоновая нейросеть для извлечения сущностей Кодекса, связей, сводок сцен и состояния мира.",
+  },
+  {
+    id: "keybindings",
+    label: "Keybindings",
+    subtitle: "Горячие клавиши",
+    description: "Системные сочетания клавиш для быстрой навигации.",
+  },
+  {
+    id: "data",
+    label: "Data",
+    subtitle: "Данные и сброс",
+    description: "Резервное копирование настроек, сброс и локальное хранилище.",
+  },
+];
+
+export interface SearchableSettingItem {
+  id: string;
+  section: SettingsSectionId;
+  sectionLabel: string;
+  groupTitle: string;
+  title: string;
+  description?: string;
+  keywords: string;
+  samplerKey?: SamplerKey;
+  render: (categoryBadge?: string) => ReactNode;
+}
+
+interface SamplerFieldMeta {
+  key: SamplerKey;
+  title: string;
+  groupTitle: string;
+  description: string;
+  keywords: string;
+  min: number;
+  max: number;
+  step: number;
+  precision: number;
+}
+
+const SAMPLER_CONFIGS: SamplerFieldMeta[] = [
+  {
+    key: "max_tokens",
+    title: "Max Tokens",
+    groupTitle: "Базовые параметры",
+    description: "Максимальная длина одного ответа модели (128–8192).",
+    keywords: "max tokens max_tokens длина ответа лимит",
+    min: 128,
+    max: 8192,
+    step: 64,
+    precision: 0,
+  },
+  {
+    key: "temperature",
+    title: "Temperature",
+    groupTitle: "Базовые параметры",
+    description: "Степень случайности и вариативности выбора токенов.",
+    keywords: "temperature температура креативность",
+    min: 0,
+    max: 2,
+    step: 0.05,
+    precision: 2,
+  },
+  {
+    key: "top_p",
+    title: "Top P",
+    groupTitle: "Сэмплеры (RP и фильтрация)",
+    description: "Nucleus sampling: порог совокупной вероятности кандидатов.",
+    keywords: "top p top_p nucleus sampling выборка",
+    min: 0,
+    max: 1,
+    step: 0.05,
+    precision: 2,
+  },
+  {
+    key: "min_p",
+    title: "Min P",
+    groupTitle: "Сэмплеры (RP и фильтрация)",
+    description: "Отсечение маловероятных токенов относительно лидера (RP-сэмплер).",
+    keywords: "min p min_p сэмплер rp",
+    min: 0,
+    max: 1,
+    step: 0.01,
+    precision: 2,
+  },
+  {
+    key: "top_k",
+    title: "Top K",
+    groupTitle: "Сэмплеры (RP и фильтрация)",
+    description: "Ограничение выборки до K наиболее вероятных токенов (0–200).",
+    keywords: "top k top_k сэмплер",
+    min: 0,
+    max: 200,
+    step: 1,
+    precision: 0,
+  },
+  {
+    key: "repetition_penalty",
+    title: "Repetition Penalty",
+    groupTitle: "Штрафы за повторы",
+    description: "Мультипликативный штраф за повторение уже встречавшихся токенов (1.0–2.0).",
+    keywords: "repetition penalty repetition_penalty повторы штраф",
+    min: 1,
+    max: 2,
+    step: 0.05,
+    precision: 2,
+  },
+  {
+    key: "frequency_penalty",
+    title: "Frequency Penalty",
+    groupTitle: "Штрафы за повторы",
+    description: "Снижение вероятности часто повторяющихся слов (-2.0–2.0).",
+    keywords: "frequency penalty frequency_penalty повторы штраф",
+    min: -2,
+    max: 2,
+    step: 0.05,
+    precision: 2,
+  },
+  {
+    key: "presence_penalty",
+    title: "Presence Penalty",
+    groupTitle: "Штрафы за повторы",
+    description: "Поощрение новых тем и слов, ещё не встречавшихся в ответе (-2.0–2.0).",
+    keywords: "presence penalty presence_penalty разнообразие штраф",
+    min: -2,
+    max: 2,
+    step: 0.05,
+    precision: 2,
+  },
+];
+
+interface KeybindingEntry {
+  keys: string[];
+  action: string;
+  context: string;
+}
+
+const KEYBINDINGS: KeybindingEntry[] = [
+  { keys: ["Ctrl / Cmd", ","], action: "Открыть настройки", context: "Глобально" },
+  { keys: ["Ctrl / Cmd", "N"], action: "Новый чат", context: "Глобально" },
+  { keys: ["Ctrl / Cmd", "B"], action: "Свернуть или развернуть сайдбар", context: "Глобально" },
+  { keys: ["Esc"], action: "Закрыть модальное окно", context: "Модалки" },
+];
+
+type ConnectionTestState =
+  | { status: "idle" }
+  | { status: "testing" }
+  | { status: "success"; message: string }
+  | { status: "error"; message: string };
+
+export function useSearchableSettingsItems(): SearchableSettingItem[] {
+  const {
+    settings,
+    updateSettings,
+    resetSettings,
+    exportSettings,
+    importSettings,
+  } = useSettings();
+  const { importChatFromFile } = useChat();
+
+  const [testState, setTestState] = useState<ConnectionTestState>({
+    status: "idle",
+  });
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [dataFeedback, setDataFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [bundleFeedback, setBundleFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const chatBundleInputRef = useRef<HTMLInputElement>(null);
+
+  const activeProfile =
+    settings.connections.profiles.find(
+      (p) => p.id === settings.connections.activeProfileId
+    ) ?? settings.connections.profiles[0];
+
+  const activeCaps = activeProfile.cachedModels?.find(
+    (m) => m.id === activeProfile.modelId
+  );
+
+  const contextSliderMax = activeCaps?.contextLength
+    ? Math.max(2048, activeCaps.contextLength)
+    : 262144;
+  const contextInputMax = Math.max(2_000_000, contextSliderMax);
+  const contextStep =
+    contextSliderMax >= 500_000
+      ? 8192
+      : contextSliderMax >= 200_000
+        ? 4096
+        : 1024;
+
+  const updateActiveProfile = (patch: Partial<ApiProfile>) => {
+    setTestState({ status: "idle" });
+    updateSettings((prev) => {
+      const nextProfiles = prev.connections.profiles.map((p) =>
+        p.id === activeProfile.id ? { ...p, ...patch } : p
+      );
+      const updatedProfile = nextProfiles.find(
+        (p) => p.id === activeProfile.id
+      );
+      const nextModelCaps = updatedProfile?.cachedModels?.find(
+        (m) => m.id === updatedProfile.modelId
+      );
+      const nextContextLength =
+        prev.generation.autoSyncContext && nextModelCaps?.contextLength
+          ? nextModelCaps.contextLength
+          : prev.generation.contextLength;
+
+      return {
+        ...prev,
+        connections: {
+          ...prev.connections,
+          profiles: nextProfiles,
+        },
+        generation:
+          nextContextLength !== prev.generation.contextLength
+            ? { ...prev.generation, contextLength: nextContextLength }
+            : prev.generation,
+      };
+    });
+  };
+
+  const handleAddProfile = () => {
+    const newId = `profile-${Date.now()}`;
+    const nextProfile: ApiProfile = {
+      id: newId,
+      name: "Новый профиль",
+      baseUrl: "http://localhost:1234/v1",
+      apiKey: "",
+      modelId: "",
+    };
+    setTestState({ status: "idle" });
+    updateSettings((prev) => ({
+      ...prev,
+      connections: {
+        activeProfileId: newId,
+        profiles: [...prev.connections.profiles, nextProfile],
+      },
+    }));
+  };
+
+  const handleAddGoogleAiProfile = (assignToArchivist = false) => {
+    const existing = settings.connections.profiles.find((p) =>
+      p.baseUrl.toLowerCase().includes("generativelanguage.googleapis.com")
+    );
+    if (existing) {
+      if (assignToArchivist) {
+        updateSettings((prev) => ({
+          ...prev,
+          archivist: { ...prev.archivist, profileId: existing.id },
+        }));
+      }
+      return;
+    }
+
+    const newId = `google-ai-studio-${Date.now()}`;
+    const nextProfile: ApiProfile = {
+      id: newId,
+      ...GOOGLE_AI_STUDIO_PROFILE_TEMPLATE,
+    };
+    setTestState({ status: "idle" });
+    updateSettings((prev) => ({
+      ...prev,
+      connections: {
+        activeProfileId: assignToArchivist
+          ? prev.connections.activeProfileId
+          : newId,
+        profiles: [...prev.connections.profiles, nextProfile],
+      },
+      archivist: assignToArchivist
+        ? { ...prev.archivist, profileId: newId }
+        : prev.archivist,
+    }));
+  };
+
+  const hasGoogleAiProfile = settings.connections.profiles.some((p) =>
+    p.baseUrl.toLowerCase().includes("generativelanguage.googleapis.com")
+  );
+
+  const handleDeleteProfile = (id: string) => {
+    if (settings.connections.profiles.length <= 1) return;
+    setTestState({ status: "idle" });
+    updateSettings((prev) => {
+      const remaining = prev.connections.profiles.filter((p) => p.id !== id);
+      const nextActive =
+        prev.connections.activeProfileId === id
+          ? remaining[0].id
+          : prev.connections.activeProfileId;
+      return {
+        ...prev,
+        connections: {
+          activeProfileId: nextActive,
+          profiles: remaining,
+        },
+      };
+    });
+  };
+
+  const handleTestConnection = async () => {
+    const trimmedUrl = activeProfile.baseUrl.trim().replace(/\/+$/, "");
+    if (!trimmedUrl) {
+      setTestState({ status: "error", message: "Укажите Base URL" });
+      return;
+    }
+
+    setTestState({ status: "testing" });
+
+    if (isTauriRuntime()) {
+      try {
+        const models = await testConnection(trimmedUrl, activeProfile.apiKey);
+        updateActiveProfile({
+          cachedModels: models,
+          modelId:
+            models.length > 0 && !activeProfile.modelId.trim()
+              ? models[0].id
+              : activeProfile.modelId,
+        });
+        setTestState({
+          status: "success",
+          message:
+            models.length > 0
+              ? `Соединение установлено · моделей: ${models.length}`
+              : "Соединение установлено (список моделей пуст)",
+        });
+      } catch (err) {
+        setTestState({
+          status: "error",
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+
+    try {
+      const headers: Record<string, string> = {};
+      if (activeProfile.apiKey.trim()) {
+        headers.Authorization = `Bearer ${activeProfile.apiKey.trim()}`;
+      }
+      const res = await fetch(`${trimmedUrl}/models`, {
+        method: "GET",
+        headers,
+        signal: controller.signal,
+      });
+      window.clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        setTestState({
+          status: "error",
+          message: `HTTP ${res.status} (${res.statusText || "ошибка сервера"})`,
+        });
+        return;
+      }
+
+      const data = (await res.json()) as {
+        data?: Array<{
+          id?: string;
+          name?: string;
+          context_length?: number;
+          max_context_length?: number;
+          max_completion_tokens?: number;
+          top_provider?: { max_completion_tokens?: number };
+          supported_parameters?: string[];
+        }>;
+      };
+      const models: ModelCapabilities[] = Array.isArray(data?.data)
+        ? data.data
+            .filter((m): m is typeof m & { id: string } => Boolean(m.id))
+            .map((m) => ({
+              id: m.id,
+              name: m.name,
+              contextLength: m.context_length ?? m.max_context_length,
+              maxCompletionTokens:
+                m.top_provider?.max_completion_tokens ??
+                m.max_completion_tokens,
+              supportedParameters: Array.isArray(m.supported_parameters)
+                ? m.supported_parameters
+                : undefined,
+            }))
+        : [];
+      updateActiveProfile({ cachedModels: models });
+      setTestState({
+        status: "success",
+        message:
+          models.length > 0
+            ? `Соединение установлено · моделей: ${models.length}`
+            : `Соединение установлено (HTTP ${res.status})`,
+      });
+    } catch (err) {
+      window.clearTimeout(timeoutId);
+      const isAbort = err instanceof DOMException && err.name === "AbortError";
+      setTestState({
+        status: "error",
+        message: isAbort
+          ? "Таймаут соединения (6 сек)"
+          : "Сервер недоступен или заблокирован CORS",
+      });
+    }
+  };
+
+  const applyPreset = (presetId: Exclude<GenerationPresetId, "custom">) => {
+    const preset = GENERATION_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    updateSettings((prev) => ({
+      ...prev,
+      generation: {
+        ...prev.generation,
+        activePresetId: preset.id,
+        contextLength: preset.contextLength,
+        max_tokens: { ...preset.max_tokens },
+        temperature: { ...preset.temperature },
+        top_p: { ...preset.top_p },
+        min_p: { ...preset.min_p },
+        top_k: { ...preset.top_k },
+        repetition_penalty: { ...preset.repetition_penalty },
+        frequency_penalty: { ...preset.frequency_penalty },
+        presence_penalty: { ...preset.presence_penalty },
+      },
+    }));
+  };
+
+  const handleResetPreset = () => {
+    const target =
+      settings.generation.activePresetId === "custom"
+        ? "balanced"
+        : settings.generation.activePresetId;
+    applyPreset(target);
+  };
+
+  const updateSampler = (key: SamplerKey, patch: Partial<SamplerParam>) => {
+    updateSettings((prev) => ({
+      ...prev,
+      generation: {
+        ...prev.generation,
+        activePresetId: "custom",
+        [key]: {
+          ...prev.generation[key],
+          ...patch,
+        },
+      },
+    }));
+  };
+
+  const handleExportJson = () => {
+    const json = exportSettings();
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "farum-settings.json";
+    link.click();
+    URL.revokeObjectURL(url);
+    setDataFeedback({ type: "success", text: "Файл farum-settings.json сохранён" });
+  };
+
+  const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const content = await file.text();
+      importSettings(content);
+      setDataFeedback({ type: "success", text: "Настройки успешно импортированы" });
+    } catch {
+      setDataFeedback({
+        type: "error",
+        text: "Не удалось прочитать JSON-файл настроек",
+      });
+    }
+  };
+
+  return [
+    // 1. General
+    {
+      id: "general-send-shortcut",
+      section: "general",
+      sectionLabel: "General",
+      groupTitle: "Ввод и сообщения",
+      title: "Отправка сообщения",
+      description: "Сочетание клавиш для отправки из нижнего композера.",
+      keywords: "enter ctrl+enter отправка клавиша сообщение",
+      render: (badge) => (
+        <SettingRow
+          title="Отправка сообщения"
+          description="Сочетание клавиш для отправки из нижнего композера."
+          categoryBadge={badge}
+        >
+          <SegmentedControl<SendShortcut>
+            ariaLabel="Отправка сообщения"
+            value={settings.general.sendShortcut}
+            options={[
+              { value: "enter", label: "Enter" },
+              { value: "ctrl_enter", label: "Ctrl+Enter" },
+            ]}
+            onChange={(val) =>
+              updateSettings((prev) => ({
+                ...prev,
+                general: { ...prev.general, sendShortcut: val },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "general-auto-scroll",
+      section: "general",
+      sectionLabel: "General",
+      groupTitle: "Ввод и сообщения",
+      title: "Автопрокрутка к новым сообщениям",
+      description: "Прокручивать ленту вниз при появлении новой реплики.",
+      keywords: "autoscroll скролл прокрутка новые сообщения",
+      render: (badge) => (
+        <SettingRow
+          title="Автопрокрутка к новым сообщениям"
+          description="Прокручивать ленту вниз при появлении новой реплики."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Автопрокрутка к новым сообщениям"
+            checked={settings.general.autoScroll}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                general: { ...prev.general, autoScroll: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "general-streaming",
+      section: "general",
+      sectionLabel: "General",
+      groupTitle: "Поведение",
+      title: "Стриминг ответов",
+      description: "Отображать текст по мере генерации токенов моделью.",
+      keywords: "streaming поток токены ответ",
+      render: (badge) => (
+        <SettingRow
+          title="Стриминг ответов"
+          description="Отображать текст по мере генерации токенов моделью."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Стриминг ответов"
+            checked={settings.general.streaming}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                general: { ...prev.general, streaming: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "general-confirm-delete",
+      section: "general",
+      sectionLabel: "General",
+      groupTitle: "Поведение",
+      title: "Подтверждение перед удалением чата",
+      description: "Запрашивать подтверждение перед удалением диалога.",
+      keywords: "delete удаление подтверждение безопасность",
+      render: (badge) => (
+        <SettingRow
+          title="Подтверждение перед удалением чата"
+          description="Запрашивать подтверждение перед удалением диалога."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Подтверждение перед удалением чата"
+            checked={settings.general.confirmDeleteChat}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                general: { ...prev.general, confirmDeleteChat: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+
+    // 2. Appearance
+    {
+      id: "appearance-font-size",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Типографика чтения",
+      title: "Размер шрифта в чате",
+      description: "Базовый кегль текста сообщений (13px–19px).",
+      keywords: "font size шрифт размер текст чтение",
+      render: (badge) => (
+        <SettingRow
+          title="Размер шрифта в чате"
+          description="Базовый кегль текста сообщений (13px–19px)."
+          categoryBadge={badge}
+        >
+          <SliderField
+            ariaLabel="Размер шрифта в чате"
+            value={settings.appearance.readingFontSize}
+            min={13}
+            max={19}
+            step={1}
+            unit="px"
+            onChange={(val) =>
+              updateSettings((prev) => ({
+                ...prev,
+                appearance: { ...prev.appearance, readingFontSize: val },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "appearance-line-height",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Типографика чтения",
+      title: "Межстрочный интервал",
+      description: "Интерлиньяж длинных абзацев (1.4–1.9).",
+      keywords: "line height интерлиньяж межстрочный интервал",
+      render: (badge) => (
+        <SettingRow
+          title="Межстрочный интервал"
+          description="Интерлиньяж длинных абзацев (1.4–1.9)."
+          categoryBadge={badge}
+        >
+          <SliderField
+            ariaLabel="Межстрочный интервал"
+            value={settings.appearance.readingLineHeight}
+            min={1.4}
+            max={1.9}
+            step={0.05}
+            precision={2}
+            onChange={(val) =>
+              updateSettings((prev) => ({
+                ...prev,
+                appearance: { ...prev.appearance, readingLineHeight: val },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "appearance-max-width",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Типографика чтения",
+      title: "Максимальная ширина колонки",
+      description: "Ограничение ширины ленты сообщений и композера (580px–960px).",
+      keywords: "width ширина колонка чтение max-width",
+      render: (badge) => (
+        <SettingRow
+          title="Максимальная ширина колонки"
+          description="Ограничение ширины ленты сообщений и композера (580px–960px)."
+          categoryBadge={badge}
+        >
+          <SliderField
+            ariaLabel="Максимальная ширина колонки"
+            value={settings.appearance.readingMaxWidth}
+            min={580}
+            max={960}
+            step={10}
+            unit="px"
+            onChange={(val) =>
+              updateSettings((prev) => ({
+                ...prev,
+                appearance: { ...prev.appearance, readingMaxWidth: val },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "appearance-timestamps",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Метаданные сообщений",
+      title: "Показывать метки времени",
+      description: "Отображать время отправки рядом с именем автора.",
+      keywords: "timestamp время часы дата сообщения",
+      render: (badge) => (
+        <SettingRow
+          title="Показывать метки времени"
+          description="Отображать время отправки рядом с именем автора."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Показывать метки времени"
+            checked={settings.appearance.showTimestamps}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                appearance: { ...prev.appearance, showTimestamps: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "appearance-token-count",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Метаданные сообщений",
+      title: "Показывать счётчик токенов",
+      description: "Тихий подсчёт ориентировочного числа токенов под репликой.",
+      keywords: "tokens счётчик токены длина",
+      render: (badge) => (
+        <SettingRow
+          title="Показывать счётчик токенов"
+          description="Тихий подсчёт ориентировочного числа токенов под репликой."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Показывать счётчик токенов"
+            checked={settings.appearance.showTokenCount}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                appearance: { ...prev.appearance, showTokenCount: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+
+    // 3. Connections
+    {
+      id: "connections-profiles",
+      section: "connections",
+      sectionLabel: "Connections",
+      groupTitle: "Профили подключений",
+      title: "Активный профиль API",
+      description: "Выберите конфигурацию сервера или создайте новый профиль.",
+      keywords: "api profile openrouter ollama llama.cpp endpoint подключение",
+      render: (badge) => (
+        <SettingRow
+          title="Активный профиль API"
+          description="Выберите конфигурацию сервера или создайте новый профиль."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {settings.connections.profiles.map((profile) => {
+                const isActive = profile.id === activeProfile.id;
+                return (
+                  <div
+                    key={profile.id}
+                    className={[
+                      "inline-flex items-center rounded-[var(--radius-sm)] border transition-colors duration-150",
+                      isActive
+                        ? "bg-elevated border-accent text-primary"
+                        : "bg-recessed border-hairline text-muted hover:text-primary",
+                    ].join(" ")}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTestState({ status: "idle" });
+                        updateSettings((prev) => ({
+                          ...prev,
+                          connections: {
+                            ...prev.connections,
+                            activeProfileId: profile.id,
+                          },
+                        }));
+                      }}
+                      className="h-7 px-2.5 text-[12px] font-medium cursor-pointer"
+                    >
+                      {profile.name || "Без названия"}
+                    </button>
+                    {settings.connections.profiles.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProfile(profile.id)}
+                        aria-label={`Удалить профиль ${profile.name}`}
+                        title="Удалить профиль"
+                        className="h-7 pr-2 pl-0.5 text-muted hover:text-accent transition-colors duration-150 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" strokeWidth={1.6} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={handleAddProfile}
+                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span>Добавить</span>
+              </button>
+
+              {!hasGoogleAiProfile && (
+                <button
+                  type="button"
+                  onClick={() => handleAddGoogleAiProfile(false)}
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-accent hover:text-accent-hover inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3" strokeWidth={1.6} />
+                  <span>+ Google AI Studio (Gemini)</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "connections-fields",
+      section: "connections",
+      sectionLabel: "Connections",
+      groupTitle: "Параметры выбранного профиля",
+      title: "Конфигурация endpoint и модели",
+      description: "Название, Base URL, API-ключ и идентификатор модели.",
+      keywords: "base url api key model id ключ модель openrouter localhost",
+      render: (badge) => (
+        <SettingRow
+          title="Конфигурация endpoint и модели"
+          description="Название, Base URL, API-ключ и идентификатор модели."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="space-y-3 pt-1">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="space-y-1">
+                <span className="block text-[11.5px] text-muted">Название</span>
+                <TextInput
+                  value={activeProfile.name}
+                  placeholder="Например, Local Llama"
+                  onChange={(e) =>
+                    updateActiveProfile({ name: e.target.value })
+                  }
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="block text-[11.5px] text-muted">Model ID</span>
+                <TextInput
+                  list={`models-list-${activeProfile.id}`}
+                  value={activeProfile.modelId}
+                  placeholder="llama-3.3-70b-instruct"
+                  className="font-mono text-[12.5px]"
+                  onChange={(e) =>
+                    updateActiveProfile({ modelId: e.target.value })
+                  }
+                />
+                <datalist id={`models-list-${activeProfile.id}`}>
+                  {(activeProfile.cachedModels ?? []).map((model) => (
+                    <option key={model.id} value={model.id} />
+                  ))}
+                </datalist>
+              </label>
+            </div>
+
+            {(activeProfile.cachedModels?.length ?? 0) > 0 && (
+              <label className="block space-y-1">
+                <span className="block text-[11.5px] text-muted">
+                  Доступные модели (из проверки соединения)
+                </span>
+                <select
+                  value={
+                    (activeProfile.cachedModels ?? []).some(
+                      (m) => m.id === activeProfile.modelId
+                    )
+                      ? activeProfile.modelId
+                      : ""
+                  }
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      updateActiveProfile({ modelId: e.target.value });
+                    }
+                  }}
+                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
+                >
+                  <option value="">Выбрать из списка…</option>
+                  {(activeProfile.cachedModels ?? []).map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {model.id}
+                      {model.contextLength
+                        ? ` (${Math.round(model.contextLength / 1024)}k)`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <label className="block space-y-1">
+              <span className="block text-[11.5px] text-muted">Base URL</span>
+              <TextInput
+                value={activeProfile.baseUrl}
+                placeholder="http://localhost:11434/v1"
+                className="font-mono text-[12.5px]"
+                onChange={(e) =>
+                  updateActiveProfile({ baseUrl: e.target.value })
+                }
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="block text-[11.5px] text-muted">API Key</span>
+              <SecretInput
+                value={activeProfile.apiKey}
+                placeholder="sk-... (не требуется для локальных серверов)"
+                onChange={(e) =>
+                  updateActiveProfile({ apiKey: e.target.value })
+                }
+              />
+            </label>
+
+            <div className="pt-1 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleTestConnection}
+                disabled={testState.status === "testing"}
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-60"
+              >
+                {testState.status === "testing" ? (
+                  <Loader2
+                    className="w-3.5 h-3.5 animate-spin text-accent"
+                    strokeWidth={1.6}
+                  />
+                ) : (
+                  <Wifi className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                )}
+                <span>Проверить соединение</span>
+              </button>
+
+              {testState.status === "success" && (
+                <div className="flex items-center gap-1.5 text-[12px] text-primary">
+                  <CheckCircle2
+                    className="w-3.5 h-3.5 text-accent shrink-0"
+                    strokeWidth={1.6}
+                  />
+                  <span>{testState.message}</span>
+                </div>
+              )}
+
+              {testState.status === "error" && (
+                <div className="flex items-center gap-1.5 text-[12px] text-accent">
+                  <XCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                  <span>{testState.message}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </SettingRow>
+      ),
+    },
+
+    // 4. Generation
+    {
+      id: "generation-presets",
+      section: "generation",
+      sectionLabel: "Generation",
+      groupTitle: "Пресеты",
+      title: "Пресет сэмплирования",
+      description:
+        "Готовые наборы параметров под разные сценарии диалога и ролевой игры.",
+      keywords: "preset balanced creative rp deterministic сброс",
+      render: (badge) => (
+        <SettingRow
+          title="Пресет сэмплирования"
+          description="Готовые наборы параметров под разные сценарии диалога и ролевой игры."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {GENERATION_PRESETS.map((preset) => {
+                const isActive = settings.generation.activePresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    title={preset.description}
+                    onClick={() => applyPreset(preset.id)}
+                    className={[
+                      "h-7 px-2.5 rounded-[var(--radius-sm)] border text-[12px] font-medium transition-colors duration-150 cursor-pointer",
+                      isActive
+                        ? "bg-elevated border-accent text-primary"
+                        : "bg-recessed border-hairline text-muted hover:text-primary",
+                    ].join(" ")}
+                  >
+                    {preset.name}
+                  </button>
+                );
+              })}
+
+              {settings.generation.activePresetId === "custom" && (
+                <span className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center">
+                  Custom
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleResetPreset}
+              className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+              <span>Сбросить пресет</span>
+            </button>
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "generation-context-length",
+      section: "generation",
+      sectionLabel: "Generation",
+      groupTitle: "Базовые параметры",
+      title: "Context Length",
+      description:
+        "Локальный лимит истории контекста (не отправляется в API, до 2 000 000+).",
+      keywords: "context length контекст память локальный лимит",
+      render: (badge) => (
+        <SettingRow
+          title="Context Length"
+          description={`Локальный лимит истории (до ${contextSliderMax.toLocaleString("ru-RU")} по слайдеру или вручную до 2 000 000).`}
+          categoryBadge={badge}
+        >
+          <SliderField
+            ariaLabel="Context Length"
+            value={settings.generation.contextLength}
+            min={2048}
+            max={contextSliderMax}
+            inputMax={contextInputMax}
+            step={contextStep}
+            onChange={(val) =>
+              updateSettings((prev) => ({
+                ...prev,
+                generation: {
+                  ...prev.generation,
+                  activePresetId: "custom",
+                  contextLength: val,
+                },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    ...SAMPLER_CONFIGS.map(
+      (meta): SearchableSettingItem => ({
+        id: `generation-${meta.key}`,
+        section: "generation",
+        sectionLabel: "Generation",
+        groupTitle: meta.groupTitle,
+        title: meta.title,
+        description: meta.description,
+        keywords: meta.keywords,
+        samplerKey: meta.key,
+        render: (badge) => {
+          const param = settings.generation[meta.key];
+          return (
+            <SamplerRow
+              title={meta.title}
+              description={meta.description}
+              param={param}
+              min={meta.min}
+              max={meta.max}
+              step={meta.step}
+              precision={meta.precision}
+              categoryBadge={badge}
+              onToggle={(enabled) => updateSampler(meta.key, { enabled })}
+              onChange={(value) => updateSampler(meta.key, { value })}
+            />
+          );
+        },
+      })
+    ),
+
+    // 5. Prompts & Persona
+    {
+      id: "prompts-user-persona",
+      section: "prompts",
+      sectionLabel: "Prompts & Persona",
+      groupTitle: "Персона пользователя",
+      title: "Имя и описание персоны",
+      description:
+        "Передаётся персонажу в контексте, чтобы модель знала, с кем ведёт диалог.",
+      keywords: "persona user name персона имя описание",
+      render: (badge) => (
+        <SettingRow
+          title="Имя и описание персоны"
+          description="Передаётся персонажу в контексте, чтобы модель знала, с кем ведёт диалог."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="space-y-2.5 pt-1">
+            <label className="block space-y-1">
+              <span className="block text-[11.5px] text-muted">User Name</span>
+              <TextInput
+                value={settings.prompts.persona.name}
+                placeholder="Вы"
+                onChange={(e) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    prompts: {
+                      ...prev.prompts,
+                      persona: {
+                        ...prev.prompts.persona,
+                        name: e.target.value,
+                      },
+                    },
+                  }))
+                }
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="block text-[11.5px] text-muted">
+                Persona Description
+              </span>
+              <TextArea
+                rows={3}
+                value={settings.prompts.persona.description}
+                placeholder="Краткая внешность, характер или роль вашего персонажа…"
+                onChange={(e) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    prompts: {
+                      ...prev.prompts,
+                      persona: {
+                        ...prev.prompts.persona,
+                        description: e.target.value,
+                      },
+                    },
+                  }))
+                }
+              />
+            </label>
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "prompts-global-system",
+      section: "prompts",
+      sectionLabel: "Prompts & Persona",
+      groupTitle: "Системные инструкции",
+      title: "Глобальный системный промпт",
+      description:
+        "Базовая директива стиля и поведения, добавляемая ко всем чатам.",
+      keywords: "system prompt системный промпт инструкция",
+      render: (badge) => (
+        <SettingRow
+          title="Глобальный системный промпт"
+          description="Базовая директива стиля и поведения, добавляемая ко всем чатам."
+          categoryBadge={badge}
+          stacked
+        >
+          <TextArea
+            rows={5}
+            value={settings.prompts.globalSystemPrompt}
+            placeholder="Введите общие инструкции для всех моделей…"
+            className="font-mono text-[12.5px]"
+            onChange={(e) =>
+              updateSettings((prev) => ({
+                ...prev,
+                prompts: {
+                  ...prev.prompts,
+                  globalSystemPrompt: e.target.value,
+                },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+
+    // 5.5 Archivist
+    {
+      id: "archivist-enabled",
+      section: "archivist",
+      sectionLabel: "Archivist",
+      groupTitle: "Работа Архивариуса",
+      title: "Включить фонового Архивариуса",
+      description:
+        "Автоматически или по запросу извлекает NPC, локации, связи, итоги встреч и изменения состояния мира из GM-кампании.",
+      keywords: "archivist архивариус память кодекс gm ии",
+      render: (badge) => (
+        <SettingRow
+          title="Включить фонового Архивариуса"
+          description="Автоматически или по запросу извлекает NPC, локации, связи, итоги встреч и изменения состояния мира из GM-кампании."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Включить фонового Архивариуса"
+            checked={settings.archivist.enabled}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                archivist: { ...prev.archivist, enabled: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "archivist-connection",
+      section: "archivist",
+      sectionLabel: "Archivist",
+      groupTitle: "Модель и подключение",
+      title: "Профиль API и модель Архивариуса",
+      description:
+        "Можно выделить отдельный быстрый и недорогой профиль (например, Gemini 3.5 Flash-Lite), не меняя основную модель чата.",
+      keywords: "archivist gemini google ai studio model profile модель",
+      render: (badge) => (
+        <SettingRow
+          title="Профиль API и модель Архивариуса"
+          description="Можно выделить отдельный быстрый и недорогой профиль (например, Gemini 3.5 Flash-Lite), не меняя основную модель чата."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="space-y-3 pt-1">
+            <div className="flex items-end gap-2 flex-wrap">
+              <label className="flex-1 min-w-[220px] space-y-1">
+                <span className="block text-[11.5px] text-muted">
+                  Профиль из Connections
+                </span>
+                <select
+                  value={settings.archivist.profileId ?? ""}
+                  onChange={(e) =>
+                    updateSettings((prev) => ({
+                      ...prev,
+                      archivist: {
+                        ...prev.archivist,
+                        profileId: e.target.value || null,
+                      },
+                    }))
+                  }
+                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
+                >
+                  <option value="">
+                    Использовать активный профиль чата ({activeProfile.name})
+                  </option>
+                  {settings.connections.profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.modelId || "модель не задана"})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {!hasGoogleAiProfile && (
+                <button
+                  type="button"
+                  onClick={() => handleAddGoogleAiProfile(true)}
+                  className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-accent inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  <span>Добавить профиль Google AI Studio</span>
+                </button>
+              )}
+            </div>
+
+            <label className="block space-y-1">
+              <span className="block text-[11.5px] text-muted">
+                Model ID (опционально)
+              </span>
+              <TextInput
+                value={settings.archivist.modelOverride}
+                placeholder="gemini-3.5-flash-lite (если пусто — используется модель профиля)"
+                className="font-mono text-[12.5px]"
+                onChange={(e) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    archivist: {
+                      ...prev.archivist,
+                      modelOverride: e.target.value,
+                    },
+                  }))
+                }
+              />
+              <span className="block text-[11px] text-muted">
+                Рекомендуется: gemini-3.5-flash-lite или быстрая дешёвая модель.
+              </span>
+            </label>
+
+            <ArchivistTestPanel />
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "archivist-triggers",
+      section: "archivist",
+      sectionLabel: "Archivist",
+      groupTitle: "Триггеры и применение патчей",
+      title: "Режим запуска",
+      description:
+        "Когда запускать фоновый разбор ходов для обновления Кодекса и World State HUD.",
+      keywords: "trigger режим запуска сцена ходы архивариус",
+      render: (badge) => (
+        <SettingRow
+          title="Режим запуска"
+          description="Когда запускать фоновый разбор ходов для обновления Кодекса и World State HUD."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="flex items-center gap-3 flex-wrap pt-0.5">
+            <SegmentedControl<ArchivistTriggerMode>
+              ariaLabel="Режим запуска Архивариуса"
+              value={settings.archivist.triggerMode}
+              options={[
+                { value: "manual", label: "Вручную" },
+                { value: "on_scene_close", label: "При закрытии сцены" },
+                { value: "every_n_turns", label: "Каждые N ходов" },
+              ]}
+              onChange={(mode) =>
+                updateSettings((prev) => ({
+                  ...prev,
+                  archivist: { ...prev.archivist, triggerMode: mode },
+                }))
+              }
+            />
+
+            {settings.archivist.triggerMode === "every_n_turns" && (
+              <label className="inline-flex items-center gap-2 text-[12px] text-muted">
+                <span>N =</span>
+                <input
+                  type="number"
+                  min={2}
+                  max={20}
+                  value={settings.archivist.everyNTurns}
+                  onChange={(e) => {
+                    const n = Math.max(
+                      2,
+                      Math.min(20, Number(e.target.value) || 6)
+                    );
+                    updateSettings((prev) => ({
+                      ...prev,
+                      archivist: { ...prev.archivist, everyNTurns: n },
+                    }));
+                  }}
+                  className="w-16 h-7 px-2 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right focus:outline-none"
+                />
+                <span>ходов</span>
+              </label>
+            )}
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "archivist-auto-apply",
+      section: "archivist",
+      sectionLabel: "Archivist",
+      groupTitle: "Триггеры и применение патчей",
+      title: "Применять патчи автоматически (без подтверждения)",
+      description:
+        "Если выключено, патч сохраняется в очередь на проверку («Память: +N»). Если включено — применяется сразу с пометкой updated_by_ai.",
+      keywords: "auto apply патч подтверждение дифф",
+      render: (badge) => (
+        <SettingRow
+          title="Применять патчи автоматически (без подтверждения)"
+          description="Если выключено, патч сохраняется в очередь на проверку («Память: +N»). Если включено — применяется сразу с пометкой updated_by_ai."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Применять патчи автоматически"
+            checked={settings.archivist.autoApply}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                archivist: { ...prev.archivist, autoApply: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "archivist-auto-summarize",
+      section: "archivist",
+      sectionLabel: "Archivist",
+      groupTitle: "Триггеры и применение патчей",
+      title: "Генерировать сводку при закрытии сцены",
+      description:
+        "Автоматически заполнять summary закрытой сцены при переходе к новой сцене.",
+      keywords: "summary сводка закрытие сцены",
+      render: (badge) => (
+        <SettingRow
+          title="Генерировать сводку при закрытии сцены"
+          description="Автоматически заполнять summary закрытой сцены при переходе к новой сцене."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Генерировать сводку при закрытии сцены"
+            checked={settings.archivist.autoSummarizeOnSceneClose}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                archivist: {
+                  ...prev.archivist,
+                  autoSummarizeOnSceneClose: checked,
+                },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+
+    // 6. Keybindings
+    {
+      id: "keybindings-table",
+      section: "keybindings",
+      sectionLabel: "Keybindings",
+      groupTitle: "Сочетания клавиш",
+      title: "Горячие клавиши приложения",
+      description: "Быстрые команды навигации по интерфейсу farum.",
+      keywords: "keybindings shortcuts горячие клавиши ctrl cmd esc",
+      render: (badge) => (
+        <SettingRow
+          title="Горячие клавиши приложения"
+          description="Быстрые команды навигации по интерфейсу farum."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="rounded-[var(--radius-sm)] border border-hairline bg-recessed overflow-hidden divide-y divide-hairline">
+            {KEYBINDINGS.map((item) => (
+              <div
+                key={item.action}
+                className="px-3 py-2.5 flex items-center justify-between gap-4"
+              >
+                <div className="min-w-0">
+                  <div className="text-[13px] text-primary">{item.action}</div>
+                  <div className="text-[11px] text-muted">{item.context}</div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  {item.keys.map((keyLabel, idx) => (
+                    <span key={keyLabel} className="inline-flex items-center gap-1">
+                      {idx > 0 && (
+                        <span className="text-[11px] text-muted">+</span>
+                      )}
+                      <kbd className="px-1.5 py-0.5 rounded-[4px] bg-elevated border border-hairline font-mono text-[11px] text-primary">
+                        {keyLabel}
+                      </kbd>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </SettingRow>
+      ),
+    },
+
+    // 7. Data
+    {
+      id: "data-backup",
+      section: "data",
+      sectionLabel: "Data",
+      groupTitle: "Экспорт и импорт",
+      title: "Резервная копия конфигурации",
+      description:
+        "Сохраните текущие настройки в JSON или восстановите из файла.",
+      keywords: "export import json backup экспорт импорт настройки",
+      render: (badge) => (
+        <SettingRow
+          title="Резервная копия конфигурации"
+          description="Сохраните текущие настройки в JSON или восстановите из файла."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleExportJson}
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <span>Экспорт в JSON</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-recessed hover:bg-elevated border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <span>Импорт из JSON</span>
+              </button>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportFile}
+                className="hidden"
+              />
+            </div>
+
+            {dataFeedback && (
+              <p
+                className={[
+                  "text-[12px]",
+                  dataFeedback.type === "error"
+                    ? "text-accent"
+                    : "text-muted",
+                ].join(" ")}
+              >
+                {dataFeedback.text}
+              </p>
+            )}
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "data-chat-bundle",
+      section: "data",
+      sectionLabel: "Data",
+      groupTitle: "Экспорт и импорт",
+      title: "Импортировать чат / кампанию (.fatum.json)",
+      description:
+        "Восстанавливает одиночный чат с персонажем или полную GM-кампанию с Кодексом и секретами в виде новой независимой копии.",
+      keywords: "import chat bundle fatum.json кампания кодекс бэкап",
+      render: (badge) => (
+        <SettingRow
+          title="Импортировать чат / кампанию (.fatum.json)"
+          description="Восстанавливает одиночный чат с персонажем или полную GM-кампанию с Кодексом и секретами в виде новой независимой копии."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => chatBundleInputRef.current?.click()}
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                <span>Импортировать чат / кампанию</span>
+              </button>
+              <input
+                ref={chatBundleInputRef}
+                type="file"
+                accept=".fatum.json,.json,application/json"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  void importChatFromFile(file)
+                    .then(() => {
+                      setBundleFeedback({
+                        type: "success",
+                        text: `Файл «${file.name}» успешно импортирован и открыт`,
+                      });
+                    })
+                    .catch((err) => {
+                      setBundleFeedback({
+                        type: "error",
+                        text:
+                          err instanceof Error ? err.message : String(err),
+                      });
+                    });
+                }}
+                className="hidden"
+              />
+            </div>
+            {bundleFeedback && (
+              <p
+                className={[
+                  "text-[12px]",
+                  bundleFeedback.type === "error"
+                    ? "text-accent"
+                    : "text-muted",
+                ].join(" ")}
+              >
+                {bundleFeedback.text}
+              </p>
+            )}
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "data-reset",
+      section: "data",
+      sectionLabel: "Data",
+      groupTitle: "Сброс",
+      title: "Сбросить все настройки",
+      description:
+        "Возвращает все разделы, профили и параметры генерации к значениям по умолчанию.",
+      keywords: "reset default сброс настроек очистить",
+      render: (badge) => (
+        <SettingRow
+          title="Сбросить все настройки"
+          description="Возвращает все разделы, профили и параметры генерации к значениям по умолчанию."
+          categoryBadge={badge}
+        >
+          {confirmReset ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="h-8 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetSettings();
+                  setConfirmReset(false);
+                  setDataFeedback({
+                    type: "success",
+                    text: "Настройки сброшены к значениям по умолчанию",
+                  });
+                }}
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
+              >
+                Подтвердить сброс
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent-subtle hover:bg-accent text-accent hover:text-primary border border-accent/30 text-[12.5px] font-medium transition-colors duration-150 cursor-pointer"
+            >
+              Сбросить все настройки
+            </button>
+          )}
+        </SettingRow>
+      ),
+    },
+    {
+      id: "data-sqlite-stats",
+      section: "data",
+      sectionLabel: "Data",
+      groupTitle: "Локальное хранилище",
+      title: "Локальная база данных (SQLite)",
+      description:
+        "Состояние файла базы данных fatum.db и сохранённых записей на диске.",
+      keywords: "sqlite database база данных хранилище tauri rust fatum.db",
+      render: (badge) => (
+        <SettingRow
+          title="Локальная база данных (SQLite)"
+          description="Состояние файла базы данных fatum.db и сохранённых записей на диске."
+          categoryBadge={badge}
+          stacked
+        >
+          <DbStatsPanel />
+        </SettingRow>
+      ),
+    },
+  ];
+}
+
+function ArchivistTestPanel() {
+  const { updateSettingsImmediate, settings } = useSettings();
+  const [state, setState] = useState<ConnectionTestState>({ status: "idle" });
+
+  const handleTest = async () => {
+    setState({ status: "testing" });
+    try {
+      // Flush latest profile/model override to disk so Rust reads current Archivist settings
+      await updateSettingsImmediate(settings);
+      if (isTauriRuntime()) {
+        const msg = await testArchivistConnection();
+        setState({ status: "success", message: msg });
+      } else {
+        setState({
+          status: "success",
+          message: "Тест JSON-вызова доступен в десктопном окне Tauri",
+        });
+      }
+    } catch (err) {
+      setState({
+        status: "error",
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+
+  return (
+    <div className="pt-1 flex items-center justify-between gap-3 flex-wrap">
+      <button
+        type="button"
+        onClick={() => void handleTest()}
+        disabled={state.status === "testing"}
+        className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-60"
+      >
+        {state.status === "testing" ? (
+          <Loader2
+            className="w-3.5 h-3.5 animate-spin text-accent"
+            strokeWidth={1.6}
+          />
+        ) : (
+          <BookMarked className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+        )}
+        <span>Проверить модель Архивариуса</span>
+      </button>
+
+      {state.status === "success" && (
+        <div className="flex items-center gap-1.5 text-[12px] text-primary">
+          <CheckCircle2
+            className="w-3.5 h-3.5 text-accent shrink-0"
+            strokeWidth={1.6}
+          />
+          <span>{state.message}</span>
+        </div>
+      )}
+
+      {state.status === "error" && (
+        <div className="flex items-start gap-1.5 text-[12px] text-accent max-w-[380px]">
+          <XCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.6} />
+          <span>{state.message}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DbStatsPanel() {
+  const isTauri = isTauriRuntime();
+  const [stats, setStats] = useState<DbStats | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+
+  const loadStats = useCallback(async () => {
+    if (!isTauri) return;
+    setLoading(true);
+    setErrMsg(null);
+    try {
+      const result = await getDbStats();
+      setStats(result);
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [isTauri]);
+
+  useEffect(() => {
+    void loadStats();
+  }, [loadStats]);
+
+  if (!isTauri) {
+    return (
+      <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Database className="w-4 h-4 text-muted shrink-0" strokeWidth={1.6} />
+          <span className="text-[12.5px] text-muted truncate">
+            Режим браузера — SQLite активен в десктопном окне Tauri
+          </span>
+        </div>
+        <span className="px-2 py-0.5 rounded-[4px] bg-elevated border border-hairline text-[11px] text-muted shrink-0">
+          Web preview
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline p-3 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <Database className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
+          <span
+            title={stats?.dbPath}
+            className="text-[12px] font-mono text-primary truncate"
+          >
+            {stats?.dbPath ?? "Загрузка пути к БД…"}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void loadStats()}
+          disabled={loading}
+          aria-label="Обновить статистику БД"
+          className="h-7 px-2 rounded-[4px] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+        >
+          <RefreshCw
+            className={["w-3 h-3", loading ? "animate-spin" : ""].join(" ")}
+            strokeWidth={1.6}
+          />
+          <span>Обновить</span>
+        </button>
+      </div>
+
+      {errMsg ? (
+        <p className="text-[12px] text-accent">{errMsg}</p>
+      ) : (
+        <div className="grid grid-cols-4 gap-2">
+          <div className="rounded-[4px] bg-canvas border border-hairline px-2.5 py-2">
+            <div className="text-[10.5px] text-muted">Размер</div>
+            <div className="text-[12.5px] font-mono text-primary mt-0.5">
+              {stats ? formatBytes(stats.fileSizeBytes) : "—"}
+            </div>
+          </div>
+          <div className="rounded-[4px] bg-canvas border border-hairline px-2.5 py-2">
+            <div className="text-[10.5px] text-muted">Чатов</div>
+            <div className="text-[12.5px] font-mono text-primary mt-0.5">
+              {stats ? stats.chatsCount : "—"}
+            </div>
+          </div>
+          <div className="rounded-[4px] bg-canvas border border-hairline px-2.5 py-2">
+            <div className="text-[10.5px] text-muted">Сообщений</div>
+            <div className="text-[12.5px] font-mono text-primary mt-0.5">
+              {stats ? stats.messagesCount : "—"}
+            </div>
+          </div>
+          <div className="rounded-[4px] bg-canvas border border-hairline px-2.5 py-2">
+            <div className="text-[10.5px] text-muted">Персонажей</div>
+            <div className="text-[12.5px] font-mono text-primary mt-0.5">
+              {stats ? stats.charactersCount : "—"}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SamplerRow({
+  title,
+  description,
+  param,
+  min,
+  max,
+  step,
+  precision,
+  categoryBadge,
+  forceDisabled = false,
+  onToggle,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  param: SamplerParam;
+  min: number;
+  max: number;
+  step: number;
+  precision: number;
+  categoryBadge?: string;
+  forceDisabled?: boolean;
+  onToggle: (enabled: boolean) => void;
+  onChange: (value: number) => void;
+}) {
+  const isActive = param.enabled && !forceDisabled;
+
+  return (
+    <div className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-6">
+      <div className="min-w-0 space-y-1">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="text-[13px] font-medium text-primary">{title}</span>
+          {!forceDisabled && (
+            <Toggle
+              ariaLabel={`Отправлять ${title}`}
+              checked={param.enabled}
+              onChange={onToggle}
+            />
+          )}
+          {!isActive && (
+            <span className="text-[11px] text-muted">
+              {forceDisabled ? "Не поддерживается" : "Не отправляется"}
+            </span>
+          )}
+          {categoryBadge && (
+            <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-medium">
+              {categoryBadge}
+            </span>
+          )}
+        </div>
+        <p className="text-[12px] leading-[1.45] text-muted">{description}</p>
+      </div>
+
+      <div
+        className={[
+          "shrink-0 transition-opacity duration-150",
+          isActive ? "opacity-100" : "opacity-45 pointer-events-none",
+        ].join(" ")}
+      >
+        <SliderField
+          ariaLabel={title}
+          value={param.value}
+          min={min}
+          max={max}
+          step={step}
+          precision={precision}
+          onChange={onChange}
+        />
+      </div>
+    </div>
+  );
+}
+
+function GenerationModelBanner() {
+  const { settings, updateSettings } = useSettings();
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+
+  const activeProfile =
+    settings.connections.profiles.find(
+      (p) => p.id === settings.connections.activeProfileId
+    ) ?? settings.connections.profiles[0];
+
+  const activeCaps = activeProfile.cachedModels?.find(
+    (m) => m.id === activeProfile.modelId
+  );
+  const supported = activeCaps?.supportedParameters;
+
+  const handleRefresh = async () => {
+    const trimmedUrl = activeProfile.baseUrl.trim().replace(/\/+$/, "");
+    if (!trimmedUrl) {
+      setRefreshError("Не указан Base URL в Connections");
+      return;
+    }
+
+    setRefreshing(true);
+    setRefreshError(null);
+    try {
+      let models: ModelCapabilities[];
+      if (isTauriRuntime()) {
+        models = await testConnection(trimmedUrl, activeProfile.apiKey);
+      } else {
+        const headers: Record<string, string> = {};
+        if (activeProfile.apiKey.trim()) {
+          headers.Authorization = `Bearer ${activeProfile.apiKey.trim()}`;
+        }
+        const res = await fetch(`${trimmedUrl}/models`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as {
+          data?: Array<{
+            id?: string;
+            context_length?: number;
+            max_context_length?: number;
+            supported_parameters?: string[];
+          }>;
+        };
+        models = (json.data ?? [])
+          .filter((m): m is typeof m & { id: string } => Boolean(m.id))
+          .map((m) => ({
+            id: m.id,
+            contextLength: m.context_length ?? m.max_context_length,
+            supportedParameters: Array.isArray(m.supported_parameters)
+              ? m.supported_parameters
+              : undefined,
+          }));
+      }
+
+      updateSettings((prev) => {
+        const refreshedCaps = models.find(
+          (m) => m.id === activeProfile.modelId
+        );
+        const nextContextLength =
+          prev.generation.autoSyncContext && refreshedCaps?.contextLength
+            ? refreshedCaps.contextLength
+            : prev.generation.contextLength;
+
+        return {
+          ...prev,
+          connections: {
+            ...prev.connections,
+            profiles: prev.connections.profiles.map((p) =>
+              p.id === activeProfile.id ? { ...p, cachedModels: models } : p
+            ),
+          },
+          generation:
+            nextContextLength !== prev.generation.contextLength
+              ? { ...prev.generation, contextLength: nextContextLength }
+              : prev.generation,
+        };
+      });
+    } catch (err) {
+      setRefreshError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const modelContext = activeCaps?.contextLength;
+  const isAtModelMax =
+    typeof modelContext === "number" &&
+    settings.generation.contextLength === modelContext;
+
+  return (
+    <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline p-3.5 space-y-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[11px] text-muted">Активная модель</div>
+          <div className="text-[13px] font-mono text-primary truncate mt-0.5">
+            {activeProfile.modelId || "Модель не выбрана"}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleRefresh()}
+          disabled={refreshing}
+          className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-60"
+        >
+          <RefreshCw
+            className={["w-3 h-3", refreshing ? "animate-spin" : ""].join(" ")}
+            strokeWidth={1.6}
+          />
+          <span>Обновить</span>
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        {supported ? (
+          <span className="px-2 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[11px] font-medium">
+            Автоопределено ({supported.length} параметров)
+          </span>
+        ) : (
+          <span className="text-[11.5px] text-muted">
+            Провайдер не сообщает параметры — ручное управление
+          </span>
+        )}
+
+        <label className="inline-flex items-center gap-2 text-[11.5px] text-muted cursor-pointer">
+          <span>Автоподстройка контекста</span>
+          <Toggle
+            ariaLabel="Автоматически подстраивать контекст под лимит модели"
+            checked={Boolean(settings.generation.autoSyncContext)}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                generation: {
+                  ...prev.generation,
+                  autoSyncContext: checked,
+                  contextLength:
+                    checked && modelContext
+                      ? modelContext
+                      : prev.generation.contextLength,
+                },
+              }))
+            }
+          />
+        </label>
+      </div>
+
+      {typeof modelContext === "number" && (
+        <div className="pt-2 border-t border-hairline flex items-center justify-between gap-3 flex-wrap">
+          <span className="text-[11.5px] text-muted font-mono">
+            Контекст модели: {modelContext.toLocaleString("ru-RU")} токенов
+          </span>
+
+          <button
+            type="button"
+            disabled={isAtModelMax}
+            onClick={() =>
+              updateSettings((prev) => ({
+                ...prev,
+                generation: {
+                  ...prev.generation,
+                  contextLength: modelContext,
+                },
+              }))
+            }
+            className={[
+              "h-6 px-2.5 rounded-[4px] border text-[11px] font-medium transition-colors duration-150",
+              isAtModelMax
+                ? "border-hairline bg-canvas text-muted cursor-default"
+                : "border-accent/40 bg-accent-subtle text-accent hover:bg-accent hover:text-primary cursor-pointer",
+            ].join(" ")}
+          >
+            {isAtModelMax ? "Используется макс." : "Использовать макс."}
+          </button>
+        </div>
+      )}
+
+      {refreshError && (
+        <p className="text-[11.5px] text-accent">{refreshError}</p>
+      )}
+    </div>
+  );
+}
+
+export function SettingsSectionView({
+  sectionId,
+  items,
+}: {
+  sectionId: SettingsSectionId;
+  items: SearchableSettingItem[];
+}) {
+  const { settings } = useSettings();
+  const [showUnsupported, setShowUnsupported] = useState(false);
+
+  const activeProfile =
+    settings.connections.profiles.find(
+      (p) => p.id === settings.connections.activeProfileId
+    ) ?? settings.connections.profiles[0];
+
+  const activeCaps = activeProfile.cachedModels?.find(
+    (m) => m.id === activeProfile.modelId
+  );
+  const supportedParams =
+    sectionId === "generation" ? activeCaps?.supportedParameters : undefined;
+
+  const sectionItems = items.filter((item) => item.section === sectionId);
+  const supportedItems: SearchableSettingItem[] = [];
+  const unsupportedItems: SearchableSettingItem[] = [];
+
+  for (const item of sectionItems) {
+    if (
+      supportedParams &&
+      item.samplerKey &&
+      !supportedParams.includes(item.samplerKey)
+    ) {
+      unsupportedItems.push(item);
+    } else {
+      supportedItems.push(item);
+    }
+  }
+
+  const groups = new Map<string, SearchableSettingItem[]>();
+  for (const item of supportedItems) {
+    const existing = groups.get(item.groupTitle) ?? [];
+    existing.push(item);
+    groups.set(item.groupTitle, existing);
+  }
+
+  return (
+    <div className="space-y-6">
+      {sectionId === "generation" && <GenerationModelBanner />}
+
+      {Array.from(groups.entries()).map(([groupTitle, groupItems]) => (
+        <SettingGroup key={groupTitle} title={groupTitle}>
+          {groupItems.map((item) => (
+            <div key={item.id}>{item.render()}</div>
+          ))}
+        </SettingGroup>
+      ))}
+
+      {sectionId === "generation" && unsupportedItems.length > 0 && (
+        <section className="pt-2 border-t border-hairline">
+          <button
+            type="button"
+            onClick={() => setShowUnsupported((v) => !v)}
+            className="w-full py-2 flex items-center gap-2 text-left text-[12px] font-medium text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+          >
+            {showUnsupported ? (
+              <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.6} />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.6} />
+            )}
+            <span>
+              Не поддерживается текущей моделью ({unsupportedItems.length})
+            </span>
+          </button>
+
+          {showUnsupported && (
+            <div className="mt-2 pl-2 border-l border-hairline divide-y divide-hairline">
+              {unsupportedItems.map((item) => {
+                const meta = SAMPLER_CONFIGS.find(
+                  (c) => c.key === item.samplerKey
+                );
+                if (!meta) return null;
+                return (
+                  <SamplerRow
+                    key={item.id}
+                    title={meta.title}
+                    description={meta.description}
+                    param={settings.generation[meta.key]}
+                    min={meta.min}
+                    max={meta.max}
+                    step={meta.step}
+                    precision={meta.precision}
+                    forceDisabled
+                    onToggle={() => {}}
+                    onChange={() => {}}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

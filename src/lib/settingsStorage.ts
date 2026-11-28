@@ -1,0 +1,411 @@
+import type {
+  ApiProfile,
+  AppSettings,
+  ArchivistSettings,
+  ArchivistTriggerMode,
+  GenerationPreset,
+  GenerationSettings,
+  SamplerKey,
+  SamplerParam,
+} from "../types";
+import {
+  isTauriRuntime,
+  loadSettingsIpc,
+  saveSettingsIpc,
+} from "./tauriApi";
+
+export const SETTINGS_STORAGE_KEY = "fatum_settings_v1";
+
+export const GENERATION_PRESETS: GenerationPreset[] = [
+  {
+    id: "balanced",
+    name: "Balanced",
+    description: "Умеренная вариативность для стабильных диалогов и RP.",
+    contextLength: 16384,
+    max_tokens: { enabled: true, value: 1024 },
+    temperature: { enabled: true, value: 0.75 },
+    top_p: { enabled: false, value: 0.9 },
+    min_p: { enabled: false, value: 0.05 },
+    top_k: { enabled: false, value: 40 },
+    repetition_penalty: { enabled: false, value: 1.05 },
+    frequency_penalty: { enabled: false, value: 0.0 },
+    presence_penalty: { enabled: false, value: 0.0 },
+  },
+  {
+    id: "creative_rp",
+    name: "Creative RP",
+    description: "Живые описания и свободный темп с мягким Min P.",
+    contextLength: 32768,
+    max_tokens: { enabled: true, value: 1536 },
+    temperature: { enabled: true, value: 1.0 },
+    top_p: { enabled: false, value: 0.95 },
+    min_p: { enabled: true, value: 0.06 },
+    top_k: { enabled: false, value: 0 },
+    repetition_penalty: { enabled: false, value: 1.08 },
+    frequency_penalty: { enabled: false, value: 0.0 },
+    presence_penalty: { enabled: false, value: 0.0 },
+  },
+  {
+    id: "deterministic",
+    name: "Deterministic",
+    description: "Предсказуемые, точные ответы с минимумом случайности.",
+    contextLength: 16384,
+    max_tokens: { enabled: true, value: 1024 },
+    temperature: { enabled: true, value: 0.2 },
+    top_p: { enabled: true, value: 0.85 },
+    min_p: { enabled: false, value: 0.05 },
+    top_k: { enabled: false, value: 20 },
+    repetition_penalty: { enabled: false, value: 1.0 },
+    frequency_penalty: { enabled: false, value: 0.0 },
+    presence_penalty: { enabled: false, value: 0.0 },
+  },
+];
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  version: 2,
+  general: {
+    sendShortcut: "enter",
+    autoScroll: true,
+    confirmDeleteChat: true,
+    streaming: true,
+  },
+  appearance: {
+    readingFontSize: 15,
+    readingLineHeight: 1.65,
+    readingMaxWidth: 720,
+    showTimestamps: true,
+    showTokenCount: false,
+  },
+  connections: {
+    activeProfileId: "local-ollama",
+    profiles: [
+      {
+        id: "openrouter",
+        name: "OpenRouter",
+        baseUrl: "https://openrouter.ai/api/v1",
+        apiKey: "",
+        modelId: "meta-llama/llama-3.3-70b-instruct",
+      },
+      {
+        id: "local-ollama",
+        name: "Local (Ollama / llama.cpp)",
+        baseUrl: "http://localhost:11434/v1",
+        apiKey: "",
+        modelId: "Llama-3.3-70B-Instruct",
+      },
+    ],
+  },
+  generation: {
+    activePresetId: "balanced",
+    contextLength: 16384,
+    max_tokens: { enabled: true, value: 1024 },
+    temperature: { enabled: true, value: 0.75 },
+    top_p: { enabled: false, value: 0.9 },
+    min_p: { enabled: false, value: 0.05 },
+    top_k: { enabled: false, value: 40 },
+    repetition_penalty: { enabled: false, value: 1.05 },
+    frequency_penalty: { enabled: false, value: 0.0 },
+    presence_penalty: { enabled: false, value: 0.0 },
+    excludedByModel: {},
+  },
+  prompts: {
+    persona: {
+      name: "Вы",
+      description: "",
+    },
+    globalSystemPrompt:
+      "Веди повествование в спокойном литературном стиле, избегай повторов и удерживай детали сцены.",
+  },
+  archivist: {
+    enabled: true,
+    profileId: null,
+    modelOverride: "",
+    triggerMode: "on_scene_close",
+    everyNTurns: 6,
+    autoApply: false,
+    autoSummarizeOnSceneClose: true,
+  },
+};
+
+export const GOOGLE_AI_STUDIO_PROFILE_TEMPLATE: Omit<ApiProfile, "id"> = {
+  name: "Google AI Studio (Gemini)",
+  baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+  apiKey: "",
+  modelId: "gemini-3.5-flash-lite",
+};
+
+function migrateSampler(
+  rawGen: Record<string, unknown>,
+  snakeKey: SamplerKey,
+  camelKey: string | null,
+  fallback: SamplerParam
+): SamplerParam {
+  const candidate =
+    rawGen[snakeKey] !== undefined
+      ? rawGen[snakeKey]
+      : camelKey
+        ? rawGen[camelKey]
+        : undefined;
+
+  if (typeof candidate === "number" && Number.isFinite(candidate)) {
+    return { enabled: fallback.enabled, value: candidate };
+  }
+
+  if (candidate && typeof candidate === "object") {
+    const obj = candidate as { enabled?: unknown; value?: unknown };
+    const value =
+      typeof obj.value === "number" && Number.isFinite(obj.value)
+        ? obj.value
+        : fallback.value;
+    const enabled =
+      typeof obj.enabled === "boolean" ? obj.enabled : fallback.enabled;
+    return { enabled, value };
+  }
+
+  return { ...fallback };
+}
+
+function mergeGeneration(rawGen: unknown): GenerationSettings {
+  const def = DEFAULT_SETTINGS.generation;
+  if (!rawGen || typeof rawGen !== "object" || Array.isArray(rawGen)) {
+    return { ...def };
+  }
+
+  const obj = rawGen as Record<string, unknown>;
+  const activePresetId =
+    obj.activePresetId === "balanced" ||
+    obj.activePresetId === "creative_rp" ||
+    obj.activePresetId === "deterministic" ||
+    obj.activePresetId === "custom"
+      ? obj.activePresetId
+      : def.activePresetId;
+
+  const contextLength =
+    typeof obj.contextLength === "number" && Number.isFinite(obj.contextLength)
+      ? obj.contextLength
+      : def.contextLength;
+
+  const excludedByModel =
+    obj.excludedByModel &&
+    typeof obj.excludedByModel === "object" &&
+    !Array.isArray(obj.excludedByModel)
+      ? (obj.excludedByModel as Record<string, SamplerKey[]>)
+      : {};
+
+  return {
+    activePresetId,
+    contextLength,
+    autoSyncContext:
+      typeof obj.autoSyncContext === "boolean" ? obj.autoSyncContext : false,
+    max_tokens: migrateSampler(obj, "max_tokens", "maxTokens", def.max_tokens),
+    temperature: migrateSampler(obj, "temperature", null, def.temperature),
+    top_p: migrateSampler(obj, "top_p", "topP", def.top_p),
+    min_p: migrateSampler(obj, "min_p", "minP", def.min_p),
+    top_k: migrateSampler(obj, "top_k", "topK", def.top_k),
+    repetition_penalty: migrateSampler(
+      obj,
+      "repetition_penalty",
+      "repetitionPenalty",
+      def.repetition_penalty
+    ),
+    frequency_penalty: migrateSampler(
+      obj,
+      "frequency_penalty",
+      "frequencyPenalty",
+      def.frequency_penalty
+    ),
+    presence_penalty: migrateSampler(
+      obj,
+      "presence_penalty",
+      "presencePenalty",
+      def.presence_penalty
+    ),
+    excludedByModel,
+  };
+}
+
+function mergeArchivist(
+  rawArchivist: unknown,
+  profiles: ApiProfile[]
+): ArchivistSettings {
+  const def = DEFAULT_SETTINGS.archivist;
+  if (
+    !rawArchivist ||
+    typeof rawArchivist !== "object" ||
+    Array.isArray(rawArchivist)
+  ) {
+    return { ...def };
+  }
+
+  const obj = rawArchivist as Record<string, unknown>;
+  const triggerMode: ArchivistTriggerMode =
+    obj.triggerMode === "manual" ||
+    obj.triggerMode === "on_scene_close" ||
+    obj.triggerMode === "every_n_turns"
+      ? obj.triggerMode
+      : def.triggerMode;
+
+  const rawN =
+    typeof obj.everyNTurns === "number" && Number.isFinite(obj.everyNTurns)
+      ? Math.round(obj.everyNTurns)
+      : def.everyNTurns;
+
+  const rawProfileId =
+    typeof obj.profileId === "string" &&
+    profiles.some((p) => p.id === obj.profileId)
+      ? obj.profileId
+      : null;
+
+  return {
+    enabled: typeof obj.enabled === "boolean" ? obj.enabled : def.enabled,
+    profileId: rawProfileId,
+    modelOverride:
+      typeof obj.modelOverride === "string"
+        ? obj.modelOverride
+        : def.modelOverride,
+    triggerMode,
+    everyNTurns: Math.max(2, Math.min(20, rawN)),
+    autoApply:
+      typeof obj.autoApply === "boolean" ? obj.autoApply : def.autoApply,
+    autoSummarizeOnSceneClose:
+      typeof obj.autoSummarizeOnSceneClose === "boolean"
+        ? obj.autoSummarizeOnSceneClose
+        : def.autoSummarizeOnSceneClose,
+  };
+}
+
+export function mergeSettings(raw: Partial<AppSettings>): AppSettings {
+  const profiles =
+    Array.isArray(raw.connections?.profiles) &&
+    raw.connections.profiles.length > 0
+      ? raw.connections.profiles
+      : DEFAULT_SETTINGS.connections.profiles;
+
+  const activeProfileId =
+    raw.connections?.activeProfileId &&
+    profiles.some((p) => p.id === raw.connections?.activeProfileId)
+      ? raw.connections.activeProfileId
+      : profiles[0].id;
+
+  return {
+    version: 2,
+    general: { ...DEFAULT_SETTINGS.general, ...raw.general },
+    appearance: { ...DEFAULT_SETTINGS.appearance, ...raw.appearance },
+    connections: {
+      activeProfileId,
+      profiles,
+    },
+    generation: mergeGeneration(raw.generation),
+    prompts: {
+      persona: {
+        ...DEFAULT_SETTINGS.prompts.persona,
+        ...raw.prompts?.persona,
+      },
+      globalSystemPrompt:
+        raw.prompts?.globalSystemPrompt ??
+        DEFAULT_SETTINGS.prompts.globalSystemPrompt,
+    },
+    archivist: mergeArchivist(raw.archivist, profiles),
+  };
+}
+
+export function loadSettingsLocal(): AppSettings {
+  try {
+    const serialized = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!serialized) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(serialized) as Partial<AppSettings>;
+    if (!parsed || typeof parsed !== "object") return DEFAULT_SETTINGS;
+    return mergeSettings(parsed);
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export async function loadSettingsAsync(): Promise<AppSettings> {
+  if (isTauriRuntime()) {
+    try {
+      const disk = await loadSettingsIpc();
+      if (disk && typeof disk === "object" && !Array.isArray(disk)) {
+        return mergeSettings(disk);
+      }
+      return DEFAULT_SETTINGS;
+    } catch {
+      return loadSettingsLocal();
+    }
+  }
+  return loadSettingsLocal();
+}
+
+let saveTimer: number | null = null;
+
+export function saveSettingsDebounced(
+  settings: AppSettings,
+  delayMs = 300
+): void {
+  if (isTauriRuntime()) {
+    if (saveTimer !== null) {
+      window.clearTimeout(saveTimer);
+    }
+    saveTimer = window.setTimeout(() => {
+      saveTimer = null;
+      void saveSettingsIpc(settings).catch(() => {
+        saveSettingsLocal(settings);
+      });
+    }, delayMs);
+    return;
+  }
+
+  saveSettingsLocal(settings);
+}
+
+export async function saveSettingsImmediate(
+  settings: AppSettings
+): Promise<void> {
+  if (saveTimer !== null) {
+    window.clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+
+  if (isTauriRuntime()) {
+    await saveSettingsIpc(settings);
+  } else {
+    saveSettingsLocal(settings);
+  }
+}
+
+function saveSettingsLocal(settings: AppSettings): void {
+  try {
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota or private mode errors
+  }
+}
+
+export function clearStoredSettings(): void {
+  if (saveTimer !== null) {
+    window.clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+
+  try {
+    window.localStorage.removeItem(SETTINGS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+
+  if (isTauriRuntime()) {
+    void saveSettingsIpc(DEFAULT_SETTINGS).catch(() => {});
+  }
+}
+
+export function serializeSettings(settings: AppSettings): string {
+  return JSON.stringify(settings, null, 2);
+}
+
+export function parseImportedSettings(json: string): AppSettings {
+  const parsed = JSON.parse(json) as Partial<AppSettings>;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Некорректный формат файла настроек");
+  }
+  return mergeSettings(parsed);
+}

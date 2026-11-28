@@ -1,36 +1,126 @@
-export type MessageRole = "user" | "assistant" | "system";
+import type {
+  ChatMode,
+  GmConfig,
+  MessageContextFlag,
+  Scene,
+  WorldState,
+} from "./gm";
 
-export interface Message {
-  id: string;
-  role: MessageRole;
-  authorName: string;
-  content: string;
-  timestamp: string;
-}
+export type MessageRole = "system" | "user" | "assistant";
 
 export interface Character {
   id: string;
   name: string;
-  initials: string;
-  shortRole: string;
+  tagline: string;
   description: string;
-  tags: string[];
+  personality: string;
+  scenario: string;
+  firstMessage: string;
+  exampleDialogue: string;
   systemPrompt: string;
-  defaultModel: string;
+  postHistoryInstructions?: string;
+  avatarPath: string | null;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface GenerationParams {
-  temperature: number;
-  topP: number;
-  contextLength: number;
-  maxTokens: number;
-}
-
-export interface ChatSession {
+export interface ChatSummary {
   id: string;
-  characterId: string;
-  model: string;
+  characterId: string | null;
+  title: string;
+  mode: ChatMode;
+  gmConfig: GmConfig | null;
+  worldState: WorldState | null;
+  gmScratchpad: string | null;
+  characterName: string | null;
+  characterAvatarPath: string | null;
+  lastMessagePreview: string | null;
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Message {
+  id: string;
+  chatId: string;
+  role: MessageRole;
+  swipes: string[];
+  activeSwipe: number;
+  model: string | null;
+  tokenCount: number | null;
+  sceneId: string | null;
+  contextFlag: MessageContextFlag;
+  oocTtl: number | null;
+  gmHiddenNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Chat {
+  id: string;
+  characterId: string | null;
+  title: string;
+  mode: ChatMode;
+  gmConfig: GmConfig | null;
+  worldState: WorldState | null;
+  gmScratchpad: string | null;
+  scenes: Scene[];
+  createdAt: string;
   updatedAt: string;
   messages: Message[];
-  params: GenerationParams;
 }
+
+export interface DbStats {
+  dbPath: string;
+  fileSizeBytes: number;
+  chatsCount: number;
+  messagesCount: number;
+  charactersCount: number;
+}
+
+export interface ExportBundleResult {
+  fileName: string;
+  json: string;
+}
+
+export interface ImportBundleResult {
+  chatId: string;
+  title: string;
+  mode: ChatMode;
+}
+
+export type GenerateMode =
+  | { mode: "newReply" }
+  | { mode: "regenerate"; messageId: string }
+  | { mode: "continue"; messageId: string };
+
+export type StreamEvent =
+  | {
+      event: "started";
+      data: { messageId: string; swipeIndex: number };
+    }
+  | {
+      event: "delta";
+      data: { chunk: string; reasoningChunk?: string | null };
+    }
+  | {
+      event: "gmSecretActive";
+      data: { active: boolean };
+    }
+  | {
+      event: "finished";
+      data: {
+        messageId: string;
+        fullContent: string;
+        tokenCount: number | null;
+      };
+    }
+  | {
+      event: "cancelled";
+      data: { messageId: string; partialContent: string };
+    }
+  | {
+      event: "error";
+      data: { message: string };
+    };

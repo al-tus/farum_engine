@@ -1,0 +1,966 @@
+use std::time::Duration;
+
+use chrono::Utc;
+use futures_util::StreamExt;
+use rusqlite::{params, OptionalExtension};
+use serde::{Deserialize, Serialize};
+use tauri::ipc::Channel;
+use tauri::State;
+use tokio_util::sync::CancellationToken;
+use uuid::Uuid;
+
+use crate::commands::chats::{
+    fetch_chat_messages_internal, fetch_message_by_id, row_to_character,
+};
+use crate::commands::codex::{fetch_codex_entries_internal, parse_world_state_str};
+use crate::commands::gm::{fetch_scenes_internal, parse_gm_config_str, resolve_active_scene_id};
+use crate::commands::settings::read_settings_from_dir;
+use crate::error::AppError;
+use crate::llm::gm_secrets::GmSecretsStreamFilter;
+use crate::llm::prompt_builder::{
+    build_completion_messages, build_completions_request, build_gm_prompt, estimate_tokens,
+    SettingsSnapshot,
+};
+use crate::models::{Character, CodexEntry, GmConfig, Message, ModelCapabilities, Scene, WorldState};
+use crate::state::AppState;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "mode", rename_all = "camelCase")]
+pub enum GenerateMode {
+    NewReply,
+    Regenerate {
+        #[serde(rename = "messageId")]
+        message_id: String,
+    },
+    Continue {
+        #[serde(rename = "messageId")]
+        message_id: String,
+    },
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "event", content = "data", rename_all = "camelCase")]
+pub enum StreamEvent {
+    Started {
+        #[serde(rename = "messageId")]
+        message_id: String,
+        #[serde(rename = "swipeIndex")]
+        swipe_index: usize,
+    },
+    Delta {
+        chunk: String,
+        #[serde(rename = "reasoningChunk")]
+        reasoning_chunk: Option<String>,
+    },
+    #[serde(rename = "gmSecretActive")]
+    GmSecretActive {
+        active: bool,
+    },
+    Finished {
+        #[serde(rename = "messageId")]
+        message_id: String,
+        #[serde(rename = "fullContent")]
+        full_content: String,
+        #[serde(rename = "tokenCount")]
+        token_count: Option<i64>,
+    },
+    Cancelled {
+        #[serde(rename = "messageId")]
+        message_id: String,
+        #[serde(rename = "partialContent")]
+        partial_content: String,
+    },
+    Error {
+        message: String,
+    },
+}
+
+#[derive(Debug, Deserialize)]
+struct SseChunk {
+    choices: Option<Vec<SseChoice>>,
+    usage: Option<UsageInfo>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SseChoice {
+    delta: Option<SseDelta>,
+    message: Option<SseMessage>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SseDelta {
+    content: Option<String>,
+    reasoning_content: Option<String>,
+    reasoning: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SseMessage {
+    content: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct UsageInfo {
+    completion_tokens: Option<i64>,
+}
+
+struct StreamGuard<'a> {
+    state: &'a AppState,
+    chat_id: String,
+}
+
+impl Drop for StreamGuard<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut map) = self.state.active_streams.lock() {
+            map.remove(&self.chat_id);
+        }
+    }
+}
+
+fn parse_model_entry(entry: &serde_json::Value) -> Option<ModelCapabilities> {
+    let obj = entry.as_object()?;
+    let id = obj.get("id")?.as_str()?.trim().to_string();
+    if id.is_empty() {
+        return None;
+    }
+
+    let name = obj
+        .get("name")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let context_length = obj
+        .get("context_length")
+        .or_else(|| obj.get("max_context_length"))
+        .and_then(|v| v.as_u64())
+        .and_then(|n| usize::try_from(n).ok());
+
+    let max_completion_tokens = obj
+        .get("top_provider")
+        .and_then(|tp| tp.get("max_completion_tokens"))
+        .or_else(|| obj.get("max_completion_tokens"))
+        .and_then(|v| v.as_u64())
+        .and_then(|n| u32::try_from(n).ok());
+
+    let supported_parameters = obj
+        .get("supported_parameters")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| item.as_str().map(|s| s.to_string()))
+                .collect::<Vec<String>>()
+        });
+
+    Some(ModelCapabilities {
+        id,
+        name,
+        context_length,
+        max_completion_tokens,
+        supported_parameters,
+    })
+}
+
+fn parse_models_response(body_text: &str) -> Vec<ModelCapabilities> {
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(body_text) else {
+        return Vec::new();
+    };
+
+    if let Some(arr) = val.get("data").and_then(|v| v.as_array()) {
+        return arr.iter().filter_map(parse_model_entry).collect();
+    }
+    if let Some(arr) = val.as_array() {
+        return arr.iter().filter_map(parse_model_entry).collect();
+    }
+
+    Vec::new()
+}
+
+#[tauri::command]
+pub async fn test_connection(
+    state: State<'_, AppState>,
+    base_url: String,
+    api_key: String,
+) -> Result<Vec<ModelCapabilities>, AppError> {
+    let trimmed_url = base_url.trim().trim_end_matches('/').to_string();
+    if trimmed_url.is_empty() {
+        return Err(AppError::Validation("Укажите Base URL".to_string()));
+    }
+
+    let endpoint = format!("{trimmed_url}/models");
+    let mut req = state
+        .http_client
+        .get(&endpoint)
+        .timeout(Duration::from_secs(10));
+
+    let trimmed_key = api_key.trim();
+    if !trimmed_key.is_empty() {
+        req = req.bearer_auth(trimmed_key);
+    }
+
+    let response = req.send().await?;
+    let status = response.status();
+    if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
+        let detail = body.chars().take(240).collect::<String>();
+        return Err(AppError::Validation(if detail.is_empty() {
+            format!("Сервер вернул HTTP {status}")
+        } else {
+            format!("HTTP {status}: {detail}")
+        }));
+    }
+
+    let body_text = response.text().await?;
+    let models = parse_models_response(&body_text);
+
+    if let Ok(mut cache) = state.model_capabilities.lock() {
+        cache.insert(trimmed_url, models.clone());
+    }
+
+    Ok(models)
+}
+
+#[tauri::command]
+pub fn cancel_generation(state: State<'_, AppState>, chat_id: String) -> Result<(), AppError> {
+    let streams = state.lock_streams()?;
+    if let Some(token) = streams.get(&chat_id) {
+        token.cancel();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn generate_reply(
+    state: State<'_, AppState>,
+    chat_id: String,
+    mode: GenerateMode,
+    on_event: Channel<StreamEvent>,
+) -> Result<Message, AppError> {
+    // 1. Register cancellation token for this chat
+    let cancel_token = CancellationToken::new();
+    {
+        let mut streams = state.lock_streams()?;
+        if streams.contains_key(&chat_id) {
+            return Err(AppError::Validation(
+                "Генерация для этого чата уже выполняется".to_string(),
+            ));
+        }
+        streams.insert(chat_id.clone(), cancel_token.clone());
+    }
+    let _guard = StreamGuard {
+        state: &state,
+        chat_id: chat_id.clone(),
+    };
+
+    // 2. Load settings snapshot
+    let settings_val = read_settings_from_dir(&state.app_data_dir)?;
+    let settings = SettingsSnapshot::from_json_value(settings_val);
+    let profile = settings.active_profile();
+
+    let base_url = profile.base_url.trim().trim_end_matches('/').to_string();
+    if base_url.is_empty() {
+        let msg = "Не указан Base URL активного профиля API".to_string();
+        let _ = on_event.send(StreamEvent::Error {
+            message: msg.clone(),
+        });
+        return Err(AppError::Validation(msg));
+    }
+
+    let model_id = profile.model_id.trim().to_string();
+    if model_id.is_empty() {
+        let msg = "Не указан Model ID в настройках подключения".to_string();
+        let _ = on_event.send(StreamEvent::Error {
+            message: msg.clone(),
+        });
+        return Err(AppError::Validation(msg));
+    }
+
+    // 3. Load chat, optional character, GM metadata/scenes, and messages; prepare DB row
+    let (
+        chat_mode,
+        chat_title,
+        gm_config,
+        world_state,
+        gm_scratchpad,
+        scenes,
+        codex_entries,
+        character,
+        history_for_prompt,
+        target_msg_id,
+        target_swipe_idx,
+        prefix_text,
+        backup_swipes,
+    ) = {
+        let mut conn = state.lock_db()?;
+
+        let chat_row: Option<(Option<String>, String, String, String, String, String)> = conn
+            .query_row(
+                "SELECT character_id, title, mode, gm_config_json, world_state_json, gm_scratchpad FROM chats WHERE id = ?1",
+                params![chat_id],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                        row.get(5)?,
+                    ))
+                },
+            )
+            .optional()?;
+
+        let (character_id, chat_title, chat_mode, gm_config_raw, world_state_raw, gm_scratchpad) =
+            chat_row.ok_or_else(|| AppError::NotFound(format!("Чат {chat_id} не найден")))?;
+
+        let gm_config: Option<GmConfig> = if chat_mode == "gm" {
+            parse_gm_config_str(&gm_config_raw)
+        } else {
+            None
+        };
+
+        let world_state: WorldState = if chat_mode == "gm" {
+            parse_world_state_str(&world_state_raw).unwrap_or_default()
+        } else {
+            WorldState::default()
+        };
+
+        let scenes: Vec<Scene> = if chat_mode == "gm" {
+            fetch_scenes_internal(&conn, &chat_id)?
+        } else {
+            Vec::new()
+        };
+
+        let codex_entries: Vec<CodexEntry> = if chat_mode == "gm" {
+            fetch_codex_entries_internal(&conn, &chat_id)?
+        } else {
+            Vec::new()
+        };
+
+        let character: Option<Character> = if let Some(cid) = character_id {
+            conn.query_row(
+                "
+                SELECT id, name, tagline, description, personality, scenario,
+                       first_message, example_dialogue, system_prompt, post_history_instructions,
+                       avatar_path, tags_json, created_at, updated_at
+                FROM characters WHERE id = ?1
+                ",
+                params![cid],
+                row_to_character,
+            )
+            .optional()?
+        } else {
+            None
+        };
+
+        let all_messages = fetch_chat_messages_internal(&conn, &chat_id)?;
+        let active_scene_id = if chat_mode == "gm" {
+            resolve_active_scene_id(&conn, &chat_id)?
+        } else {
+            None
+        };
+        let now = Utc::now().to_rfc3339();
+
+        let (history_for_prompt, target_msg_id, target_swipe_idx, prefix_text, backup_swipes) =
+            match &mode {
+            GenerateMode::NewReply => {
+                let new_msg_id = Uuid::new_v4().to_string();
+                let swipes = vec![String::new()];
+                let swipes_json = serde_json::to_string(&swipes)?;
+
+                let tx = conn.transaction()?;
+                tx.execute(
+                    "
+                    INSERT INTO messages (
+                        id, chat_id, role, swipes_json, active_swipe, model, token_count,
+                        scene_id, context_flag, ooc_ttl, created_at, updated_at
+                    ) VALUES (?1, ?2, 'assistant', ?3, 0, ?4, NULL, ?5, 'normal', NULL, ?6, ?6)
+                    ",
+                    params![new_msg_id, chat_id, swipes_json, model_id, active_scene_id, now],
+                )?;
+                tx.execute(
+                    "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
+                    params![now, chat_id],
+                )?;
+                tx.commit()?;
+
+                (
+                    all_messages,
+                    new_msg_id,
+                    0usize,
+                    String::new(),
+                    None,
+                )
+            }
+            GenerateMode::Regenerate { message_id } => {
+                let mut existing = fetch_message_by_id(&conn, message_id)?;
+                if existing.chat_id != chat_id {
+                    return Err(AppError::Validation(
+                        "Сообщение не принадлежит выбранному чату".to_string(),
+                    ));
+                }
+                if existing.role != "assistant" {
+                    return Err(AppError::Validation(
+                        "Регенерировать можно только сообщения ассистента".to_string(),
+                    ));
+                }
+
+                let prev_swipes = existing.swipes.clone();
+                let prev_active = existing.active_swipe;
+
+                let pos = all_messages
+                    .iter()
+                    .position(|m| m.id == *message_id)
+                    .unwrap_or(all_messages.len());
+                let history = all_messages[..pos].to_vec();
+
+                existing.swipes.push(String::new());
+                let new_swipe_idx = existing.swipes.len() - 1;
+                let swipes_json = serde_json::to_string(&existing.swipes)?;
+                let idx_i64 = i64::try_from(new_swipe_idx).unwrap_or(0);
+
+                conn.execute(
+                    "UPDATE messages SET swipes_json = ?1, active_swipe = ?2, model = ?3, updated_at = ?4 WHERE id = ?5",
+                    params![swipes_json, idx_i64, model_id, now, message_id],
+                )?;
+
+                (
+                    history,
+                    message_id.clone(),
+                    new_swipe_idx,
+                    String::new(),
+                    Some((prev_swipes, prev_active)),
+                )
+            }
+            GenerateMode::Continue { message_id } => {
+                let existing = fetch_message_by_id(&conn, message_id)?;
+                if existing.chat_id != chat_id {
+                    return Err(AppError::Validation(
+                        "Сообщение не принадлежит выбранному чату".to_string(),
+                    ));
+                }
+
+                let pos = all_messages
+                    .iter()
+                    .position(|m| m.id == *message_id)
+                    .map(|idx| idx + 1)
+                    .unwrap_or(all_messages.len());
+                let history = all_messages[..pos].to_vec();
+
+                let prefix = existing
+                    .swipes
+                    .get(existing.active_swipe)
+                    .cloned()
+                    .unwrap_or_default();
+
+                (
+                    history,
+                    message_id.clone(),
+                    existing.active_swipe,
+                    prefix,
+                    None,
+                )
+            }
+        };
+
+        (
+            chat_mode,
+            chat_title,
+            gm_config,
+            world_state,
+            gm_scratchpad,
+            scenes,
+            codex_entries,
+            character,
+            history_for_prompt,
+            target_msg_id,
+            target_swipe_idx,
+            prefix_text,
+            backup_swipes,
+        )
+    };
+
+    let _ = on_event.send(StreamEvent::Started {
+        message_id: target_msg_id.clone(),
+        swipe_index: target_swipe_idx,
+    });
+
+    // 4. Build prompt messages and dynamic sampler payload
+    let prompt_messages = if chat_mode == "gm" {
+        let cfg = gm_config.unwrap_or_default();
+        build_gm_prompt(
+            &settings,
+            &chat_title,
+            &cfg,
+            &world_state,
+            &gm_scratchpad,
+            &scenes,
+            &codex_entries,
+            &history_for_prompt,
+        )
+        .llm_messages
+    } else {
+        build_completion_messages(&settings, character.as_ref(), &history_for_prompt)
+    };
+
+    let supported_from_profile = profile
+        .cached_models
+        .iter()
+        .find(|m| m.id == model_id)
+        .and_then(|m| m.supported_parameters.clone());
+
+    let supported_from_cache = if supported_from_profile.is_some() {
+        None
+    } else if let Ok(cache) = state.model_capabilities.lock() {
+        cache
+            .get(&base_url)
+            .and_then(|list| list.iter().find(|m| m.id == model_id))
+            .and_then(|m| m.supported_parameters.clone())
+    } else {
+        None
+    };
+
+    let supported_params = supported_from_profile.or(supported_from_cache);
+
+    let endpoint = format!("{base_url}/chat/completions");
+    let use_stream = settings.general.streaming;
+
+    let payload = build_completions_request(
+        model_id.clone(),
+        prompt_messages,
+        use_stream,
+        &settings.generation,
+        supported_params.as_deref(),
+    );
+
+    let mut req = state
+        .http_client
+        .post(&endpoint)
+        .timeout(Duration::from_secs(180))
+        .json(&payload);
+
+    let trimmed_key = profile.api_key.trim();
+    if !trimmed_key.is_empty() {
+        req = req.bearer_auth(trimmed_key);
+    }
+
+    // 5. Execute request with cancellation support
+    let send_result = tokio::select! {
+        _ = cancel_token.cancelled() => {
+            return handle_cancelled(
+                &state,
+                &chat_id,
+                &target_msg_id,
+                target_swipe_idx,
+                &prefix_text,
+                "",
+                &mode,
+                backup_swipes,
+                &on_event,
+            );
+        }
+        res = req.send() => res,
+    };
+
+    let response = match send_result {
+        Ok(resp) => resp,
+        Err(err) => {
+            let err_msg = format!("Ошибка запроса к API: {err}");
+            rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
+            let _ = on_event.send(StreamEvent::Error {
+                message: err_msg.clone(),
+            });
+            return Err(AppError::Validation(err_msg));
+        }
+    };
+
+    let status = response.status();
+    if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
+        let detail = body.chars().take(320).collect::<String>();
+        let err_msg = if detail.is_empty() {
+            format!("API вернул ошибку HTTP {status}")
+        } else {
+            format!("HTTP {status}: {detail}")
+        };
+        rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
+        let _ = on_event.send(StreamEvent::Error {
+            message: err_msg.clone(),
+        });
+        return Err(AppError::Validation(err_msg));
+    }
+
+    let mut generated = String::new();
+    let mut usage_tokens: Option<i64> = None;
+    let mut was_cancelled = false;
+    let mut secret_filter = if chat_mode == "gm" {
+        Some(GmSecretsStreamFilter::new())
+    } else {
+        None
+    };
+
+    if use_stream {
+        let mut byte_stream = response.bytes_stream();
+        let mut raw_buffer: Vec<u8> = Vec::new();
+        let mut sse_done = false;
+
+        loop {
+            let next_chunk = tokio::select! {
+                _ = cancel_token.cancelled() => {
+                    was_cancelled = true;
+                    break;
+                }
+                item = byte_stream.next() => item,
+            };
+
+            match next_chunk {
+                Some(Ok(bytes)) => {
+                    raw_buffer.extend_from_slice(&bytes);
+
+                    while let Some(newline_pos) = raw_buffer.iter().position(|&b| b == b'\n') {
+                        let line_bytes: Vec<u8> = raw_buffer.drain(..=newline_pos).collect();
+                        let line = String::from_utf8_lossy(&line_bytes);
+                        let trimmed = line.trim_end_matches(['\r', '\n']).trim();
+
+                        if trimmed.is_empty() || trimmed.starts_with(':') {
+                            continue;
+                        }
+
+                        if let Some(data_payload) = trimmed.strip_prefix("data:") {
+                            let data = data_payload.trim();
+                            if data == "[DONE]" {
+                                sse_done = true;
+                                break;
+                            }
+
+                            if let Ok(parsed) = serde_json::from_str::<SseChunk>(data) {
+                                if let Some(u) = parsed.usage {
+                                    if u.completion_tokens.is_some() {
+                                        usage_tokens = u.completion_tokens;
+                                    }
+                                }
+                                if let Some(choices) = parsed.choices {
+                                    if let Some(first) = choices.into_iter().next() {
+                                        if let Some(delta) = first.delta {
+                                            let content_piece = delta.content.unwrap_or_default();
+                                            let reasoning_piece =
+                                                delta.reasoning_content.or(delta.reasoning);
+
+                                            let visible_piece = if let Some(ref mut flt) =
+                                                secret_filter
+                                            {
+                                                if content_piece.is_empty() {
+                                                    String::new()
+                                                } else {
+                                                    let out = flt.push(&content_piece);
+                                                    if out.entered_secret_mode {
+                                                        let _ = on_event.send(
+                                                            StreamEvent::GmSecretActive {
+                                                                active: true,
+                                                            },
+                                                        );
+                                                    }
+                                                    out.visible_chunk
+                                                }
+                                            } else {
+                                                content_piece
+                                            };
+
+                                            if !visible_piece.is_empty() {
+                                                generated.push_str(&visible_piece);
+                                            }
+                                            if !visible_piece.is_empty() || reasoning_piece.is_some()
+                                            {
+                                                let _ = on_event.send(StreamEvent::Delta {
+                                                    chunk: visible_piece,
+                                                    reasoning_chunk: reasoning_piece,
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if sse_done {
+                        break;
+                    }
+                }
+                Some(Err(err)) => {
+                    let err_msg = format!("Ошибка чтения потока SSE: {err}");
+                    if generated.is_empty() {
+                        rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
+                    } else {
+                        let _ = persist_generated_content(
+                            &state,
+                            &chat_id,
+                            &target_msg_id,
+                            target_swipe_idx,
+                            &format!("{prefix_text}{generated}"),
+                            None,
+                            &model_id,
+                            usage_tokens,
+                        );
+                    }
+                    let _ = on_event.send(StreamEvent::Error {
+                        message: err_msg.clone(),
+                    });
+                    return Err(AppError::Validation(err_msg));
+                }
+                None => break,
+            }
+        }
+    } else {
+        let body_text = response.text().await?;
+        if let Ok(parsed) = serde_json::from_str::<SseChunk>(&body_text) {
+            if let Some(u) = parsed.usage {
+                usage_tokens = u.completion_tokens;
+            }
+            if let Some(choices) = parsed.choices {
+                if let Some(first) = choices.into_iter().next() {
+                    if let Some(msg) = first.message {
+                        if let Some(content) = msg.content {
+                            let visible_piece = if let Some(ref mut flt) = secret_filter {
+                                let out = flt.push(&content);
+                                if out.entered_secret_mode {
+                                    let _ = on_event.send(StreamEvent::GmSecretActive {
+                                        active: true,
+                                    });
+                                }
+                                out.visible_chunk
+                            } else {
+                                content
+                            };
+                            if !visible_piece.is_empty() {
+                                generated.push_str(&visible_piece);
+                                let _ = on_event.send(StreamEvent::Delta {
+                                    chunk: visible_piece,
+                                    reasoning_chunk: None,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if was_cancelled {
+        return handle_cancelled(
+            &state,
+            &chat_id,
+            &target_msg_id,
+            target_swipe_idx,
+            &prefix_text,
+            &generated,
+            &mode,
+            backup_swipes,
+            &on_event,
+        );
+    }
+
+    let extracted_hidden_notes = if let Some(flt) = secret_filter {
+        let tail = flt.finish();
+        if !tail.visible_tail.is_empty() {
+            generated.push_str(&tail.visible_tail);
+            let _ = on_event.send(StreamEvent::Delta {
+                chunk: tail.visible_tail,
+                reasoning_chunk: None,
+            });
+        }
+        let trimmed_secret = tail.hidden_notes.trim().to_string();
+        if trimmed_secret.is_empty() {
+            None
+        } else {
+            Some(trimmed_secret)
+        }
+    } else {
+        None
+    };
+
+    if generated.trim().is_empty() && prefix_text.is_empty() && extracted_hidden_notes.is_none() {
+        let err_msg = "Модель вернула пустой ответ".to_string();
+        rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
+        let _ = on_event.send(StreamEvent::Error {
+            message: err_msg.clone(),
+        });
+        return Err(AppError::Validation(err_msg));
+    }
+
+    let full_content = if chat_mode == "gm" {
+        format!("{prefix_text}{generated}").trim_end().to_string()
+    } else {
+        format!("{prefix_text}{generated}")
+    };
+    let estimated = i64::try_from(estimate_tokens(&full_content)).ok();
+    let final_tokens = usage_tokens.or(estimated);
+
+    let saved = persist_generated_content(
+        &state,
+        &chat_id,
+        &target_msg_id,
+        target_swipe_idx,
+        &full_content,
+        extracted_hidden_notes,
+        &model_id,
+        final_tokens,
+    )?;
+
+    if chat_mode == "gm" {
+        if let Ok(conn) = state.lock_db() {
+            let _ = conn.execute(
+                "
+                UPDATE messages
+                SET ooc_ttl = ooc_ttl - 1
+                WHERE chat_id = ?1
+                  AND context_flag = 'ooc'
+                  AND ooc_ttl IS NOT NULL
+                  AND ooc_ttl > 0
+                ",
+                params![chat_id],
+            );
+        }
+    }
+
+    let _ = on_event.send(StreamEvent::Finished {
+        message_id: saved.id.clone(),
+        full_content,
+        token_count: saved.token_count,
+    });
+
+    Ok(saved)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_cancelled(
+    state: &AppState,
+    chat_id: &str,
+    target_msg_id: &str,
+    target_swipe_idx: usize,
+    prefix_text: &str,
+    generated: &str,
+    mode: &GenerateMode,
+    backup_swipes: Option<(Vec<String>, usize)>,
+    on_event: &Channel<StreamEvent>,
+) -> Result<Message, AppError> {
+    if generated.is_empty() {
+        rollback_if_empty(state, target_msg_id, mode, backup_swipes);
+        let _ = on_event.send(StreamEvent::Cancelled {
+            message_id: target_msg_id.to_string(),
+            partial_content: prefix_text.to_string(),
+        });
+        return Err(AppError::Validation("Генерация отменена".to_string()));
+    }
+
+    let partial_content = format!("{prefix_text}{generated}");
+    let estimated = i64::try_from(estimate_tokens(&partial_content)).ok();
+    let saved = persist_generated_content(
+        state,
+        chat_id,
+        target_msg_id,
+        target_swipe_idx,
+        &partial_content,
+        None,
+        "",
+        estimated,
+    )?;
+
+    let _ = on_event.send(StreamEvent::Cancelled {
+        message_id: saved.id.clone(),
+        partial_content,
+    });
+
+    Ok(saved)
+}
+
+fn rollback_if_empty(
+    state: &AppState,
+    target_msg_id: &str,
+    mode: &GenerateMode,
+    backup_swipes: Option<(Vec<String>, usize)>,
+) {
+    if let Ok(conn) = state.lock_db() {
+        match mode {
+            GenerateMode::NewReply => {
+                let _ = conn.execute("DELETE FROM messages WHERE id = ?1", params![target_msg_id]);
+            }
+            GenerateMode::Regenerate { .. } => {
+                if let Some((prev_swipes, prev_active)) = backup_swipes {
+                    if let Ok(json) = serde_json::to_string(&prev_swipes) {
+                        let active_i64 = i64::try_from(prev_active).unwrap_or(0);
+                        let _ = conn.execute(
+                            "UPDATE messages SET swipes_json = ?1, active_swipe = ?2 WHERE id = ?3",
+                            params![json, active_i64, target_msg_id],
+                        );
+                    }
+                }
+            }
+            GenerateMode::Continue { .. } => {}
+        }
+    }
+}
+
+fn persist_generated_content(
+    state: &AppState,
+    chat_id: &str,
+    message_id: &str,
+    swipe_idx: usize,
+    content: &str,
+    gm_hidden_notes: Option<String>,
+    model_id: &str,
+    token_count: Option<i64>,
+) -> Result<Message, AppError> {
+    let mut conn = state.lock_db()?;
+    let mut msg = fetch_message_by_id(&conn, message_id)?;
+
+    if swipe_idx < msg.swipes.len() {
+        msg.swipes[swipe_idx] = content.to_string();
+    } else {
+        msg.swipes.push(content.to_string());
+    }
+    msg.active_swipe = swipe_idx.min(msg.swipes.len().saturating_sub(1));
+
+    if let Some(new_notes) = gm_hidden_notes.filter(|s| !s.trim().is_empty()) {
+        msg.gm_hidden_notes = match msg.gm_hidden_notes.take() {
+            Some(prev) if !prev.trim().is_empty() => Some(format!("{prev}\n\n{new_notes}")),
+            _ => Some(new_notes),
+        };
+    }
+
+    let now = Utc::now().to_rfc3339();
+    let swipes_json = serde_json::to_string(&msg.swipes)?;
+    let active_i64 = i64::try_from(msg.active_swipe).unwrap_or(0);
+    let model_opt = if model_id.is_empty() {
+        msg.model.clone()
+    } else {
+        Some(model_id.to_string())
+    };
+
+    let tx = conn.transaction()?;
+    tx.execute(
+        "
+        UPDATE messages
+        SET swipes_json = ?1, active_swipe = ?2, model = ?3, token_count = ?4, gm_hidden_notes = ?5, updated_at = ?6
+        WHERE id = ?7
+        ",
+        params![
+            swipes_json,
+            active_i64,
+            model_opt,
+            token_count,
+            msg.gm_hidden_notes,
+            now,
+            message_id
+        ],
+    )?;
+    tx.execute(
+        "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
+        params![now, chat_id],
+    )?;
+    tx.commit()?;
+
+    msg.model = model_opt;
+    msg.token_count = token_count;
+    msg.updated_at = now;
+    Ok(msg)
+}

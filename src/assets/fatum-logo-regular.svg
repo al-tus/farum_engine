@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="340 318 1080 256" style="color:#F2F2F2">
+  <title>fatum</title>
+  <g transform="translate(0 546) skewX(-16.7)" fill="none" stroke="currentColor" stroke-width="36" stroke-linejoin="round" stroke-linecap="butt">
+    <!-- f -->
+    <path d="M414 0 V-170 L440 -196 H505"/>
+    <path d="M338 -124 H504"/>
+    <!-- a -->
+    <path d="M592 -139 H680 L695 -124 V-13 H600 L584 -30 V-60 L600 -75 H695"/>
+    <!-- t -->
+    <path d="M819 -195 V-30 L832 -13 H895"/>
+    <path d="M753 -140 H898"/>
+    <!-- u -->
+    <path d="M972 -152 V-30 L987 -13 H1068 L1083 -30 V-152"/>
+    <!-- m -->
+    <path d="M1158 0 V-139 H1335 L1348 -126 V0"/>
+    <path d="M1230 -139 V0"/>
+  </g>
+</svg>

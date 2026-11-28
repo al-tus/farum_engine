@@ -1,59 +1,322 @@
-import { Fragment, useEffect, useRef, useState } from "react";
-import { Check, Copy, Pencil, RotateCw, X } from "lucide-react";
-import type { Character, Message } from "../../types";
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Copy,
+  Eye,
+  EyeOff,
+  FileText,
+  Loader2,
+  Lock,
+  Pencil,
+  Pin,
+  RotateCw,
+  Sparkles,
+  Terminal,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useChat } from "../../context/ChatContext";
+import { useSettings } from "../../context/SettingsContext";
+import { detectUnsupportedSampler } from "../../lib/errorRecovery";
+import { formatShortTime } from "../../lib/format";
+import { applyMessageMacros } from "../../lib/macros";
+import type {
+  Message,
+  MessageContextFlag,
+  SamplerKey,
+  Scene,
+  SceneContextMode,
+} from "../../types";
+import { CharacterAvatar, SegmentedControl, TextArea } from "../ui";
+import { MarkdownMessage } from "./MarkdownMessage";
 
-interface ChatFeedProps {
-  character: Character;
-  messages: Message[];
-  onEditMessage: (messageId: string, newContent: string) => void;
-  onRegenerateMessage: (messageId: string) => void;
+function estimateTokens(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 4));
 }
 
-function renderFormattedParagraph(paragraph: string) {
-  const parts = paragraph.split(/(\*[^*]+\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
-      return (
-        <em key={idx} className="italic text-muted">
-          {part.slice(1, -1)}
-        </em>
-      );
+function SceneDivider({
+  scene,
+  hiddenCount,
+  isLocallyExpanded,
+  isSummarizing,
+  onToggleLocalExpand,
+  onSummarizeScene,
+  onUpdateScene,
+}: {
+  scene: Scene;
+  hiddenCount: number;
+  isLocallyExpanded: boolean;
+  isSummarizing: boolean;
+  onToggleLocalExpand: () => void;
+  onSummarizeScene: () => void;
+  onUpdateScene: (
+    sceneId: string,
+    patch: {
+      title?: string;
+      contextMode?: SceneContextMode;
+      summary?: string;
     }
-    return <Fragment key={idx}>{part}</Fragment>;
-  });
-}
+  ) => Promise<void>;
+}) {
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(scene.title);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  const [summaryDraft, setSummaryDraft] = useState(scene.summary);
 
-function MessageContent({ content }: { content: string }) {
-  const paragraphs = content.split(/\n\s*\n/);
+  useEffect(() => {
+    setTitleDraft(scene.title);
+  }, [scene.title]);
+
+  useEffect(() => {
+    setSummaryDraft(scene.summary);
+  }, [scene.summary]);
+
+  const commitTitle = () => {
+    setIsRenaming(false);
+    const trimmed = titleDraft.trim();
+    if (trimmed && trimmed !== scene.title) {
+      void onUpdateScene(scene.id, { title: trimmed });
+    } else {
+      setTitleDraft(scene.title);
+    }
+  };
+
+  const commitSummary = () => {
+    if (summaryDraft !== scene.summary) {
+      void onUpdateScene(scene.id, { summary: summaryDraft });
+    }
+  };
+
+  const isFolded = scene.contextMode !== "full";
+
   return (
-    <div className="space-y-3.5 text-[15px] leading-[1.65] text-primary">
-      {paragraphs.map((paragraph, index) => (
-        <p key={index} className="whitespace-pre-wrap">
-          {renderFormattedParagraph(paragraph)}
-        </p>
-      ))}
+    <div className="my-4 first:mt-0 space-y-2">
+      <div className="py-2 border-y border-hairline flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[11px] font-mono text-muted shrink-0">
+            #{scene.orderIndex}
+          </span>
+          {isRenaming ? (
+            <input
+              type="text"
+              value={titleDraft}
+              autoFocus
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitTitle();
+                } else if (e.key === "Escape") {
+                  setTitleDraft(scene.title);
+                  setIsRenaming(false);
+                }
+              }}
+              className="h-6 px-2 rounded-[4px] bg-elevated border border-accent text-[12.5px] font-medium text-primary focus:outline-none"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsRenaming(true)}
+              title="Нажмите, чтобы переименовать сцену"
+              className="text-[12.5px] font-medium text-primary hover:text-accent transition-colors duration-150 truncate cursor-pointer"
+            >
+              {scene.title}
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsSummaryOpen((v) => !v)}
+            className={[
+              "h-7 px-2 rounded-[var(--radius-sm)] border text-[11.5px] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer",
+              isSummaryOpen || scene.summary.trim()
+                ? "bg-elevated border-hairline text-primary"
+                : "bg-transparent border-hairline text-muted hover:text-primary",
+            ].join(" ")}
+          >
+            <FileText className="w-3 h-3" strokeWidth={1.6} />
+            <span>Сводка</span>
+          </button>
+
+          <SegmentedControl<SceneContextMode>
+            ariaLabel={`Режим контекста сцены ${scene.title}`}
+            value={scene.contextMode as SceneContextMode}
+            options={[
+              { value: "full", label: "Full" },
+              { value: "summary", label: "Summary" },
+              { value: "muted", label: "Muted" },
+            ]}
+            onChange={(mode) =>
+              void onUpdateScene(scene.id, { contextMode: mode })
+            }
+          />
+        </div>
+      </div>
+
+      {isSummaryOpen && (
+        <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline p-2.5 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted flex-wrap">
+            <span>Сводка сцены (используется в режиме Summary)</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={isSummarizing}
+                onClick={onSummarizeScene}
+                className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                {isSummarizing ? (
+                  <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                ) : (
+                  <Sparkles className="w-3 h-3 text-accent" />
+                )}
+                <span>
+                  {isSummarizing ? "Генерация…" : "Сгенерировать сводку"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={commitSummary}
+                className="text-accent hover:underline cursor-pointer"
+              >
+                Сохранить
+              </button>
+            </div>
+          </div>
+          <TextArea
+            rows={3}
+            value={summaryDraft}
+            onChange={(e) => setSummaryDraft(e.target.value)}
+            onBlur={commitSummary}
+            placeholder="Кратко опишите ключевые события и итоги сцены…"
+            className="text-[12.5px]"
+          />
+        </div>
+      )}
+
+      {isFolded && (
+        <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-2.5 flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="text-[11.5px] font-mono text-muted">
+              {scene.contextMode === "summary"
+                ? `Сцена свёрнута в сводку · скрыто сообщений: ${hiddenCount}`
+                : `Сцена заглушена (Muted) · скрыто сообщений: ${hiddenCount}`}
+            </div>
+            {scene.summary.trim() && (
+              <p className="text-[12.5px] leading-[1.45] text-muted line-clamp-2">
+                {scene.summary}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleLocalExpand}
+            className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-[11.5px] text-primary inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer"
+          >
+            <Eye className="w-3 h-3 text-muted" strokeWidth={1.6} />
+            <span>
+              {isLocallyExpanded ? "Скрыть сообщения" : "Показать сообщения"}
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-export function ChatFeed({
-  character,
-  messages,
-  onEditMessage,
-  onRegenerateMessage,
-}: ChatFeedProps) {
+export function ChatFeed() {
+  const { settings, updateSettingsImmediate } = useSettings();
+  const { showTimestamps, showTokenCount } = settings.appearance;
+  const { autoScroll } = settings.general;
+
+  const {
+    activeChatId,
+    activeChat,
+    activeCharacter,
+    scenes,
+    messages,
+    isLoading,
+    isGenerating,
+    streamingMessageId,
+    streamingReasoning,
+    isStreamingGmSecret,
+    generationError,
+    clearGenerationError,
+    retryLastGeneration,
+    generateReply,
+    editMessage,
+    removeMessage,
+    switchSwipe,
+    updateScene,
+    summarizeSceneAction,
+    summarizingSceneIds,
+    setMessageContextFlag,
+  } = useChat();
+
   const bottomRef = useRef<HTMLDivElement>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftContent, setDraftContent] = useState("");
+  const [expandedFoldedScenes, setExpandedFoldedScenes] = useState<
+    Record<string, boolean>
+  >({});
+
+  const isGmMode = activeChat?.mode === "gm";
+  const personaName = settings.prompts.persona.name;
+  const effectiveCharName = isGmMode
+    ? activeChat?.title || "ГМ"
+    : activeCharacter?.name;
+
+  const activeStreamingText = streamingMessageId
+    ? messages.find((m) => m.id === streamingMessageId)?.swipes[0] ?? ""
+    : "";
 
   useEffect(() => {
+    setExpandedFoldedScenes({});
+  }, [activeChatId]);
+
+  useEffect(() => {
+    if (!autoScroll) return;
     bottomRef.current?.scrollIntoView({ behavior: "auto" });
-  }, [messages.length, character.id]);
+  }, [
+    messages.length,
+    activeChatId,
+    autoScroll,
+    activeStreamingText.length,
+    streamingReasoning,
+  ]);
+
+  const getMessageText = (msg: Message): string => {
+    return msg.swipes[msg.activeSwipe] ?? msg.swipes[0] ?? "";
+  };
+
+  const getDisplayText = (raw: string): string => {
+    return applyMessageMacros(raw, effectiveCharName, personaName);
+  };
+
+  const getAuthorName = (msg: Message): string => {
+    if (msg.role === "user") {
+      return personaName.trim() || "Вы";
+    }
+    if (msg.role === "system") {
+      return "Система";
+    }
+    if (isGmMode) {
+      return activeChat?.title || "Мастер";
+    }
+    return activeCharacter?.name ?? "Ассистент";
+  };
 
   const handleCopy = async (message: Message) => {
     try {
-      await navigator.clipboard.writeText(message.content);
+      await navigator.clipboard.writeText(getDisplayText(getMessageText(message)));
       setCopiedId(message.id);
       window.setTimeout(() => {
         setCopiedId((prev) => (prev === message.id ? null : prev));
@@ -65,154 +328,502 @@ export function ChatFeed({
 
   const startEditing = (message: Message) => {
     setEditingId(message.id);
-    setDraftContent(message.content);
+    setDraftContent(getMessageText(message));
   };
 
-  const commitEdit = (messageId: string) => {
+  const commitEdit = async (messageId: string) => {
     const trimmed = draftContent.trim();
-    if (trimmed) {
-      onEditMessage(messageId, trimmed);
-    }
     setEditingId(null);
+    if (trimmed) {
+      await editMessage(messageId, trimmed);
+    }
+  };
+
+  const toggleFlag = async (
+    message: Message,
+    targetFlag: MessageContextFlag
+  ) => {
+    const nextFlag: MessageContextFlag =
+      message.contextFlag === targetFlag ? "normal" : targetFlag;
+    await setMessageContextFlag(message.id, nextFlag);
+  };
+
+  const lastAssistantId = [...messages]
+    .reverse()
+    .find((m) => m.role === "assistant")?.id;
+
+  const unsupportedSampler = generationError
+    ? detectUnsupportedSampler(generationError, settings.generation)
+    : null;
+
+  const activeProfile =
+    settings.connections.profiles.find(
+      (p) => p.id === settings.connections.activeProfileId
+    ) ?? settings.connections.profiles[0];
+
+  const handleDisableSamplerAndRetry = async (samplerKey: SamplerKey) => {
+    const modelId = activeProfile?.modelId.trim();
+    await updateSettingsImmediate((prev) => {
+      const currentExcluded =
+        modelId && prev.generation.excludedByModel?.[modelId]
+          ? prev.generation.excludedByModel[modelId]
+          : [];
+      const nextExcluded =
+        modelId && !currentExcluded.includes(samplerKey)
+          ? [...currentExcluded, samplerKey]
+          : currentExcluded;
+
+      return {
+        ...prev,
+        generation: {
+          ...prev.generation,
+          activePresetId: "custom",
+          [samplerKey]: {
+            ...prev.generation[samplerKey],
+            enabled: false,
+          },
+          excludedByModel: modelId
+            ? {
+                ...prev.generation.excludedByModel,
+                [modelId]: nextExcluded,
+              }
+            : prev.generation.excludedByModel,
+        },
+      };
+    });
+    await retryLastGeneration();
+  };
+
+  const renderMessageItem = (message: Message) => {
+    const isUser = message.role === "user";
+    const isAssistant = message.role === "assistant";
+    const isEditing = editingId === message.id;
+    const isStreamingThis = isGenerating && streamingMessageId === message.id;
+    const content = getMessageText(message);
+    const swipeCount = message.swipes.length;
+    const isLastAssistant = isAssistant && message.id === lastAssistantId;
+
+    const flag = message.contextFlag;
+    const isPinned = isGmMode && flag === "pinned";
+    const isMuted = isGmMode && flag === "muted";
+    const isOoc = isGmMode && flag === "ooc";
+    const isOocExpired = isOoc && (message.oocTtl ?? 0) <= 0;
+
+    return (
+      <article
+        key={message.id}
+        className={[
+          "group py-5 border-b border-hairline last:border-b-0 transition-opacity duration-150",
+          isPinned ? "border-l-2 border-l-accent pl-3.5" : "",
+          isMuted || isOocExpired ? "opacity-45" : "",
+        ].join(" ")}
+      >
+        {/* Editorial message header */}
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            {isUser ? (
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-3.5 rounded-[2px] bg-accent shrink-0"
+              />
+            ) : isGmMode ? (
+              <span className="w-5 h-5 rounded-[4px] bg-recessed border border-hairline flex items-center justify-center text-accent shrink-0">
+                <Compass className="w-3 h-3" strokeWidth={1.6} />
+              </span>
+            ) : (
+              <CharacterAvatar
+                name={activeCharacter?.name ?? "Ассистент"}
+                avatarPath={activeCharacter?.avatarPath}
+                size="xs"
+              />
+            )}
+
+            <span className="text-[13px] font-medium text-primary truncate">
+              {getAuthorName(message)}
+            </span>
+
+            {showTimestamps && (
+              <span className="text-[11.5px] text-muted">
+                {formatShortTime(message.createdAt)}
+              </span>
+            )}
+
+            {isPinned && (
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-mono">
+                Pinned
+              </span>
+            )}
+
+            {isMuted && (
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-elevated border border-hairline text-muted text-[10.5px] font-mono">
+                Muted
+              </span>
+            )}
+
+            {isOoc && (
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-recessed border border-hairline text-muted text-[10.5px] font-mono">
+                {isOocExpired
+                  ? "OOC · истёк"
+                  : `OOC · осталось ${message.oocTtl} ход.`}
+              </span>
+            )}
+
+            {isStreamingThis && (
+              <span className="text-[11px] font-mono text-accent">
+                генерация…
+              </span>
+            )}
+          </div>
+
+          {/* Quiet hover actions */}
+          {!isEditing && !isStreamingThis && (
+            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
+              {isAssistant && swipeCount > 1 && (
+                <div className="flex items-center gap-0.5 mr-1 px-1 rounded-[4px] border border-hairline bg-recessed">
+                  <button
+                    type="button"
+                    disabled={message.activeSwipe === 0}
+                    onClick={() =>
+                      void switchSwipe(message.id, message.activeSwipe - 1)
+                    }
+                    aria-label="Предыдущий вариант"
+                    className="w-5 h-6 flex items-center justify-center text-muted hover:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  </button>
+                  <span className="text-[11px] font-mono text-muted px-0.5">
+                    {message.activeSwipe + 1} / {swipeCount}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={message.activeSwipe >= swipeCount - 1}
+                    onClick={() =>
+                      void switchSwipe(message.id, message.activeSwipe + 1)
+                    }
+                    aria-label="Следующий вариант"
+                    className="w-5 h-6 flex items-center justify-center text-muted hover:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  </button>
+                </div>
+              )}
+
+              {isGmMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void toggleFlag(message, "pinned")}
+                    aria-label="Закрепить в контексте (Pin)"
+                    title={isPinned ? "Открепить" : "Закрепить (Pin)"}
+                    className={[
+                      "w-7 h-7 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
+                      isPinned
+                        ? "text-accent bg-accent-subtle"
+                        : "text-muted hover:text-primary hover:bg-elevated",
+                    ].join(" ")}
+                  >
+                    <Pin className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void toggleFlag(message, "muted")}
+                    aria-label="Исключить из контекста (Mute)"
+                    title={isMuted ? "Вернуть в контекст" : "Исключить (Mute)"}
+                    className={[
+                      "w-7 h-7 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
+                      isMuted
+                        ? "text-primary bg-elevated"
+                        : "text-muted hover:text-primary hover:bg-elevated",
+                    ].join(" ")}
+                  >
+                    <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void toggleFlag(message, "ooc")}
+                    aria-label="Отметить как OOC"
+                    title={isOoc ? "Убрать метку OOC" : "Отметить как OOC"}
+                    className={[
+                      "w-7 h-7 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
+                      isOoc
+                        ? "text-accent bg-accent-subtle"
+                        : "text-muted hover:text-primary hover:bg-elevated",
+                    ].join(" ")}
+                  >
+                    <Terminal className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleCopy(message)}
+                aria-label="Копировать сообщение"
+                title="Копировать"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+              >
+                {copiedId === message.id ? (
+                  <Check className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" strokeWidth={1.6} />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => startEditing(message)}
+                aria-label="Редактировать сообщение"
+                title="Редактировать"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" strokeWidth={1.6} />
+              </button>
+
+              {isLastAssistant && (
+                <button
+                  type="button"
+                  disabled={isGenerating}
+                  onClick={() =>
+                    void generateReply({
+                      mode: "regenerate",
+                      messageId: message.id,
+                    })
+                  }
+                  aria-label="Регенерировать ответ"
+                  title="Регенерировать (новый свайп)"
+                  className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer disabled:opacity-40"
+                >
+                  <RotateCw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void removeMessage(message.id, false)}
+                aria-label="Удалить сообщение"
+                title="Удалить"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-accent hover:bg-elevated transition-colors duration-150 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Reasoning stream preview if model emits reasoning_content */}
+        {isStreamingThis && streamingReasoning && (
+          <div className="mb-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 text-[12px] leading-[1.5] text-muted font-mono whitespace-pre-wrap">
+            {streamingReasoning}
+          </div>
+        )}
+
+        {/* Editorial content or inline editor */}
+        {isEditing ? (
+          <div className="space-y-2">
+            <textarea
+              value={draftContent}
+              onChange={(e) => setDraftContent(e.target.value)}
+              rows={5}
+              className="w-full rounded-md bg-elevated border border-hairline focus:border-accent p-3 text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-primary focus:outline-none resize-y"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingId(null)}
+                className="h-7 px-2.5 rounded-md border border-hairline text-[12px] text-muted hover:text-primary hover:bg-elevated flex items-center gap-1 transition-colors duration-150 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span>Отмена</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void commitEdit(message.id)}
+                className="h-7 px-3 rounded-md bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
+              >
+                Сохранить
+              </button>
+            </div>
+          </div>
+        ) : isOoc ? (
+          <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 font-mono text-[13px] leading-[1.55] text-primary whitespace-pre-wrap">
+            {getDisplayText(content)}
+          </div>
+        ) : (
+          <>
+            <MarkdownMessage
+              content={getDisplayText(content)}
+              isStreaming={isStreamingThis}
+            />
+            {isStreamingThis && isStreamingGmSecret && (
+              <div className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-mono text-muted">
+                <Lock className="w-3 h-3 text-accent" strokeWidth={1.6} />
+                <span>Мастер делает заметку за ширмой…</span>
+              </div>
+            )}
+            {showTokenCount && !isStreamingThis && content && (
+              <div className="mt-2 text-[11px] font-mono text-muted">
+                ~{message.tokenCount ?? estimateTokens(content)} tok
+              </div>
+            )}
+          </>
+        )}
+      </article>
+    );
+  };
+
+  const renderGmFeed = () => {
+    const sortedScenes = [...scenes].sort(
+      (a, b) => a.orderIndex - b.orderIndex
+    );
+    const knownSceneIds = new Set(sortedScenes.map((s) => s.id));
+    const unlinkedMessages = messages.filter(
+      (m) => !m.sceneId || !knownSceneIds.has(m.sceneId)
+    );
+
+    return (
+      <div>
+        {sortedScenes.map((scene) => {
+          const sceneMessages = messages.filter((m) => m.sceneId === scene.id);
+          const isFolded = scene.contextMode !== "full";
+          const isLocallyExpanded = Boolean(expandedFoldedScenes[scene.id]);
+          const showMessages = !isFolded || isLocallyExpanded;
+
+          return (
+            <div key={scene.id}>
+              <SceneDivider
+                scene={scene}
+                hiddenCount={sceneMessages.length}
+                isLocallyExpanded={isLocallyExpanded}
+                isSummarizing={Boolean(summarizingSceneIds[scene.id])}
+                onToggleLocalExpand={() =>
+                  setExpandedFoldedScenes((prev) => ({
+                    ...prev,
+                    [scene.id]: !prev[scene.id],
+                  }))
+                }
+                onSummarizeScene={() => void summarizeSceneAction(scene.id)}
+                onUpdateScene={updateScene}
+              />
+              {showMessages && (
+                <div>{sceneMessages.map(renderMessageItem)}</div>
+              )}
+            </div>
+          );
+        })}
+
+        {unlinkedMessages.length > 0 && (
+          <div>{unlinkedMessages.map(renderMessageItem)}</div>
+        )}
+      </div>
+    );
   };
 
   return (
     <div className="flex-1 overflow-y-auto px-6 py-6">
-      <div className="max-w-[720px] mx-auto">
-        {messages.length === 0 ? (
+      <div className="max-w-[var(--reading-max-width)] mx-auto">
+        {isLoading ? (
+          <div className="py-16 text-[13px] text-muted">
+            Загрузка истории…
+          </div>
+        ) : isGmMode ? (
+          messages.length === 0 && scenes.length <= 1 ? (
+            <>
+              {scenes.length > 0 && renderGmFeed()}
+              <div className="py-12 border-b border-hairline">
+                <div className="flex items-center gap-2.5 mb-2">
+                  <Compass className="w-4 h-4 text-accent" strokeWidth={1.6} />
+                  <span className="text-[14px] font-medium text-primary">
+                    {activeChat?.title}
+                  </span>
+                </div>
+                <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-muted">
+                  {activeChat?.gmConfig?.systemPrompt
+                    ? getDisplayText(activeChat.gmConfig.systemPrompt)
+                    : "Опишите первое действие игрока ниже, чтобы Мастер начал сцену."}
+                </p>
+              </div>
+            </>
+          ) : (
+            renderGmFeed()
+          )
+        ) : messages.length === 0 ? (
           <div className="py-16 border-b border-hairline">
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-7 h-7 rounded-md bg-recessed border border-hairline flex items-center justify-center text-[11px] font-medium text-muted">
-                {character.initials}
-              </div>
+              <CharacterAvatar
+                name={activeCharacter?.name ?? "farum"}
+                avatarPath={activeCharacter?.avatarPath}
+                size="sm"
+              />
               <span className="text-[14px] font-medium text-primary">
-                {character.name}
+                {activeCharacter?.name ?? "Новый чат"}
               </span>
-              <span className="text-[12px] text-muted">
-                · {character.shortRole}
-              </span>
+              {activeCharacter?.tagline && (
+                <span className="text-[12px] text-muted">
+                  · {activeCharacter.tagline}
+                </span>
+              )}
             </div>
-            <p className="text-[15px] leading-[1.65] text-muted">
-              {character.description}
+            <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-muted">
+              {activeCharacter?.description
+                ? getDisplayText(activeCharacter.description)
+                : "Напишите первое сообщение ниже, чтобы начать диалог."}
             </p>
           </div>
         ) : (
-          <div>
-            {messages.map((message) => {
-              const isUser = message.role === "user";
-              const isEditing = editingId === message.id;
+          <div>{messages.map(renderMessageItem)}</div>
+        )}
 
-              return (
-                <article
-                  key={message.id}
-                  className="group py-5 border-b border-hairline last:border-b-0"
+        {/* Inline non-blocking API error banner */}
+        {generationError && (
+          <div className="mt-4 rounded-[var(--radius-md)] bg-accent-subtle border border-accent/35 px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <AlertCircle
+                className="w-4 h-4 text-accent shrink-0 mt-0.5"
+                strokeWidth={1.6}
+              />
+              <span className="text-[12.5px] leading-[1.45] text-primary break-words">
+                {generationError}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+              {unsupportedSampler && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleDisableSamplerAndRetry(unsupportedSampler)
+                  }
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
                 >
-                  {/* Editorial message header */}
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {isUser ? (
-                        <span
-                          aria-hidden="true"
-                          className="w-1.5 h-3.5 rounded-[2px] bg-accent shrink-0"
-                        />
-                      ) : (
-                        <span className="w-5 h-5 rounded-md bg-recessed border border-hairline flex items-center justify-center text-[10px] font-medium text-muted shrink-0">
-                          {character.initials}
-                        </span>
-                      )}
-
-                      <span className="text-[13px] font-medium text-primary truncate">
-                        {message.authorName}
-                      </span>
-
-                      <span className="text-[11.5px] text-muted">
-                        {message.timestamp}
-                      </span>
-                    </div>
-
-                    {/* Quiet hover actions */}
-                    {!isEditing && (
-                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(message)}
-                          aria-label="Копировать сообщение"
-                          title="Копировать"
-                          className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
-                        >
-                          {copiedId === message.id ? (
-                            <Check
-                              className="w-3.5 h-3.5 text-accent"
-                              strokeWidth={1.6}
-                            />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" strokeWidth={1.6} />
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => startEditing(message)}
-                          aria-label="Редактировать сообщение"
-                          title="Редактировать"
-                          className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" strokeWidth={1.6} />
-                        </button>
-
-                        {!isUser && (
-                          <button
-                            type="button"
-                            onClick={() => onRegenerateMessage(message.id)}
-                            aria-label="Регенерировать ответ"
-                            title="Регенерировать"
-                            className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
-                          >
-                            <RotateCw
-                              className="w-3.5 h-3.5"
-                              strokeWidth={1.6}
-                            />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Editorial content or inline editor */}
-                  {isEditing ? (
-                    <div className="space-y-2">
-                      <textarea
-                        value={draftContent}
-                        onChange={(e) => setDraftContent(e.target.value)}
-                        rows={5}
-                        className="w-full rounded-md bg-elevated border border-hairline focus:border-accent p-3 text-[15px] leading-[1.65] text-primary focus:outline-none resize-y"
-                      />
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="h-7 px-2.5 rounded-md border border-hairline text-[12px] text-muted hover:text-primary hover:bg-elevated flex items-center gap-1 transition-colors duration-150 cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" strokeWidth={1.6} />
-                          <span>Отмена</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => commitEdit(message.id)}
-                          className="h-7 px-3 rounded-md bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
-                        >
-                          Сохранить
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <MessageContent content={message.content} />
-                  )}
-                </article>
-              );
-            })}
+                  Отключить {unsupportedSampler} и повторить
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void retryLastGeneration()}
+                className={[
+                  "h-7 px-2.5 rounded-[var(--radius-sm)] text-[12px] font-medium transition-colors duration-150 cursor-pointer",
+                  unsupportedSampler
+                    ? "bg-elevated hover:bg-elevated/80 border border-hairline text-primary"
+                    : "bg-accent hover:bg-accent-hover text-primary",
+                ].join(" ")}
+              >
+                Повторить
+              </button>
+              <button
+                type="button"
+                onClick={clearGenerationError}
+                aria-label="Скрыть ошибку"
+                className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+              </button>
+            </div>
           </div>
         )}
+
         <div ref={bottomRef} />
       </div>
     </div>

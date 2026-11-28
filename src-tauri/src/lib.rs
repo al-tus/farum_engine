@@ -1,6 +1,75 @@
+mod commands;
+mod db;
+mod error;
+mod llm;
+mod models;
+mod state;
+
+use tauri::Manager;
+
+use crate::state::AppState;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            let app_data_dir = app.path().app_data_dir()?;
+            let (conn, db_path) = db::init_db(&app_data_dir)?;
+            app.manage(AppState::new(conn, app_data_dir, db_path));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::settings::load_settings,
+            commands::settings::save_settings,
+            commands::chats::list_characters,
+            commands::chats::upsert_character,
+            commands::chats::delete_character,
+            commands::chats::list_chats,
+            commands::chats::create_chat,
+            commands::chats::rename_chat,
+            commands::chats::delete_chat,
+            commands::chats::get_chat_messages,
+            commands::chats::add_message,
+            commands::chats::update_message_content,
+            commands::chats::switch_message_swipe,
+            commands::chats::delete_message,
+            commands::chats::get_db_stats,
+            commands::gm::create_gm_campaign,
+            commands::gm::update_gm_config,
+            commands::gm::list_scenes,
+            commands::gm::create_scene,
+            commands::gm::update_scene,
+            commands::gm::delete_scene,
+            commands::gm::set_message_context_flag,
+            commands::codex::update_world_state,
+            commands::codex::update_gm_scratchpad,
+            commands::codex::list_codex_entries,
+            commands::codex::upsert_codex_entry,
+            commands::codex::delete_codex_entry,
+            commands::codex::toggle_entry_active_in_scene,
+            commands::codex::acknowledge_ai_update,
+            commands::codex::create_codex_link,
+            commands::codex::delete_codex_link,
+            commands::codex::list_entry_links,
+            commands::codex::get_location_dossier,
+            commands::codex::add_encounter_log,
+            commands::codex::list_encounter_logs,
+            commands::codex::delete_encounter_log,
+            commands::codex::preview_context,
+            commands::archivist::test_archivist_connection,
+            commands::archivist::run_archivist,
+            commands::archivist::summarize_scene,
+            commands::archivist::list_archivist_patches,
+            commands::archivist::apply_archivist_patch,
+            commands::archivist::reject_archivist_patch,
+            commands::bundle::export_chat_bundle,
+            commands::bundle::import_chat_bundle,
+            commands::cards::import_character_card,
+            commands::cards::get_avatar_data_url,
+            llm::client::test_connection,
+            llm::client::generate_reply,
+            llm::client::cancel_generation,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running farum");
 }

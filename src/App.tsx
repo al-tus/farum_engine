@@ -1,199 +1,190 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { CharacterLibraryModal } from "./components/characters";
+import {
+  ArchivistReviewModal,
+  CodexModal,
+  CreateCampaignModal,
+  type GmInspectorTab,
+} from "./components/gm";
 import {
   ChatFeed,
   ChatHeader,
   Composer,
   InspectorDrawer,
-  SettingsModal,
   Sidebar,
 } from "./components/layout";
-import { MOCK_CHARACTERS, MOCK_SESSIONS } from "./data/mock";
-import type { Character, ChatSession, GenerationParams } from "./types";
-
-function formatNow(): string {
-  const now = new Date();
-  return now.toLocaleTimeString("ru-RU", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+import { SettingsModal } from "./components/settings";
+import type { SettingsSectionId } from "./components/settings/SettingsSections";
+import { useChat } from "./context/ChatContext";
+import type { CodexEntryType, MessageContextFlag } from "./types";
 
 export function App() {
-  const [sessions, setSessions] = useState<ChatSession[]>(MOCK_SESSIONS);
-  const [activeSessionId, setActiveSessionId] = useState<string>(
-    MOCK_SESSIONS[0].id
-  );
-  const [searchQuery, setSearchQuery] = useState("");
+  const {
+    activeChat,
+    activeCharacter,
+    isGenerating,
+    selectChat,
+    createChat,
+    createScene,
+    sendMessage,
+    stopGeneration,
+  } = useChat();
+
   const [draft, setDraft] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
+  const [gmInspectorTab, setGmInspectorTab] = useState<GmInspectorTab>("scene");
+  const [codexModalState, setCodexModalState] = useState<{
+    isOpen: boolean;
+    entryId?: string | null;
+    createType?: CodexEntryType | null;
+  }>({ isOpen: false });
+  const [isArchivistReviewOpen, setIsArchivistReviewOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSectionId>("general");
 
-  const charactersById = useMemo(() => {
-    const map: Record<string, Character> = {};
-    for (const character of MOCK_CHARACTERS) {
-      map[character.id] = character;
+  const openSettings = (section: SettingsSectionId = "general") => {
+    setSettingsSection(section);
+    setIsSettingsOpen(true);
+  };
+
+  const openCodex = (
+    entryId?: string | null,
+    createType?: CodexEntryType | null
+  ) => {
+    setCodexModalState({ isOpen: true, entryId, createType });
+  };
+
+  const openXRay = () => {
+    setGmInspectorTab("xray");
+    setIsInspectorOpen(true);
+  };
+
+  const handleOpenChatSettings = (chatId: string, mode: "standard" | "gm") => {
+    if (activeChat?.id !== chatId) {
+      void selectChat(chatId);
     }
-    return map;
-  }, []);
+    if (mode === "gm") {
+      setGmInspectorTab("screen");
+    }
+    setIsInspectorOpen(true);
+  };
 
-  const filteredSessions = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return sessions;
-    return sessions.filter((session) => {
-      const char = charactersById[session.characterId];
-      if (!char) return false;
-      const matchesName = char.name.toLowerCase().includes(query);
-      const matchesMsg = session.messages.some((msg) =>
-        msg.content.toLowerCase().includes(query)
-      );
-      return matchesName || matchesMsg;
-    });
-  }, [sessions, searchQuery, charactersById]);
+  // Global keyboard shortcuts (Ctrl/Cmd + , | N | B)
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      const key = e.key.toLowerCase();
 
-  const activeSession =
-    sessions.find((s) => s.id === activeSessionId) ?? sessions[0];
-  const activeCharacter = charactersById[activeSession.characterId];
-
-  const handleNewChat = () => {
-    const templateChar = activeCharacter ?? MOCK_CHARACTERS[0];
-    const newId = `session-${Date.now()}`;
-    const newSession: ChatSession = {
-      id: newId,
-      characterId: templateChar.id,
-      model: templateChar.defaultModel,
-      updatedAt: formatNow(),
-      params: { ...activeSession.params },
-      messages: [],
+      if (e.key === "," || e.code === "Comma") {
+        e.preventDefault();
+        setIsSettingsOpen((prev) => !prev);
+      } else if (key === "n" || e.code === "KeyN") {
+        e.preventDefault();
+        void createChat();
+      } else if (key === "b" || e.code === "KeyB") {
+        e.preventDefault();
+        setIsSidebarOpen((prev) => !prev);
+      }
     };
-    setSessions((prev) => [newSession, ...prev]);
-    setActiveSessionId(newId);
-    setDraft("");
-  };
 
-  const handleSendMessage = () => {
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [createChat]);
+
+  const handleSend = (options?: {
+    contextFlag?: MessageContextFlag;
+    oocTtl?: number | null;
+  }) => {
     const text = draft.trim();
-    if (!text) return;
-
-    const timestamp = formatNow();
-    const userMsgId = `msg-${Date.now()}`;
-
-    setSessions((prev) =>
-      prev.map((session) => {
-        if (session.id !== activeSession.id) return session;
-        return {
-          ...session,
-          updatedAt: timestamp,
-          messages: [
-            ...session.messages,
-            {
-              id: userMsgId,
-              role: "user",
-              authorName: "Вы",
-              content: text,
-              timestamp,
-            },
-          ],
-        };
-      })
-    );
+    if (!text || isGenerating) return;
     setDraft("");
+    void sendMessage(text, options);
   };
 
-  const handleEditMessage = (messageId: string, newContent: string) => {
-    setSessions((prev) =>
-      prev.map((session) => {
-        if (session.id !== activeSession.id) return session;
-        return {
-          ...session,
-          messages: session.messages.map((msg) =>
-            msg.id === messageId ? { ...msg, content: newContent } : msg
-          ),
-        };
-      })
-    );
-  };
-
-  const handleRegenerateMessage = (messageId: string) => {
-    const timestamp = formatNow();
-    setSessions((prev) =>
-      prev.map((session) => {
-        if (session.id !== activeSession.id) return session;
-        return {
-          ...session,
-          updatedAt: timestamp,
-          messages: session.messages.map((msg) =>
-            msg.id === messageId
-              ? {
-                  ...msg,
-                  timestamp,
-                  content: `${msg.content}\n\n*Повторная генерация в макетном режиме — подключение локального API будет добавлено на следующем этапе.*`,
-                }
-              : msg
-          ),
-        };
-      })
-    );
-  };
-
-  const handleUpdateParams = (nextParams: GenerationParams) => {
-    setSessions((prev) =>
-      prev.map((session) =>
-        session.id === activeSession.id
-          ? { ...session, params: nextParams }
-          : session
-      )
-    );
-  };
+  const isGmMode = activeChat?.mode === "gm";
 
   return (
     <div className="h-screen w-screen flex bg-canvas text-primary overflow-hidden select-text">
       <Sidebar
         isOpen={isSidebarOpen}
-        sessions={filteredSessions}
-        charactersById={charactersById}
-        activeSessionId={activeSession.id}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onSelectSession={setActiveSessionId}
-        onNewChat={handleNewChat}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onToggleCollapse={() => setIsSidebarOpen((v) => !v)}
+        onOpenLibrary={() => setIsLibraryOpen(true)}
+        onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
+        onOpenSettings={openSettings}
+        onOpenChatSettings={handleOpenChatSettings}
       />
 
       <main className="flex-1 min-w-0 flex flex-col bg-canvas">
         <ChatHeader
-          characterName={activeCharacter.name}
-          modelName={activeSession.model}
-          isSidebarOpen={isSidebarOpen}
           isInspectorOpen={isInspectorOpen}
-          onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
           onToggleInspector={() => setIsInspectorOpen((v) => !v)}
+          onOpenXRay={openXRay}
+          onOpenCodex={() => openCodex()}
+          onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
         />
 
-        <ChatFeed
-          character={activeCharacter}
-          messages={activeSession.messages}
-          onEditMessage={handleEditMessage}
-          onRegenerateMessage={handleRegenerateMessage}
-        />
+        <ChatFeed />
 
         <Composer
           value={draft}
-          placeholder={`Написать ${activeCharacter.name}…`}
+          isGenerating={isGenerating}
+          isGmMode={isGmMode}
+          defaultOocTtl={activeChat?.gmConfig?.defaultOocTtl ?? 2}
+          placeholder={
+            isGmMode
+              ? "Опишите действие или реплику…"
+              : activeCharacter
+                ? `Написать ${activeCharacter.name}…`
+                : "Написать сообщение…"
+          }
           onChange={setDraft}
-          onSend={handleSendMessage}
+          onSend={handleSend}
+          onStop={() => void stopGeneration()}
+          onCreateScene={
+            isGmMode ? (title) => createScene(title, true) : undefined
+          }
         />
       </main>
 
       <InspectorDrawer
         isOpen={isInspectorOpen}
-        character={activeCharacter}
-        params={activeSession.params}
-        onUpdateParams={handleUpdateParams}
+        activeGmTab={gmInspectorTab}
+        onChangeGmTab={setGmInspectorTab}
+        onOpenCodex={openCodex}
+        onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
+        onOpenArchivistSettings={() => openSettings("archivist")}
+        onOpenGenerationSettings={() => openSettings("generation")}
+      />
+
+      <CharacterLibraryModal
+        isOpen={isLibraryOpen}
+        onClose={() => setIsLibraryOpen(false)}
+      />
+
+      <CreateCampaignModal
+        isOpen={isCampaignModalOpen}
+        onClose={() => setIsCampaignModalOpen(false)}
+      />
+
+      <CodexModal
+        isOpen={codexModalState.isOpen}
+        initialEntryId={codexModalState.entryId}
+        initialCreateType={codexModalState.createType}
+        onClose={() => setCodexModalState({ isOpen: false })}
+      />
+
+      <ArchivistReviewModal
+        isOpen={isArchivistReviewOpen}
+        onClose={() => setIsArchivistReviewOpen(false)}
       />
 
       <SettingsModal
         isOpen={isSettingsOpen}
+        initialSection={settingsSection}
         onClose={() => setIsSettingsOpen(false)}
       />
     </div>
