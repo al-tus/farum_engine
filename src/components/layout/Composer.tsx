@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowUp, Plus, Square } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "../../context/SettingsContext";
+import { FADE_CRISP, SPRING_POP, SPRING_TACTILE } from "../../lib/motion";
 import type { MessageContextFlag } from "../../types";
 
 interface ComposerProps {
@@ -36,6 +38,9 @@ export function Composer({
   const [isOocActive, setIsOocActive] = useState(false);
   const [isNewSceneOpen, setIsNewSceneOpen] = useState(false);
   const [newSceneTitle, setNewSceneTitle] = useState("");
+  const [sendPulseCount, setSendPulseCount] = useState(0);
+  const prevHeightRef = useRef<number>(0);
+  const prevCanSendRef = useRef(false);
 
   useEffect(() => {
     if (!isGmMode) {
@@ -44,15 +49,30 @@ export function Composer({
     }
   }, [isGmMode]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
+    const prev = prevHeightRef.current || el.offsetHeight;
+    el.style.transition = "none";
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+    const next = Math.min(el.scrollHeight, 200);
+    el.style.height = `${prev}px`;
+    void el.offsetHeight;
+    el.style.transition = "height 140ms cubic-bezier(0.22, 1, 0.36, 1)";
+    el.style.height = `${next}px`;
+    prevHeightRef.current = next;
   }, [value]);
+
+  const canSend = value.trim().length > 0;
+  const justActivatedSend = canSend && !prevCanSendRef.current;
+
+  useEffect(() => {
+    prevCanSendRef.current = canSend;
+  }, [canSend]);
 
   const triggerSend = () => {
     if (isGenerating || !value.trim()) return;
+    setSendPulseCount((c) => c + 1);
     if (isGmMode && isOocActive) {
       onSend({ contextFlag: "ooc", oocTtl: defaultOocTtl });
       setIsOocActive(false);
@@ -83,8 +103,8 @@ export function Composer({
     setIsNewSceneOpen(false);
   };
 
-  const canSend = value.trim().length > 0;
   const shortcutLabel = sendShortcut === "enter" ? "Enter" : "Ctrl+Enter";
+  const hintKey = isGenerating ? "generating" : isOocActive ? "ooc" : sendShortcut;
   const hintText = isGenerating
     ? "Идёт генерация ответа…"
     : isOocActive
@@ -97,48 +117,57 @@ export function Composer({
     <div className="shrink-0 bg-canvas px-6 pb-4 pt-2">
       <div className="relative max-w-[var(--reading-max-width)] mx-auto">
         {/* Inline new scene popover */}
-        {isGmMode && isNewSceneOpen && (
-          <div className="mb-2 rounded-[var(--radius-md)] bg-recessed border border-hairline p-2.5 flex items-center gap-2">
-            <input
-              type="text"
-              autoFocus
-              value={newSceneTitle}
-              onChange={(e) => setNewSceneTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void handleCreateScene();
-                } else if (e.key === "Escape") {
-                  setIsNewSceneOpen(false);
-                }
-              }}
-              placeholder="Название новой сцены (текущая закроется)…"
-              className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-muted focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => void handleCreateScene()}
-              disabled={!newSceneTitle.trim()}
-              className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-medium text-primary cursor-pointer"
+        <AnimatePresence>
+          {isGmMode && isNewSceneOpen && (
+            <motion.div
+              key="new-scene-popover"
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 6, scale: 0.98 }}
+              transition={SPRING_POP}
+              className="mb-2 rounded-[var(--radius-md)] bg-recessed border border-hairline p-2.5 flex items-center gap-2"
             >
-              Создать
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsNewSceneOpen(false)}
-              className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[12px] text-muted hover:text-primary cursor-pointer"
-            >
-              Отмена
-            </button>
-          </div>
-        )}
+              <input
+                type="text"
+                autoFocus
+                value={newSceneTitle}
+                onChange={(e) => setNewSceneTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleCreateScene();
+                  } else if (e.key === "Escape") {
+                    setIsNewSceneOpen(false);
+                  }
+                }}
+                placeholder="Название новой сцены (текущая закроется)…"
+                className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-colors duration-150"
+              />
+              <button
+                type="button"
+                onClick={() => void handleCreateScene()}
+                disabled={!newSceneTitle.trim()}
+                className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-medium text-primary cursor-pointer"
+              >
+                Создать
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsNewSceneOpen(false)}
+                className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[12px] text-muted hover:text-primary cursor-pointer"
+              >
+                Отмена
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div
           className={[
-            "rounded-lg bg-elevated border p-2 flex items-end gap-2 transition-colors duration-150",
+            "rounded-lg border p-2 flex items-end gap-2 transition-colors duration-150",
             isOocActive
-              ? "border-accent"
-              : "border-hairline focus-within:border-accent",
+              ? "bg-elevated border-accent"
+              : "bg-elevated border-hairline focus-within:border-white/22 focus-within:bg-[#191919]",
           ].join(" ")}
         >
           <textarea
@@ -173,32 +202,68 @@ export function Composer({
             </button>
           )}
 
-          {isGenerating ? (
-            <button
-              type="button"
-              onClick={onStop}
-              aria-label="Остановить генерацию"
-              title="Остановить генерацию"
-              className="w-8 h-8 rounded-md bg-accent-subtle hover:bg-accent border border-accent text-accent hover:text-primary flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer"
-            >
-              <Square className="w-3.5 h-3.5 fill-current" strokeWidth={1.6} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={triggerSend}
-              disabled={!canSend}
-              aria-label="Отправить сообщение"
-              title={`Отправить (${shortcutLabel})`}
-              className="w-8 h-8 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-35 disabled:hover:bg-accent text-primary flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:cursor-default"
-            >
-              <ArrowUp className="w-4 h-4" strokeWidth={1.8} />
-            </button>
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {isGenerating ? (
+              <motion.button
+                key="stop"
+                type="button"
+                data-press="none"
+                onClick={onStop}
+                initial={{ opacity: 0, scale: 0.88 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.88 }}
+                whileTap={{ scale: 0.92 }}
+                transition={SPRING_TACTILE}
+                aria-label="Остановить генерацию"
+                title="Остановить генерацию"
+                className="w-8 h-8 rounded-md bg-accent-subtle hover:bg-accent border border-accent text-accent hover:text-primary flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" strokeWidth={1.6} />
+              </motion.button>
+            ) : (
+              <motion.button
+                key="send"
+                type="button"
+                data-press="none"
+                onClick={triggerSend}
+                disabled={!canSend}
+                initial={{ opacity: 0, scale: 0.88 }}
+                animate={{
+                  opacity: canSend ? 1 : 0.35,
+                  scale: justActivatedSend ? [0.92, 1.04, 1] : 1,
+                }}
+                exit={{ opacity: 0, scale: 0.88 }}
+                whileTap={canSend ? { scale: 0.92 } : undefined}
+                transition={SPRING_POP}
+                aria-label="Отправить сообщение"
+                title={`Отправить (${shortcutLabel})`}
+                className="w-8 h-8 rounded-md bg-accent hover:bg-accent-hover disabled:hover:bg-accent text-primary flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:cursor-default"
+              >
+                <motion.span
+                  key={sendPulseCount}
+                  animate={sendPulseCount > 0 ? { y: [0, -3, 0] } : undefined}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <ArrowUp className="w-4 h-4" strokeWidth={1.8} />
+                </motion.span>
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="mt-1.5 px-1 flex items-center justify-between text-[11px] text-muted">
-          <span>{hintText}</span>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={hintKey}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={FADE_CRISP}
+            >
+              {hintText}
+            </motion.span>
+          </AnimatePresence>
 
           {isGmMode && onCreateScene ? (
             <button

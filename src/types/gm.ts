@@ -137,6 +137,8 @@ export interface NpcStaticTraits {
   facts: string[];
 }
 
+export type NpcStatusPersistence = "transient" | "anchored";
+
 export interface NpcDynamicState {
   currentLocationId: string | null;
   relationshipTone: RelationshipTone | string;
@@ -145,6 +147,20 @@ export interface NpcDynamicState {
   lastEncounterSummary: string;
   currentGoal?: string;
   status?: string;
+  statusPersistence?: NpcStatusPersistence;
+  statusStale?: boolean;
+}
+
+export function formatEffectiveNpcStatus(
+  dynState?: Partial<NpcDynamicState> | null
+): string {
+  const status = (dynState?.status ?? "").trim();
+  if (!status) return "Неизвестно";
+  const persistence = dynState?.statusPersistence ?? "transient";
+  if (persistence === "transient" && dynState?.statusStale === true) {
+    return `Неизвестно (последний раз: ${status})`;
+  }
+  return status;
 }
 
 export interface LocationStaticTraits {
@@ -224,6 +240,8 @@ export type ContextPreviewCategory =
   | "system"
   | "world_state"
   | "lore"
+  | "lore_mentions"
+  | "lore_radar"
   | "scenes"
   | "pinned"
   | "history"

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
   Check,
@@ -16,11 +17,13 @@ import {
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
+import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import {
   getToneMeta,
   normalizeRelationshipTone,
   RELATIONSHIP_TONE_LIST,
 } from "../../lib/relationshipTones";
+import { formatEffectiveNpcStatus } from "../../types";
 import type {
   CodexEntry,
   CodexEntryType,
@@ -32,9 +35,10 @@ import type {
   LocationStaticTraits,
   NpcDynamicState,
   NpcStaticTraits,
+  NpcStatusPersistence,
   RelationshipTone,
 } from "../../types";
-import { SecretField, TextArea, TextInput, Toggle } from "../ui";
+import { SecretField, SegmentedControl, TextArea, TextInput, Toggle } from "../ui";
 
 interface CodexModalProps {
   isOpen: boolean;
@@ -86,6 +90,8 @@ function createEmptyEntry(
           relationshipTone: "neutral" as RelationshipTone,
           relationshipNote: "",
           lastEncounterSummary: "",
+          statusPersistence: "transient" as NpcStatusPersistence,
+          statusStale: false,
         }
       : entryType === "location"
         ? {}
@@ -134,6 +140,9 @@ function asNpcDynamic(val: unknown): NpcDynamicState {
     lastEncounterSummary: obj.lastEncounterSummary ?? "",
     currentGoal: obj.currentGoal ?? "",
     status: obj.status ?? "",
+    statusPersistence:
+      obj.statusPersistence === "anchored" ? "anchored" : "transient",
+    statusStale: Boolean(obj.statusStale),
   };
 }
 
@@ -398,10 +407,8 @@ export function CodexModal({
     return npcs.filter((n) => !linked.has(n.id));
   }, [dossier, npcs]);
 
-  if (!isOpen || !activeChatId) return null;
-
   const handleSave = async () => {
-    if (!draft) return;
+    if (!draft || !activeChatId) return;
     const trimmedName = draft.name.trim();
     if (!trimmedName) {
       setErrorMsg("Название записи не может быть пустым");
@@ -449,7 +456,7 @@ export function CodexModal({
 
   const handleTypeChange = (nextType: CodexEntryType) => {
     if (!draft) return;
-    const empty = createEmptyEntry(draft.chatId || activeChatId, nextType);
+    const empty = createEmptyEntry(draft.chatId || activeChatId || "", nextType);
     setDraft({
       ...draft,
       entryType: nextType,
@@ -517,66 +524,84 @@ export function CodexModal({
     locationTab === "dossier";
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Живой Кодекс кампании"
-        className="w-[920px] max-w-[94vw] h-[660px] max-h-[88vh] bg-canvas border border-hairline rounded-[10px] flex overflow-hidden"
-      >
-        {/* Left Navigation Column */}
-        <aside className="w-[240px] shrink-0 bg-recessed border-r border-hairline flex flex-col">
-          <div className="h-12 px-3.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 text-[13px] font-medium text-primary">
-              <BookOpen className="w-4 h-4 text-accent" strokeWidth={1.6} />
-              <span>Живой Кодекс</span>
-            </div>
-            <span className="text-[11px] font-mono text-muted">
-              {codexEntries.length}
-            </span>
-          </div>
+    <AnimatePresence>
+      {isOpen && activeChatId && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={FADE_CRISP}
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Живой Кодекс кампании"
+            initial={{ opacity: 0, scale: 0.965, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.975, y: 4 }}
+            transition={SPRING_POP}
+            className="w-[920px] max-w-[94vw] h-[660px] max-h-[88vh] bg-canvas border border-hairline rounded-[10px] flex overflow-hidden"
+          >
+            {/* Left Navigation Column */}
+            <aside className="w-[240px] shrink-0 bg-recessed border-r border-hairline flex flex-col">
+              <div className="h-12 px-3.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-primary">
+                  <BookOpen className="w-4 h-4 text-accent" strokeWidth={1.6} />
+                  <span>Живой Кодекс</span>
+                </div>
+                <span className="text-[11px] font-mono text-muted">
+                  {codexEntries.length}
+                </span>
+              </div>
 
-          <div className="p-2.5 border-b border-hairline space-y-2 shrink-0">
-            <div className="relative">
-              <Search
-                className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                strokeWidth={1.6}
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Имя или альяс…"
-                className="w-full h-7 pl-8 pr-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary placeholder:text-muted focus:outline-none"
-              />
-            </div>
+              <div className="p-2.5 border-b border-hairline space-y-2 shrink-0">
+                <div className="relative">
+                  <Search
+                    className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={1.6}
+                  />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Имя или альяс…"
+                    className="w-full h-7 pl-8 pr-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary placeholder:text-muted focus:outline-none"
+                  />
+                </div>
 
-            <div className="flex flex-wrap gap-1">
-              {CATEGORY_TABS.map((tab) => {
-                const isActive = categoryFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setCategoryFilter(tab.id)}
-                    className={[
-                      "px-2 py-0.5 rounded-[4px] text-[11px] border transition-colors duration-150 cursor-pointer",
-                      isActive
-                        ? "bg-accent-subtle border-accent/40 text-accent font-medium"
-                        : "bg-canvas border-hairline text-muted hover:text-primary",
-                    ].join(" ")}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                <div className="flex flex-wrap gap-1">
+                  {CATEGORY_TABS.map((tab) => {
+                    const isActive = categoryFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setCategoryFilter(tab.id)}
+                        className={[
+                          "relative px-2 py-0.5 rounded-[4px] text-[11px] transition-colors duration-150 cursor-pointer",
+                          isActive
+                            ? "text-accent font-medium"
+                            : "bg-canvas border border-hairline text-muted hover:text-primary",
+                        ].join(" ")}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="codex-category-pill"
+                            transition={SPRING_TAB}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-[4px] bg-accent-subtle border border-accent/40 pointer-events-none"
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
           <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
             {filteredEntries.length === 0 ? (
@@ -683,25 +708,41 @@ export function CodexModal({
                     type="button"
                     onClick={() => setLocationTab("dossier")}
                     className={[
-                      "px-2.5 py-0.5 rounded-[4px] text-[11.5px] cursor-pointer",
+                      "relative px-2.5 py-0.5 rounded-[4px] text-[11.5px] transition-colors duration-150 cursor-pointer",
                       locationTab === "dossier"
-                        ? "bg-elevated text-primary font-medium"
+                        ? "text-primary font-medium"
                         : "text-muted hover:text-primary",
                     ].join(" ")}
                   >
-                    Досье локации
+                    {locationTab === "dossier" && (
+                      <motion.span
+                        layoutId="codex-location-tab"
+                        transition={SPRING_TAB}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-[4px] bg-elevated pointer-events-none"
+                      />
+                    )}
+                    <span className="relative z-10">Досье локации</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setLocationTab("edit")}
                     className={[
-                      "px-2.5 py-0.5 rounded-[4px] text-[11.5px] cursor-pointer",
+                      "relative px-2.5 py-0.5 rounded-[4px] text-[11.5px] transition-colors duration-150 cursor-pointer",
                       locationTab === "edit"
-                        ? "bg-elevated text-primary font-medium"
+                        ? "text-primary font-medium"
                         : "text-muted hover:text-primary",
                     ].join(" ")}
                   >
-                    Паспорт
+                    {locationTab === "edit" && (
+                      <motion.span
+                        layoutId="codex-location-tab"
+                        transition={SPRING_TAB}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-[4px] bg-elevated pointer-events-none"
+                      />
+                    )}
+                    <span className="relative z-10">Паспорт</span>
                   </button>
                 </div>
               )}
@@ -1218,10 +1259,33 @@ export function CodexModal({
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                        <label className="block space-y-1">
-                          <span className="block text-[11px] text-muted">
-                            Статус (здоровье / состояние)
-                          </span>
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] text-muted">
+                              Статус (здоровье / состояние)
+                            </span>
+                            <SegmentedControl<NpcStatusPersistence>
+                              ariaLabel="Тип статуса NPC"
+                              value={npcDynamic.statusPersistence ?? "transient"}
+                              options={[
+                                { value: "transient", label: "Моментный" },
+                                { value: "anchored", label: "Закреплённый" },
+                              ]}
+                              onChange={(mode) =>
+                                setDraft({
+                                  ...draft,
+                                  dynamicState: {
+                                    ...npcDynamic,
+                                    statusPersistence: mode,
+                                    statusStale:
+                                      mode === "anchored"
+                                        ? false
+                                        : npcDynamic.statusStale,
+                                  },
+                                })
+                              }
+                            />
+                          </div>
                           <TextInput
                             value={npcDynamic.status ?? ""}
                             onChange={(e) =>
@@ -1230,12 +1294,43 @@ export function CodexModal({
                                 dynamicState: {
                                   ...npcDynamic,
                                   status: e.target.value,
+                                  statusStale: false,
                                 },
                               })
                             }
                             placeholder="В строю / ранен / скрывается…"
                           />
-                        </label>
+                          {(npcDynamic.statusPersistence ?? "transient") ===
+                            "transient" &&
+                            npcDynamic.statusStale &&
+                            (npcDynamic.status ?? "").trim() && (
+                              <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)]">
+                                <span className="min-w-0 truncate">
+                                  В контекст идёт:{" "}
+                                  {formatEffectiveNpcStatus(npcDynamic)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const nextEntry: CodexEntry = {
+                                      ...draft,
+                                      dynamicState: {
+                                        ...npcDynamic,
+                                        statusStale: false,
+                                      },
+                                    };
+                                    setDraft(nextEntry);
+                                    if (nextEntry.id) {
+                                      void saveCodexEntry(nextEntry);
+                                    }
+                                  }}
+                                  className="text-accent hover:underline cursor-pointer shrink-0"
+                                >
+                                  Актуализировать
+                                </button>
+                              </div>
+                            )}
+                        </div>
 
                         <label className="block space-y-1">
                           <span className="block text-[11px] text-muted">
@@ -1447,6 +1542,8 @@ export function CodexModal({
                       </span>
                       <TextArea
                         rows={3}
+                        autoGrow
+                        maxAutoHeight={180}
                         value={locStatic.description}
                         onChange={(e) =>
                           setDraft({
@@ -1465,6 +1562,8 @@ export function CodexModal({
                       </span>
                       <TextArea
                         rows={2}
+                        autoGrow
+                        maxAutoHeight={140}
                         value={locStatic.landmarks.join("\n")}
                         onChange={(e) =>
                           setDraft({
@@ -1530,6 +1629,8 @@ export function CodexModal({
                         </span>
                         <TextArea
                           rows={3}
+                          autoGrow
+                          maxAutoHeight={180}
                           value={genStatic.summary}
                           onChange={(e) =>
                             setDraft({
@@ -1548,6 +1649,8 @@ export function CodexModal({
                         </span>
                         <TextArea
                           rows={3}
+                          autoGrow
+                          maxAutoHeight={160}
                           value={genStatic.facts.join("\n")}
                           onChange={(e) =>
                             setDraft({
@@ -1694,6 +1797,9 @@ export function CodexModal({
                   </div>
                   <SecretField
                     rows={3}
+                    autoGrow
+                    maxAutoHeight={160}
+                    showTokenHint
                     value={draft.secretNotes}
                     onChange={(nextVal) =>
                       setDraft({ ...draft, secretNotes: nextVal })
@@ -1706,7 +1812,9 @@ export function CodexModal({
             ) : null}
           </div>
         </section>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -13,8 +13,8 @@ use crate::llm::prompt_builder::{
     build_gm_prompt, build_standard_preview, SettingsSnapshot,
 };
 use crate::models::{
-    Character, CodexEntry, CodexLink, ContextPreview, EncounterLog, LinkedNpcItem,
-    LinkedOtherItem, LocationDossier, NpcDynamicState, WorldState,
+    normalize_status_persistence, Character, CodexEntry, CodexLink, ContextPreview, EncounterLog,
+    LinkedNpcItem, LinkedOtherItem, LocationDossier, NpcDynamicState, WorldState,
 };
 use crate::state::AppState;
 
@@ -115,22 +115,166 @@ fn fetch_codex_entry_by_id(conn: &Connection, entry_id: &str) -> Result<CodexEnt
     .ok_or_else(|| AppError::NotFound(format!("Запись Кодекса {entry_id} не найдена")))
 }
 
+pub(crate) fn world_location_changed(prev: &WorldState, next: &WorldState) -> bool {
+    let id_changed = match next
+        .current_location_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(new_id) => prev
+            .current_location_id
+            .as_deref()
+            .map(str::trim)
+            .map(|old_id| !old_id.eq_ignore_ascii_case(new_id))
+            .unwrap_or(true),
+        None => false,
+    };
+
+    let new_name = next.current_location_name.trim();
+    let name_changed = if new_name.is_empty() {
+        false
+    } else {
+        let old_name = prev.current_location_name.trim();
+        !old_name.eq_ignore_ascii_case(new_name)
+    };
+
+    id_changed || name_changed
+}
+
+fn mark_npc_dynamic_json_stale_if_transient(raw_json: &str) -> Option<String> {
+    let mut val: serde_json::Value = serde_json::from_str(raw_json).ok()?;
+    let dyn_state: NpcDynamicState = serde_json::from_value(val.clone()).unwrap_or_default();
+    let persistence = normalize_status_persistence(Some(&dyn_state.status_persistence));
+    let has_status = dyn_state
+        .status
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .is_some();
+
+    if persistence != "transient" || !has_status || dyn_state.status_stale {
+        return None;
+    }
+
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert(
+            "statusPersistence".to_string(),
+            serde_json::Value::String(persistence),
+        );
+        obj.insert("statusStale".to_string(), serde_json::Value::Bool(true));
+        serde_json::to_string(&val).ok()
+    } else {
+        None
+    }
+}
+
+pub(crate) fn mark_npc_status_stale_if_transient(
+    conn: &Connection,
+    entry_id: &str,
+    now: &str,
+) -> Result<bool, AppError> {
+    let row: Option<(String, String)> = conn
+        .query_row(
+            "SELECT entry_type, dynamic_state_json FROM codex_entries WHERE id = ?1",
+            params![entry_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+
+    let Some((entry_type, dyn_raw)) = row else {
+        return Ok(false);
+    };
+    if entry_type != "npc" {
+        return Ok(false);
+    }
+    if let Some(updated_json) = mark_npc_dynamic_json_stale_if_transient(&dyn_raw) {
+        conn.execute(
+            "UPDATE codex_entries SET dynamic_state_json = ?1, updated_at = ?2 WHERE id = ?3",
+            params![updated_json, now, entry_id],
+        )?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+pub(crate) fn mark_inactive_transient_npcs_stale(
+    conn: &Connection,
+    chat_id: &str,
+    now: &str,
+) -> Result<usize, AppError> {
+    let mut stmt = conn.prepare(
+        "
+        SELECT id, dynamic_state_json
+        FROM codex_entries
+        WHERE chat_id = ?1
+          AND entry_type = 'npc'
+          AND is_active_in_scene = 0
+          AND always_include = 0
+        ",
+    )?;
+    let rows = stmt.query_map(params![chat_id], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+    })?;
+
+    let mut updates: Vec<(String, String)> = Vec::new();
+    for item in rows {
+        let (id, dyn_raw) = item?;
+        if let Some(next_json) = mark_npc_dynamic_json_stale_if_transient(&dyn_raw) {
+            updates.push((id, next_json));
+        }
+    }
+    drop(stmt);
+
+    let count = updates.len();
+    for (id, next_json) in updates {
+        conn.execute(
+            "UPDATE codex_entries SET dynamic_state_json = ?1, updated_at = ?2 WHERE id = ?3",
+            params![next_json, now, id],
+        )?;
+    }
+    Ok(count)
+}
+
 #[tauri::command]
 pub fn update_world_state(
     state: State<'_, AppState>,
     chat_id: String,
     world_state: WorldState,
 ) -> Result<(), AppError> {
-    let json = serde_json::to_string(&world_state)?;
-    let now = Utc::now().to_rfc3339();
     let conn = state.lock_db()?;
-    let affected = conn.execute(
+    update_world_state_internal(&conn, &chat_id, &world_state)
+}
+
+pub(crate) fn update_world_state_internal(
+    conn: &Connection,
+    chat_id: &str,
+    world_state: &WorldState,
+) -> Result<(), AppError> {
+    let prev_raw: Option<String> = conn
+        .query_row(
+            "SELECT world_state_json FROM chats WHERE id = ?1",
+            params![chat_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+
+    let Some(prev_json) = prev_raw else {
+        return Err(AppError::NotFound(format!("Чат {chat_id} не найден")));
+    };
+    let prev_ws = parse_world_state_str(&prev_json).unwrap_or_default();
+
+    let json = serde_json::to_string(world_state)?;
+    let now = Utc::now().to_rfc3339();
+    conn.execute(
         "UPDATE chats SET world_state_json = ?1, updated_at = ?2 WHERE id = ?3",
         params![json, now, chat_id],
     )?;
-    if affected == 0 {
-        return Err(AppError::NotFound(format!("Чат {chat_id} не найден")));
+
+    if world_location_changed(&prev_ws, world_state) {
+        mark_inactive_transient_npcs_stale(conn, chat_id, &now)?;
     }
+
     Ok(())
 }
 
@@ -193,6 +337,14 @@ pub fn list_codex_entries(
 #[tauri::command]
 pub fn upsert_codex_entry(
     state: State<'_, AppState>,
+    entry: CodexEntry,
+) -> Result<CodexEntry, AppError> {
+    let conn = state.lock_db()?;
+    upsert_codex_entry_internal(&conn, entry)
+}
+
+pub(crate) fn upsert_codex_entry_internal(
+    conn: &Connection,
     mut entry: CodexEntry,
 ) -> Result<CodexEntry, AppError> {
     let trimmed_name = entry.name.trim().to_string();
@@ -213,13 +365,52 @@ pub fn upsert_codex_entry(
     entry.name = trimmed_name;
 
     let now = Utc::now().to_rfc3339();
-    if entry.id.trim().is_empty() {
+    let is_new = entry.id.trim().is_empty();
+    if is_new {
         entry.id = Uuid::new_v4().to_string();
     }
     if entry.created_at.trim().is_empty() {
         entry.created_at = now.clone();
     }
     entry.updated_at = now;
+
+    if entry.entry_type == "npc" {
+        let prev_dyn: Option<NpcDynamicState> = if !is_new {
+            conn.query_row(
+                "SELECT dynamic_state_json FROM codex_entries WHERE id = ?1",
+                params![entry.id],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()?
+            .and_then(|s| serde_json::from_str::<NpcDynamicState>(&s).ok())
+        } else {
+            None
+        };
+
+        let next_dyn: NpcDynamicState =
+            serde_json::from_value(entry.dynamic_state.clone()).unwrap_or_default();
+        let persistence = normalize_status_persistence(Some(&next_dyn.status_persistence));
+        let next_status = next_dyn.status.as_deref().map(str::trim).unwrap_or("");
+        let prev_status = prev_dyn
+            .as_ref()
+            .and_then(|d| d.status.as_deref())
+            .map(str::trim)
+            .unwrap_or("");
+
+        let should_clear_stale = is_new
+            || persistence == "anchored"
+            || (!next_status.is_empty() && next_status != prev_status);
+
+        if let Some(obj) = entry.dynamic_state.as_object_mut() {
+            obj.insert(
+                "statusPersistence".to_string(),
+                serde_json::Value::String(persistence),
+            );
+            if should_clear_stale {
+                obj.insert("statusStale".to_string(), serde_json::Value::Bool(false));
+            }
+        }
+    }
 
     let aliases_json = serde_json::to_string(&entry.aliases)?;
     let static_json = serde_json::to_string(&entry.static_traits)?;
@@ -228,7 +419,6 @@ pub fn upsert_codex_entry(
     let always_i64: i64 = if entry.always_include { 1 } else { 0 };
     let ai_i64: i64 = if entry.updated_by_ai { 1 } else { 0 };
 
-    let conn = state.lock_db()?;
     conn.execute(
         "
         INSERT INTO codex_entries (
@@ -287,6 +477,14 @@ pub fn toggle_entry_active_in_scene(
     is_active: bool,
 ) -> Result<CodexEntry, AppError> {
     let conn = state.lock_db()?;
+    toggle_entry_active_in_scene_internal(&conn, &entry_id, is_active)
+}
+
+pub(crate) fn toggle_entry_active_in_scene_internal(
+    conn: &Connection,
+    entry_id: &str,
+    is_active: bool,
+) -> Result<CodexEntry, AppError> {
     let now = Utc::now().to_rfc3339();
     let active_i64: i64 = if is_active { 1 } else { 0 };
     let affected = conn.execute(
@@ -298,7 +496,10 @@ pub fn toggle_entry_active_in_scene(
             "Запись Кодекса {entry_id} не найдена"
         )));
     }
-    fetch_codex_entry_by_id(&conn, &entry_id)
+    if !is_active {
+        mark_npc_status_stale_if_transient(conn, entry_id, &now)?;
+    }
+    fetch_codex_entry_by_id(conn, entry_id)
 }
 
 #[tauri::command]
@@ -838,5 +1039,114 @@ mod tests {
             "Передала запечатанный конверт"
         );
         assert_eq!(irma.entry.dynamic_state["relationshipTone"], "friendly");
+    }
+
+    #[test]
+    fn test_transient_vs_anchored_status_decay() {
+        use crate::llm::archivist::apply_archivist_patch_tx;
+        use crate::models::{
+            format_effective_npc_status, ArchivistPatchPayload, PatchEntryUpdate,
+        };
+
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        apply_migrations(&mut conn).unwrap();
+
+        let now = Utc::now().to_rfc3339();
+        conn.execute(
+            "INSERT INTO chats (id, character_id, title, mode, world_state_json, created_at, updated_at) VALUES ('c1', NULL, 'Кампания', 'gm', '{\"currentLocationName\":\"Ворота\"}', ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        conn.execute(
+            "INSERT INTO codex_entries (id, chat_id, entry_type, name, static_traits_json, dynamic_state_json, is_active_in_scene, always_include, created_at, updated_at) VALUES ('npc_tr', 'c1', 'npc', 'Стражник', '{}', '{\"status\":\"стоит у ворот\",\"statusPersistence\":\"transient\",\"statusStale\":false}', 1, 0, ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO codex_entries (id, chat_id, entry_type, name, static_traits_json, dynamic_state_json, is_active_in_scene, always_include, created_at, updated_at) VALUES ('npc_tr_idle', 'c1', 'npc', 'Гонец', '{}', '{\"status\":\"пьёт чай у причала\",\"statusPersistence\":\"transient\",\"statusStale\":false}', 0, 0, ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO codex_entries (id, chat_id, entry_type, name, static_traits_json, dynamic_state_json, is_active_in_scene, always_include, created_at, updated_at) VALUES ('npc_anch', 'c1', 'npc', 'Регистратор', '{}', '{\"status\":\"дежурит у ворот\",\"statusPersistence\":\"anchored\",\"statusStale\":false}', 1, 0, ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        // 1. Removing transient NPC from scene sets statusStale = true
+        let updated_tr = toggle_entry_active_in_scene_internal(&conn, "npc_tr", false).unwrap();
+        let tr_dyn: NpcDynamicState =
+            serde_json::from_value(updated_tr.dynamic_state.clone()).unwrap();
+        assert!(tr_dyn.status_stale);
+        assert_eq!(
+            format_effective_npc_status(&tr_dyn),
+            "Неизвестно (последний раз: стоит у ворот)"
+        );
+
+        // Removing anchored NPC from scene preserves statusStale = false
+        let updated_anch =
+            toggle_entry_active_in_scene_internal(&conn, "npc_anch", false).unwrap();
+        let anch_dyn: NpcDynamicState =
+            serde_json::from_value(updated_anch.dynamic_state.clone()).unwrap();
+        assert!(!anch_dyn.status_stale);
+        assert_eq!(format_effective_npc_status(&anch_dyn), "дежурит у ворот");
+
+        // 2. Changing location in WorldState decays inactive transient NPCs, leaves anchored intact
+        let next_ws = WorldState {
+            current_location_name: "Таверна".to_string(),
+            ..Default::default()
+        };
+        update_world_state_internal(&conn, "c1", &next_ws).unwrap();
+
+        let idle_after = fetch_codex_entry_by_id(&conn, "npc_tr_idle").unwrap();
+        let idle_dyn: NpcDynamicState =
+            serde_json::from_value(idle_after.dynamic_state).unwrap();
+        assert!(idle_dyn.status_stale);
+        assert_eq!(
+            format_effective_npc_status(&idle_dyn),
+            "Неизвестно (последний раз: пьёт чай у причала)"
+        );
+
+        let anch_after = fetch_codex_entry_by_id(&conn, "npc_anch").unwrap();
+        let anch_after_dyn: NpcDynamicState =
+            serde_json::from_value(anch_after.dynamic_state).unwrap();
+        assert!(!anch_after_dyn.status_stale);
+
+        // 3. Updating status via upsert_codex_entry resets statusStale = false
+        let mut manual_update = fetch_codex_entry_by_id(&conn, "npc_tr").unwrap();
+        manual_update.dynamic_state["status"] = serde_json::json!("зашёл в таверну");
+        let saved_manual = upsert_codex_entry_internal(&conn, manual_update).unwrap();
+        let saved_dyn: NpcDynamicState =
+            serde_json::from_value(saved_manual.dynamic_state).unwrap();
+        assert!(!saved_dyn.status_stale);
+        assert_eq!(format_effective_npc_status(&saved_dyn), "зашёл в таверну");
+
+        // 4. Updating status via apply_archivist_patch resets statusStale = false
+        let patch = ArchivistPatchPayload {
+            entry_updates: vec![PatchEntryUpdate {
+                target_entry_id: Some("npc_tr_idle".to_string()),
+                target_name: "Гонец".to_string(),
+                add_aliases: vec![],
+                append_static_traits: None,
+                update_dynamic_state: Some(serde_json::json!({
+                    "status": "доставляет письмо на площадь",
+                    "statusPersistence": "transient"
+                })),
+                hidden_motives: None,
+                is_active_in_scene: None,
+            }],
+            ..Default::default()
+        };
+        apply_archivist_patch_tx(&mut conn, "p1", "c1", None, None, &patch).unwrap();
+        let patched_idle = fetch_codex_entry_by_id(&conn, "npc_tr_idle").unwrap();
+        let patched_dyn: NpcDynamicState =
+            serde_json::from_value(patched_idle.dynamic_state).unwrap();
+        assert!(!patched_dyn.status_stale);
+        assert_eq!(
+            format_effective_npc_status(&patched_dyn),
+            "доставляет письмо на площадь"
+        );
     }
 }

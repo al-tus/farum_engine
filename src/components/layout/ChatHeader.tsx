@@ -1,6 +1,8 @@
 import { Activity, BookMarked, BookOpen, Loader2, UserStar } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
+import { SPRING_POP } from "../../lib/motion";
 
 interface ChatHeaderProps {
   isInspectorOpen: boolean;
@@ -65,27 +67,41 @@ export function ChatHeader({
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
-        {isGmMode && isArchivingActiveChat && (
-          <span
-            title="Архивариус анализирует новые события…"
-            className="h-7 px-2 rounded-md border border-hairline bg-recessed text-[11px] font-mono text-muted inline-flex items-center gap-1.5"
-          >
-            <Loader2 className="w-3 h-3 animate-spin text-accent" strokeWidth={1.6} />
-            <span>Архив…</span>
-          </span>
-        )}
+        <AnimatePresence>
+          {isGmMode && isArchivingActiveChat && (
+            <motion.span
+              key="archivist-spinner"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={SPRING_POP}
+              title="Архивариус анализирует новые события…"
+              className="h-7 px-2 rounded-md border border-hairline bg-recessed text-[11px] font-mono text-muted inline-flex items-center gap-1.5"
+            >
+              <Loader2 className="w-3 h-3 animate-spin text-accent" strokeWidth={1.6} />
+              <span>Архив…</span>
+            </motion.span>
+          )}
 
-        {isGmMode && pendingPatchesCount > 0 && onOpenArchivistReview && (
-          <button
-            type="button"
-            onClick={onOpenArchivistReview}
-            title="Проверить предложения Архивариуса"
-            className="h-7 px-2.5 rounded-md border border-accent/40 bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <BookMarked className="w-3.5 h-3.5" strokeWidth={1.6} />
-            <span>Память: +{pendingPatchesCount}</span>
-          </button>
-        )}
+          {isGmMode && pendingPatchesCount > 0 && onOpenArchivistReview && (
+            <motion.button
+              key="archivist-badge"
+              type="button"
+              data-press="none"
+              onClick={onOpenArchivistReview}
+              initial={{ opacity: 0, scale: 0.88 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.88 }}
+              whileTap={{ scale: 0.95 }}
+              transition={SPRING_POP}
+              title="Проверить предложения Архивариуса"
+              className="h-7 px-2.5 rounded-md border border-accent/40 bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <BookMarked className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>Память: +{pendingPatchesCount}</span>
+            </motion.button>
+          )}
+        </AnimatePresence>
 
         {isGmMode && onOpenCodex && (
           <button

@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "farum",
+        "title": "fatum",
         "width": 1180,
         "height": 780,
         "minWidth": 860,
@@ -22,7 +22,14 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": {
+          "requireLiteralLeadingDot": false,
+          "allow": ["**/*"]
+        }
+      }
     }
   },
   "bundle": {

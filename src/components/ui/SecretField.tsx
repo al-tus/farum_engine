@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { EyeOff, Lock } from "lucide-react";
+import { EASE_CRISP, FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { TextArea } from "./Inputs";
 
 interface SecretFieldProps {
@@ -8,8 +10,12 @@ interface SecretFieldProps {
   onBlur?: () => void;
   placeholder?: string;
   rows?: number;
+  autoGrow?: boolean;
+  maxAutoHeight?: number;
   readOnly?: boolean;
   resetKey?: string | number | boolean | null;
+  focusStatusText?: string | null;
+  showTokenHint?: boolean;
   className?: string;
 }
 
@@ -19,8 +25,12 @@ export function SecretField({
   onBlur,
   placeholder,
   rows = 3,
+  autoGrow = false,
+  maxAutoHeight,
   readOnly = false,
   resetKey,
+  focusStatusText,
+  showTokenHint = false,
   className = "",
 }: SecretFieldProps) {
   const [isRevealed, setIsRevealed] = useState(false);
@@ -58,46 +68,127 @@ export function SecretField({
         onChange={(e) => onChange?.(e.target.value)}
         onBlur={onBlur}
         placeholder={placeholder}
+        focusStatusText={focusStatusText}
+        showTokenHint={showTokenHint}
         className={["font-mono text-[12px]", className].join(" ")}
       />
     );
   }
 
-  if (!isRevealed) {
-    return (
-      <>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsConfirmOpen(true);
-          }}
+  return (
+    <div className="space-y-1.5">
+      {!isRevealed || readOnly ? (
+        <div
           className={[
-            "group relative w-full text-left rounded-[var(--radius-sm)] border border-hairline hover:border-accent/60 bg-canvas p-3 overflow-hidden transition-colors duration-150 cursor-pointer",
+            "group relative w-full rounded-[var(--radius-sm)] border bg-canvas overflow-hidden transition-colors duration-150",
+            !isRevealed
+              ? "border-hairline hover:border-accent/60 cursor-pointer"
+              : "border-hairline",
             className,
           ].join(" ")}
+          onClick={
+            !isRevealed
+              ? (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsConfirmOpen(true);
+                }
+              : undefined
+          }
+          role={!isRevealed ? "button" : undefined}
+          tabIndex={!isRevealed ? 0 : undefined}
+          onKeyDown={
+            !isRevealed
+              ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setIsConfirmOpen(true);
+                  }
+                }
+              : undefined
+          }
         >
           <div
-            aria-hidden="true"
-            className="text-[12px] leading-relaxed text-primary/80 whitespace-pre-wrap break-words blur-[6px] select-none pointer-events-none min-h-[44px]"
+            aria-hidden={!isRevealed}
+            style={{
+              filter: isRevealed ? "blur(0px)" : "blur(6px)",
+              transition: "filter 260ms cubic-bezier(0.16, 1, 0.3, 1)",
+            }}
+            className={[
+              "px-3 py-2 text-[12px] leading-relaxed text-primary/90 whitespace-pre-wrap break-words min-h-[44px]",
+              !isRevealed ? "select-none pointer-events-none" : "",
+            ].join(" ")}
           >
             {value}
           </div>
 
-          <div className="absolute inset-0 flex items-center justify-center bg-canvas/35 px-3">
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-sm)] border border-hairline group-hover:border-accent/50 bg-recessed text-[11.5px] font-medium text-muted group-hover:text-primary transition-colors duration-150">
-              <Lock
-                className="w-3.5 h-3.5 text-muted group-hover:text-accent transition-colors duration-150 shrink-0"
-                strokeWidth={1.6}
-              />
-              <span>Скрытый секрет · Нажмите, чтобы открыть</span>
-            </span>
-          </div>
-        </button>
+          <AnimatePresence>
+            {!isRevealed && (
+              <motion.div
+                key="secret-lock-overlay"
+                initial={{ opacity: 1, scale: 1 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.92 }}
+                transition={{ duration: 0.18, ease: EASE_CRISP }}
+                className="absolute inset-0 flex items-center justify-center bg-canvas/35 px-3"
+              >
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-sm)] border border-hairline group-hover:border-accent/50 bg-recessed text-[11.5px] font-medium text-muted group-hover:text-primary transition-colors duration-150">
+                  <Lock
+                    className="w-3.5 h-3.5 text-muted group-hover:text-accent transition-colors duration-150 shrink-0"
+                    strokeWidth={1.6}
+                  />
+                  <span>Скрытый секрет · Нажмите, чтобы открыть</span>
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0.5, filter: "blur(6px)" }}
+          animate={{ opacity: 1, filter: "blur(0px)" }}
+          transition={{ duration: 0.26, ease: EASE_CRISP }}
+        >
+          <TextArea
+            rows={rows}
+            autoGrow={autoGrow}
+            maxAutoHeight={maxAutoHeight}
+            value={value}
+            onChange={(e) => onChange?.(e.target.value)}
+            onBlur={onBlur}
+            placeholder={placeholder}
+            focusStatusText={focusStatusText}
+            showTokenHint={showTokenHint}
+            className={["font-mono text-[12px]", className].join(" ")}
+          />
+        </motion.div>
+      )}
 
+      {isRevealed && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsRevealed(false);
+            }}
+            className="h-6 px-2 rounded-[4px] border border-hairline bg-recessed hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
+          >
+            <EyeOff className="w-3 h-3" strokeWidth={1.6} />
+            <span>Скрыть</span>
+          </button>
+        </div>
+      )}
+
+      <AnimatePresence>
         {isConfirmOpen && (
-          <div
+          <motion.div
+            key="secret-confirm-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={FADE_CRISP}
             className="fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4"
             onMouseDown={(e) => {
               e.stopPropagation();
@@ -105,10 +196,15 @@ export function SecretField({
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div
+            <motion.div
+              key="secret-confirm-card"
               role="dialog"
               aria-modal="true"
               aria-label="Подтверждение раскрытия секрета"
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 4 }}
+              transition={SPRING_POP}
               className="w-[420px] max-w-[92vw] rounded-[10px] bg-canvas border border-hairline p-5 space-y-4"
             >
               <div className="flex items-start gap-3">
@@ -146,44 +242,10 @@ export function SecretField({
                   Открыть секрет
                 </button>
               </div>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         )}
-      </>
-    );
-  }
-
-  return (
-    <div className="space-y-1.5">
-      {readOnly ? (
-        <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-3 py-2 text-[12px] text-primary whitespace-pre-wrap break-words leading-relaxed">
-          {value}
-        </div>
-      ) : (
-        <TextArea
-          rows={rows}
-          value={value}
-          onChange={(e) => onChange?.(e.target.value)}
-          onBlur={onBlur}
-          placeholder={placeholder}
-          className={["font-mono text-[12px]", className].join(" ")}
-        />
-      )}
-
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsRevealed(false);
-          }}
-          className="h-6 px-2 rounded-[4px] border border-hairline bg-recessed hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
-        >
-          <EyeOff className="w-3 h-3" strokeWidth={1.6} />
-          <span>Скрыть</span>
-        </button>
-      </div>
+      </AnimatePresence>
     </div>
   );
 }

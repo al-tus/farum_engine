@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
 import {
   BookUser,
   Compass,
@@ -19,6 +21,7 @@ import logoRegular from "../../assets/fatum-logo-regular.svg";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { applyMessageMacros } from "../../lib/macros";
+import { SPRING_PANEL, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import type { SettingsSectionId } from "../settings/SettingsSections";
 import { CharacterAvatar } from "../ui";
 
@@ -28,7 +31,61 @@ interface SidebarProps {
   onOpenLibrary: () => void;
   onOpenCreateCampaign: () => void;
   onOpenSettings: (initialSection?: SettingsSectionId) => void;
-  onOpenChatSettings: (chatId: string, mode: "standard" | "gm") => void;
+  onOpenChatSettings: (
+    chatId: string,
+    mode: "standard" | "gm",
+    characterId: string | null
+  ) => void;
+}
+
+interface MenuAnchor {
+  chatId: string;
+  rect: {
+    top: number;
+    bottom: number;
+    left: number;
+    right: number;
+  };
+}
+
+function computeMenuPosition(
+  rect: MenuAnchor["rect"],
+  menuWidth: number,
+  menuHeight: number
+): { top: number; left: number; isFlippedUp: boolean } {
+  const bottomMargin = 16;
+  const edgePadding = 8;
+  const gap = 4;
+
+  const maxLeft = Math.max(
+    edgePadding,
+    window.innerWidth - menuWidth - edgePadding
+  );
+  const left = Math.min(
+    maxLeft,
+    Math.max(edgePadding, rect.right - menuWidth)
+  );
+
+  const spaceBelow = window.innerHeight - rect.bottom - bottomMargin;
+  const spaceAbove = rect.top - bottomMargin;
+
+  let top: number;
+  let isFlippedUp = false;
+  if (spaceBelow >= menuHeight || spaceBelow >= spaceAbove) {
+    top = Math.min(
+      rect.bottom + gap,
+      window.innerHeight - menuHeight - edgePadding
+    );
+  } else {
+    isFlippedUp = true;
+    top = Math.max(edgePadding, rect.top - menuHeight - gap);
+  }
+
+  return {
+    top: Math.max(edgePadding, top),
+    left,
+    isFlippedUp,
+  };
 }
 
 export function Sidebar({
@@ -57,12 +114,25 @@ export function Sidebar({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
-  const [menuChatId, setMenuChatId] = useState<string | null>(null);
+  const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
+  const [menuPos, setMenuPos] = useState<{
+    top: number;
+    left: number;
+    isFlippedUp: boolean;
+  } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const chatListRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const closeMenu = () => {
+    setMenuAnchor(null);
+    setMenuPos(null);
+    setConfirmDeleteId(null);
+  };
 
   useEffect(() => {
     if (isOpen && isSearchOpen) {
@@ -71,21 +141,56 @@ export function Sidebar({
   }, [isOpen, isSearchOpen]);
 
   useEffect(() => {
+    if (!isOpen) {
+      closeMenu();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     if (renamingChatId) {
       renameInputRef.current?.focus();
       renameInputRef.current?.select();
     }
   }, [renamingChatId]);
 
+  useLayoutEffect(() => {
+    if (!menuAnchor || !menuRef.current) return;
+    const width = menuRef.current.offsetWidth || 192;
+    const height = menuRef.current.offsetHeight || 136;
+    const next = computeMenuPosition(menuAnchor.rect, width, height);
+    setMenuPos((prev) =>
+      prev &&
+      prev.top === next.top &&
+      prev.left === next.left &&
+      prev.isFlippedUp === next.isFlippedUp
+        ? prev
+        : next
+    );
+  }, [menuAnchor, confirmDeleteId]);
+
   useEffect(() => {
-    if (!menuChatId) return;
-    const closeMenu = () => {
-      setMenuChatId(null);
-      setConfirmDeleteId(null);
+    if (!menuAnchor) return;
+    const handleOutside = () => closeMenu();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu();
+      }
     };
-    window.addEventListener("click", closeMenu);
-    return () => window.removeEventListener("click", closeMenu);
-  }, [menuChatId]);
+    const listEl = chatListRef.current;
+
+    window.addEventListener("click", handleOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleOutside);
+    listEl?.addEventListener("scroll", handleOutside, { passive: true });
+
+    return () => {
+      window.removeEventListener("click", handleOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleOutside);
+      listEl?.removeEventListener("scroll", handleOutside);
+    };
+  }, [menuAnchor]);
 
   const handleOpenSearchFromRail = () => {
     setIsSearchOpen(true);
@@ -100,8 +205,7 @@ export function Sidebar({
   };
 
   const startRename = (chatId: string, currentTitle: string) => {
-    setMenuChatId(null);
-    setConfirmDeleteId(null);
+    closeMenu();
     setRenamingChatId(chatId);
     setRenameDraft(currentTitle);
   };
@@ -119,24 +223,27 @@ export function Sidebar({
       setConfirmDeleteId(chatId);
       return;
     }
-    setMenuChatId(null);
-    setConfirmDeleteId(null);
+    closeMenu();
     await deleteChat(chatId);
   };
 
+  const activeMenuChat = menuAnchor
+    ? (chats.find((c) => c.id === menuAnchor.chatId) ?? null)
+    : null;
+
   return (
-    <aside
+    <motion.aside
       aria-label="Боковая панель"
-      className={[
-        "relative shrink-0 bg-recessed border-r border-hairline overflow-hidden transition-[width] duration-150 ease-out",
-        isOpen ? "w-[250px]" : "w-[56px]",
-      ].join(" ")}
+      initial={false}
+      animate={{ width: isOpen ? 250 : 56 }}
+      transition={SPRING_PANEL}
+      className="relative shrink-0 bg-recessed border-r border-hairline overflow-hidden"
     >
       {/* Expanded sidebar */}
       <div
         aria-hidden={!isOpen}
         className={[
-          "w-[250px] h-full flex flex-col transition-opacity duration-150",
+          "w-[250px] shrink-0 h-full flex flex-col transition-opacity duration-[120ms]",
           isOpen
             ? "opacity-100 pointer-events-auto"
             : "opacity-0 pointer-events-none",
@@ -261,7 +368,10 @@ export function Sidebar({
         </div>
 
         {/* Chats list */}
-        <div className="flex-1 overflow-y-auto px-2.5 pt-2 pb-2">
+        <div
+          ref={chatListRef}
+          className="flex-1 overflow-y-auto px-2.5 pt-2 pb-2"
+        >
           <div className="px-2 pb-1.5 text-[11.5px] font-medium text-muted">
             Чаты
           </div>
@@ -275,7 +385,7 @@ export function Sidebar({
               chats.map((chat) => {
                 const isActive = chat.id === activeChatId;
                 const isRenaming = renamingChatId === chat.id;
-                const isMenuOpen = menuChatId === chat.id;
+                const isMenuOpen = menuAnchor?.chatId === chat.id;
                 const displayName = chat.characterName || chat.title;
                 const isGm = chat.mode === "gm";
                 const preview = chat.lastMessagePreview
@@ -291,14 +401,26 @@ export function Sidebar({
                     key={chat.id}
                     className={[
                       "group relative w-full px-2 py-2 rounded-[var(--radius-md)] flex items-center gap-2 transition-colors duration-150",
-                      isActive ? "bg-elevated" : "hover:bg-elevated/60",
+                      isActive
+                        ? searchQuery.trim()
+                          ? "bg-elevated"
+                          : ""
+                        : "hover:bg-elevated/60",
                       chat.id === recentlyCreatedChatId
                         ? "animate-chat-slide-in"
                         : "",
                     ].join(" ")}
                   >
+                    {isActive && !searchQuery.trim() && (
+                      <motion.span
+                        layoutId="active-chat-pill"
+                        transition={SPRING_TAB}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-[var(--radius-md)] bg-elevated pointer-events-none"
+                      />
+                    )}
                     {isRenaming ? (
-                      <div className="flex-1 min-w-0 flex items-center gap-2">
+                      <div className="relative z-10 flex-1 min-w-0 flex items-center gap-2">
                         <CharacterAvatar
                           name={displayName}
                           avatarPath={chat.characterAvatarPath}
@@ -327,8 +449,9 @@ export function Sidebar({
                       <>
                         <button
                           type="button"
+                          data-press="card"
                           onClick={() => void selectChat(chat.id)}
-                          className="flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
+                          className="relative z-10 flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
                         >
                           {isGm ? (
                             <div
@@ -360,15 +483,26 @@ export function Sidebar({
                           </div>
                         </button>
 
-                        <div className="shrink-0 self-start mt-0.5">
+                        <div className="relative z-10 shrink-0 self-start mt-0.5">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
+                              if (menuAnchor?.chatId === chat.id) {
+                                closeMenu();
+                                return;
+                              }
+                              const domRect =
+                                e.currentTarget.getBoundingClientRect();
+                              const rect = {
+                                top: domRect.top,
+                                bottom: domRect.bottom,
+                                left: domRect.left,
+                                right: domRect.right,
+                              };
                               setConfirmDeleteId(null);
-                              setMenuChatId((prev) =>
-                                prev === chat.id ? null : chat.id
-                              );
+                              setMenuAnchor({ chatId: chat.id, rect });
+                              setMenuPos(computeMenuPosition(rect, 192, 136));
                             }}
                             aria-label="Меню чата"
                             title="Меню"
@@ -386,80 +520,6 @@ export function Sidebar({
                           </button>
                         </div>
                       </>
-                    )}
-
-                    {/* Context action menu (flat, hairline border, no shadow) */}
-                    {isMenuOpen && (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="absolute right-2 top-8 z-30 w-48 rounded-[var(--radius-sm)] bg-recessed border border-hairline p-1 space-y-0.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMenuChatId(null);
-                            setConfirmDeleteId(null);
-                            onOpenChatSettings(chat.id, chat.mode);
-                          }}
-                          className="w-full h-7 px-2 rounded-[4px] text-left text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
-                        >
-                          <SlidersHorizontal
-                            className="w-3.5 h-3.5 text-muted"
-                            strokeWidth={1.6}
-                          />
-                          <span>
-                            {isGm
-                              ? "Настройки кампании"
-                              : "Настройки персонажа"}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => startRename(chat.id, chat.title)}
-                          className="w-full h-7 px-2 rounded-[4px] text-left text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
-                        >
-                          <Pencil
-                            className="w-3.5 h-3.5 text-muted"
-                            strokeWidth={1.6}
-                          />
-                          <span>Переименовать</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMenuChatId(null);
-                            setConfirmDeleteId(null);
-                            void exportChat(chat.id);
-                          }}
-                          className="w-full h-7 px-2 rounded-[4px] text-left text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
-                        >
-                          <Download
-                            className="w-3.5 h-3.5 text-muted"
-                            strokeWidth={1.6}
-                          />
-                          <span>Экспортировать (.json)</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteClick(chat.id)}
-                          className={[
-                            "w-full h-7 px-2 rounded-[4px] text-left text-[12px] flex items-center gap-2 transition-colors duration-150 cursor-pointer",
-                            confirmDeleteId === chat.id
-                              ? "bg-accent text-primary font-medium"
-                              : "text-accent hover:bg-accent-subtle",
-                          ].join(" ")}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                          <span>
-                            {confirmDeleteId === chat.id
-                              ? "Подтвердить удаление"
-                              : "Удалить чат"}
-                          </span>
-                        </button>
-                      </div>
                     )}
                   </div>
                 );
@@ -505,7 +565,7 @@ export function Sidebar({
       <div
         aria-hidden={isOpen}
         className={[
-          "absolute inset-y-0 left-0 w-[56px] h-full flex flex-col items-center transition-opacity duration-150",
+          "absolute inset-y-0 left-0 w-[56px] shrink-0 h-full flex flex-col items-center transition-opacity duration-[120ms]",
           isOpen
             ? "opacity-0 pointer-events-none"
             : "opacity-100 pointer-events-auto",
@@ -606,6 +666,103 @@ export function Sidebar({
           </button>
         </div>
       </div>
-    </aside>
+
+      {createPortal(
+        <AnimatePresence>
+          {activeMenuChat && menuPos && (
+            <motion.div
+              key={activeMenuChat.id}
+              ref={menuRef}
+              onClick={(e) => e.stopPropagation()}
+              initial={{
+                opacity: 0,
+                scale: 0.94,
+                y: menuPos.isFlippedUp ? 6 : -6,
+              }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{
+                opacity: 0,
+                scale: 0.96,
+                y: menuPos.isFlippedUp ? 4 : -4,
+              }}
+              transition={SPRING_POP}
+              style={{
+                position: "fixed",
+                top: menuPos.top,
+                left: menuPos.left,
+                zIndex: 70,
+                transformOrigin: menuPos.isFlippedUp
+                  ? "bottom right"
+                  : "top right",
+              }}
+              className="w-48 rounded-[var(--radius-sm)] bg-recessed border border-hairline p-1 space-y-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const target = activeMenuChat;
+                  closeMenu();
+                  onOpenChatSettings(target.id, target.mode, target.characterId);
+                }}
+                className="w-full h-7 px-2 rounded-[4px] text-left text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+              >
+                <SlidersHorizontal
+                  className="w-3.5 h-3.5 text-muted"
+                  strokeWidth={1.6}
+                />
+                <span>
+                  {activeMenuChat.mode === "gm"
+                    ? "Настройки кампании"
+                    : "Настройки персонажа"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  startRename(activeMenuChat.id, activeMenuChat.title)
+                }
+                className="w-full h-7 px-2 rounded-[4px] text-left text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <span>Переименовать</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const targetId = activeMenuChat.id;
+                  closeMenu();
+                  void exportChat(targetId);
+                }}
+                className="w-full h-7 px-2 rounded-[4px] text-left text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <span>Экспортировать (.json)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleDeleteClick(activeMenuChat.id)}
+                className={[
+                  "w-full h-7 px-2 rounded-[4px] text-left text-[12px] flex items-center gap-2 transition-colors duration-150 cursor-pointer",
+                  confirmDeleteId === activeMenuChat.id
+                    ? "bg-accent text-primary font-medium"
+                    : "text-accent hover:bg-accent-subtle",
+                ].join(" ")}
+              >
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span>
+                  {confirmDeleteId === activeMenuChat.id
+                    ? "Подтвердить удаление"
+                    : "Удалить чат"}
+                </span>
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </motion.aside>
   );
 }

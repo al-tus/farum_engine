@@ -63,6 +63,9 @@ export interface GeneralSettings {
   autoScroll: boolean;
   confirmDeleteChat: boolean;
   streaming: boolean;
+  musicEnabled: boolean;
+  musicFolderPath: string | null;
+  musicVolume: number;
 }
 
 export interface AppearanceSettings {
@@ -96,6 +99,10 @@ export interface GenerationSettings {
 export interface PromptsSettings {
   persona: UserPersona;
   globalSystemPrompt: string;
+  useBasePromptInGm: boolean;
+  gmGlobalSystemPrompt: string;
+  matureModeEnabled: boolean;
+  maturePrompt: string;
 }
 
 export type ArchivistTriggerMode =

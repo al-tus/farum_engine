@@ -10,7 +10,11 @@ export type {
   MessageRole,
   StreamEvent,
 } from "./chat";
-export { createDefaultGmConfig, createDefaultWorldState } from "./gm";
+export {
+  createDefaultGmConfig,
+  createDefaultWorldState,
+  formatEffectiveNpcStatus,
+} from "./gm";
 export type {
   ApplyPatchResult,
   ArchivistPatchPayload,
@@ -37,6 +41,7 @@ export type {
   MessageContextFlag,
   NpcDynamicState,
   NpcStaticTraits,
+  NpcStatusPersistence,
   PatchEntryUpdate,
   PatchNewEncounter,
   PatchNewEntry,

@@ -21,6 +21,7 @@ use crate::llm::prompt_builder::{
     build_completion_messages, build_completions_request, build_gm_prompt, estimate_tokens,
     SettingsSnapshot,
 };
+use crate::llm::think_filter::ThinkTagStreamFilter;
 use crate::models::{Character, CodexEntry, GmConfig, Message, ModelCapabilities, Scene, WorldState};
 use crate::state::AppState;
 
@@ -97,6 +98,8 @@ struct SseDelta {
 #[derive(Debug, Deserialize)]
 struct SseMessage {
     content: Option<String>,
+    reasoning_content: Option<String>,
+    reasoning: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -592,6 +595,7 @@ pub async fn generate_reply(
     let mut generated = String::new();
     let mut usage_tokens: Option<i64> = None;
     let mut was_cancelled = false;
+    let mut think_filter = ThinkTagStreamFilter::new();
     let mut secret_filter = if chat_mode == "gm" {
         Some(GmSecretsStreamFilter::new())
     } else {
@@ -642,16 +646,24 @@ pub async fn generate_reply(
                                     if let Some(first) = choices.into_iter().next() {
                                         if let Some(delta) = first.delta {
                                             let content_piece = delta.content.unwrap_or_default();
-                                            let reasoning_piece =
-                                                delta.reasoning_content.or(delta.reasoning);
+                                            let think_out = think_filter.push(&content_piece);
+                                            let reasoning_piece = match (
+                                                delta.reasoning_content.or(delta.reasoning),
+                                                think_out.reasoning_chunk,
+                                            ) {
+                                                (Some(a), Some(b)) => Some(format!("{a}{b}")),
+                                                (Some(a), None) => Some(a),
+                                                (None, Some(b)) => Some(b),
+                                                (None, None) => None,
+                                            };
 
                                             let visible_piece = if let Some(ref mut flt) =
                                                 secret_filter
                                             {
-                                                if content_piece.is_empty() {
+                                                if think_out.visible_chunk.is_empty() {
                                                     String::new()
                                                 } else {
-                                                    let out = flt.push(&content_piece);
+                                                    let out = flt.push(&think_out.visible_chunk);
                                                     if out.entered_secret_mode {
                                                         let _ = on_event.send(
                                                             StreamEvent::GmSecretActive {
@@ -662,7 +674,7 @@ pub async fn generate_reply(
                                                     out.visible_chunk
                                                 }
                                             } else {
-                                                content_piece
+                                                think_out.visible_chunk
                                             };
 
                                             if !visible_piece.is_empty() {
@@ -719,9 +731,18 @@ pub async fn generate_reply(
             if let Some(choices) = parsed.choices {
                 if let Some(first) = choices.into_iter().next() {
                     if let Some(msg) = first.message {
+                        let raw_reasoning = msg.reasoning_content.or(msg.reasoning);
                         if let Some(content) = msg.content {
+                            let think_out = think_filter.push(&content);
+                            let combined_reasoning =
+                                match (raw_reasoning, think_out.reasoning_chunk) {
+                                    (Some(a), Some(b)) => Some(format!("{a}{b}")),
+                                    (Some(a), None) => Some(a),
+                                    (None, Some(b)) => Some(b),
+                                    (None, None) => None,
+                                };
                             let visible_piece = if let Some(ref mut flt) = secret_filter {
-                                let out = flt.push(&content);
+                                let out = flt.push(&think_out.visible_chunk);
                                 if out.entered_secret_mode {
                                     let _ = on_event.send(StreamEvent::GmSecretActive {
                                         active: true,
@@ -729,13 +750,15 @@ pub async fn generate_reply(
                                 }
                                 out.visible_chunk
                             } else {
-                                content
+                                think_out.visible_chunk
                             };
-                            if !visible_piece.is_empty() {
-                                generated.push_str(&visible_piece);
+                            if !visible_piece.is_empty() || combined_reasoning.is_some() {
+                                if !visible_piece.is_empty() {
+                                    generated.push_str(&visible_piece);
+                                }
                                 let _ = on_event.send(StreamEvent::Delta {
                                     chunk: visible_piece,
-                                    reasoning_chunk: None,
+                                    reasoning_chunk: combined_reasoning,
                                 });
                             }
                         }
@@ -759,7 +782,21 @@ pub async fn generate_reply(
         );
     }
 
-    let extracted_hidden_notes = if let Some(flt) = secret_filter {
+    let think_tail = think_filter.finish();
+    let extracted_hidden_notes = if let Some(mut flt) = secret_filter {
+        if !think_tail.visible_tail.is_empty() {
+            let out = flt.push(&think_tail.visible_tail);
+            if out.entered_secret_mode {
+                let _ = on_event.send(StreamEvent::GmSecretActive { active: true });
+            }
+            if !out.visible_chunk.is_empty() {
+                generated.push_str(&out.visible_chunk);
+                let _ = on_event.send(StreamEvent::Delta {
+                    chunk: out.visible_chunk,
+                    reasoning_chunk: None,
+                });
+            }
+        }
         let tail = flt.finish();
         if !tail.visible_tail.is_empty() {
             generated.push_str(&tail.visible_tail);
@@ -775,6 +812,13 @@ pub async fn generate_reply(
             Some(trimmed_secret)
         }
     } else {
+        if !think_tail.visible_tail.is_empty() {
+            generated.push_str(&think_tail.visible_tail);
+            let _ = on_event.send(StreamEvent::Delta {
+                chunk: think_tail.visible_tail,
+                reasoning_chunk: None,
+            });
+        }
         None
     };
 

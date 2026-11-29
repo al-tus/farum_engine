@@ -3,8 +3,10 @@ import type {
   AppSettings,
   ArchivistSettings,
   ArchivistTriggerMode,
+  GeneralSettings,
   GenerationPreset,
   GenerationSettings,
+  PromptsSettings,
   SamplerKey,
   SamplerParam,
 } from "../types";
@@ -68,6 +70,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     autoScroll: true,
     confirmDeleteChat: true,
     streaming: true,
+    musicEnabled: false,
+    musicFolderPath: null,
+    musicVolume: 25,
   },
   appearance: {
     readingFontSize: 15,
@@ -115,6 +120,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
     },
     globalSystemPrompt:
       "Веди повествование в спокойном литературном стиле, избегай повторов и удерживай детали сцены.",
+    useBasePromptInGm: false,
+    gmGlobalSystemPrompt: "",
+    matureModeEnabled: false,
+    maturePrompt: "",
   },
   archivist: {
     enabled: true,
@@ -274,6 +283,100 @@ function mergeArchivist(
   };
 }
 
+function mergeGeneral(rawGeneral: unknown): GeneralSettings {
+  const def = DEFAULT_SETTINGS.general;
+  if (
+    !rawGeneral ||
+    typeof rawGeneral !== "object" ||
+    Array.isArray(rawGeneral)
+  ) {
+    return { ...def };
+  }
+
+  const obj = rawGeneral as Record<string, unknown>;
+  const sendShortcut =
+    obj.sendShortcut === "enter" || obj.sendShortcut === "ctrl_enter"
+      ? obj.sendShortcut
+      : def.sendShortcut;
+
+  const rawVolume =
+    typeof obj.musicVolume === "number" && Number.isFinite(obj.musicVolume)
+      ? Math.round(obj.musicVolume)
+      : def.musicVolume;
+
+  const musicFolderPath =
+    typeof obj.musicFolderPath === "string" && obj.musicFolderPath.trim()
+      ? obj.musicFolderPath
+      : null;
+
+  return {
+    sendShortcut,
+    autoScroll:
+      typeof obj.autoScroll === "boolean" ? obj.autoScroll : def.autoScroll,
+    confirmDeleteChat:
+      typeof obj.confirmDeleteChat === "boolean"
+        ? obj.confirmDeleteChat
+        : def.confirmDeleteChat,
+    streaming:
+      typeof obj.streaming === "boolean" ? obj.streaming : def.streaming,
+    musicEnabled:
+      typeof obj.musicEnabled === "boolean"
+        ? obj.musicEnabled
+        : def.musicEnabled,
+    musicFolderPath,
+    musicVolume: Math.max(0, Math.min(100, rawVolume)),
+  };
+}
+
+function mergePrompts(rawPrompts: unknown): PromptsSettings {
+  const def = DEFAULT_SETTINGS.prompts;
+  if (!rawPrompts || typeof rawPrompts !== "object" || Array.isArray(rawPrompts)) {
+    return {
+      ...def,
+      persona: { ...def.persona },
+    };
+  }
+
+  const obj = rawPrompts as Record<string, unknown>;
+  const rawPersona =
+    obj.persona && typeof obj.persona === "object" && !Array.isArray(obj.persona)
+      ? (obj.persona as Record<string, unknown>)
+      : null;
+
+  return {
+    persona: {
+      name:
+        typeof rawPersona?.name === "string"
+          ? rawPersona.name
+          : def.persona.name,
+      description:
+        typeof rawPersona?.description === "string"
+          ? rawPersona.description
+          : def.persona.description,
+    },
+    globalSystemPrompt:
+      typeof obj.globalSystemPrompt === "string"
+        ? obj.globalSystemPrompt
+        : def.globalSystemPrompt,
+    useBasePromptInGm:
+      typeof obj.useBasePromptInGm === "boolean"
+        ? obj.useBasePromptInGm
+        : def.useBasePromptInGm,
+    gmGlobalSystemPrompt:
+      typeof obj.gmGlobalSystemPrompt === "string"
+        ? obj.gmGlobalSystemPrompt
+        : def.gmGlobalSystemPrompt,
+    matureModeEnabled:
+      typeof obj.matureModeEnabled === "boolean"
+        ? obj.matureModeEnabled
+        : def.matureModeEnabled,
+    maturePrompt:
+      typeof obj.maturePrompt === "string"
+        ? obj.maturePrompt
+        : def.maturePrompt,
+  };
+}
+
 export function mergeSettings(raw: Partial<AppSettings>): AppSettings {
   const profiles =
     Array.isArray(raw.connections?.profiles) &&
@@ -289,22 +392,14 @@ export function mergeSettings(raw: Partial<AppSettings>): AppSettings {
 
   return {
     version: 2,
-    general: { ...DEFAULT_SETTINGS.general, ...raw.general },
+    general: mergeGeneral(raw.general),
     appearance: { ...DEFAULT_SETTINGS.appearance, ...raw.appearance },
     connections: {
       activeProfileId,
       profiles,
     },
     generation: mergeGeneration(raw.generation),
-    prompts: {
-      persona: {
-        ...DEFAULT_SETTINGS.prompts.persona,
-        ...raw.prompts?.persona,
-      },
-      globalSystemPrompt:
-        raw.prompts?.globalSystemPrompt ??
-        DEFAULT_SETTINGS.prompts.globalSystemPrompt,
-    },
+    prompts: mergePrompts(raw.prompts),
     archivist: mergeArchivist(raw.archivist, profiles),
   };
 }

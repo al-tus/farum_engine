@@ -421,3 +421,8 @@ export function cancelGeneration(chatId: string): Promise<void> {
 export function getDbStats(): Promise<DbStats> {
   return callIpc<DbStats>("get_db_stats");
 }
+
+// Background Music
+export function scanMusicFolder(folderPath: string): Promise<string[]> {
+  return callIpc<string[]>("scan_music_folder", { folderPath });
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>fatum — app icon</title>
+  <rect width="1024" height="1024" fill="#0A0A0A" rx="0" />
+  <g transform="translate(512, 512) scale(1.25) translate(-643.5, -588)" fill="#F2F2F2" stroke="#F2F2F2" stroke-width="14" stroke-linejoin="round">
+    <!-- буква f -->
+    <path d="M663 412 H806 L791 459 H679 L656 484 L637 533 H760 L743 579 H621 L565 764 H513 L571 579 H474 L488 533 H587 L612 455 Z" />
+    <!-- точка -->
+    <path d="M741 694 H813 L791 764 H718 Z" />
+  </g>
+</svg>

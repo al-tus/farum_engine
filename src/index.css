@@ -34,6 +34,26 @@
     background-color: var(--accent-subtle);
     color: var(--text-primary);
   }
+
+  button:not(:disabled):not([role="switch"]):not([data-press="card"]):not([data-press="none"]) {
+    transition-property: transform, background-color, border-color, color, opacity;
+    transition-duration: 140ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  button:not(:disabled):not([role="switch"]):not([data-press="card"]):not([data-press="none"]):active {
+    transform: scale(0.965);
+  }
+
+  [data-press="card"]:not(:disabled) {
+    transition-property: transform, background-color, border-color, color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  [data-press="card"]:not(:disabled):active {
+    transform: scale(0.988);
+  }
 }
 
 /* Subtle native-style scrollbars */
@@ -71,4 +91,45 @@
 
 .animate-chat-slide-in {
   animation: chatSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes thinking-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes thinking-icon-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.thinking-shimmer-text {
+  background-image: linear-gradient(
+    90deg,
+    #525252 0%,
+    #525252 36%,
+    #d4d4d4 50%,
+    #525252 64%,
+    #525252 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: thinking-shimmer 2.2s linear infinite;
+}
+
+.thinking-icon-pulse {
+  color: #7a7a7a;
+  animation: thinking-icon-pulse 2.2s ease-in-out infinite;
 }

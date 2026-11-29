@@ -275,6 +275,7 @@ pub fn create_scene(
             "UPDATE scenes SET is_closed = 1, updated_at = ?1 WHERE chat_id = ?2 AND is_closed = 0",
             params![now, chat_id],
         )?;
+        crate::commands::codex::mark_inactive_transient_npcs_stale(&tx, &chat_id, &now)?;
     }
 
     tx.execute(
@@ -355,6 +356,7 @@ pub fn update_scene(
     if let Some(next_summary) = summary {
         scene.summary = next_summary;
     }
+    let was_closed = scene.is_closed;
     if let Some(next_closed) = is_closed {
         scene.is_closed = next_closed;
     }
@@ -378,6 +380,10 @@ pub fn update_scene(
             scene_id
         ],
     )?;
+
+    if !was_closed && scene.is_closed {
+        crate::commands::codex::mark_inactive_transient_npcs_stale(&conn, &scene.chat_id, &now)?;
+    }
 
     Ok(scene)
 }

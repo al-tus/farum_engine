@@ -12,6 +12,7 @@ use crate::state::AppState;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
             let (conn, db_path) = db::init_db(&app_data_dir)?;
@@ -66,6 +67,7 @@ pub fn run() {
             commands::bundle::import_chat_bundle,
             commands::cards::import_character_card,
             commands::cards::get_avatar_data_url,
+            commands::music::scan_music_folder,
             llm::client::test_connection,
             llm::client::generate_reply,
             llm::client::cancel_generation,

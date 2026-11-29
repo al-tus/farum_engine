@@ -114,7 +114,8 @@ interface ChatContextValue {
   isLoading: boolean;
   isGenerating: boolean;
   streamingMessageId: string | null;
-  streamingReasoning: string | null;
+  newlyAddedMessageId: string | null;
+  isStreamingReasoning: boolean;
   isStreamingGmSecret: boolean;
   generationError: string | null;
   error: string | null;
@@ -278,9 +279,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(
     null
   );
-  const [streamingReasoning, setStreamingReasoning] = useState<string | null>(
+  const [newlyAddedMessageId, setNewlyAddedMessageId] = useState<string | null>(
     null
   );
+  const recentMsgTimerRef = useRef<number | null>(null);
+
+  const markMessageNewlyAdded = useCallback((messageId: string) => {
+    if (recentMsgTimerRef.current !== null) {
+      window.clearTimeout(recentMsgTimerRef.current);
+    }
+    setNewlyAddedMessageId(messageId);
+    recentMsgTimerRef.current = window.setTimeout(() => {
+      setNewlyAddedMessageId((prev) => (prev === messageId ? null : prev));
+      recentMsgTimerRef.current = null;
+    }, 650);
+  }, []);
+  const [isStreamingReasoning, setIsStreamingReasoning] = useState(false);
   const [isStreamingGmSecret, setIsStreamingGmSecret] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -301,6 +315,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const loadChatDetails = useCallback(
     async (chatId: string | null, modeHint?: "standard" | "gm") => {
+      setNewlyAddedMessageId(null);
       if (!chatId) {
         setMessages([]);
         setScenes([]);
@@ -778,12 +793,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
 
   const activeCharacter = useMemo(() => {
-    if (activeChat?.mode === "gm") return null;
-    if (activeChat?.characterId) {
-      const found = characters.find((ch) => ch.id === activeChat.characterId);
-      if (found) return found;
+    if (!activeChat || activeChat.mode === "gm") return null;
+    if (activeChat.characterId) {
+      return characters.find((ch) => ch.id === activeChat.characterId) ?? null;
     }
-    return characters[0] ?? null;
+    return null;
   }, [activeChat, characters]);
 
   const createChat = useCallback(
@@ -1012,8 +1026,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           : null;
 
       await ipcCreateScene(activeChatId, trimmed, closePrevious);
-      const nextScenes = await ipcListScenes(activeChatId);
+      const [nextScenes, nextCodex] = await Promise.all([
+        ipcListScenes(activeChatId),
+        closePrevious ? ipcListCodexEntries(activeChatId) : Promise.resolve(null),
+      ]);
       setScenes(nextScenes);
+      if (nextCodex) {
+        setCodexEntries(nextCodex);
+      }
 
       if (prevOpenScene && settings.archivist.enabled) {
         const hasCanonicalMsgs = messages.some(
@@ -1070,6 +1090,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       const updated = await ipcUpdateScene(sceneId, patch);
       setScenes((prev) => prev.map((s) => (s.id === sceneId ? updated : s)));
+      if (patch.isClosed && activeChatId) {
+        const nextCodex = await ipcListCodexEntries(activeChatId);
+        setCodexEntries(nextCodex);
+      }
     },
     [isTauri, activeChatId]
   );
@@ -1133,6 +1157,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           setActiveChatId(next?.id ?? null);
           setMessages(next ? (fallbackMessagesRef.current[next.id] ?? []) : []);
           setScenes(next ? (fallbackScenesRef.current[next.id] ?? []) : []);
+          setCodexEntries(next ? (fallbackCodexRef.current[next.id] ?? []) : []);
+          setPendingPatches([]);
+          if (!next) {
+            setContextPreview(null);
+          }
         }
         await refreshChats();
         return;
@@ -1168,7 +1197,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       setIsGenerating(true);
       setStreamingMessageId(null);
-      setStreamingReasoning(null);
+      setIsStreamingReasoning(false);
       setIsStreamingGmSecret(false);
 
       let activeMsgId: string | null = null;
@@ -1204,6 +1233,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                 });
               }
 
+              markMessageNewlyAdded(ev.data.messageId);
               return [
                 ...prev,
                 {
@@ -1223,10 +1253,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               ];
             });
           } else if (ev.event === "delta") {
-            if (ev.data.reasoningChunk) {
-              setStreamingReasoning(
-                (prev) => (prev ?? "") + ev.data.reasoningChunk
-              );
+            const hasVisibleChunk = Boolean(ev.data.chunk?.trim().length);
+            if (hasVisibleChunk) {
+              setIsStreamingReasoning(false);
+            } else if (ev.data.reasoningChunk) {
+              setIsStreamingReasoning(true);
             }
             if (ev.data.chunk && activeMsgId) {
               const targetId = activeMsgId;
@@ -1304,7 +1335,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       } finally {
         setIsGenerating(false);
         setStreamingMessageId(null);
-        setStreamingReasoning(null);
+        setIsStreamingReasoning(false);
         setIsStreamingGmSecret(false);
       }
     },
@@ -1409,6 +1440,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             : c
         );
         setMessages(nextList);
+        markMessageNewlyAdded(newMsg.id);
         await refreshChats();
         return;
       }
@@ -1418,6 +1450,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           contextFlag: flag,
           oocTtl: ttl,
         });
+        markMessageNewlyAdded(saved.id);
         setMessages((prev) => [...prev, saved]);
         await refreshChats();
         await runGeneration(targetChatId, { mode: "newReply" });
@@ -1598,6 +1631,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             ? prev.map((c) => (c.id === saved.id ? saved : c))
             : [saved, ...prev];
         });
+        fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+          c.characterId === saved.id
+            ? {
+                ...c,
+                characterName: saved.name,
+                characterAvatarPath: saved.avatarPath,
+              }
+            : c
+        );
+        await refreshChats();
         return saved;
       }
 
@@ -1610,7 +1653,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setChats(nextChats);
       return saved;
     },
-    [isTauri, searchQuery]
+    [isTauri, refreshChats, searchQuery]
   );
 
   const removeCharacter = useCallback(
@@ -1807,6 +1850,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         )
       );
       await ipcUpdateWorldState(activeChatId, next);
+      const nextCodex = await ipcListCodexEntries(activeChatId);
+      setCodexEntries(nextCodex);
     },
     [isTauri, activeChatId]
   );
@@ -2171,7 +2216,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         isLoading,
         isGenerating,
         streamingMessageId,
-        streamingReasoning,
+        newlyAddedMessageId,
+        isStreamingReasoning,
         isStreamingGmSecret,
         generationError,
         error,

@@ -10,6 +10,7 @@ import {
   ChatFeed,
   ChatHeader,
   Composer,
+  HomeScreen,
   InspectorDrawer,
   Sidebar,
 } from "./components/layout";
@@ -33,7 +34,10 @@ export function App() {
   const [draft, setDraft] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
-  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [libraryModalState, setLibraryModalState] = useState<{
+    isOpen: boolean;
+    editCharacterId?: string | null;
+  }>({ isOpen: false });
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
   const [gmInspectorTab, setGmInspectorTab] = useState<GmInspectorTab>("scene");
   const [codexModalState, setCodexModalState] = useState<{
@@ -63,15 +67,31 @@ export function App() {
     setIsInspectorOpen(true);
   };
 
-  const handleOpenChatSettings = (chatId: string, mode: "standard" | "gm") => {
-    if (activeChat?.id !== chatId) {
-      void selectChat(chatId);
-    }
+  const handleOpenChatSettings = (
+    chatId: string,
+    mode: "standard" | "gm",
+    characterId: string | null
+  ) => {
     if (mode === "gm") {
+      if (activeChat?.id !== chatId) {
+        void selectChat(chatId);
+      }
       setGmInspectorTab("screen");
+      setIsInspectorOpen(true);
+      return;
     }
-    setIsInspectorOpen(true);
+
+    setLibraryModalState({
+      isOpen: true,
+      editCharacterId: characterId,
+    });
   };
+
+  useEffect(() => {
+    if (!activeChat) {
+      setIsInspectorOpen(false);
+    }
+  }, [activeChat]);
 
   // Global keyboard shortcuts (Ctrl/Cmd + , | N | B)
   useEffect(() => {
@@ -112,57 +132,69 @@ export function App() {
       <Sidebar
         isOpen={isSidebarOpen}
         onToggleCollapse={() => setIsSidebarOpen((v) => !v)}
-        onOpenLibrary={() => setIsLibraryOpen(true)}
+        onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
         onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
         onOpenSettings={openSettings}
         onOpenChatSettings={handleOpenChatSettings}
       />
 
       <main className="flex-1 min-w-0 flex flex-col bg-canvas">
-        <ChatHeader
-          isInspectorOpen={isInspectorOpen}
-          onToggleInspector={() => setIsInspectorOpen((v) => !v)}
-          onOpenXRay={openXRay}
-          onOpenCodex={() => openCodex()}
-          onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
-        />
+        {activeChat ? (
+          <>
+            <ChatHeader
+              isInspectorOpen={isInspectorOpen}
+              onToggleInspector={() => setIsInspectorOpen((v) => !v)}
+              onOpenXRay={openXRay}
+              onOpenCodex={() => openCodex()}
+              onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
+            />
 
-        <ChatFeed />
+            <ChatFeed />
 
-        <Composer
-          value={draft}
-          isGenerating={isGenerating}
-          isGmMode={isGmMode}
-          defaultOocTtl={activeChat?.gmConfig?.defaultOocTtl ?? 2}
-          placeholder={
-            isGmMode
-              ? "Опишите действие или реплику…"
-              : activeCharacter
-                ? `Написать ${activeCharacter.name}…`
-                : "Написать сообщение…"
-          }
-          onChange={setDraft}
-          onSend={handleSend}
-          onStop={() => void stopGeneration()}
-          onCreateScene={
-            isGmMode ? (title) => createScene(title, true) : undefined
-          }
-        />
+            <Composer
+              value={draft}
+              isGenerating={isGenerating}
+              isGmMode={isGmMode}
+              defaultOocTtl={activeChat.gmConfig?.defaultOocTtl ?? 2}
+              placeholder={
+                isGmMode
+                  ? "Опишите действие или реплику…"
+                  : activeCharacter
+                    ? `Написать ${activeCharacter.name}…`
+                    : "Написать сообщение…"
+              }
+              onChange={setDraft}
+              onSend={handleSend}
+              onStop={() => void stopGeneration()}
+              onCreateScene={
+                isGmMode ? (title) => createScene(title, true) : undefined
+              }
+            />
+          </>
+        ) : (
+          <HomeScreen
+            onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
+            onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
+          />
+        )}
       </main>
 
-      <InspectorDrawer
-        isOpen={isInspectorOpen}
-        activeGmTab={gmInspectorTab}
-        onChangeGmTab={setGmInspectorTab}
-        onOpenCodex={openCodex}
-        onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
-        onOpenArchivistSettings={() => openSettings("archivist")}
-        onOpenGenerationSettings={() => openSettings("generation")}
-      />
+      {activeChat && (
+        <InspectorDrawer
+          isOpen={isInspectorOpen}
+          activeGmTab={gmInspectorTab}
+          onChangeGmTab={setGmInspectorTab}
+          onOpenCodex={openCodex}
+          onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
+          onOpenArchivistSettings={() => openSettings("archivist")}
+          onOpenGenerationSettings={() => openSettings("generation")}
+        />
+      )}
 
       <CharacterLibraryModal
-        isOpen={isLibraryOpen}
-        onClose={() => setIsLibraryOpen(false)}
+        isOpen={libraryModalState.isOpen}
+        initialEditCharacterId={libraryModalState.editCharacterId}
+        onClose={() => setLibraryModalState({ isOpen: false })}
       />
 
       <CreateCampaignModal

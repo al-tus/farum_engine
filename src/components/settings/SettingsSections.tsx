@@ -6,13 +6,16 @@ import {
   type ChangeEvent,
   type ReactNode,
 } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   BookMarked,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Database,
   Download,
+  FolderOpen,
   Loader2,
   Plus,
   RefreshCw,
@@ -21,11 +24,15 @@ import {
   Trash2,
   Upload,
   Wifi,
+  X,
   XCircle,
 } from "lucide-react";
+import { open } from "@tauri-apps/plugin-dialog";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
+import { useBackgroundMusic } from "../../hooks/useBackgroundMusic";
 import { formatBytes } from "../../lib/format";
+import { SPRING_COLLAPSE } from "../../lib/motion";
 import {
   GENERATION_PRESETS,
   GOOGLE_AI_STUDIO_PROFILE_TEMPLATE,
@@ -78,7 +85,8 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
     id: "general",
     label: "General",
     subtitle: "Основные",
-    description: "Поведение ввода, автопрокрутки и подтверждений в чате.",
+    description:
+      "Поведение ввода, автопрокрутки, подтверждений и фоновой музыки.",
   },
   {
     id: "appearance",
@@ -270,10 +278,17 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     importSettings,
   } = useSettings();
   const { importChatFromFile } = useChat();
+  const {
+    trackCount: musicTrackCount,
+    isScanning: isScanningMusic,
+    scanError: musicScanError,
+  } = useBackgroundMusic();
 
   const [testState, setTestState] = useState<ConnectionTestState>({
     status: "idle",
   });
+  const [musicFolderError, setMusicFolderError] = useState<string | null>(null);
+  const [isMaturePromptExpanded, setIsMaturePromptExpanded] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [dataFeedback, setDataFeedback] = useState<{
     type: "success" | "error";
@@ -588,6 +603,56 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     }
   };
 
+  const handlePickMusicFolder = async () => {
+    setMusicFolderError(null);
+    if (!isTauriRuntime()) {
+      setMusicFolderError(
+        "Выбор локальной папки доступен в десктопном окне Tauri"
+      );
+      return;
+    }
+
+    try {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: "Выберите папку с музыкой",
+        defaultPath: settings.general.musicFolderPath ?? undefined,
+      });
+      const chosen = Array.isArray(selected) ? selected[0] : selected;
+      if (typeof chosen === "string" && chosen.trim()) {
+        updateSettings((prev) => ({
+          ...prev,
+          general: {
+            ...prev.general,
+            musicFolderPath: chosen,
+          },
+        }));
+      }
+    } catch (err) {
+      setMusicFolderError(
+        err instanceof Error
+          ? err.message
+          : "Не удалось открыть диалог выбора папки"
+      );
+    }
+  };
+
+  const musicFolderDisplay = (() => {
+    const raw = settings.general.musicFolderPath;
+    if (!raw) return null;
+    const normalized = raw.replace(/[\\/]+$/, "");
+    const segments = normalized.split(/[\\/]/).filter(Boolean);
+    const folderName = segments[segments.length - 1] ?? raw;
+    return {
+      fullPath: raw,
+      folderName,
+    };
+  })();
+
+  const isVolumeDimmed =
+    !settings.general.musicEnabled || musicTrackCount === 0;
+
   return [
     // 1. General
     {
@@ -699,6 +764,172 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               }))
             }
           />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "general-music-enabled",
+      section: "general",
+      sectionLabel: "General",
+      groupTitle: "Фоновая музыка",
+      title: "Включить фоновую музыку",
+      description:
+        "Автоматическое воспроизведение локальных треков в случайном порядке.",
+      keywords: "музыка фоновая музыка аудио shuffle плеер music",
+      render: (badge) => (
+        <SettingRow
+          title="Включить фоновую музыку"
+          description="Автоматическое воспроизведение локальных треков в случайном порядке."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Включить фоновую музыку"
+            checked={settings.general.musicEnabled}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                general: { ...prev.general, musicEnabled: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "general-music-folder",
+      section: "general",
+      sectionLabel: "General",
+      groupTitle: "Фоновая музыка",
+      title: "Папка с музыкой",
+      description:
+        "Директория с аудиофайлами (.mp3, .wav, .ogg, .flac, .m4a, .opus).",
+      keywords: "папка музыка директория треки mp3 flac ogg wav m4a opus",
+      render: (badge) => (
+        <SettingRow
+          title="Папка с музыкой"
+          description="Директория с аудиофайлами (.mp3, .wav, .ogg, .flac, .m4a, .opus)."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => void handlePickMusicFolder()}
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer shrink-0"
+              >
+                <FolderOpen
+                  className="w-3.5 h-3.5 text-accent"
+                  strokeWidth={1.6}
+                />
+                <span>Выбрать папку</span>
+              </button>
+
+              {musicFolderDisplay && (
+                <div className="min-w-0 max-w-full flex-1 h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex items-center gap-2">
+                    <span
+                      title={musicFolderDisplay.fullPath}
+                      className="text-[12px] font-mono text-primary truncate"
+                    >
+                      {musicFolderDisplay.folderName}
+                    </span>
+                    <span
+                      title={musicFolderDisplay.fullPath}
+                      className="hidden sm:inline text-[11px] font-mono text-muted truncate"
+                    >
+                      {musicFolderDisplay.fullPath}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11.5px] text-muted whitespace-nowrap">
+                      {isScanningMusic
+                        ? "Сканирование…"
+                        : `Найдено треков: ${musicTrackCount}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMusicFolderError(null);
+                        updateSettings((prev) => ({
+                          ...prev,
+                          general: {
+                            ...prev.general,
+                            musicFolderPath: null,
+                          },
+                        }));
+                      }}
+                      title="Очистить папку с музыкой"
+                      aria-label="Очистить папку с музыкой"
+                      className="w-5 h-5 rounded-[4px] flex items-center justify-center text-muted hover:text-accent hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" strokeWidth={1.6} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {(musicFolderError || musicScanError) && (
+              <p className="text-[12px] text-accent">
+                {musicFolderError ?? musicScanError}
+              </p>
+            )}
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "general-music-volume",
+      section: "general",
+      sectionLabel: "General",
+      groupTitle: "Фоновая музыка",
+      title: "Громкость",
+      description:
+        "Уровень громкости фоновой музыки (0%–100%).",
+      keywords: "громкость звук volume музыка тише громче без звука mute",
+      render: (badge) => (
+        <SettingRow
+          title="Громкость"
+          description={
+            settings.general.musicVolume === 0
+              ? "Без звука · воспроизведение на паузе."
+              : "Уровень громкости фоновой музыки (0%–100%)."
+          }
+          categoryBadge={badge}
+        >
+          <div className="flex items-center gap-3">
+            {settings.general.musicVolume === 0 && (
+              <span className="text-[11px] font-medium text-accent whitespace-nowrap">
+                Без звука
+              </span>
+            )}
+            <div
+              className={[
+                "shrink-0 transition-opacity duration-150",
+                isVolumeDimmed ? "opacity-50" : "opacity-100",
+              ].join(" ")}
+            >
+              <SliderField
+                ariaLabel="Громкость фоновой музыки"
+                value={settings.general.musicVolume}
+                min={0}
+                max={100}
+                step={1}
+                unit="%"
+                onChange={(val) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    general: {
+                      ...prev.general,
+                      musicVolume: Math.max(0, Math.min(100, Math.round(val))),
+                    },
+                  }))
+                }
+              />
+            </div>
+          </div>
         </SettingRow>
       ),
     },
@@ -1248,6 +1479,8 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               </span>
               <TextArea
                 rows={3}
+                autoGrow
+                maxAutoHeight={160}
                 value={settings.prompts.persona.description}
                 placeholder="Краткая внешность, характер или роль вашего персонажа…"
                 onChange={(e) =>
@@ -1273,21 +1506,66 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       section: "prompts",
       sectionLabel: "Prompts & Persona",
       groupTitle: "Системные инструкции",
-      title: "Глобальный системный промпт",
+      title: "Базовый системный промпт",
       description:
-        "Базовая директива стиля и поведения, добавляемая ко всем чатам.",
-      keywords: "system prompt системный промпт инструкция",
+        "Базовая директива стиля и поведения для обычных чатов 1-на-1.",
+      keywords: "system prompt системный промпт инструкция базовый gm",
       render: (badge) => (
-        <SettingRow
-          title="Глобальный системный промпт"
-          description="Базовая директива стиля и поведения, добавляемая ко всем чатам."
-          categoryBadge={badge}
-          stacked
-        >
+        <div className="py-3.5 first:pt-0 last:pb-0 space-y-2.5">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-[13px] font-medium text-primary">
+                  Базовый системный промпт
+                </span>
+                {badge && (
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-medium">
+                    {badge}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12px] leading-[1.45] text-muted">
+                Базовая директива стиля и поведения для обычных чатов 1-на-1.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={settings.prompts.useBasePromptInGm}
+              onClick={() =>
+                updateSettings((prev) => ({
+                  ...prev,
+                  prompts: {
+                    ...prev.prompts,
+                    useBasePromptInGm: !prev.prompts.useBasePromptInGm,
+                  },
+                }))
+              }
+              className="inline-flex items-center gap-2 py-0.5 text-[12px] text-muted hover:text-primary transition-colors duration-150 cursor-pointer shrink-0 select-none"
+            >
+              <span
+                aria-hidden="true"
+                className={[
+                  "w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors duration-150",
+                  settings.prompts.useBasePromptInGm
+                    ? "bg-accent border-accent text-primary"
+                    : "bg-elevated border-hairline",
+                ].join(" ")}
+              >
+                {settings.prompts.useBasePromptInGm && (
+                  <Check className="w-3 h-3" strokeWidth={2.2} />
+                )}
+              </span>
+              <span>Использовать в GM-режиме</span>
+            </button>
+          </div>
+
           <TextArea
-            rows={5}
+            rows={4}
+            showTokenHint
             value={settings.prompts.globalSystemPrompt}
-            placeholder="Введите общие инструкции для всех моделей…"
+            placeholder="Введите общие инструкции для обычных диалогов…"
             className="font-mono text-[12.5px]"
             onChange={(e) =>
               updateSettings((prev) => ({
@@ -1299,7 +1577,127 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               }))
             }
           />
+        </div>
+      ),
+    },
+    {
+      id: "prompts-gm-global",
+      section: "prompts",
+      sectionLabel: "Prompts & Persona",
+      groupTitle: "Системные инструкции",
+      title: "Базовый промпт для GM-режима",
+      description:
+        "Применяется ко всем приключениям и кампаниям перед системным промптом кампании.",
+      keywords: "gm global system prompt приключение кампания системный промпт",
+      render: (badge) => (
+        <SettingRow
+          title="Базовый промпт для GM-режима"
+          description="Применяется ко всем приключениям и кампаниям перед системным промптом кампании."
+          categoryBadge={badge}
+          stacked
+        >
+          <TextArea
+            rows={4}
+            showTokenHint
+            value={settings.prompts.gmGlobalSystemPrompt}
+            placeholder="Вставьте общие правила стиля и ведения для всех GM-кампаний (необязательно)..."
+            className="font-mono text-[12.5px]"
+            onChange={(e) =>
+              updateSettings((prev) => ({
+                ...prev,
+                prompts: {
+                  ...prev.prompts,
+                  gmGlobalSystemPrompt: e.target.value,
+                },
+              }))
+            }
+          />
         </SettingRow>
+      ),
+    },
+    {
+      id: "prompts-mature-mode",
+      section: "prompts",
+      sectionLabel: "Prompts & Persona",
+      groupTitle: "Системные инструкции",
+      title: "Режим 18+",
+      description:
+        "Добавляет взрослую стилистическую инструкцию к системному промпту для любой активной модели.",
+      keywords: "18+ mature nsfw взрослый режим промпт инструкция",
+      render: (badge) => (
+        <div className="py-3.5 first:pt-0 last:pb-0">
+          <div className="flex items-center justify-between gap-6">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-[13px] font-medium text-primary">
+                  Режим 18+
+                </span>
+                {badge && (
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-medium">
+                    {badge}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12px] leading-[1.45] text-[var(--text-secondary)]">
+                Добавляет взрослую стилистическую инструкцию к системному промпту для любой активной модели.
+              </p>
+            </div>
+            <div className="shrink-0">
+              <Toggle
+                ariaLabel="Режим 18+"
+                checked={settings.prompts.matureModeEnabled}
+                onChange={(checked) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    prompts: {
+                      ...prev.prompts,
+                      matureModeEnabled: checked,
+                    },
+                  }))
+                }
+              />
+            </div>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {isMaturePromptExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0, marginTop: 0 }}
+                animate={{ height: "auto", opacity: 1, marginTop: 12 }}
+                exit={{ height: 0, opacity: 0, marginTop: 0 }}
+                transition={SPRING_COLLAPSE}
+                className="overflow-hidden"
+              >
+                <TextArea
+                  rows={4}
+                  showTokenHint
+                  value={settings.prompts.maturePrompt}
+                  placeholder="Вставьте инструкцию для режима 18+..."
+                  className="font-mono text-[12.5px]"
+                  onChange={(e) =>
+                    updateSettings((prev) => ({
+                      ...prev,
+                      prompts: {
+                        ...prev.prompts,
+                        maturePrompt: e.target.value,
+                      },
+                    }))
+                  }
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="flex justify-end mt-2">
+            <button
+              type="button"
+              onClick={() => setIsMaturePromptExpanded((v) => !v)}
+              className="text-[11.5px] text-[var(--text-secondary)] hover:text-accent transition-colors duration-150 cursor-pointer select-none"
+            >
+              {isMaturePromptExpanded ? "Скрыть промпт" : "Показать промпт"}
+            </button>
+          </div>
+        </div>
       ),
     },
 

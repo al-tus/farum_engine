@@ -1,3 +1,7 @@
+import { useId } from "react";
+import { motion } from "motion/react";
+import { SPRING_TAB } from "../../lib/motion";
+
 interface SegmentOption<T extends string> {
   value: T;
   label: string;
@@ -16,6 +20,8 @@ export function SegmentedControl<T extends string>({
   onChange,
   ariaLabel,
 }: SegmentedControlProps<T>) {
+  const pillLayoutId = `seg-pill-${useId()}`;
+
   return (
     <div
       role="radiogroup"
@@ -32,13 +38,19 @@ export function SegmentedControl<T extends string>({
             aria-checked={isActive}
             onClick={() => onChange(option.value)}
             className={[
-              "h-7 px-2.5 rounded-[5px] text-[12px] font-medium transition-colors duration-150 cursor-pointer border",
-              isActive
-                ? "bg-elevated text-primary border-hairline"
-                : "bg-transparent text-muted hover:text-primary border-transparent",
+              "relative h-7 px-2.5 rounded-[5px] text-[12px] font-medium transition-colors duration-150 cursor-pointer",
+              isActive ? "text-primary" : "text-muted hover:text-primary",
             ].join(" ")}
           >
-            {option.label}
+            {isActive && (
+              <motion.span
+                layoutId={pillLayoutId}
+                transition={SPRING_TAB}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-[5px] bg-elevated border border-hairline pointer-events-none"
+              />
+            )}
+            <span className="relative z-10">{option.label}</span>
           </button>
         );
       })}

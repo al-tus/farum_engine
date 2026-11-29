@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Check,
   Pencil,
@@ -9,7 +10,9 @@ import {
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
+import { estimateTokens } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
+import { SPRING_PANEL } from "../../lib/motion";
 import type { CodexEntryType } from "../../types";
 import { InspectorGmConsole, type GmInspectorTab } from "../gm";
 import { CharacterAvatar, TextArea } from "../ui";
@@ -82,31 +85,43 @@ export function InspectorDrawer({
     }
   };
 
+  const targetWidth = isGmMode ? 340 : 280;
+
   return (
-    <aside
-      aria-label="Инспектор персонажа и параметров"
-      className={[
-        "shrink-0 bg-recessed flex flex-col overflow-hidden transition-[width] duration-150",
-        isOpen
-          ? isGmMode
-            ? "w-[340px] border-l border-hairline"
-            : "w-[280px] border-l border-hairline"
-          : "w-0 border-l-0",
-      ].join(" ")}
-    >
-      {isGmMode ? (
-        <InspectorGmConsole
-          activeTab={activeGmTab}
-          onChangeTab={(tab) => onChangeGmTab?.(tab)}
-          onOpenCodex={(entryId, createType) =>
-            onOpenCodex?.(entryId, createType)
-          }
-          onOpenArchivistReview={onOpenArchivistReview}
-          onOpenArchivistSettings={onOpenArchivistSettings}
-          onOpenGenerationSettings={onOpenGenerationSettings}
-        />
-      ) : (
-        <div className="w-[280px] h-full overflow-y-auto flex flex-col">
+    <AnimatePresence initial={false}>
+      {isOpen && (
+        <motion.aside
+          aria-label="Инспектор персонажа и параметров"
+          initial={{ width: 0, opacity: 0 }}
+          animate={{ width: targetWidth, opacity: 1 }}
+          exit={{ width: 0, opacity: 0 }}
+          transition={SPRING_PANEL}
+          className="shrink-0 bg-recessed border-l border-hairline flex flex-col overflow-hidden"
+        >
+          <motion.div
+            initial={{ x: 16, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 12, opacity: 0 }}
+            transition={SPRING_PANEL}
+            className={
+              isGmMode
+                ? "w-[340px] shrink-0 h-full flex flex-col"
+                : "w-[280px] shrink-0 h-full flex flex-col"
+            }
+          >
+            {isGmMode ? (
+              <InspectorGmConsole
+                activeTab={activeGmTab}
+                onChangeTab={(tab) => onChangeGmTab?.(tab)}
+                onOpenCodex={(entryId, createType) =>
+                  onOpenCodex?.(entryId, createType)
+                }
+                onOpenArchivistReview={onOpenArchivistReview}
+                onOpenArchivistSettings={onOpenArchivistSettings}
+                onOpenGenerationSettings={onOpenGenerationSettings}
+              />
+            ) : (
+              <div className="w-[280px] h-full overflow-y-auto flex flex-col">
             {/* Character summary */}
             <section className="p-4 border-b border-hairline space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -207,45 +222,129 @@ export function InspectorDrawer({
                       </div>
                     </div>
                   ) : (
-                    <>
-                      {activeCharacter.description && (
-                        <p className="text-[12.5px] leading-[1.55] text-muted">
-                          {applyMessageMacros(
-                            activeCharacter.description,
+                    (() => {
+                      const personaName = settings.prompts.persona.name;
+                      const resolvedDescription = activeCharacter.description.trim()
+                        ? applyMessageMacros(
+                            activeCharacter.description.trim(),
                             activeCharacter.name,
-                            settings.prompts.persona.name
+                            personaName
+                          )
+                        : "";
+                      const descriptionTokens =
+                        estimateTokens(resolvedDescription);
+
+                      const cardPromptParts: string[] = [];
+                      if (activeCharacter.systemPrompt.trim()) {
+                        cardPromptParts.push(
+                          applyMessageMacros(
+                            activeCharacter.systemPrompt.trim(),
+                            activeCharacter.name,
+                            personaName
+                          )
+                        );
+                      }
+                      cardPromptParts.push(`Character: ${activeCharacter.name}`);
+                      if (resolvedDescription) {
+                        cardPromptParts.push(`Description: ${resolvedDescription}`);
+                      }
+                      if (activeCharacter.personality.trim()) {
+                        cardPromptParts.push(
+                          `Personality: ${applyMessageMacros(
+                            activeCharacter.personality.trim(),
+                            activeCharacter.name,
+                            personaName
+                          )}`
+                        );
+                      }
+                      if (activeCharacter.scenario.trim()) {
+                        cardPromptParts.push(
+                          `Scenario: ${applyMessageMacros(
+                            activeCharacter.scenario.trim(),
+                            activeCharacter.name,
+                            personaName
+                          )}`
+                        );
+                      }
+                      if (activeCharacter.exampleDialogue.trim()) {
+                        cardPromptParts.push(
+                          `Example Dialogue:\n${applyMessageMacros(
+                            activeCharacter.exampleDialogue.trim(),
+                            activeCharacter.name,
+                            personaName
+                          )}`
+                        );
+                      }
+                      const postHistory =
+                        activeCharacter.postHistoryInstructions?.trim() ?? "";
+                      if (postHistory) {
+                        cardPromptParts.push(
+                          applyMessageMacros(
+                            postHistory,
+                            activeCharacter.name,
+                            personaName
+                          )
+                        );
+                      }
+                      const totalCardTokens = estimateTokens(
+                        cardPromptParts.join("\n")
+                      );
+
+                      return (
+                        <>
+                          {activeCharacter.description && (
+                            <div>
+                              <p className="text-[12.5px] leading-[1.55] text-muted">
+                                {applyMessageMacros(
+                                  activeCharacter.description,
+                                  activeCharacter.name,
+                                  personaName
+                                )}
+                              </p>
+                              <div className="text-[11px] text-[var(--text-secondary)] tabular-nums mt-1.5">
+                                {totalCardTokens > descriptionTokens
+                                  ? `Описание: ~${descriptionTokens} · Вся карточка: ~${totalCardTokens} токенов`
+                                  : `~${descriptionTokens} токенов`}
+                              </div>
+                            </div>
                           )}
-                        </p>
-                      )}
 
-                      {activeCharacter.scenario && (
-                        <div className="space-y-1">
-                          <div className="text-[11px] font-medium text-muted">
-                            Сценарий
-                          </div>
-                          <p className="text-[12px] leading-[1.5] text-muted">
-                            {applyMessageMacros(
-                              activeCharacter.scenario,
-                              activeCharacter.name,
-                              settings.prompts.persona.name
-                            )}
-                          </p>
-                        </div>
-                      )}
+                          {!activeCharacter.description && totalCardTokens > 0 && (
+                            <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                              Вся карточка: ~{totalCardTokens} токенов
+                            </div>
+                          )}
 
-                      {activeCharacter.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {activeCharacter.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="px-2 py-0.5 rounded-md bg-accent-subtle text-accent text-[11px] font-medium"
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </>
+                          {activeCharacter.scenario && (
+                            <div className="space-y-1">
+                              <div className="text-[11px] font-medium text-muted">
+                                Сценарий
+                              </div>
+                              <p className="text-[12px] leading-[1.5] text-muted">
+                                {applyMessageMacros(
+                                  activeCharacter.scenario,
+                                  activeCharacter.name,
+                                  personaName
+                                )}
+                              </p>
+                            </div>
+                          )}
+
+                          {activeCharacter.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {activeCharacter.tags.map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="px-2 py-0.5 rounded-md bg-accent-subtle text-accent text-[11px] font-medium"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()
                   )}
                 </>
               ) : (
@@ -304,16 +403,19 @@ export function InspectorDrawer({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenGenerationSettings}
-            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
-          >
-            Параметры генерации…
-          </button>
-        </section>
-        </div>
+              <button
+                type="button"
+                onClick={onOpenGenerationSettings}
+                className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
+              >
+                Параметры генерации…
+              </button>
+            </section>
+            </div>
+          )}
+          </motion.div>
+        </motion.aside>
       )}
-    </aside>
+    </AnimatePresence>
   );
 }

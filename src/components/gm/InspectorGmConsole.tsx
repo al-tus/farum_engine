@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
+  Anchor,
   BookMarked,
   BookOpen,
-  ChevronDown,
+  Check,
   ChevronRight,
   Compass,
   Eye,
+  EyeOff,
   Loader2,
   Plus,
   RefreshCw,
@@ -19,11 +22,15 @@ import {
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
+import { SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import {
   createDefaultGmConfig,
   createDefaultWorldState,
+  formatEffectiveNpcStatus,
   type CodexEntryType,
+  type ContextPreviewBlock,
   type GmConfig,
+  type NpcDynamicState,
   type WorldState,
 } from "../../types";
 import { SecretField, TextArea, TextInput, Toggle } from "../ui";
@@ -53,11 +60,45 @@ const CATEGORY_COLOR: Record<string, string> = {
   system: "bg-zinc-400",
   world_state: "bg-sky-500",
   lore: "bg-emerald-500",
+  lore_mentions: "bg-teal-400",
+  lore_radar: "bg-zinc-500",
   scenes: "bg-amber-500",
   pinned: "bg-violet-400",
   history: "bg-accent",
   scratchpad: "bg-rose-400",
 };
+
+const SECRET_TOKEN = "__FATUM_SECRET_PLACEHOLDER__";
+
+function maskSecretsForXRay(block: ContextPreviewBlock): string[] {
+  if (block.category === "scratchpad") {
+    return ["### За ширмой Мастера\n", SECRET_TOKEN];
+  }
+
+  let text = block.content;
+  text = text.replace(
+    /### Внутренние режиссёрские приёмы Мастера[\s\S]*?(?=\n\n---|\n###|$)/gi,
+    `### Внутренние режиссёрские приёмы Мастера\n${SECRET_TOKEN}`
+  );
+  text = text.replace(
+    /### Несинхронизированные тайны недавних ходов[\s\S]*?(?=\n\n---|\n###|$)/gi,
+    `### За ширмой Мастера\n${SECRET_TOKEN}`
+  );
+  text = text.replace(
+    /### Скрытые правила Мастера[\s\S]*?(?=\n\n---|\n###|$)/gi,
+    `### Скрытые правила Мастера\n${SECRET_TOKEN}`
+  );
+  text = text.replace(
+    /\|\s*\[GM SECRET\]:[^\n]*/gi,
+    `| ${SECRET_TOKEN}`
+  );
+  text = text.replace(
+    /(?:-\s*)?\[GM SECRET[^\]]*\]:[^\n]*/gi,
+    SECRET_TOKEN
+  );
+
+  return text.split(SECRET_TOKEN);
+}
 
 function formatCompactTokens(n: number): string {
   if (n >= 1000) {
@@ -124,10 +165,11 @@ export function InspectorGmConsole({
   const [gmDraft, setGmDraft] = useState<GmConfig>(createDefaultGmConfig);
   const [gmSavedNotice, setGmSavedNotice] = useState(false);
 
-  // X-Ray expanded blocks
+  // X-Ray expanded blocks & spoiler shield
   const [expandedBlocks, setExpandedBlocks] = useState<Record<string, boolean>>(
     {}
   );
+  const [hideSecretsInXRay, setHideSecretsInXRay] = useState(true);
 
   useEffect(() => {
     setHudDraft(worldState);
@@ -290,16 +332,25 @@ export function InspectorGmConsole({
           </span>
         </button>
 
-        {pendingPatchesCount > 0 && onOpenArchivistReview && (
-          <button
-            type="button"
-            onClick={onOpenArchivistReview}
-            className="h-7 px-2 rounded-[var(--radius-sm)] border border-accent/40 bg-accent-subtle text-accent text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
-          >
-            <BookMarked className="w-3 h-3" strokeWidth={1.6} />
-            <span>Память: +{pendingPatchesCount}</span>
-          </button>
-        )}
+        <AnimatePresence>
+          {pendingPatchesCount > 0 && onOpenArchivistReview && (
+            <motion.button
+              key="gm-console-archivist-badge"
+              type="button"
+              data-press="none"
+              onClick={onOpenArchivistReview}
+              initial={{ opacity: 0, scale: 0.88 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.88 }}
+              whileTap={{ scale: 0.95 }}
+              transition={SPRING_POP}
+              className="h-7 px-2 rounded-[var(--radius-sm)] border border-accent/40 bg-accent-subtle text-accent text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <BookMarked className="w-3 h-3" strokeWidth={1.6} />
+              <span>Память: +{pendingPatchesCount}</span>
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Flat 4-Tab Bar */}
@@ -315,13 +366,19 @@ export function InspectorGmConsole({
               type="button"
               onClick={() => onChangeTab(tab.id)}
               className={[
-                "flex-1 text-[12px] font-medium border-b-2 transition-colors duration-150 cursor-pointer",
-                isActive
-                  ? "border-accent text-primary"
-                  : "border-transparent text-muted hover:text-primary",
+                "relative flex-1 text-[12px] font-medium transition-colors duration-150 cursor-pointer",
+                isActive ? "text-primary" : "text-muted hover:text-primary",
               ].join(" ")}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="gm-inspector-tab-bar"
+                  transition={SPRING_TAB}
+                  aria-hidden="true"
+                  className="absolute left-1 right-1 bottom-0 h-[2px] bg-accent pointer-events-none"
+                />
+              )}
             </button>
           );
         })}
@@ -647,39 +704,68 @@ export function InspectorGmConsole({
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  {activeCastEntries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-2.5 py-2 flex items-center justify-between gap-2"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onOpenCodex(entry.id)}
-                        className="text-left min-w-0 flex-1 cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[12.5px] font-medium text-primary group-hover:text-accent truncate">
-                            {entry.name}
-                          </span>
-                          {entry.updatedByAi && (
-                            <Sparkles className="w-3 h-3 text-accent shrink-0" />
-                          )}
-                        </div>
-                        <div className="text-[10.5px] font-mono text-muted">
-                          {entry.entryType}
-                          {entry.alwaysInclude ? " · всегда" : ""}
-                        </div>
-                      </button>
+                  {activeCastEntries.map((entry) => {
+                    const npcDyn =
+                      entry.entryType === "npc"
+                        ? (entry.dynamicState as Partial<NpcDynamicState>)
+                        : null;
+                    const isAnchored =
+                      npcDyn?.statusPersistence === "anchored" &&
+                      Boolean((npcDyn.status ?? "").trim());
+                    const effectiveStatus = npcDyn
+                      ? formatEffectiveNpcStatus(npcDyn)
+                      : "";
 
-                      <Toggle
-                        ariaLabel={`В сцене: ${entry.name}`}
-                        checked={entry.isActiveInScene}
-                        onChange={(checked) =>
-                          void toggleEntryActiveInScene(entry.id, checked)
-                        }
-                      />
-                    </div>
-                  ))}
+                    return (
+                      <div
+                        key={entry.id}
+                        className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-2.5 py-2 flex items-center justify-between gap-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onOpenCodex(entry.id)}
+                          className="text-left min-w-0 flex-1 cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[12.5px] font-medium text-primary group-hover:text-accent truncate">
+                              {entry.name}
+                            </span>
+                            {entry.updatedByAi && (
+                              <Sparkles className="w-3 h-3 text-accent shrink-0" />
+                            )}
+                          </div>
+                          <div className="text-[10.5px] font-mono text-muted flex items-center gap-1 truncate">
+                            <span className="shrink-0">
+                              {entry.entryType}
+                              {entry.alwaysInclude ? " · всегда" : ""}
+                            </span>
+                            {entry.entryType === "npc" && (
+                              <>
+                                <span>·</span>
+                                {isAnchored && (
+                                  <Anchor
+                                    className="w-[11px] h-[11px] text-muted shrink-0"
+                                    strokeWidth={1.7}
+                                  />
+                                )}
+                                <span className="truncate">
+                                  {effectiveStatus}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </button>
+
+                        <Toggle
+                          ariaLabel={`В сцене: ${entry.name}`}
+                          checked={entry.isActiveInScene}
+                          onChange={(checked) =>
+                            void toggleEntryActiveInScene(entry.id, checked)
+                          }
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
@@ -751,21 +837,32 @@ export function InspectorGmConsole({
                   ["faction", "Фракции"],
                   ["lore", "Лор"],
                 ] as ["all" | CodexEntryType, string][]
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setCodexFilter(id)}
-                  className={[
-                    "px-2 py-0.5 rounded-[4px] text-[11px] border cursor-pointer",
-                    codexFilter === id
-                      ? "bg-accent-subtle border-accent/40 text-accent font-medium"
-                      : "bg-canvas border-hairline text-muted hover:text-primary",
-                  ].join(" ")}
-                >
-                  {label}
-                </button>
-              ))}
+              ).map(([id, label]) => {
+                const isActive = codexFilter === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setCodexFilter(id)}
+                    className={[
+                      "relative px-2 py-0.5 rounded-[4px] text-[11px] transition-colors duration-150 cursor-pointer",
+                      isActive
+                        ? "text-accent font-medium"
+                        : "bg-canvas border border-hairline text-muted hover:text-primary",
+                    ].join(" ")}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="gm-codex-filter-pill"
+                        transition={SPRING_TAB}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-[4px] bg-accent-subtle border border-accent/40 pointer-events-none"
+                      />
+                    )}
+                    <span className="relative z-10">{label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {filteredCodex.length === 0 ? (
@@ -774,44 +871,71 @@ export function InspectorGmConsole({
               </div>
             ) : (
               <div className="space-y-1.5">
-                {filteredCodex.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-2.5 py-2 flex items-center justify-between gap-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onOpenCodex(entry.id)}
-                      className="text-left min-w-0 flex-1 cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        {entry.updatedByAi && (
-                          <span
-                            title="Обновлено Архивариусом"
-                            className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
-                          />
-                        )}
-                        <span className="text-[12.5px] font-medium text-primary group-hover:text-accent truncate">
-                          {entry.name}
-                        </span>
-                      </div>
-                      <div className="text-[10.5px] font-mono text-muted truncate">
-                        {entry.entryType}
-                        {entry.aliases.length > 0
-                          ? ` · ${entry.aliases.join(", ")}`
-                          : ""}
-                      </div>
-                    </button>
+                {filteredCodex.map((entry) => {
+                  const npcDyn =
+                    entry.entryType === "npc"
+                      ? (entry.dynamicState as Partial<NpcDynamicState>)
+                      : null;
+                  const isAnchored =
+                    npcDyn?.statusPersistence === "anchored" &&
+                    Boolean((npcDyn.status ?? "").trim());
+                  const effectiveStatus = npcDyn
+                    ? formatEffectiveNpcStatus(npcDyn)
+                    : "";
 
-                    <Toggle
-                      ariaLabel={`В сцене: ${entry.name}`}
-                      checked={entry.isActiveInScene}
-                      onChange={(checked) =>
-                        void toggleEntryActiveInScene(entry.id, checked)
-                      }
-                    />
-                  </div>
-                ))}
+                  return (
+                    <div
+                      key={entry.id}
+                      className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-2.5 py-2 flex items-center justify-between gap-2"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onOpenCodex(entry.id)}
+                        className="text-left min-w-0 flex-1 cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          {entry.updatedByAi && (
+                            <span
+                              title="Обновлено Архивариусом"
+                              className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
+                            />
+                          )}
+                          <span className="text-[12.5px] font-medium text-primary group-hover:text-accent truncate">
+                            {entry.name}
+                          </span>
+                        </div>
+                        <div className="text-[10.5px] font-mono text-muted flex items-center gap-1 truncate">
+                          <span className="shrink-0">
+                            {entry.entryType}
+                            {entry.aliases.length > 0
+                              ? ` · ${entry.aliases.join(", ")}`
+                              : ""}
+                          </span>
+                          {entry.entryType === "npc" && (
+                            <>
+                              <span>·</span>
+                              {isAnchored && (
+                                <Anchor
+                                  className="w-[11px] h-[11px] text-muted shrink-0"
+                                  strokeWidth={1.7}
+                                />
+                              )}
+                              <span className="truncate">{effectiveStatus}</span>
+                            </>
+                          )}
+                        </div>
+                      </button>
+
+                      <Toggle
+                        ariaLabel={`В сцене: ${entry.name}`}
+                        checked={entry.isActiveInScene}
+                        onChange={(checked) =>
+                          void toggleEntryActiveInScene(entry.id, checked)
+                        }
+                      />
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -839,6 +963,8 @@ export function InspectorGmConsole({
 
               <SecretField
                 rows={7}
+                showTokenHint
+                focusStatusText={scratchSavedNotice ? "Сохранено" : undefined}
                 value={scratchDraft}
                 onChange={setScratchDraft}
                 onBlur={() => void persistScratchpad(scratchDraft)}
@@ -877,6 +1003,10 @@ export function InspectorGmConsole({
                 </span>
                 <TextArea
                   rows={4}
+                  autoGrow
+                  maxAutoHeight={200}
+                  showTokenHint
+                  focusStatusText={gmSavedNotice ? "Сохранено" : undefined}
                   value={gmDraft.systemPrompt}
                   onChange={(e) =>
                     setGmDraft({ ...gmDraft, systemPrompt: e.target.value })
@@ -984,6 +1114,8 @@ export function InspectorGmConsole({
 
                     <TextArea
                       rows={2}
+                      autoGrow
+                      maxAutoHeight={120}
                       value={rule.content}
                       onChange={(e) => {
                         const next = [...gmDraft.hiddenRules];
@@ -1031,24 +1163,51 @@ export function InspectorGmConsole({
 
         {activeTab === "xray" && (
           <div className="p-4 space-y-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
                 <Activity className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                 <span>Context X-Ray</span>
               </div>
-              <button
-                type="button"
-                onClick={() => void refreshContextPreview()}
-                className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
-              >
-                <RefreshCw
-                  className={[
-                    "w-3 h-3",
-                    isLoadingPreview ? "animate-spin" : "",
-                  ].join(" ")}
-                />
-                <span>Обновить</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={hideSecretsInXRay}
+                  onClick={() => setHideSecretsInXRay((v) => !v)}
+                  title="Скрывать [GM SECRET] и блок За ширмой Мастера"
+                  className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer select-none"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={[
+                      "w-3.5 h-3.5 rounded-[3px] border flex items-center justify-center transition-colors duration-150",
+                      hideSecretsInXRay
+                        ? "bg-accent border-accent text-primary"
+                        : "bg-recessed border-hairline",
+                    ].join(" ")}
+                  >
+                    {hideSecretsInXRay ? (
+                      <Check className="w-2.5 h-2.5" strokeWidth={2.2} />
+                    ) : (
+                      <EyeOff className="w-2.5 h-2.5 text-muted" />
+                    )}
+                  </span>
+                  <span>Скрывать секреты</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void refreshContextPreview()}
+                  className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={[
+                      "w-3 h-3",
+                      isLoadingPreview ? "animate-spin" : "",
+                    ].join(" ")}
+                  />
+                  <span>Обновить</span>
+                </button>
+              </div>
             </div>
 
             {/* Summary & Segmented 6px Bar */}
@@ -1137,11 +1296,13 @@ export function InspectorGmConsole({
                         className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-elevated/40 cursor-pointer"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          {isExpanded ? (
-                            <ChevronDown className="w-3.5 h-3.5 text-muted shrink-0" />
-                          ) : (
-                            <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
-                          )}
+                          <motion.span
+                            animate={{ rotate: isExpanded ? 90 : 0 }}
+                            transition={SPRING_TAB}
+                            className="inline-flex items-center justify-center shrink-0"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5 text-muted" />
+                          </motion.span>
                           <span
                             className={["w-2 h-2 rounded-[2px] shrink-0", dotColor].join(
                               " "
@@ -1156,13 +1317,34 @@ export function InspectorGmConsole({
                         </span>
                       </button>
 
-                      {isExpanded && (
-                        <div className="px-3 pb-3 pt-1 border-t border-hairline bg-recessed">
-                          <pre className="font-mono text-[11px] text-primary/90 whitespace-pre-wrap break-words leading-relaxed max-h-[260px] overflow-y-auto">
-                            {block.content}
-                          </pre>
-                        </div>
-                      )}
+                      <AnimatePresence initial={false}>
+                        {isExpanded && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={SPRING_COLLAPSE}
+                            className="overflow-hidden"
+                          >
+                            <div className="px-3 pb-3 pt-1 border-t border-hairline bg-recessed">
+                              <pre className="font-mono text-[11px] text-primary/90 whitespace-pre-wrap break-words leading-relaxed max-h-[260px] overflow-y-auto">
+                                {hideSecretsInXRay
+                                  ? maskSecretsForXRay(block).map((part, idx, arr) => (
+                                      <span key={idx}>
+                                        {part}
+                                        {idx < arr.length - 1 && (
+                                          <span className="inline-block px-1.5 py-0.5 mx-0.5 rounded-[4px] bg-elevated border border-hairline text-muted text-[10.5px] select-none [filter:blur(0.6px)]">
+                                            [Секрет ГМа скрыт]
+                                          </span>
+                                        )}
+                                      </span>
+                                    ))
+                                  : block.content}
+                              </pre>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })

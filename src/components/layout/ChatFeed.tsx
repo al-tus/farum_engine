@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   Check,
@@ -24,6 +25,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { detectUnsupportedSampler } from "../../lib/errorRecovery";
 import { formatShortTime } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
+import { SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
 import type {
   Message,
   MessageContextFlag,
@@ -32,10 +34,21 @@ import type {
   SceneContextMode,
 } from "../../types";
 import { CharacterAvatar, SegmentedControl, TextArea } from "../ui";
+import { ThinkingIndicator } from "../chat/ThinkingIndicator";
 import { MarkdownMessage } from "./MarkdownMessage";
 
 function estimateTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
+}
+
+function stripThinkTags(text: string): string {
+  if (!text.toLowerCase().includes("<think")) {
+    return text;
+  }
+  return text
+    .replace(/<thinking>[\s\S]*?(?:<\/thinking>|$)/gi, "")
+    .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "")
+    .trimStart();
 }
 
 function SceneDivider({
@@ -160,73 +173,95 @@ function SceneDivider({
         </div>
       </div>
 
-      {isSummaryOpen && (
-        <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline p-2.5 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-muted flex-wrap">
-            <span>Сводка сцены (используется в режиме Summary)</span>
-            <div className="flex items-center gap-3">
+      <AnimatePresence initial={false}>
+        {isSummaryOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING_COLLAPSE}
+            className="overflow-hidden"
+          >
+            <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-muted flex-wrap">
+                <span>Сводка сцены (используется в режиме Summary)</span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={isSummarizing}
+                    onClick={onSummarizeScene}
+                    className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    {isSummarizing ? (
+                      <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                    ) : (
+                      <Sparkles className="w-3 h-3 text-accent" />
+                    )}
+                    <span>
+                      {isSummarizing ? "Генерация…" : "Сгенерировать сводку"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={commitSummary}
+                    className="text-accent hover:underline cursor-pointer"
+                  >
+                    Сохранить
+                  </button>
+                </div>
+              </div>
+              <TextArea
+                rows={3}
+                autoGrow
+                maxAutoHeight={180}
+                value={summaryDraft}
+                onChange={(e) => setSummaryDraft(e.target.value)}
+                onBlur={commitSummary}
+                placeholder="Кратко опишите ключевые события и итоги сцены…"
+                className="text-[12.5px]"
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {isFolded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING_COLLAPSE}
+            className="overflow-hidden"
+          >
+            <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-2.5 flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="text-[11.5px] font-mono text-muted">
+                  {scene.contextMode === "summary"
+                    ? `Сцена свёрнута в сводку · скрыто сообщений: ${hiddenCount}`
+                    : `Сцена заглушена (Muted) · скрыто сообщений: ${hiddenCount}`}
+                </div>
+                {scene.summary.trim() && (
+                  <p className="text-[12.5px] leading-[1.45] text-muted line-clamp-2">
+                    {scene.summary}
+                  </p>
+                )}
+              </div>
+
               <button
                 type="button"
-                disabled={isSummarizing}
-                onClick={onSummarizeScene}
-                className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                onClick={onToggleLocalExpand}
+                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-[11.5px] text-primary inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer"
               >
-                {isSummarizing ? (
-                  <Loader2 className="w-3 h-3 animate-spin text-accent" />
-                ) : (
-                  <Sparkles className="w-3 h-3 text-accent" />
-                )}
+                <Eye className="w-3 h-3 text-muted" strokeWidth={1.6} />
                 <span>
-                  {isSummarizing ? "Генерация…" : "Сгенерировать сводку"}
+                  {isLocallyExpanded ? "Скрыть сообщения" : "Показать сообщения"}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={commitSummary}
-                className="text-accent hover:underline cursor-pointer"
-              >
-                Сохранить
-              </button>
             </div>
-          </div>
-          <TextArea
-            rows={3}
-            value={summaryDraft}
-            onChange={(e) => setSummaryDraft(e.target.value)}
-            onBlur={commitSummary}
-            placeholder="Кратко опишите ключевые события и итоги сцены…"
-            className="text-[12.5px]"
-          />
-        </div>
-      )}
-
-      {isFolded && (
-        <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-2.5 flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <div className="text-[11.5px] font-mono text-muted">
-              {scene.contextMode === "summary"
-                ? `Сцена свёрнута в сводку · скрыто сообщений: ${hiddenCount}`
-                : `Сцена заглушена (Muted) · скрыто сообщений: ${hiddenCount}`}
-            </div>
-            {scene.summary.trim() && (
-              <p className="text-[12.5px] leading-[1.45] text-muted line-clamp-2">
-                {scene.summary}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={onToggleLocalExpand}
-            className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-[11.5px] text-primary inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer"
-          >
-            <Eye className="w-3 h-3 text-muted" strokeWidth={1.6} />
-            <span>
-              {isLocallyExpanded ? "Скрыть сообщения" : "Показать сообщения"}
-            </span>
-          </button>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -245,7 +280,8 @@ export function ChatFeed() {
     isLoading,
     isGenerating,
     streamingMessageId,
-    streamingReasoning,
+    newlyAddedMessageId,
+    isStreamingReasoning,
     isStreamingGmSecret,
     generationError,
     clearGenerationError,
@@ -290,7 +326,7 @@ export function ChatFeed() {
     activeChatId,
     autoScroll,
     activeStreamingText.length,
-    streamingReasoning,
+    isStreamingReasoning,
   ]);
 
   const getMessageText = (msg: Message): string => {
@@ -298,7 +334,7 @@ export function ChatFeed() {
   };
 
   const getDisplayText = (raw: string): string => {
-    return applyMessageMacros(raw, effectiveCharName, personaName);
+    return applyMessageMacros(stripThinkTags(raw), effectiveCharName, personaName);
   };
 
   const getAuthorName = (msg: Message): string => {
@@ -400,6 +436,10 @@ export function ChatFeed() {
     const isEditing = editingId === message.id;
     const isStreamingThis = isGenerating && streamingMessageId === message.id;
     const content = getMessageText(message);
+    const displayContent = getDisplayText(content);
+    const hasVisibleContent = displayContent.trim().length > 0;
+    const showThinkingIndicator =
+      isAssistant && isStreamingThis && (isStreamingReasoning || !hasVisibleContent);
     const swipeCount = message.swipes.length;
     const isLastAssistant = isAssistant && message.id === lastAssistantId;
 
@@ -409,13 +449,17 @@ export function ChatFeed() {
     const isOoc = isGmMode && flag === "ooc";
     const isOocExpired = isOoc && (message.oocTtl ?? 0) <= 0;
 
+    const shouldAnimateEntry = message.id === newlyAddedMessageId;
+
     return (
-      <article
+      <motion.article
         key={message.id}
+        initial={shouldAnimateEntry ? { opacity: 0, y: 12 } : false}
+        animate={{ opacity: isMuted || isOocExpired ? 0.45 : 1, y: 0 }}
+        transition={SPRING_POP}
         className={[
-          "group py-5 border-b border-hairline last:border-b-0 transition-opacity duration-150",
+          "group py-5 border-b border-hairline last:border-b-0",
           isPinned ? "border-l-2 border-l-accent pl-3.5" : "",
-          isMuted || isOocExpired ? "opacity-45" : "",
         ].join(" ")}
       >
         {/* Editorial message header */}
@@ -468,7 +512,7 @@ export function ChatFeed() {
               </span>
             )}
 
-            {isStreamingThis && (
+            {isStreamingThis && !showThinkingIndicator && (
               <span className="text-[11px] font-mono text-accent">
                 генерация…
               </span>
@@ -612,13 +656,6 @@ export function ChatFeed() {
           )}
         </div>
 
-        {/* Reasoning stream preview if model emits reasoning_content */}
-        {isStreamingThis && streamingReasoning && (
-          <div className="mb-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 text-[12px] leading-[1.5] text-muted font-mono whitespace-pre-wrap">
-            {streamingReasoning}
-          </div>
-        )}
-
         {/* Editorial content or inline editor */}
         {isEditing ? (
           <div className="space-y-2">
@@ -648,28 +685,37 @@ export function ChatFeed() {
           </div>
         ) : isOoc ? (
           <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 font-mono text-[13px] leading-[1.55] text-primary whitespace-pre-wrap">
-            {getDisplayText(content)}
+            {displayContent}
           </div>
         ) : (
           <>
-            <MarkdownMessage
-              content={getDisplayText(content)}
-              isStreaming={isStreamingThis}
-            />
+            {hasVisibleContent && (
+              <MarkdownMessage
+                content={displayContent}
+                isStreaming={isStreamingThis}
+              />
+            )}
+            {showThinkingIndicator && (
+              <div className={hasVisibleContent ? "mt-2" : ""}>
+                <ThinkingIndicator
+                  modelId={message.model ?? activeProfile?.modelId}
+                />
+              </div>
+            )}
             {isStreamingThis && isStreamingGmSecret && (
               <div className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-mono text-muted">
                 <Lock className="w-3 h-3 text-accent" strokeWidth={1.6} />
                 <span>Мастер делает заметку за ширмой…</span>
               </div>
             )}
-            {showTokenCount && !isStreamingThis && content && (
+            {showTokenCount && !isStreamingThis && hasVisibleContent && (
               <div className="mt-2 text-[11px] font-mono text-muted">
-                ~{message.tokenCount ?? estimateTokens(content)} tok
+                ~{message.tokenCount ?? estimateTokens(displayContent)} tok
               </div>
             )}
           </>
         )}
-      </article>
+      </motion.article>
     );
   };
 
@@ -706,9 +752,19 @@ export function ChatFeed() {
                 onSummarizeScene={() => void summarizeSceneAction(scene.id)}
                 onUpdateScene={updateScene}
               />
-              {showMessages && (
-                <div>{sceneMessages.map(renderMessageItem)}</div>
-              )}
+              <AnimatePresence initial={false}>
+                {showMessages && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={SPRING_COLLAPSE}
+                    className="overflow-hidden"
+                  >
+                    {sceneMessages.map(renderMessageItem)}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           );
         })}

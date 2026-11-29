@@ -1,12 +1,13 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::models::{
-    Character, CodexEntry, ContextPreview, ContextPreviewBlock, GenericStaticTraits, GmConfig,
-    LocationDynamicState, LocationStaticTraits, Message, ModelCapabilities, NpcDynamicState,
-    NpcStaticTraits, Scene, WorldState,
+    format_effective_npc_status, normalize_status_persistence, Character, CodexEntry,
+    ContextPreview, ContextPreviewBlock, GenericStaticTraits, GmConfig, LocationDynamicState,
+    LocationStaticTraits, Message, ModelCapabilities, NpcDynamicState, NpcStaticTraits, Scene,
+    WorldState,
 };
 
 #[derive(Debug, Clone, Deserialize)]
@@ -61,11 +62,19 @@ impl Default for SettingsSnapshot {
 #[serde(rename_all = "camelCase", default)]
 pub struct GeneralConfig {
     pub streaming: bool,
+    pub music_enabled: bool,
+    pub music_folder_path: Option<String>,
+    pub music_volume: u8,
 }
 
 impl Default for GeneralConfig {
     fn default() -> Self {
-        Self { streaming: true }
+        Self {
+            streaming: true,
+            music_enabled: false,
+            music_folder_path: None,
+            music_volume: 25,
+        }
     }
 }
 
@@ -299,6 +308,10 @@ impl Default for GenerationConfig {
 pub struct PromptsConfig {
     pub persona: PersonaConfig,
     pub global_system_prompt: String,
+    pub use_base_prompt_in_gm: bool,
+    pub gm_global_system_prompt: String,
+    pub mature_mode_enabled: bool,
+    pub mature_prompt: String,
 }
 
 impl Default for PromptsConfig {
@@ -306,6 +319,10 @@ impl Default for PromptsConfig {
         Self {
             persona: PersonaConfig::default(),
             global_system_prompt: String::new(),
+            use_base_prompt_in_gm: false,
+            gm_global_system_prompt: String::new(),
+            mature_mode_enabled: false,
+            mature_prompt: String::new(),
         }
     }
 }
@@ -586,6 +603,14 @@ pub fn build_completion_messages(
         system_blocks.push(persona_lines.join("\n"));
     }
 
+    // 4. Optional 18+ mature style instruction (active across all models when enabled)
+    if settings.prompts.mature_mode_enabled {
+        let mature_prompt = settings.prompts.mature_prompt.trim();
+        if !mature_prompt.is_empty() {
+            system_blocks.push(apply_macros(mature_prompt, char_name, effective_user));
+        }
+    }
+
     let mut result: Vec<ChatCompletionMessage> = Vec::new();
     let mut system_tokens = 0usize;
 
@@ -729,7 +754,48 @@ fn push_opt_part(parts: &mut Vec<String>, label: &str, value: &Option<String>) {
     }
 }
 
-fn format_codex_entry(entry: &CodexEntry) -> String {
+fn format_relationship_title(dyn_state: &NpcDynamicState) -> String {
+    let tone_label = match dyn_state.relationship_tone.trim().to_lowercase().as_str() {
+        "hostile" => "враждебное",
+        "wary" | "tense" | "secretive" => "настороженное",
+        "rival" => "соперничество",
+        "fearful" => "опасается / боится",
+        "indebted" => "должник / обязан",
+        "respectful" => "уважение",
+        "friendly" | "warm" => "дружелюбное",
+        "ally" => "союзник",
+        "affectionate" => "симпатия",
+        "romantic" => "влюблённость",
+        _ => "нейтральное",
+    };
+    dyn_state
+        .relationship_label
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|lbl| format!("{tone_label} ({lbl})"))
+        .unwrap_or_else(|| tone_label.to_string())
+}
+
+fn resolve_npc_location_label<'a>(
+    entry: &'a CodexEntry,
+    dyn_state: &NpcDynamicState,
+    location_names: &HashMap<&str, &'a str>,
+) -> Option<&'a str> {
+    if let Some(loc_id) = dyn_state.current_location_id.as_deref() {
+        if let Some(name) = location_names.get(loc_id) {
+            return Some(*name);
+        }
+    }
+    entry
+        .dynamic_state
+        .get("currentLocationName")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+fn format_codex_entry(entry: &CodexEntry, location_names: &HashMap<&str, &str>) -> String {
     let type_label = match entry.entry_type.as_str() {
         "npc" => "NPC",
         "location" => "Локация",
@@ -799,39 +865,33 @@ fn format_codex_entry(entry: &CodexEntry) -> String {
                 lines.push(format!("- Ключевые факты: {}", facts.join("; ")));
             }
 
-            let tone_label = match dyn_state.relationship_tone.trim().to_lowercase().as_str() {
-                "hostile" => "враждебное",
-                "wary" | "tense" | "secretive" => "настороженное",
-                "rival" => "соперничество",
-                "fearful" => "опасается / боится",
-                "indebted" => "должник / обязан",
-                "respectful" => "уважение",
-                "friendly" | "warm" => "дружелюбное",
-                "ally" => "союзник",
-                "affectionate" => "симпатия",
-                "romantic" => "влюблённость",
-                _ => "нейтральное",
-            };
-            let rel_title = dyn_state
-                .relationship_label
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(|lbl| format!("{tone_label} ({lbl})"))
-                .unwrap_or_else(|| tone_label.to_string());
+            let rel_title = format_relationship_title(&dyn_state);
             let rel_note = dyn_state.relationship_note.trim();
             if !rel_note.is_empty() {
                 lines.push(format!("- Отношение к {{{{user}}}}: {rel_title} — {rel_note}"));
             } else if dyn_state.relationship_tone != "neutral" || dyn_state.relationship_label.is_some() {
                 lines.push(format!("- Отношение к {{{{user}}}}: {rel_title}"));
             }
-            if let Some(status) = dyn_state
+
+            let is_transient_stale =
+                normalize_status_persistence(Some(&dyn_state.status_persistence)) == "transient"
+                    && dyn_state.status_stale;
+            if let Some(loc_name) = resolve_npc_location_label(entry, &dyn_state, location_names) {
+                if is_transient_stale {
+                    lines.push(format!("- Локация: последний раз видели в: {loc_name}"));
+                } else {
+                    lines.push(format!("- Текущая локация: {loc_name}"));
+                }
+            }
+
+            if dyn_state
                 .status
                 .as_deref()
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
+                .is_some()
             {
-                lines.push(format!("- Статус: {status}"));
+                lines.push(format!("- Статус: {}", format_effective_npc_status(&dyn_state)));
             }
             if let Some(goal) = dyn_state
                 .current_goal
@@ -922,6 +982,130 @@ fn format_codex_entry(entry: &CodexEntry) -> String {
     }
 
     lines.join("\n")
+}
+
+fn clean_single_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn format_offscreen_radar_line(entry: &CodexEntry) -> String {
+    let st: NpcStaticTraits =
+        serde_json::from_value(entry.static_traits.clone()).unwrap_or_default();
+    let dyn_state: NpcDynamicState =
+        serde_json::from_value(entry.dynamic_state.clone()).unwrap_or_default();
+
+    let mut summary_traits: Vec<String> = Vec::new();
+    for raw in [
+        st.role.as_deref(),
+        st.age.as_deref(),
+        st.hair.as_deref(),
+        st.eyes.as_deref(),
+        st.distinctive_features.as_deref(),
+    ] {
+        if let Some(cleaned) = raw.map(clean_single_line).filter(|s| !s.is_empty()) {
+            summary_traits.push(cleaned);
+            if summary_traits.len() >= 3 {
+                break;
+            }
+        }
+    }
+
+    let paren_part = if summary_traits.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", summary_traits.join(", "))
+    };
+
+    let mut segments: Vec<String> = Vec::new();
+    if dyn_state
+        .status
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .is_some()
+    {
+        segments.push(format!("статус: {}", format_effective_npc_status(&dyn_state)));
+    }
+    if dyn_state.relationship_tone != "neutral"
+        || dyn_state
+            .relationship_label
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_some()
+    {
+        segments.push(format!("отношение: {}", format_relationship_title(&dyn_state)));
+    }
+    if let Some(goal) = dyn_state
+        .current_goal
+        .as_deref()
+        .map(clean_single_line)
+        .filter(|s| !s.is_empty())
+    {
+        segments.push(format!("цель: {goal}"));
+    }
+    let secret = clean_single_line(&entry.secret_notes);
+    if !secret.is_empty() {
+        segments.push(format!("[GM SECRET]: {secret}"));
+    }
+
+    format!(
+        "- {}{}: {}",
+        entry.name.trim(),
+        paren_part,
+        segments.join(" | ")
+    )
+}
+
+fn contains_word_ignore_case(haystack: &str, needle: &str) -> bool {
+    let needle_lower = needle.trim().to_lowercase();
+    if needle_lower.is_empty() {
+        return false;
+    }
+    let hay_chars: Vec<char> = haystack.to_lowercase().chars().collect();
+    let needle_chars: Vec<char> = needle_lower.chars().collect();
+    let nlen = needle_chars.len();
+    if nlen == 0 || nlen > hay_chars.len() {
+        return false;
+    }
+    for start in 0..=(hay_chars.len() - nlen) {
+        if hay_chars[start..start + nlen] == needle_chars[..] {
+            let left_ok = start == 0 || !hay_chars[start - 1].is_alphanumeric();
+            let right_ok =
+                start + nlen == hay_chars.len() || !hay_chars[start + nlen].is_alphanumeric();
+            if left_ok && right_ok {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn entry_mention_rank(entry: &CodexEntry, recent_messages_newest_first: &[String]) -> Option<usize> {
+    let mut terms: Vec<&str> = Vec::new();
+    let name = entry.name.trim();
+    if !name.is_empty() {
+        terms.push(name);
+    }
+    for alias in &entry.aliases {
+        let al = alias.trim();
+        if al.chars().count() >= 2 {
+            terms.push(al);
+        }
+    }
+    if terms.is_empty() {
+        return None;
+    }
+
+    for (rank, msg_text) in recent_messages_newest_first.iter().enumerate() {
+        if terms
+            .iter()
+            .any(|term| contains_word_ignore_case(msg_text, term))
+        {
+            return Some(rank);
+        }
+    }
+    None
 }
 
 pub fn build_standard_preview(
@@ -1026,8 +1210,21 @@ pub fn build_gm_prompt(
     let mut preview_blocks: Vec<ContextPreviewBlock> = Vec::new();
     let mut fixed_tokens = 0usize;
 
-    // 1. System (Core): GM systemPrompt + globalSystemPrompt + UserPersona + enabled hiddenRules
+    // 1. System (Core): optional base prompt (when use_base_prompt_in_gm), GM global prompt,
+    // campaign systemPrompt, UserPersona, enabled hiddenRules, optional 18+ prompt, GM craft notes
     let mut core_blocks: Vec<String> = Vec::new();
+
+    if settings.prompts.use_base_prompt_in_gm {
+        let global_prompt = settings.prompts.global_system_prompt.trim();
+        if !global_prompt.is_empty() {
+            core_blocks.push(apply_macros(global_prompt, char_name, effective_user));
+        }
+    }
+
+    let gm_global_prompt = settings.prompts.gm_global_system_prompt.trim();
+    if !gm_global_prompt.is_empty() {
+        core_blocks.push(apply_macros(gm_global_prompt, char_name, effective_user));
+    }
 
     if !gm_config.system_prompt.trim().is_empty() {
         core_blocks.push(apply_macros(
@@ -1035,11 +1232,6 @@ pub fn build_gm_prompt(
             char_name,
             effective_user,
         ));
-    }
-
-    let global_prompt = settings.prompts.global_system_prompt.trim();
-    if !global_prompt.is_empty() {
-        core_blocks.push(apply_macros(global_prompt, char_name, effective_user));
     }
 
     let persona_desc = settings.prompts.persona.description.trim();
@@ -1072,6 +1264,13 @@ pub fn build_gm_prompt(
             "### Скрытые правила Мастера\n{}",
             active_rules.join("\n")
         ));
+    }
+
+    if settings.prompts.mature_mode_enabled {
+        let mature_prompt = settings.prompts.mature_prompt.trim();
+        if !mature_prompt.is_empty() {
+            core_blocks.push(apply_macros(mature_prompt, char_name, effective_user));
+        }
     }
 
     core_blocks.push(
@@ -1123,7 +1322,15 @@ pub fn build_gm_prompt(
         });
     }
 
-    // 3. System (Active Cast & Codex Lore)
+    // 3. Three-tier Codex LOD (Active Cast -> Auto-Mention -> Off-Screen Radar)
+    let location_names: HashMap<&str, &str> = codex_entries
+        .iter()
+        .filter(|e| e.entry_type == "location")
+        .map(|e| (e.id.as_str(), e.name.trim()))
+        .collect();
+    let mut included_ids: HashSet<String> = HashSet::new();
+
+    // Layer 1: Active Cast & Always Include & Current Location
     let active_codex: Vec<&CodexEntry> = codex_entries
         .iter()
         .filter(|entry| {
@@ -1137,10 +1344,20 @@ pub fn build_gm_prompt(
         })
         .collect();
 
+    for entry in &active_codex {
+        included_ids.insert(entry.id.clone());
+    }
+
     if !active_codex.is_empty() {
         let formatted_entries: Vec<String> = active_codex
             .iter()
-            .map(|entry| apply_macros(&format_codex_entry(entry), char_name, effective_user))
+            .map(|entry| {
+                apply_macros(
+                    &format_codex_entry(entry, &location_names),
+                    char_name,
+                    effective_user,
+                )
+            })
             .collect();
         let codex_text = format!(
             "### Активный каст и лор (Живой Кодекс)\n\n{}",
@@ -1150,7 +1367,7 @@ pub fn build_gm_prompt(
         fixed_tokens += tokens;
         preview_blocks.push(ContextPreviewBlock {
             id: "codex_lore".to_string(),
-            label: "Активный каст и лор".to_string(),
+            label: "Активная сцена (Active Cast)".to_string(),
             category: "lore".to_string(),
             estimated_tokens: tokens,
             item_count: active_codex.len(),
@@ -1159,6 +1376,132 @@ pub fn build_gm_prompt(
         result.push(ChatCompletionMessage {
             role: "system".to_string(),
             content: codex_text,
+        });
+    }
+
+    // Layer 2: Auto-Mention Trigger (last 3 non-muted, non-OOC messages, max 6 entries)
+    let recent_for_mentions: Vec<String> = history
+        .iter()
+        .rev()
+        .filter(|m| m.context_flag != "muted" && m.context_flag != "ooc")
+        .filter_map(|m| {
+            m.swipes
+                .get(m.active_swipe)
+                .or_else(|| m.swipes.first())
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .map(|s| apply_macros(s, char_name, effective_user))
+        })
+        .take(3)
+        .collect();
+
+    let mut mentioned_entries: Vec<(usize, &CodexEntry)> = if !recent_for_mentions.is_empty() {
+        codex_entries
+            .iter()
+            .filter(|entry| !included_ids.contains(&entry.id))
+            .filter_map(|entry| {
+                entry_mention_rank(entry, &recent_for_mentions).map(|rank| (rank, entry))
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    mentioned_entries.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then_with(|| b.1.updated_at.cmp(&a.1.updated_at))
+            .then_with(|| a.1.name.cmp(&b.1.name))
+    });
+    mentioned_entries.truncate(6);
+
+    for (_, entry) in &mentioned_entries {
+        included_ids.insert(entry.id.clone());
+    }
+
+    if !mentioned_entries.is_empty() {
+        let formatted_mentions: Vec<String> = mentioned_entries
+            .iter()
+            .map(|(_, entry)| {
+                apply_macros(
+                    &format_codex_entry(entry, &location_names),
+                    char_name,
+                    effective_user,
+                )
+            })
+            .collect();
+        let mentions_text = format!(
+            "### Упомянуто в разговоре / на расстоянии (не обязательно находятся физически рядом)\n\n{}",
+            formatted_mentions.join("\n\n")
+        );
+        let tokens = estimate_tokens(&mentions_text) + 4;
+        fixed_tokens += tokens;
+        preview_blocks.push(ContextPreviewBlock {
+            id: "codex_auto_mention".to_string(),
+            label: format!("Авто-подхват по упоминанию ({})", mentioned_entries.len()),
+            category: "lore_mentions".to_string(),
+            estimated_tokens: tokens,
+            item_count: mentioned_entries.len(),
+            content: mentions_text.clone(),
+        });
+        result.push(ChatCompletionMessage {
+            role: "system".to_string(),
+            content: mentions_text,
+        });
+    }
+
+    // Layer 3: Off-Screen Radar (remaining NPCs with currentGoal or secret_notes, max 20)
+    let mut radar_npcs: Vec<&CodexEntry> = codex_entries
+        .iter()
+        .filter(|entry| !included_ids.contains(&entry.id) && entry.entry_type == "npc")
+        .filter(|entry| {
+            let dyn_state: NpcDynamicState =
+                serde_json::from_value(entry.dynamic_state.clone()).unwrap_or_default();
+            let has_goal = dyn_state
+                .current_goal
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .is_some();
+            let has_secret = !entry.secret_notes.trim().is_empty();
+            has_goal || has_secret
+        })
+        .collect();
+
+    radar_npcs.sort_by(|a, b| {
+        b.updated_at
+            .cmp(&a.updated_at)
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    radar_npcs.truncate(20);
+
+    if !radar_npcs.is_empty() {
+        let radar_lines: Vec<String> = radar_npcs
+            .iter()
+            .map(|entry| {
+                apply_macros(
+                    &format_offscreen_radar_line(entry),
+                    char_name,
+                    effective_user,
+                )
+            })
+            .collect();
+        let radar_text = format!(
+            "### Закадровый радар (NPC вне сцены с активными целями или тайнами — могут вмешаться, прислать весть или появиться позже)\n{}",
+            radar_lines.join("\n")
+        );
+        let tokens = estimate_tokens(&radar_text) + 4;
+        fixed_tokens += tokens;
+        preview_blocks.push(ContextPreviewBlock {
+            id: "codex_offscreen_radar".to_string(),
+            label: format!("Закадровый радар ({})", radar_npcs.len()),
+            category: "lore_radar".to_string(),
+            estimated_tokens: tokens,
+            item_count: radar_npcs.len(),
+            content: radar_text.clone(),
+        });
+        result.push(ChatCompletionMessage {
+            role: "system".to_string(),
+            content: radar_text,
         });
     }
 
@@ -1740,7 +2083,8 @@ mod tests {
             updated_at: String::new(),
         }];
 
-        // With is_active_in_scene = false, Мира is excluded
+        // With is_active_in_scene = false, Мира is NOT in Active Cast; because she has secret_notes,
+        // she appears only as a compact 1-line entry in Off-Screen Radar without full card traits
         let built_without = build_gm_prompt(
             &settings,
             "Тёмный град",
@@ -1757,8 +2101,18 @@ mod tests {
             .map(|m| m.content.as_str())
             .collect::<Vec<_>>()
             .join("\n");
-        assert!(!text_without.contains("Мира"));
-        assert!(!text_without.contains("Работает на стражу"));
+        assert!(built_without
+            .preview
+            .blocks
+            .iter()
+            .all(|b| b.id != "codex_lore"));
+        assert!(built_without
+            .preview
+            .blocks
+            .iter()
+            .any(|b| b.id == "codex_offscreen_radar"));
+        assert!(!text_without.contains("Мира (NPC)"));
+        assert!(!text_without.contains("Не доверяет Лиам"));
         assert!(text_without.contains("Текущая локация: Таверна"));
         assert!(text_without.contains("Состояние Лиам: Лёгкое ранение"));
 
@@ -1795,5 +2149,267 @@ mod tests {
             built_with.preview.blocks.last().unwrap().category,
             "scratchpad"
         );
+    }
+
+    #[test]
+    fn gm_prompt_respects_use_base_prompt_in_gm_and_gm_global_prompt() {
+        let mut settings = SettingsSnapshot::default();
+        settings.prompts.persona.name = "Лиам".to_string();
+        settings.prompts.global_system_prompt = "BASE_ONLY_FOR_STANDARD".to_string();
+        settings.prompts.gm_global_system_prompt =
+            "GM_GLOBAL_RULES для {{user}} и {{char}}".to_string();
+        settings.prompts.use_base_prompt_in_gm = false;
+
+        let mut gm_config = GmConfig::default();
+        gm_config.system_prompt = "CAMPAIGN_PROMPT".to_string();
+
+        let built_without_base = build_gm_prompt(
+            &settings,
+            "Тёмный град",
+            &gm_config,
+            &WorldState::default(),
+            "",
+            &[],
+            &[],
+            &[],
+        );
+        let core_without = &built_without_base.llm_messages[0].content;
+        assert!(!core_without.contains("BASE_ONLY_FOR_STANDARD"));
+        assert!(core_without.contains("GM_GLOBAL_RULES для Лиам и Тёмный град"));
+        assert!(core_without.contains("CAMPAIGN_PROMPT"));
+        // GM global rules precede campaign-specific system prompt
+        assert!(
+            core_without.find("GM_GLOBAL_RULES").unwrap()
+                < core_without.find("CAMPAIGN_PROMPT").unwrap()
+        );
+        // X-Ray preview matches assembled core_system block
+        let xray_core = &built_without_base.preview.blocks[0].content;
+        assert!(!xray_core.contains("BASE_ONLY_FOR_STANDARD"));
+        assert!(xray_core.contains("GM_GLOBAL_RULES для Лиам и Тёмный град"));
+
+        // Now enable use_base_prompt_in_gm -> both base and GM global prompts appear
+        settings.prompts.use_base_prompt_in_gm = true;
+        let built_with_base = build_gm_prompt(
+            &settings,
+            "Тёмный град",
+            &gm_config,
+            &WorldState::default(),
+            "",
+            &[],
+            &[],
+            &[],
+        );
+        let core_with = &built_with_base.llm_messages[0].content;
+        assert!(core_with.contains("BASE_ONLY_FOR_STANDARD"));
+        assert!(core_with.contains("GM_GLOBAL_RULES для Лиам и Тёмный град"));
+        assert!(built_with_base.preview.blocks[0]
+            .content
+            .contains("BASE_ONLY_FOR_STANDARD"));
+    }
+
+    #[test]
+    fn mature_prompt_applies_to_standard_and_gm_only_when_enabled() {
+        let mut settings = SettingsSnapshot::default();
+        settings.prompts.persona.name = "Лиам".to_string();
+        settings.prompts.global_system_prompt = "Обычный стиль.".to_string();
+        settings.prompts.mature_mode_enabled = false;
+        settings.prompts.mature_prompt = "MATURE_DIRECTIVE для {{user}} и {{char}}".to_string();
+
+        let character = Character {
+            id: "c1".to_string(),
+            name: "Нора".to_string(),
+            tagline: String::new(),
+            description: "Описание".to_string(),
+            personality: String::new(),
+            scenario: String::new(),
+            first_message: String::new(),
+            example_dialogue: String::new(),
+            system_prompt: String::new(),
+            post_history_instructions: String::new(),
+            avatar_path: None,
+            tags: vec![],
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+        let gm_config = GmConfig::default();
+
+        // Disabled: must NOT appear in either mode (nor in X-Ray)
+        let std_off = build_completion_messages(&settings, Some(&character), &[]);
+        assert!(!std_off[0].content.contains("MATURE_DIRECTIVE"));
+        let std_preview_off = build_standard_preview(&settings, Some(&character), &[]);
+        assert!(!std_preview_off.blocks[0].content.contains("MATURE_DIRECTIVE"));
+
+        let gm_off = build_gm_prompt(
+            &settings,
+            "Хроники",
+            &gm_config,
+            &WorldState::default(),
+            "",
+            &[],
+            &[],
+            &[],
+        );
+        assert!(!gm_off.llm_messages[0].content.contains("MATURE_DIRECTIVE"));
+        assert!(!gm_off.preview.blocks[0].content.contains("MATURE_DIRECTIVE"));
+
+        // Enabled: MUST appear in both standard and GM prompts with macros resolved, and in X-Ray
+        settings.prompts.mature_mode_enabled = true;
+        let std_on = build_completion_messages(&settings, Some(&character), &[]);
+        assert!(std_on[0]
+            .content
+            .contains("MATURE_DIRECTIVE для Лиам и Нора"));
+        let std_preview_on = build_standard_preview(&settings, Some(&character), &[]);
+        assert!(std_preview_on.blocks[0]
+            .content
+            .contains("MATURE_DIRECTIVE для Лиам и Нора"));
+
+        let gm_on = build_gm_prompt(
+            &settings,
+            "Хроники",
+            &gm_config,
+            &WorldState::default(),
+            "",
+            &[],
+            &[],
+            &[],
+        );
+        assert!(gm_on.llm_messages[0]
+            .content
+            .contains("MATURE_DIRECTIVE для Лиам и Хроники"));
+        assert!(gm_on.preview.blocks[0]
+            .content
+            .contains("MATURE_DIRECTIVE для Лиам и Хроники"));
+    }
+
+    #[test]
+    fn test_codex_three_tier_lod() {
+        let mut settings = SettingsSnapshot::default();
+        settings.prompts.persona.name = "Лиам".to_string();
+        settings.generation.context_length = 32768;
+
+        let make_npc = |id: &str,
+                        name: &str,
+                        aliases: Vec<&str>,
+                        is_active: bool,
+                        goal: Option<&str>,
+                        secret: &str,
+                        updated_at: &str| CodexEntry {
+            id: id.to_string(),
+            chat_id: "c1".to_string(),
+            entry_type: "npc".to_string(),
+            name: name.to_string(),
+            aliases: aliases.into_iter().map(String::from).collect(),
+            static_traits: serde_json::to_value(NpcStaticTraits {
+                role: Some("Торговец".to_string()),
+                hair: Some("Тёмные".to_string()),
+                ..Default::default()
+            })
+            .unwrap(),
+            dynamic_state: serde_json::to_value(NpcDynamicState {
+                relationship_tone: "wary".to_string(),
+                current_goal: goal.map(String::from),
+                status: Some("В лавке".to_string()),
+                ..Default::default()
+            })
+            .unwrap(),
+            secret_notes: secret.to_string(),
+            is_active_in_scene: is_active,
+            always_include: false,
+            updated_by_ai: false,
+            created_at: String::new(),
+            updated_at: updated_at.to_string(),
+        };
+
+        // NPC #1: active in scene -> Layer 1 only
+        let npc1 = make_npc("n1", "Элион", vec![], true, Some("Наблюдает"), "Свой тайник", "2026-01-04");
+        // NPC #2: inactive, alias "Мико" mentioned in recent 3 msgs -> Layer 2 full card, NOT duplicated in Layer 3
+        let npc2 = make_npc(
+            "n2",
+            "Леди Акари",
+            vec!["Мико"],
+            false,
+            Some("Ждёт письма"),
+            "Шпионка двора",
+            "2026-01-03",
+        );
+        // NPC #3: inactive, not mentioned, has currentGoal/secret -> Layer 3 compact radar (1 line)
+        let npc3 = make_npc(
+            "n3",
+            "Капитан Ворн",
+            vec![],
+            false,
+            Some("Перехватить груз"),
+            "Подкуплен гильдией",
+            "2026-01-02",
+        );
+        // NPC #4: inactive, not mentioned, NO goal and NO secret -> omitted completely
+        let npc4 = make_npc("n4", "Трактирщик Боб", vec![], false, None, "", "2026-01-01");
+
+        let history = vec![Message {
+            id: "m1".to_string(),
+            chat_id: "c1".to_string(),
+            role: "user".to_string(),
+            swipes: vec!["Я достаю запечатанное письмо от Мико.".to_string()],
+            active_swipe: 0,
+            model: None,
+            token_count: None,
+            scene_id: None,
+            context_flag: "normal".to_string(),
+            ooc_ttl: None,
+            gm_hidden_notes: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }];
+
+        let built = build_gm_prompt(
+            &settings,
+            "Порт",
+            &GmConfig::default(),
+            &WorldState::default(),
+            "",
+            &[],
+            &[npc1, npc2, npc3, npc4],
+            &history,
+        );
+
+        let layer1 = built
+            .preview
+            .blocks
+            .iter()
+            .find(|b| b.id == "codex_lore")
+            .unwrap();
+        let layer2 = built
+            .preview
+            .blocks
+            .iter()
+            .find(|b| b.id == "codex_auto_mention")
+            .unwrap();
+        let layer3 = built
+            .preview
+            .blocks
+            .iter()
+            .find(|b| b.id == "codex_offscreen_radar")
+            .unwrap();
+
+        assert!(layer1.content.contains("Элион"));
+        assert!(!layer1.content.contains("Леди Акари"));
+
+        assert!(layer2.content.contains("Леди Акари"));
+        assert!(layer2.content.contains("Шпионка двора"));
+        assert!(!layer2.content.contains("Капитан Ворн"));
+
+        assert!(layer3.content.contains("- Капитан Ворн"));
+        assert!(layer3.content.contains("цель: Перехватить груз"));
+        assert!(layer3.content.contains("[GM SECRET]: Подкуплен гильдией"));
+        // No duplication across layers & sleeping NPC #4 excluded
+        assert!(!layer3.content.contains("Элион"));
+        assert!(!layer3.content.contains("Леди Акари"));
+        let full_text: String = built
+            .llm_messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!full_text.contains("Трактирщик Боб"));
     }
 }

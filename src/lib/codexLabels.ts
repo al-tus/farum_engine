@@ -23,6 +23,8 @@ export const CODEX_FIELD_LABELS: Record<string, string> = {
   currentLocationName: "Локация",
   currentLocationId: "Привязка к локации",
   status: "Статус",
+  statusPersistence: "Тип статуса",
+  statusStale: "Статус устарел",
   currentGoal: "Текущая цель",
   relationshipTone: "Отношение",
   relationshipLabel: "Нюанс",
@@ -63,4 +65,10 @@ export function getCodexFieldLabel(key: string): string {
 
 export function getCodexRelationLabel(relationType: string): string {
   return CODEX_RELATION_LABELS[relationType] ?? humanizeFallbackKey(relationType);
+}
+
+export function formatStatusPersistenceLabel(value: unknown): string {
+  return String(value ?? "").trim().toLowerCase() === "anchored"
+    ? "Закреплённый"
+    : "Моментный";
 }

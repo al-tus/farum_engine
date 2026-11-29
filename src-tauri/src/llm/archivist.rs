@@ -7,13 +7,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
-use crate::commands::codex::{fetch_codex_entries_internal, parse_world_state_str};
+use crate::commands::codex::{
+    fetch_codex_entries_internal, mark_inactive_transient_npcs_stale, parse_world_state_str,
+    world_location_changed,
+};
 use crate::commands::gm::parse_gm_config_str;
 use crate::error::AppError;
 use crate::llm::prompt_builder::{apply_macros, ChatCompletionMessage, SettingsSnapshot};
 use crate::models::{
-    ApplyPatchResult, ArchivistPatchPayload, ArchivistScope, CodexEntry, GmConfig, Message,
-    NpcDynamicState, PatchEntryUpdate, WorldState,
+    normalize_status_persistence, ApplyPatchResult, ArchivistPatchPayload, ArchivistScope,
+    CodexEntry, GmConfig, Message, NpcDynamicState, PatchEntryUpdate, WorldState,
 };
 
 const ARCHIVIST_SAFETY_OR_EMPTY_ERR: &str = "Модель Архивариуса отказалась обрабатывать этот фрагмент (фильтр безопасности или пустой ответ). Вы можете переключить профиль Архивариуса в Настройки -> Archivist или обновить Кодекс вручную.";
@@ -307,9 +310,11 @@ pub fn build_archivist_prompts(
 4. Если в сцене упоминается место/локация и встреча с NPC там — создавай связь `met_at` в `newLinks` и запись в `newEncounters`.
 5. В инвентарь HUD (`addInventory`) добавляй ТОЛЬКО значимые предметы, деньги, документы, снаряжение и квестовые вещи; игнорируй одноразовый художественный мусор (случайные обрывки, кружки на столе и т.п.), если персонаж не забрал их намеренно.
 6. Если в тексте присутствуют блоки `[СКРЫТЫЕ ЗАМЕТКИ МАСТЕРА]`, переноси эти тайные мотивы и интриги СТРОГО в скрытое поле `hiddenMotives` соответствующих карточек (`newEntries` / `entryUpdates`) или в `gmScratchpadAppend` кампании, и НИКОГДА не смешивай их с открытым описанием, `staticTraits`/`facts` или открытой сводкой `sceneSummary`.
-7. {}
-8. Если в тексте ничего существенного для Кодекса или состояния мира не произошло — верни пустые массивы (`[]`) и `null`.
-9. Отвечай СТРОГО валидным JSON-объектом без пояснений и лишнего текста.
+7. Для динамического статуса NPC (`statusPersistence` в `dynamicState` / `updateDynamicState`): ставь `"transient"`, если персонаж просто чем-то занят в моменте («стоит у ворот», «пьёт чай», «идёт рядом», «промок»); ставь `"anchored"`, если у персонажа долгое поручение, привязка к месту службы, отъезд или длительное состояние («осталась следить за домом», «дежурит регистратором у ворот», «уехал в столицу», «тяжело ранен»).
+8. Для поля `worldStatePatch.protagonistStatus`: при смене сцены или условий убирай протухшие мелкие состояния (вроде «промок под дождём»), сохраняя только актуальные и длительные.
+9. {}
+10. Если в тексте ничего существенного для Кодекса или состояния мира не произошло — верни пустые массивы (`[]`) и `null`.
+11. Отвечай СТРОГО валидным JSON-объектом без пояснений и лишнего текста.
 
 СХЕМА JSON:
 {{
@@ -332,7 +337,7 @@ pub fn build_archivist_prompts(
       "name": string,
       "aliases": string[],
       "staticTraits": {{ "role"?: string, "gender"?: string, "age"?: string, "height"?: string, "hair"?: string, "eyes"?: string, "build"?: string, "clothing"?: string, "distinctiveFeatures"?: string, "voiceAndManner"?: string, "facts"?: string[], "region"?: string, "atmosphere"?: string, "description"?: string, "landmarks"?: string[], "summary"?: string }},
-      "dynamicState": {{ "currentLocationName"?: string, "relationshipTone"?: "hostile"|"wary"|"rival"|"fearful"|"neutral"|"indebted"|"respectful"|"friendly"|"ally"|"affectionate"|"romantic", "relationshipLabel"?: string, "relationshipNote"?: string, "lastEncounterSummary"?: string, "currentGoal"?: string, "status"?: string }},
+      "dynamicState": {{ "currentLocationName"?: string, "relationshipTone"?: "hostile"|"wary"|"rival"|"fearful"|"neutral"|"indebted"|"respectful"|"friendly"|"ally"|"affectionate"|"romantic", "relationshipLabel"?: string, "relationshipNote"?: string, "lastEncounterSummary"?: string, "currentGoal"?: string, "status"?: string, "statusPersistence"?: "transient" | "anchored" }},
       "hiddenMotives": string | null,
       "isActiveInScene": boolean
     }}
@@ -635,6 +640,7 @@ fn merge_dynamic_state(existing: &Value, incoming: &Value) -> Value {
         return Value::Object(base);
     };
 
+    let mut updated_status = false;
     for (key, val) in inc_obj {
         if is_empty_json_value(val) {
             continue;
@@ -645,7 +651,26 @@ fn merge_dynamic_state(existing: &Value, incoming: &Value) -> Value {
                 continue;
             }
         }
+        if key == "statusPersistence" {
+            if let Some(s) = val.as_str() {
+                base.insert(
+                    key.clone(),
+                    Value::String(normalize_status_persistence(Some(s))),
+                );
+                continue;
+            }
+        }
+        if key == "status" {
+            updated_status = true;
+        }
         base.insert(key.clone(), val.clone());
+    }
+
+    let effective_persistence = normalize_status_persistence(
+        base.get("statusPersistence").and_then(|v| v.as_str()),
+    );
+    if updated_status || effective_persistence == "anchored" {
+        base.insert("statusStale".to_string(), Value::Bool(false));
     }
 
     Value::Object(base)
@@ -1134,6 +1159,7 @@ pub fn apply_archivist_patch_tx(
             |r| r.get(0),
         )?;
         let mut ws = parse_world_state_str(&current_ws_raw).unwrap_or_default();
+        let prev_ws = ws.clone();
 
         if let Some(loc_name) = ws_patch
             .current_location_name
@@ -1202,6 +1228,9 @@ pub fn apply_archivist_patch_tx(
                 "UPDATE chats SET world_state_json = ?1, updated_at = ?2 WHERE id = ?3",
                 params![serde_json::to_string(&ws)?, now, chat_id],
             )?;
+            if world_location_changed(&prev_ws, &ws) {
+                mark_inactive_transient_npcs_stale(&tx, chat_id, &now)?;
+            }
         }
     }
 

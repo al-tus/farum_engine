@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   MessageSquarePlus,
   Pencil,
@@ -11,11 +12,13 @@ import {
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { applyMessageMacros } from "../../lib/macros";
+import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import type { Character } from "../../types";
 import { CharacterAvatar, TextArea, TextInput } from "../ui";
 
 interface CharacterLibraryModalProps {
   isOpen: boolean;
+  initialEditCharacterId?: string | null;
   onClose: () => void;
 }
 
@@ -41,6 +44,7 @@ function emptyCharacterDraft(): Character {
 
 export function CharacterLibraryModal({
   isOpen,
+  initialEditCharacterId = null,
   onClose,
 }: CharacterLibraryModalProps) {
   const { settings } = useSettings();
@@ -60,6 +64,9 @@ export function CharacterLibraryModal({
   const [isBusy, setIsBusy] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const charactersRef = useRef(characters);
+  charactersRef.current = characters;
+  const isDirectEdit = Boolean(initialEditCharacterId);
 
   useEffect(() => {
     if (!isOpen) {
@@ -69,10 +76,29 @@ export function CharacterLibraryModal({
       return;
     }
 
+    if (initialEditCharacterId) {
+      const target = charactersRef.current.find(
+        (ch) => ch.id === initialEditCharacterId
+      );
+      if (target) {
+        setStatusError(null);
+        setEditingDraft({ ...target });
+        setTagsText(target.tags.join(", "));
+      } else {
+        setEditingDraft(null);
+      }
+    } else {
+      setEditingDraft(null);
+    }
+  }, [isOpen, initialEditCharacterId]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        if (editingDraft) {
+        if (editingDraft && !isDirectEdit) {
           setEditingDraft(null);
         } else {
           onClose();
@@ -82,7 +108,7 @@ export function CharacterLibraryModal({
 
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [isOpen, editingDraft, onClose]);
+  }, [isOpen, editingDraft, isDirectEdit, onClose]);
 
   const filteredCharacters = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -95,8 +121,6 @@ export function CharacterLibraryModal({
         ch.tags.some((t) => t.toLowerCase().includes(q))
     );
   }, [characters, search]);
-
-  if (!isOpen) return null;
 
   const openEditor = (character: Character) => {
     setStatusError(null);
@@ -123,7 +147,11 @@ export function CharacterLibraryModal({
         name: editingDraft.name.trim(),
         tags: parsedTags,
       });
-      setEditingDraft(null);
+      if (isDirectEdit) {
+        onClose();
+      } else {
+        setEditingDraft(null);
+      }
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -167,17 +195,27 @@ export function CharacterLibraryModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="library-modal-title"
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-4"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-[880px] max-w-[92vw] h-[640px] max-h-[86vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline overflow-hidden flex flex-col"
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="library-modal-title"
+          onClick={onClose}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={FADE_CRISP}
+          className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-4"
+        >
+          <motion.div
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, scale: 0.965, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.975, y: 4 }}
+            transition={SPRING_POP}
+            className="w-[880px] max-w-[92vw] h-[640px] max-h-[86vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline overflow-hidden flex flex-col"
+          >
         {/* Top bar */}
         <header className="px-5 py-3.5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
@@ -300,6 +338,8 @@ export function CharacterLibraryModal({
               <span className="block text-[11.5px] text-muted">Описание</span>
               <TextArea
                 rows={3}
+                autoGrow
+                maxAutoHeight={180}
                 value={editingDraft.description}
                 placeholder="Кто этот персонаж, внешность и контекст..."
                 onChange={(e) =>
@@ -316,6 +356,8 @@ export function CharacterLibraryModal({
                 <span className="block text-[11.5px] text-muted">Характер</span>
                 <TextArea
                   rows={3}
+                  autoGrow
+                  maxAutoHeight={160}
                   value={editingDraft.personality}
                   placeholder="Черты характера и манера речи..."
                   onChange={(e) =>
@@ -331,6 +373,8 @@ export function CharacterLibraryModal({
                 <span className="block text-[11.5px] text-muted">Сценарий</span>
                 <TextArea
                   rows={3}
+                  autoGrow
+                  maxAutoHeight={160}
                   value={editingDraft.scenario}
                   placeholder="Исходная ситуация или место действия..."
                   onChange={(e) =>
@@ -349,6 +393,9 @@ export function CharacterLibraryModal({
               </span>
               <TextArea
                 rows={4}
+                autoGrow
+                maxAutoHeight={200}
+                showTokenHint
                 value={editingDraft.firstMessage}
                 placeholder="Первая реплика персонажа при создании нового чата..."
                 onChange={(e) =>
@@ -366,6 +413,9 @@ export function CharacterLibraryModal({
               </span>
               <TextArea
                 rows={3}
+                autoGrow
+                maxAutoHeight={200}
+                showTokenHint
                 className="font-mono text-[12.5px]"
                 value={editingDraft.systemPrompt}
                 placeholder="Инструкции поведения (поддерживаются {{char}} и {{user}})..."
@@ -384,6 +434,9 @@ export function CharacterLibraryModal({
               </span>
               <TextArea
                 rows={3}
+                autoGrow
+                maxAutoHeight={200}
+                showTokenHint
                 className="font-mono text-[12.5px]"
                 value={editingDraft.exampleDialogue}
                 placeholder="<START>\n{{user}}: ...\n{{char}}: ..."
@@ -530,7 +583,13 @@ export function CharacterLibraryModal({
           <footer className="px-5 py-3 border-t border-hairline bg-recessed flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setEditingDraft(null)}
+              onClick={() => {
+                if (isDirectEdit) {
+                  onClose();
+                } else {
+                  setEditingDraft(null);
+                }
+              }}
               className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-[12.5px] text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
             >
               Отмена
@@ -545,7 +604,9 @@ export function CharacterLibraryModal({
             </button>
           </footer>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   BookMarked,
   Check,
@@ -12,7 +13,12 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
-import { getCodexFieldLabel, getCodexRelationLabel } from "../../lib/codexLabels";
+import {
+  formatStatusPersistenceLabel,
+  getCodexFieldLabel,
+  getCodexRelationLabel,
+} from "../../lib/codexLabels";
+import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { getToneMeta } from "../../lib/relationshipTones";
 import type {
   ArchivistPatchPayload,
@@ -76,8 +82,18 @@ function formatTraitRows(
       key === "hidden_motives" ||
       key === "secrets" ||
       key === "secretNotes" ||
-      key === "currentLocationId"
+      key === "currentLocationId" ||
+      key === "statusStale"
     ) {
+      continue;
+    }
+
+    if (key === "statusPersistence" && typeof val === "string" && val.trim()) {
+      rows.push({
+        key,
+        label: getCodexFieldLabel(key),
+        value: formatStatusPersistenceLabel(val),
+      });
       continue;
     }
 
@@ -330,44 +346,63 @@ export function ArchivistReviewModal({
   const ws = p?.worldStatePatch;
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Проверка патча Архивариуса"
-        className="w-[780px] max-w-[92vw] max-h-[84vh] bg-canvas border border-hairline rounded-[10px] flex flex-col overflow-hidden"
-      >
-        <header className="h-12 px-5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <BookMarked className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
-            <span className="text-[14px] font-medium text-primary truncate">
-              Предложения Архивариуса
-            </span>
-            {pendingPatches.length > 1 && (
-              <div className="flex items-center gap-1 pl-2">
-                {pendingPatches.map((rec, idx) => (
-                  <button
-                    key={rec.id}
-                    type="button"
-                    onClick={() => setActivePatchId(rec.id)}
-                    className={[
-                      "px-2 py-0.5 rounded-[4px] text-[11px] font-mono border cursor-pointer",
-                      rec.id === activePatch?.id
-                        ? "bg-accent-subtle border-accent/40 text-accent"
-                        : "bg-canvas border-hairline text-muted hover:text-primary",
-                    ].join(" ")}
-                  >
-                    #{idx + 1}
-                  </button>
-                ))}
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={FADE_CRISP}
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Проверка патча Архивариуса"
+            initial={{ opacity: 0, scale: 0.965, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.975, y: 4 }}
+            transition={SPRING_POP}
+            className="w-[780px] max-w-[92vw] max-h-[84vh] bg-canvas border border-hairline rounded-[10px] flex flex-col overflow-hidden"
+          >
+            <header className="h-12 px-5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <BookMarked className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
+                <span className="text-[14px] font-medium text-primary truncate">
+                  Предложения Архивариуса
+                </span>
+                {pendingPatches.length > 1 && (
+                  <div className="flex items-center gap-1 pl-2">
+                    {pendingPatches.map((rec, idx) => {
+                      const isTabActive = rec.id === activePatch?.id;
+                      return (
+                        <button
+                          key={rec.id}
+                          type="button"
+                          onClick={() => setActivePatchId(rec.id)}
+                          className={[
+                            "relative px-2 py-0.5 rounded-[4px] text-[11px] font-mono cursor-pointer",
+                            isTabActive
+                              ? "text-accent"
+                              : "bg-canvas border border-hairline text-muted hover:text-primary",
+                          ].join(" ")}
+                        >
+                          {isTabActive && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 rounded-[4px] bg-accent-subtle border border-accent/40 pointer-events-none"
+                            />
+                          )}
+                          <span className="relative z-10">#{idx + 1}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
           <button
             type="button"
@@ -402,6 +437,8 @@ export function ArchivistReviewModal({
                   </label>
                   <TextArea
                     rows={3}
+                    autoGrow
+                    maxAutoHeight={180}
                     value={summaryDraft}
                     disabled={!includeSummary}
                     onChange={(e) => setSummaryDraft(e.target.value)}
@@ -1029,7 +1066,9 @@ export function ArchivistReviewModal({
             </div>
           </footer>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

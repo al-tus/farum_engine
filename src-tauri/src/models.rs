@@ -194,6 +194,21 @@ fn default_relationship_tone() -> String {
     "neutral".to_string()
 }
 
+pub fn default_status_persistence() -> String {
+    "transient".to_string()
+}
+
+pub fn normalize_status_persistence(raw: Option<&str>) -> String {
+    match raw
+        .map(str::trim)
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("anchored") => "anchored".to_string(),
+        _ => "transient".to_string(),
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct NpcDynamicState {
@@ -206,6 +221,10 @@ pub struct NpcDynamicState {
     pub last_encounter_summary: String,
     pub current_goal: Option<String>,
     pub status: Option<String>,
+    #[serde(default = "default_status_persistence")]
+    pub status_persistence: String,
+    #[serde(default)]
+    pub status_stale: bool,
 }
 
 impl Default for NpcDynamicState {
@@ -218,8 +237,22 @@ impl Default for NpcDynamicState {
             last_encounter_summary: String::new(),
             current_goal: None,
             status: None,
+            status_persistence: default_status_persistence(),
+            status_stale: false,
         }
     }
+}
+
+pub fn format_effective_npc_status(dyn_state: &NpcDynamicState) -> String {
+    let status = dyn_state.status.as_deref().map(str::trim).unwrap_or("");
+    if status.is_empty() {
+        return "Неизвестно".to_string();
+    }
+    let persistence = normalize_status_persistence(Some(&dyn_state.status_persistence));
+    if persistence == "transient" && dyn_state.status_stale {
+        return format!("Неизвестно (последний раз: {status})");
+    }
+    status.to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
