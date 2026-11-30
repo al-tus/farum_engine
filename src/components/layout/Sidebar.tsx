@@ -101,6 +101,7 @@ export function Sidebar({
     chats,
     activeChatId,
     recentlyCreatedChatId,
+    streamsByChat,
     searchQuery,
     setSearchQuery,
     selectChat,
@@ -370,13 +371,13 @@ export function Sidebar({
         {/* Chats list */}
         <div
           ref={chatListRef}
-          className="flex-1 overflow-y-auto px-2.5 pt-2 pb-2"
+          className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-2"
         >
           <div className="px-2 pb-1.5 text-[11.5px] font-medium text-muted">
             Чаты
           </div>
 
-          <nav className="space-y-0.5">
+          <nav className="space-y-0.5 min-w-0">
             {chats.length === 0 ? (
               <div className="px-2 py-6 text-center text-[12px] text-muted">
                 {searchQuery.trim() ? "Ничего не найдено" : "Пока нет чатов"}
@@ -388,6 +389,9 @@ export function Sidebar({
                 const isMenuOpen = menuAnchor?.chatId === chat.id;
                 const displayName = chat.characterName || chat.title;
                 const isGm = chat.mode === "gm";
+                const isChatGenerating = Boolean(
+                  streamsByChat[chat.id]?.isGenerating
+                );
                 const preview = chat.lastMessagePreview
                   ? applyMessageMacros(
                       chat.lastMessagePreview,
@@ -474,8 +478,17 @@ export function Sidebar({
                           )}
 
                           <div className="min-w-0 flex-1">
-                            <div className="text-[13px] font-medium text-primary truncate leading-tight">
-                              {chat.title}
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <div className="text-[13px] font-medium text-primary truncate leading-tight">
+                                {chat.title}
+                              </div>
+                              {isChatGenerating && (
+                                <span
+                                  title="Идёт генерация ответа…"
+                                  aria-label="Идёт генерация ответа"
+                                  className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0"
+                                />
+                              )}
                             </div>
                             <p className="text-[11.5px] text-muted truncate mt-0.5 leading-tight">
                               {preview}

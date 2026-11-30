@@ -20,6 +20,7 @@ export interface ModelBrandInfo {
 }
 
 const OPENAI_O_SERIES_RE = /(^|[-_/])o[134]([-_.]|$)/i;
+const GEMMA_SERIES_RE = /(^|[-_./\s])g[234]([-_./\s]|$)/i;
 
 /**
  * Resolves a canonical brand label and icon key from a model ID,
@@ -39,7 +40,10 @@ export function resolveModelBrand(modelId?: string | null): ModelBrandInfo {
   if (candidate.includes("deepseek")) {
     return { label: "DeepSeek", iconKey: "deepseek" };
   }
-  if (candidate.includes("gemini") || candidate.includes("gemma")) {
+  if (candidate.includes("gemma") || GEMMA_SERIES_RE.test(candidate)) {
+    return { label: "Gemma", iconKey: "gemini" };
+  }
+  if (candidate.includes("gemini")) {
     return { label: "Gemini", iconKey: "gemini" };
   }
   if (candidate.includes("claude")) {

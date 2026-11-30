@@ -9,6 +9,11 @@ import {
   type ReactNode,
 } from "react";
 import {
+  applyAiImportPlan,
+  type AiImportApplySummary,
+} from "../lib/aiImportService";
+import type { AiImportPlan } from "../lib/aiJsonParser";
+import {
   FALLBACK_CHARACTERS,
   FALLBACK_CHATS,
   FALLBACK_MESSAGES,
@@ -62,6 +67,7 @@ import {
 } from "../lib/tauriApi";
 import {
   createDefaultWorldState,
+  type ActiveStreamState,
   type ApplyPatchResult,
   type ArchivistPatchPayload,
   type ArchivistPatchRecord,
@@ -112,6 +118,7 @@ interface ChatContextValue {
   messages: Message[];
   searchQuery: string;
   isLoading: boolean;
+  streamsByChat: Record<string, ActiveStreamState>;
   isGenerating: boolean;
   streamingMessageId: string | null;
   newlyAddedMessageId: string | null;
@@ -132,7 +139,12 @@ interface ChatContextValue {
     gmConfig: GmConfig,
     openingMessage?: string | null,
     firstSceneTitle?: string | null
-  ) => Promise<void>;
+  ) => Promise<string>;
+  applyAiImport: (
+    chatId: string,
+    plan: AiImportPlan,
+    existingEntries?: CodexEntry[]
+  ) => Promise<AiImportApplySummary>;
   updateGmConfig: (chatId: string, gmConfig: GmConfig) => Promise<void>;
   createScene: (title: string, closePrevious?: boolean) => Promise<void>;
   updateScene: (
@@ -239,6 +251,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [activeChatId, setActiveChatId] = useState<string | null>(() =>
     isTauri ? null : (FALLBACK_CHATS[0]?.id ?? null)
   );
+  const activeChatIdRef = useRef<string | null>(activeChatId);
+  activeChatIdRef.current = activeChatId;
+
   const [recentlyCreatedChatId, setRecentlyCreatedChatId] = useState<
     string | null
   >(null);
@@ -256,10 +271,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, []);
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [codexEntries, setCodexEntries] = useState<CodexEntry[]>([]);
-  const [contextPreview, setContextPreview] = useState<ContextPreview | null>(
-    null
-  );
-  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [contextPreviewByChat, setContextPreviewByChat] = useState<
+    Record<string, ContextPreview | undefined>
+  >({});
+  const [loadingPreviewByChat, setLoadingPreviewByChat] = useState<
+    Record<string, boolean>
+  >({});
   const [isArchivingByChatId, setIsArchivingByChatId] = useState<
     Record<string, boolean>
   >({});
@@ -270,15 +287,25 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     []
   );
   const [archivistError, setArchivistError] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>(() =>
+  const [rawMessages, setRawMessages] = useState<Message[]>(() =>
     isTauri ? [] : (FALLBACK_MESSAGES[FALLBACK_CHATS[0]?.id ?? ""] ?? [])
   );
+  const rawMessagesRef = useRef<Message[]>(rawMessages);
+  rawMessagesRef.current = rawMessages;
+  const messagesCacheRef = useRef<Record<string, Message[]>>(
+    isTauri ? {} : { ...FALLBACK_MESSAGES }
+  );
+
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState<boolean>(isTauri);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [streamingMessageId, setStreamingMessageId] = useState<string | null>(
-    null
+  const [streamsByChat, setStreamsByChat] = useState<
+    Record<string, ActiveStreamState>
+  >({});
+  const streamsByChatRef = useRef<Record<string, ActiveStreamState>>(
+    streamsByChat
   );
+  streamsByChatRef.current = streamsByChat;
+
   const [newlyAddedMessageId, setNewlyAddedMessageId] = useState<string | null>(
     null
   );
@@ -294,15 +321,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       recentMsgTimerRef.current = null;
     }, 650);
   }, []);
-  const [isStreamingReasoning, setIsStreamingReasoning] = useState(false);
-  const [isStreamingGmSecret, setIsStreamingGmSecret] = useState(false);
-  const [generationError, setGenerationError] = useState<string | null>(null);
+  const [generationErrorByChat, setGenerationErrorByChat] = useState<
+    Record<string, string | null>
+  >({});
   const [error, setError] = useState<string | null>(null);
 
-  const lastGenParamsRef = useRef<{
-    chatId: string;
-    mode: GenerateMode;
-  } | null>(null);
+  const lastGenParamsByChatRef = useRef<
+    Record<string, { chatId: string; mode: GenerateMode }>
+  >({});
 
   const fallbackMessagesRef = useRef<Record<string, Message[]>>({
     ...FALLBACK_MESSAGES,
@@ -313,20 +339,40 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const fallbackLinksRef = useRef<Record<string, CodexLink[]>>({});
   const fallbackEncountersRef = useRef<Record<string, EncounterLog[]>>({});
 
+  const updateRawMessagesForChat = useCallback(
+    (
+      targetChatId: string,
+      updater: Message[] | ((prev: Message[]) => Message[])
+    ) => {
+      const prevList =
+        messagesCacheRef.current[targetChatId] ??
+        (activeChatIdRef.current === targetChatId ? rawMessagesRef.current : []);
+      const nextList =
+        typeof updater === "function" ? updater(prevList) : updater;
+      messagesCacheRef.current[targetChatId] = nextList;
+      if (activeChatIdRef.current === targetChatId) {
+        setRawMessages(nextList);
+      }
+    },
+    []
+  );
+
   const loadChatDetails = useCallback(
     async (chatId: string | null, modeHint?: "standard" | "gm") => {
       setNewlyAddedMessageId(null);
       if (!chatId) {
-        setMessages([]);
+        setRawMessages([]);
         setScenes([]);
         setCodexEntries([]);
         setPendingPatches([]);
-        setContextPreview(null);
         return;
       }
 
       if (!isTauri) {
-        setMessages(fallbackMessagesRef.current[chatId] ?? []);
+        const list = fallbackMessagesRef.current[chatId] ?? [];
+        messagesCacheRef.current[chatId] = list;
+        if (activeChatIdRef.current !== chatId) return;
+        setRawMessages(list);
         setScenes(fallbackScenesRef.current[chatId] ?? []);
         setCodexEntries(fallbackCodexRef.current[chatId] ?? []);
         setPendingPatches([]);
@@ -344,12 +390,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               ? ipcListArchivistPatches(chatId, "pending")
               : Promise.resolve([]),
           ]);
-        setMessages(loadedMsgs);
+        messagesCacheRef.current[chatId] = loadedMsgs;
+        if (activeChatIdRef.current !== chatId) return;
+        setRawMessages(loadedMsgs);
         setScenes(loadedScenes);
         setCodexEntries(loadedCodex);
         setPendingPatches(loadedPatches);
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        if (activeChatIdRef.current === chatId) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
       }
     },
     [isTauri]
@@ -373,6 +423,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         setChats(loadedChats);
 
         const initialChat = loadedChats[0] ?? null;
+        activeChatIdRef.current = initialChat?.id ?? null;
         setActiveChatId(initialChat?.id ?? null);
         if (initialChat) {
           const isGm = initialChat.mode === "gm";
@@ -388,12 +439,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                 : Promise.resolve([]),
             ]);
           if (!mounted) return;
-          setMessages(initialMessages);
-          setScenes(initialScenes);
-          setCodexEntries(initialCodex);
-          setPendingPatches(initialPatches);
+          messagesCacheRef.current[initialChat.id] = initialMessages;
+          if (activeChatIdRef.current === initialChat.id) {
+            setRawMessages(initialMessages);
+            setScenes(initialScenes);
+            setCodexEntries(initialCodex);
+            setPendingPatches(initialPatches);
+          }
         } else {
-          setMessages([]);
+          setRawMessages([]);
           setScenes([]);
           setCodexEntries([]);
           setPendingPatches([]);
@@ -463,8 +517,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const selectChat = useCallback(
     async (chatId: string) => {
-      setGenerationError(null);
+      activeChatIdRef.current = chatId;
       setActiveChatId(chatId);
+      setNewlyAddedMessageId(null);
+      setGenerationErrorByChat((prev) =>
+        prev[chatId] ? { ...prev, [chatId]: null } : prev
+      );
+      setRawMessages(messagesCacheRef.current[chatId] ?? []);
+      setScenes([]);
+      setCodexEntries([]);
+      setPendingPatches([]);
       const target = chats.find((c) => c.id === chatId);
       await loadChatDetails(chatId, target?.mode);
     },
@@ -476,8 +538,73 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [chats, activeChatId]
   );
 
-  const activeChatIdRef = useRef<string | null>(activeChatId);
-  activeChatIdRef.current = activeChatId;
+  const activeStream = useMemo(
+    () => (activeChatId ? (streamsByChat[activeChatId] ?? null) : null),
+    [activeChatId, streamsByChat]
+  );
+
+  const isGenerating = Boolean(activeStream?.isGenerating);
+  const streamingMessageId = activeStream?.messageId ?? null;
+  const isStreamingReasoning = Boolean(activeStream?.isThinking);
+  const isStreamingGmSecret = Boolean(activeStream?.gmSecretActive);
+  const generationError = activeChatId
+    ? (generationErrorByChat[activeChatId] ?? null)
+    : null;
+  const contextPreview = activeChatId
+    ? (contextPreviewByChat[activeChatId] ?? null)
+    : null;
+  const isLoadingPreview = activeChatId
+    ? Boolean(loadingPreviewByChat[activeChatId])
+    : false;
+
+  const messages = useMemo(() => {
+    if (!activeChatId) return [];
+    if (!activeStream || !activeStream.isGenerating || !activeStream.messageId) {
+      return rawMessages;
+    }
+
+    const existingIdx = rawMessages.findIndex(
+      (m) => m.id === activeStream.messageId
+    );
+    if (existingIdx >= 0) {
+      return rawMessages.map((m, idx) => {
+        if (idx !== existingIdx) return m;
+        const nextSwipes = [...m.swipes];
+        while (nextSwipes.length <= activeStream.swipeIndex) {
+          nextSwipes.push("");
+        }
+        nextSwipes[activeStream.swipeIndex] = activeStream.content;
+        return {
+          ...m,
+          swipes: nextSwipes,
+          activeSwipe: activeStream.swipeIndex,
+          model: m.model ?? activeStream.model,
+        };
+      });
+    }
+
+    const activeSceneId =
+      activeChat?.mode === "gm" ? getActiveSceneId(scenes) : null;
+    const now = new Date().toISOString();
+    return [
+      ...rawMessages,
+      {
+        id: activeStream.messageId,
+        chatId: activeChatId,
+        role: "assistant" as const,
+        swipes: [activeStream.content],
+        activeSwipe: activeStream.swipeIndex,
+        model: activeStream.model,
+        tokenCount: null,
+        sceneId: activeSceneId,
+        contextFlag: "normal" as const,
+        oocTtl: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ];
+  }, [activeChatId, activeStream, rawMessages, activeChat?.mode, scenes]);
+
   const isArchivingRef = useRef<Record<string, boolean>>({});
 
   const refreshPendingPatches = useCallback(
@@ -766,9 +893,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         );
         fallbackChatsRef.current = [summary, ...fallbackChatsRef.current];
         markChatRecentlyCreated(newChatId);
-        await refreshChats();
+        activeChatIdRef.current = newChatId;
         setActiveChatId(newChatId);
         await loadChatDetails(newChatId, mode);
+        await refreshChats();
         return;
       }
 
@@ -780,6 +908,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       markChatRecentlyCreated(imported.chatId);
       setCharacters(nextChars);
       setChats(nextChats);
+      activeChatIdRef.current = imported.chatId;
       setActiveChatId(imported.chatId);
       await loadChatDetails(imported.chatId, imported.mode);
     },
@@ -802,7 +931,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const createChat = useCallback(
     async (characterId?: string | null, title?: string | null) => {
-      setGenerationError(null);
       const resolvedCharId =
         characterId !== undefined
           ? characterId
@@ -849,22 +977,28 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         };
         fallbackMessagesRef.current[newId] = initialMsgs;
         fallbackChatsRef.current = [newSummary, ...fallbackChatsRef.current];
+        messagesCacheRef.current[newId] = initialMsgs;
         markChatRecentlyCreated(newId);
+        activeChatIdRef.current = newId;
         setActiveChatId(newId);
         setScenes([]);
         setCodexEntries([]);
-        setMessages(initialMsgs);
+        setPendingPatches([]);
+        setRawMessages(initialMsgs);
         await refreshChats();
         return;
       }
 
       try {
         const created = await ipcCreateChat(resolvedCharId, title);
+        messagesCacheRef.current[created.id] = created.messages;
         markChatRecentlyCreated(created.id);
+        activeChatIdRef.current = created.id;
         setActiveChatId(created.id);
         setScenes([]);
         setCodexEntries([]);
-        setMessages(created.messages);
+        setPendingPatches([]);
+        setRawMessages(created.messages);
         await refreshChats();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
@@ -885,8 +1019,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       gmConfig: GmConfig,
       openingMessage?: string | null,
       firstSceneTitle?: string | null
-    ) => {
-      setGenerationError(null);
+    ): Promise<string> => {
       if (!isTauri) {
         const now = new Date().toISOString();
         const chatId = `fallback-gm-${Date.now()}`;
@@ -943,13 +1076,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         fallbackScenesRef.current[chatId] = [firstScene];
         fallbackMessagesRef.current[chatId] = initialMsgs;
         fallbackChatsRef.current = [summary, ...fallbackChatsRef.current];
+        messagesCacheRef.current[chatId] = initialMsgs;
         markChatRecentlyCreated(chatId);
+        activeChatIdRef.current = chatId;
         setActiveChatId(chatId);
         setScenes([firstScene]);
         setCodexEntries([]);
-        setMessages(initialMsgs);
+        setPendingPatches([]);
+        setRawMessages(initialMsgs);
         await refreshChats();
-        return;
+        return chatId;
       }
 
       const created = await ipcCreateGmCampaign(
@@ -958,14 +1094,142 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         openingMessage,
         firstSceneTitle
       );
+      messagesCacheRef.current[created.id] = created.messages;
       markChatRecentlyCreated(created.id);
+      activeChatIdRef.current = created.id;
       setActiveChatId(created.id);
       setScenes(created.scenes);
       setCodexEntries([]);
-      setMessages(created.messages);
+      setPendingPatches([]);
+      setRawMessages(created.messages);
       await refreshChats();
+      return created.id;
     },
     [isTauri, refreshChats, markChatRecentlyCreated]
+  );
+
+  const applyAiImport = useCallback(
+    async (
+      chatId: string,
+      plan: AiImportPlan,
+      existingEntriesOverride?: CodexEntry[]
+    ): Promise<AiImportApplySummary> => {
+      const targetChat = chats.find((c) => c.id === chatId);
+      const baseEntries = existingEntriesOverride ?? codexEntries;
+
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        let currentList = [...(fallbackCodexRef.current[chatId] ?? baseEntries)];
+        let createdEntries = 0;
+        let updatedEntries = 0;
+        let skippedEntries = 0;
+
+        for (const item of plan.entities) {
+          if (!item.included) {
+            skippedEntries += 1;
+            continue;
+          }
+          const existing = item.existingMatchId
+            ? currentList.find((e) => e.id === item.existingMatchId) ?? null
+            : null;
+          if (existing && item.conflictAction === "skip") {
+            skippedEntries += 1;
+            continue;
+          }
+
+          const entry: CodexEntry = {
+            id: existing?.id ?? `codex-ai-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            chatId,
+            entryType: item.entryType,
+            name: item.name,
+            aliases: item.aliases,
+            staticTraits: item.staticTraits,
+            dynamicState: item.dynamicState,
+            secretNotes: item.secretNotes,
+            isActiveInScene: item.isActiveInScene,
+            alwaysInclude: item.alwaysInclude,
+            updatedByAi: false,
+            createdAt: existing?.createdAt ?? now,
+            updatedAt: now,
+          };
+
+          if (existing) {
+            currentList = currentList.map((e) => (e.id === existing.id ? entry : e));
+            updatedEntries += 1;
+          } else {
+            currentList = [entry, ...currentList];
+            createdEntries += 1;
+          }
+        }
+
+        fallbackCodexRef.current[chatId] = currentList;
+        if (activeChatIdRef.current === chatId) {
+          setCodexEntries(currentList);
+        }
+
+        let worldStateApplied = false;
+        if (plan.worldState && plan.worldState.included) {
+          const baseWs = targetChat?.worldState ?? createDefaultWorldState();
+          const matchedLoc = plan.worldState.currentLocationName.trim()
+            ? currentList.find(
+                (e) =>
+                  e.entryType === "location" &&
+                  e.name.trim().toLowerCase() ===
+                    plan.worldState!.currentLocationName.trim().toLowerCase()
+              )
+            : undefined;
+          const nextWs: WorldState = {
+            ...baseWs,
+            currentLocationId: matchedLoc?.id ?? baseWs.currentLocationId,
+            currentLocationName:
+              plan.worldState.currentLocationName.trim() || baseWs.currentLocationName,
+            timeOfDay: plan.worldState.timeOfDay.trim() || baseWs.timeOfDay,
+            dateLabel: plan.worldState.dateLabel.trim() || baseWs.dateLabel,
+            protagonistStatus:
+              plan.worldState.protagonistStatus.trim() || baseWs.protagonistStatus,
+            inventory:
+              plan.worldState.inventory.length > 0
+                ? plan.worldState.inventory
+                : baseWs.inventory,
+            activeQuests:
+              plan.worldState.activeQuests.length > 0
+                ? plan.worldState.activeQuests
+                : baseWs.activeQuests,
+          };
+          fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+            c.id === chatId ? { ...c, worldState: nextWs } : c
+          );
+          setChats((prev) =>
+            prev.map((c) => (c.id === chatId ? { ...c, worldState: nextWs } : c))
+          );
+          worldStateApplied = true;
+        }
+
+        return {
+          createdEntries,
+          updatedEntries,
+          skippedEntries,
+          createdLinks: 0,
+          skippedLinks: plan.links.length,
+          worldStateApplied,
+          warnings: [],
+        };
+      }
+
+      const summary = await applyAiImportPlan(
+        chatId,
+        plan,
+        baseEntries,
+        targetChat?.worldState ?? undefined
+      );
+      const nextList = await ipcListCodexEntries(chatId);
+      if (activeChatIdRef.current === chatId) {
+        setCodexEntries(nextList);
+      }
+      await refreshChats();
+      return summary;
+    },
+    [isTauri, chats, codexEntries, refreshChats]
   );
 
   const updateGmConfig = useCallback(
@@ -1100,25 +1364,31 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const deleteScene = useCallback(
     async (sceneId: string) => {
-      if (!activeChatId) return;
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return;
       if (!isTauri) {
         const nextList = (
-          fallbackScenesRef.current[activeChatId] ?? []
+          fallbackScenesRef.current[targetChatId] ?? []
         ).filter((s) => s.id !== sceneId);
-        fallbackScenesRef.current[activeChatId] = nextList;
-        setScenes(nextList);
+        fallbackScenesRef.current[targetChatId] = nextList;
+        if (activeChatIdRef.current === targetChatId) {
+          setScenes(nextList);
+        }
         return;
       }
 
       await ipcDeleteScene(sceneId);
       const [nextScenes, nextMsgs] = await Promise.all([
-        ipcListScenes(activeChatId),
-        ipcGetChatMessages(activeChatId),
+        ipcListScenes(targetChatId),
+        ipcGetChatMessages(targetChatId),
       ]);
-      setScenes(nextScenes);
-      setMessages(nextMsgs);
+      messagesCacheRef.current[targetChatId] = nextMsgs;
+      if (activeChatIdRef.current === targetChatId) {
+        setScenes(nextScenes);
+        setRawMessages(nextMsgs);
+      }
     },
-    [isTauri, activeChatId]
+    [isTauri]
   );
 
   const renameChat = useCallback(
@@ -1146,22 +1416,48 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const deleteChat = useCallback(
     async (chatId: string) => {
+      if (isTauri && streamsByChatRef.current[chatId]?.isGenerating) {
+        void ipcCancelGeneration(chatId).catch(() => {});
+      }
+
+      delete messagesCacheRef.current[chatId];
+      delete lastGenParamsByChatRef.current[chatId];
+      setStreamsByChat((prev) => {
+        if (!(chatId in prev)) return prev;
+        const next = { ...prev };
+        delete next[chatId];
+        return next;
+      });
+      setContextPreviewByChat((prev) => {
+        if (!(chatId in prev)) return prev;
+        const next = { ...prev };
+        delete next[chatId];
+        return next;
+      });
+      setGenerationErrorByChat((prev) => {
+        if (!(chatId in prev)) return prev;
+        const next = { ...prev };
+        delete next[chatId];
+        return next;
+      });
+
       if (!isTauri) {
         fallbackChatsRef.current = fallbackChatsRef.current.filter(
           (c) => c.id !== chatId
         );
         delete fallbackMessagesRef.current[chatId];
         delete fallbackScenesRef.current[chatId];
-        if (activeChatId === chatId) {
+        if (activeChatIdRef.current === chatId) {
           const next = fallbackChatsRef.current[0] ?? null;
-          setActiveChatId(next?.id ?? null);
-          setMessages(next ? (fallbackMessagesRef.current[next.id] ?? []) : []);
+          const nextId = next?.id ?? null;
+          activeChatIdRef.current = nextId;
+          setActiveChatId(nextId);
+          const nextMsgs = next ? (fallbackMessagesRef.current[next.id] ?? []) : [];
+          if (next) messagesCacheRef.current[next.id] = nextMsgs;
+          setRawMessages(nextMsgs);
           setScenes(next ? (fallbackScenesRef.current[next.id] ?? []) : []);
           setCodexEntries(next ? (fallbackCodexRef.current[next.id] ?? []) : []);
           setPendingPatches([]);
-          if (!next) {
-            setContextPreview(null);
-          }
         }
         await refreshChats();
         return;
@@ -1171,49 +1467,97 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         await ipcDeleteChat(chatId);
         const remaining = await ipcListChats(searchQuery);
         setChats(remaining);
-        if (activeChatId === chatId) {
+        if (activeChatIdRef.current === chatId) {
           const next = remaining[0] ?? null;
-          setActiveChatId(next?.id ?? null);
-          await loadChatDetails(next?.id ?? null, next?.mode);
+          const nextId = next?.id ?? null;
+          activeChatIdRef.current = nextId;
+          setActiveChatId(nextId);
+          setRawMessages(nextId ? (messagesCacheRef.current[nextId] ?? []) : []);
+          setScenes([]);
+          setCodexEntries([]);
+          setPendingPatches([]);
+          await loadChatDetails(nextId, next?.mode);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [isTauri, activeChatId, searchQuery, refreshChats, loadChatDetails]
+    [isTauri, searchQuery, refreshChats, loadChatDetails]
   );
 
   const runGeneration = useCallback(
     async (targetChatId: string, mode: GenerateMode) => {
-      lastGenParamsRef.current = { chatId: targetChatId, mode };
-      setGenerationError(null);
+      if (streamsByChatRef.current[targetChatId]?.isGenerating) return;
+
+      const requestId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `req-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+      lastGenParamsByChatRef.current[targetChatId] = {
+        chatId: targetChatId,
+        mode,
+      };
+      setGenerationErrorByChat((prev) => ({ ...prev, [targetChatId]: null }));
 
       if (!isTauri) {
-        setGenerationError(
-          "Стриминг через LLM API работает в десктопном окне Tauri (через Rust-бэкенд)."
-        );
+        setGenerationErrorByChat((prev) => ({
+          ...prev,
+          [targetChatId]:
+            "Стриминг через LLM API работает в десктопном окне Tauri (через Rust-бэкенд).",
+        }));
         return;
       }
 
-      setIsGenerating(true);
-      setStreamingMessageId(null);
-      setIsStreamingReasoning(false);
-      setIsStreamingGmSecret(false);
-
-      let activeMsgId: string | null = null;
-      let activeSwipeIdx = 0;
+      setStreamsByChat((prev) => ({
+        ...prev,
+        [targetChatId]: {
+          chatId: targetChatId,
+          requestId,
+          messageId:
+            mode.mode === "regenerate" || mode.mode === "continue"
+              ? mode.messageId
+              : null,
+          swipeIndex: 0,
+          isGenerating: true,
+          isThinking: false,
+          content: "",
+          gmSecretActive: false,
+          model: null,
+        },
+      }));
 
       try {
         const finalMsg = await ipcGenerateReply(targetChatId, mode, (ev) => {
+          const eventChatId = ev.data.chatId;
+          const eventRequestId = ev.data.requestId;
+
           if (ev.event === "started") {
-            activeMsgId = ev.data.messageId;
-            activeSwipeIdx = ev.data.swipeIndex;
-            setStreamingMessageId(ev.data.messageId);
+            const prefix = ev.data.prefixContent ?? "";
+            const model = ev.data.model ?? null;
 
+            setStreamsByChat((prev) => ({
+              ...prev,
+              [eventChatId]: {
+                chatId: eventChatId,
+                requestId: eventRequestId,
+                messageId: ev.data.messageId,
+                swipeIndex: ev.data.swipeIndex,
+                isGenerating: true,
+                isThinking: false,
+                content: prefix,
+                gmSecretActive: false,
+                model,
+              },
+            }));
+
+            const currentOpenSceneId =
+              eventChatId === activeChatIdRef.current
+                ? getActiveSceneId(scenes)
+                : null;
             const now = new Date().toISOString();
-            const currentOpenSceneId = getActiveSceneId(scenes);
 
-            setMessages((prev) => {
+            updateRawMessagesForChat(eventChatId, (prev) => {
               const exists = prev.some((m) => m.id === ev.data.messageId);
               if (exists) {
                 return prev.map((m) => {
@@ -1233,16 +1577,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                 });
               }
 
-              markMessageNewlyAdded(ev.data.messageId);
+              if (eventChatId === activeChatIdRef.current) {
+                markMessageNewlyAdded(ev.data.messageId);
+              }
               return [
                 ...prev,
                 {
                   id: ev.data.messageId,
-                  chatId: targetChatId,
+                  chatId: eventChatId,
                   role: "assistant",
-                  swipes: [""],
+                  swipes: [prefix],
                   activeSwipe: ev.data.swipeIndex,
-                  model: null,
+                  model,
                   tokenCount: null,
                   sceneId: currentOpenSceneId,
                   contextFlag: "normal",
@@ -1254,43 +1600,85 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             });
           } else if (ev.event === "delta") {
             const hasVisibleChunk = Boolean(ev.data.chunk?.trim().length);
-            if (hasVisibleChunk) {
-              setIsStreamingReasoning(false);
-            } else if (ev.data.reasoningChunk) {
-              setIsStreamingReasoning(true);
-            }
-            if (ev.data.chunk && activeMsgId) {
-              const targetId = activeMsgId;
-              const targetIdx = activeSwipeIdx;
-              setMessages((prev) =>
-                prev.map((m) => {
-                  if (m.id !== targetId) return m;
-                  const nextSwipes = [...m.swipes];
-                  nextSwipes[targetIdx] =
-                    (nextSwipes[targetIdx] ?? "") + ev.data.chunk;
-                  return { ...m, swipes: nextSwipes };
-                })
-              );
-            }
+            setStreamsByChat((prev) => {
+              const current = prev[eventChatId];
+              if (!current || current.requestId !== eventRequestId) return prev;
+              return {
+                ...prev,
+                [eventChatId]: {
+                  ...current,
+                  messageId: ev.data.messageId || current.messageId,
+                  isThinking: hasVisibleChunk
+                    ? false
+                    : ev.data.reasoningChunk
+                      ? true
+                      : current.isThinking,
+                  content: ev.data.chunk
+                    ? `${current.content}${ev.data.chunk}`
+                    : current.content,
+                },
+              };
+            });
           } else if (ev.event === "gmSecretActive") {
             if (ev.data.active) {
-              setIsStreamingGmSecret(true);
+              setStreamsByChat((prev) => {
+                const current = prev[eventChatId];
+                if (!current || current.requestId !== eventRequestId) return prev;
+                return {
+                  ...prev,
+                  [eventChatId]: {
+                    ...current,
+                    gmSecretActive: true,
+                  },
+                };
+              });
             }
-          } else if (ev.event === "finished") {
-            setMessages((prev) =>
+          } else if (ev.event === "finished" || ev.event === "cancelled") {
+            const resolvedContent =
+              ev.event === "finished"
+                ? ev.data.fullContent
+                : ev.data.partialContent;
+            const resolvedTokenCount =
+              ev.event === "finished" ? ev.data.tokenCount : null;
+
+            const activeSwipeIdx =
+              streamsByChatRef.current[eventChatId]?.swipeIndex ?? 0;
+
+            setStreamsByChat((prev) => {
+              const current = prev[eventChatId];
+              if (!current || current.requestId !== eventRequestId) return prev;
+              const next = { ...prev };
+              delete next[eventChatId];
+              return next;
+            });
+
+            updateRawMessagesForChat(eventChatId, (prev) =>
               prev.map((m) => {
                 if (m.id !== ev.data.messageId) return m;
                 const nextSwipes = [...m.swipes];
-                nextSwipes[activeSwipeIdx] = ev.data.fullContent;
+                nextSwipes[activeSwipeIdx] = resolvedContent;
                 return {
                   ...m,
                   swipes: nextSwipes,
-                  tokenCount: ev.data.tokenCount,
+                  tokenCount:
+                    resolvedTokenCount !== undefined
+                      ? resolvedTokenCount
+                      : m.tokenCount,
                 };
               })
             );
           } else if (ev.event === "error") {
-            setGenerationError(ev.data.message);
+            setGenerationErrorByChat((prev) => ({
+              ...prev,
+              [eventChatId]: ev.data.message,
+            }));
+            setStreamsByChat((prev) => {
+              const current = prev[eventChatId];
+              if (!current || current.requestId !== eventRequestId) return prev;
+              const next = { ...prev };
+              delete next[eventChatId];
+              return next;
+            });
           }
         });
 
@@ -1298,7 +1686,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const refreshedMsgs = await ipcGetChatMessages(targetChatId);
         const finalList =
           refreshedMsgs.length > 0 ? refreshedMsgs : [finalMsg];
-        setMessages(finalList);
+        messagesCacheRef.current[targetChatId] = finalList;
+        if (activeChatIdRef.current === targetChatId) {
+          setRawMessages(finalList);
+        } else {
+          // Drop stale cached preview for background chat so returning triggers a fresh count
+          setContextPreviewByChat((prev) => {
+            if (!(targetChatId in prev)) return prev;
+            const next = { ...prev };
+            delete next[targetChatId];
+            return next;
+          });
+        }
         await refreshChats();
 
         // Non-blocking Archivist every_n_turns trigger for GM campaigns
@@ -1327,16 +1726,31 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         if (msg !== "Генерация отменена") {
-          setGenerationError(msg);
+          setGenerationErrorByChat((prev) => ({
+            ...prev,
+            [targetChatId]: msg,
+          }));
         }
         const chatMode = chats.find((c) => c.id === targetChatId)?.mode;
-        await loadChatDetails(targetChatId, chatMode);
+        if (activeChatIdRef.current === targetChatId) {
+          await loadChatDetails(targetChatId, chatMode);
+        } else {
+          try {
+            const bgMsgs = await ipcGetChatMessages(targetChatId);
+            messagesCacheRef.current[targetChatId] = bgMsgs;
+          } catch {
+            // Ignore background sync failure on error
+          }
+        }
         await refreshChats();
       } finally {
-        setIsGenerating(false);
-        setStreamingMessageId(null);
-        setIsStreamingReasoning(false);
-        setIsStreamingGmSecret(false);
+        setStreamsByChat((prev) => {
+          const current = prev[targetChatId];
+          if (!current || current.requestId !== requestId) return prev;
+          const next = { ...prev };
+          delete next[targetChatId];
+          return next;
+        });
       }
     },
     [
@@ -1345,6 +1759,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       chats,
       refreshChats,
       loadChatDetails,
+      updateRawMessagesForChat,
+      markMessageNewlyAdded,
       settings.archivist.enabled,
       settings.archivist.triggerMode,
       settings.archivist.everyNTurns,
@@ -1354,34 +1770,40 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const generateReply = useCallback(
     async (mode: GenerateMode = { mode: "newReply" }) => {
-      if (!activeChatId || isGenerating) return;
-      await runGeneration(activeChatId, mode);
+      const chatId = activeChatIdRef.current;
+      if (!chatId || streamsByChatRef.current[chatId]?.isGenerating) return;
+      await runGeneration(chatId, mode);
     },
-    [activeChatId, isGenerating, runGeneration]
+    [runGeneration]
   );
 
   const retryLastGeneration = useCallback(async () => {
-    const last = lastGenParamsRef.current;
-    if (!last || isGenerating) return;
+    const chatId = activeChatIdRef.current;
+    if (!chatId) return;
+    const last = lastGenParamsByChatRef.current[chatId];
+    if (!last || streamsByChatRef.current[chatId]?.isGenerating) return;
     await runGeneration(last.chatId, last.mode);
-  }, [isGenerating, runGeneration]);
+  }, [runGeneration]);
 
   const stopGeneration = useCallback(async () => {
-    if (!activeChatId || !isTauri) return;
+    const chatId = activeChatIdRef.current;
+    if (!chatId || !isTauri) return;
     try {
-      await ipcCancelGeneration(activeChatId);
+      await ipcCancelGeneration(chatId);
     } catch {
       // Ignore if stream already closed
     }
-  }, [activeChatId, isTauri]);
+  }, [isTauri]);
 
   const sendMessage = useCallback(
     async (content: string, options?: SendMessageOptions) => {
       const text = content.trim();
-      if (!text || isGenerating) return;
-      setGenerationError(null);
+      if (!text) return;
 
-      let targetChatId = activeChatId;
+      let targetChatId = activeChatIdRef.current;
+      if (targetChatId && streamsByChatRef.current[targetChatId]?.isGenerating) {
+        return;
+      }
 
       if (!targetChatId) {
         if (!isTauri) {
@@ -1393,14 +1815,20 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             null
           );
           targetChatId = created.id;
+          messagesCacheRef.current[created.id] = created.messages;
           markChatRecentlyCreated(created.id);
+          activeChatIdRef.current = created.id;
           setActiveChatId(created.id);
           setScenes([]);
-          setMessages(created.messages);
+          setCodexEntries([]);
+          setPendingPatches([]);
+          setRawMessages(created.messages);
         }
       }
 
       if (!targetChatId) return;
+
+      setGenerationErrorByChat((prev) => ({ ...prev, [targetChatId]: null }));
 
       const flag: MessageContextFlag = options?.contextFlag ?? "normal";
       const ttl =
@@ -1439,8 +1867,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               }
             : c
         );
-        setMessages(nextList);
-        markMessageNewlyAdded(newMsg.id);
+        updateRawMessagesForChat(targetChatId, nextList);
+        if (activeChatIdRef.current === targetChatId) {
+          markMessageNewlyAdded(newMsg.id);
+        }
         await refreshChats();
         return;
       }
@@ -1450,25 +1880,31 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           contextFlag: flag,
           oocTtl: ttl,
         });
-        markMessageNewlyAdded(saved.id);
-        setMessages((prev) => [...prev, saved]);
+        if (activeChatIdRef.current === targetChatId) {
+          markMessageNewlyAdded(saved.id);
+        }
+        updateRawMessagesForChat(targetChatId, (prev) => [...prev, saved]);
         await refreshChats();
         await runGeneration(targetChatId, { mode: "newReply" });
       } catch (err) {
-        setGenerationError(err instanceof Error ? err.message : String(err));
+        setGenerationErrorByChat((prev) => ({
+          ...prev,
+          [targetChatId]: err instanceof Error ? err.message : String(err),
+        }));
       }
     },
     [
-      activeChatId,
       activeChat,
       scenes,
-      isGenerating,
       isTauri,
       createChat,
       activeCharacter,
       characters,
       refreshChats,
       runGeneration,
+      updateRawMessagesForChat,
+      markChatRecentlyCreated,
+      markMessageNewlyAdded,
     ]
   );
 
@@ -1478,18 +1914,19 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       contextFlag: MessageContextFlag,
       oocTtl?: number | null
     ) => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return;
       if (!isTauri) {
-        if (!activeChatId) return;
         const ttl =
           contextFlag === "ooc"
             ? (oocTtl ?? activeChat?.gmConfig?.defaultOocTtl ?? 2)
             : null;
-        const nextList = (fallbackMessagesRef.current[activeChatId] ?? []).map(
+        const nextList = (fallbackMessagesRef.current[targetChatId] ?? []).map(
           (m) =>
             m.id === messageId ? { ...m, contextFlag, oocTtl: ttl } : m
         );
-        fallbackMessagesRef.current[activeChatId] = nextList;
-        setMessages(nextList);
+        fallbackMessagesRef.current[targetChatId] = nextList;
+        updateRawMessagesForChat(targetChatId, nextList);
         return;
       }
 
@@ -1498,22 +1935,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         contextFlag,
         oocTtl
       );
-      setMessages((prev) =>
+      updateRawMessagesForChat(targetChatId, (prev) =>
         prev.map((m) => (m.id === messageId ? updated : m))
       );
     },
-    [isTauri, activeChatId, activeChat]
+    [isTauri, activeChat, updateRawMessagesForChat]
   );
 
   const editMessage = useCallback(
     async (messageId: string, content: string) => {
       const trimmed = content.trim();
-      if (!trimmed) return;
+      const targetChatId = activeChatIdRef.current;
+      if (!trimmed || !targetChatId) return;
 
       if (!isTauri) {
-        if (!activeChatId) return;
         const now = new Date().toISOString();
-        const nextList = (fallbackMessagesRef.current[activeChatId] ?? []).map(
+        const nextList = (fallbackMessagesRef.current[targetChatId] ?? []).map(
           (m) => {
             if (m.id !== messageId) return m;
             const swipes = [...m.swipes];
@@ -1521,12 +1958,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             return { ...m, swipes, updatedAt: now };
           }
         );
-        fallbackMessagesRef.current[activeChatId] = nextList;
-        setMessages(nextList);
+        fallbackMessagesRef.current[targetChatId] = nextList;
+        updateRawMessagesForChat(targetChatId, nextList);
         const last = nextList[nextList.length - 1];
         if (last?.id === messageId) {
           fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
-            c.id === activeChatId
+            c.id === targetChatId
               ? { ...c, lastMessagePreview: stripPreview(trimmed) }
               : c
           );
@@ -1537,7 +1974,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       try {
         const updated = await ipcUpdateMessageContent(messageId, trimmed);
-        setMessages((prev) =>
+        updateRawMessagesForChat(targetChatId, (prev) =>
           prev.map((m) => (m.id === messageId ? updated : m))
         );
         await refreshChats();
@@ -1545,24 +1982,25 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [isTauri, activeChatId, refreshChats]
+    [isTauri, refreshChats, updateRawMessagesForChat]
   );
 
   const removeMessage = useCallback(
     async (messageId: string, cascadeAfter = false) => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return;
       if (!isTauri) {
-        if (!activeChatId) return;
-        const current = fallbackMessagesRef.current[activeChatId] ?? [];
+        const current = fallbackMessagesRef.current[targetChatId] ?? [];
         const idx = current.findIndex((m) => m.id === messageId);
         if (idx === -1) return;
         const nextList = cascadeAfter
           ? current.slice(0, idx)
           : current.filter((m) => m.id !== messageId);
-        fallbackMessagesRef.current[activeChatId] = nextList;
-        setMessages(nextList);
+        fallbackMessagesRef.current[targetChatId] = nextList;
+        updateRawMessagesForChat(targetChatId, nextList);
         const last = nextList[nextList.length - 1];
         fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
-          c.id === activeChatId
+          c.id === targetChatId
             ? {
                 ...c,
                 lastMessagePreview: last
@@ -1578,33 +2016,34 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       try {
         await ipcDeleteMessage(messageId, cascadeAfter);
-        await loadChatDetails(activeChatId, activeChat?.mode);
+        await loadChatDetails(targetChatId, activeChat?.mode);
         await refreshChats();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [isTauri, activeChatId, activeChat, loadChatDetails, refreshChats]
+    [isTauri, activeChat, loadChatDetails, refreshChats, updateRawMessagesForChat]
   );
 
   const switchSwipe = useCallback(
     async (messageId: string, swipeIndex: number) => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return;
       if (!isTauri) {
-        if (!activeChatId) return;
-        const nextList = (fallbackMessagesRef.current[activeChatId] ?? []).map(
+        const nextList = (fallbackMessagesRef.current[targetChatId] ?? []).map(
           (m) =>
             m.id === messageId && swipeIndex < m.swipes.length
               ? { ...m, activeSwipe: swipeIndex }
               : m
         );
-        fallbackMessagesRef.current[activeChatId] = nextList;
-        setMessages(nextList);
+        fallbackMessagesRef.current[targetChatId] = nextList;
+        updateRawMessagesForChat(targetChatId, nextList);
         return;
       }
 
       try {
         const updated = await ipcSwitchMessageSwipe(messageId, swipeIndex);
-        setMessages((prev) =>
+        updateRawMessagesForChat(targetChatId, (prev) =>
           prev.map((m) => (m.id === messageId ? updated : m))
         );
         await refreshChats();
@@ -1612,7 +2051,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [isTauri, activeChatId, refreshChats]
+    [isTauri, refreshChats, updateRawMessagesForChat]
   );
 
   const saveCharacter = useCallback(
@@ -1696,19 +2135,34 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
   const gmScratchpad = activeChat?.gmScratchpad ?? "";
 
-  const refreshContextPreview =
-    useCallback(async (): Promise<ContextPreview | null> => {
-      if (!activeChatId) {
-        setContextPreview(null);
+  const refreshContextPreview = useCallback(
+    async (
+      targetChatIdOverride?: string,
+      isCancelled?: () => boolean
+    ): Promise<ContextPreview | null> => {
+      const targetChatId = targetChatIdOverride ?? activeChatIdRef.current;
+      if (!targetChatId) {
         return null;
       }
 
       if (!isTauri) {
+        const targetChatSummary =
+          chats.find((c) => c.id === targetChatId) ?? null;
+        const targetMessages =
+          activeChatIdRef.current === targetChatId
+            ? rawMessagesRef.current
+            : (messagesCacheRef.current[targetChatId] ?? []);
+        const targetCodex =
+          activeChatIdRef.current === targetChatId ? codexEntries : [];
+        const targetWorldState =
+          targetChatSummary?.worldState ?? createDefaultWorldState();
+        const targetScratchpad = targetChatSummary?.gmScratchpad ?? "";
+
         const est = (txt: string) =>
           txt.length === 0 ? 0 : Math.ceil(txt.length / 3.5);
         const blocks: ContextPreview["blocks"] = [];
-        if (activeChat?.mode === "gm") {
-          const sysText = activeChat.gmConfig?.systemPrompt ?? "";
+        if (targetChatSummary?.mode === "gm") {
+          const sysText = targetChatSummary.gmConfig?.systemPrompt ?? "";
           if (sysText.trim()) {
             blocks.push({
               id: "core_system",
@@ -1719,11 +2173,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               content: sysText,
             });
           }
-          const activeLore = codexEntries.filter(
+          const activeLore = targetCodex.filter(
             (e) =>
               e.isActiveInScene ||
               e.alwaysInclude ||
-              worldState.currentLocationId === e.id
+              targetWorldState.currentLocationId === e.id
           );
           if (activeLore.length > 0) {
             const loreContent = activeLore
@@ -1738,7 +2192,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               content: loreContent,
             });
           }
-          const histText = messages
+          const histText = targetMessages
             .map((m) => m.swipes[m.activeSwipe] ?? "")
             .join("\n");
           if (histText.trim()) {
@@ -1746,23 +2200,23 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               id: "active_history",
               label: "История активных сцен",
               category: "history",
-              estimatedTokens: est(histText) + messages.length * 4,
-              itemCount: messages.length,
+              estimatedTokens: est(histText) + targetMessages.length * 4,
+              itemCount: targetMessages.length,
               content: histText,
             });
           }
-          if (gmScratchpad.trim()) {
+          if (targetScratchpad.trim()) {
             blocks.push({
               id: "gm_scratchpad",
               label: "Ширма ГМа (Scratchpad)",
               category: "scratchpad",
-              estimatedTokens: est(gmScratchpad) + 4,
+              estimatedTokens: est(targetScratchpad) + 4,
               itemCount: 1,
-              content: gmScratchpad,
+              content: targetScratchpad,
             });
           }
         } else {
-          const histText = messages
+          const histText = targetMessages
             .map((m) => m.swipes[m.activeSwipe] ?? "")
             .join("\n");
           if (histText.trim()) {
@@ -1770,8 +2224,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               id: "standard_history",
               label: "История диалога",
               category: "history",
-              estimatedTokens: est(histText) + messages.length * 4,
-              itemCount: messages.length,
+              estimatedTokens: est(histText) + targetMessages.length * 4,
+              itemCount: targetMessages.length,
               content: histText,
             });
           }
@@ -1784,39 +2238,52 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           contextLimit: 16384,
           blocks,
         };
-        setContextPreview(preview);
+        if (isCancelled?.() || activeChatIdRef.current !== targetChatId) {
+          return null;
+        }
+        setContextPreviewByChat((prev) => ({
+          ...prev,
+          [targetChatId]: preview,
+        }));
         return preview;
       }
 
-      setIsLoadingPreview(true);
+      setLoadingPreviewByChat((prev) => ({ ...prev, [targetChatId]: true }));
       try {
-        const preview = await ipcPreviewContext(activeChatId);
-        setContextPreview(preview);
+        const preview = await ipcPreviewContext(targetChatId);
+        if (isCancelled?.() || activeChatIdRef.current !== targetChatId) {
+          return null;
+        }
+        setContextPreviewByChat((prev) => ({
+          ...prev,
+          [targetChatId]: preview,
+        }));
         return preview;
       } catch {
         return null;
       } finally {
-        setIsLoadingPreview(false);
+        setLoadingPreviewByChat((prev) => ({
+          ...prev,
+          [targetChatId]: false,
+        }));
       }
-    }, [
-      activeChatId,
-      activeChat,
-      codexEntries,
-      worldState,
-      gmScratchpad,
-      messages,
-      isTauri,
-    ]);
+    },
+    [chats, codexEntries, isTauri]
+  );
 
   useEffect(() => {
-    if (!activeChatId || isGenerating) {
-      if (!activeChatId) setContextPreview(null);
+    const targetChatId = activeChatId;
+    if (!targetChatId || isGenerating) {
       return;
     }
+    let cancelled = false;
     const timer = window.setTimeout(() => {
-      void refreshContextPreview();
+      void refreshContextPreview(targetChatId, () => cancelled);
     }, 150);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [
     activeChatId,
     activeChat?.gmConfig,
@@ -1824,7 +2291,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     gmScratchpad,
     scenes,
     codexEntries,
-    messages,
+    rawMessages,
     isGenerating,
     refreshContextPreview,
   ]);
@@ -2214,6 +2681,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         messages,
         searchQuery,
         isLoading,
+        streamsByChat,
         isGenerating,
         streamingMessageId,
         newlyAddedMessageId,
@@ -2222,11 +2690,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         generationError,
         error,
         setSearchQuery,
-        clearGenerationError: () => setGenerationError(null),
+        clearGenerationError: () => {
+          const id = activeChatIdRef.current;
+          if (!id) return;
+          setGenerationErrorByChat((prev) => ({ ...prev, [id]: null }));
+        },
         retryLastGeneration,
         selectChat,
         createChat,
         createGmCampaign,
+        applyAiImport,
         updateGmConfig,
         createScene,
         updateScene,

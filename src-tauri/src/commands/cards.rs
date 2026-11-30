@@ -430,6 +430,84 @@ pub fn get_avatar_data_url(
     Ok(format!("data:{mime};base64,{encoded}"))
 }
 
+fn detect_avatar_extension(file_name: &str, bytes: &[u8]) -> Result<&'static str, AppError> {
+    if bytes.starts_with(&PNG_SIGNATURE) {
+        return Ok("png");
+    }
+    if bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF {
+        return Ok("jpg");
+    }
+    if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return Ok("webp");
+    }
+
+    let lower = file_name.to_lowercase();
+    if lower.ends_with(".png") {
+        Ok("png")
+    } else if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+        Ok("jpg")
+    } else if lower.ends_with(".webp") {
+        Ok("webp")
+    } else {
+        Err(AppError::Validation(
+            "Поддерживаются только изображения PNG, JPG и WEBP".to_string(),
+        ))
+    }
+}
+
+#[tauri::command]
+pub fn save_character_avatar(
+    state: State<'_, AppState>,
+    file_name: String,
+    file_bytes: Vec<u8>,
+    character_id: Option<String>,
+    previous_avatar_path: Option<String>,
+) -> Result<String, AppError> {
+    if file_bytes.is_empty() {
+        return Err(AppError::Validation("Выбран пустой файл изображения".to_string()));
+    }
+
+    let ext = detect_avatar_extension(&file_name, &file_bytes)?;
+    let target_id = character_id
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+
+    let avatars_dir = state.app_data_dir.join("avatars");
+    fs::create_dir_all(&avatars_dir)?;
+
+    let ts = Utc::now().timestamp_millis();
+    let rel_path = format!("avatars/{target_id}-{ts}.{ext}");
+    let full_path = state.app_data_dir.join(&rel_path);
+    fs::write(&full_path, &file_bytes)?;
+
+    if let Some(prev) = previous_avatar_path {
+        let trimmed_prev = prev.trim();
+        if trimmed_prev.starts_with("avatars/") && trimmed_prev != rel_path {
+            let prev_rel = PathBuf::from(trimmed_prev);
+            let is_safe = !prev_rel.is_absolute()
+                && !prev_rel
+                    .components()
+                    .any(|c| matches!(c, std::path::Component::ParentDir));
+            if is_safe {
+                let ref_count: i64 = state
+                    .lock_db()?
+                    .query_row(
+                        "SELECT COUNT(*) FROM characters WHERE avatar_path = ?1 AND id != ?2",
+                        params![trimmed_prev, target_id],
+                        |row| row.get(0),
+                    )
+                    .unwrap_or(1);
+                if ref_count == 0 {
+                    let _ = fs::remove_file(state.app_data_dir.join(prev_rel));
+                }
+            }
+        }
+    }
+
+    Ok(rel_path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

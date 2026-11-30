@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
+import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import {
@@ -39,6 +40,8 @@ import type {
   RelationshipTone,
 } from "../../types";
 import { SecretField, SegmentedControl, TextArea, TextInput, Toggle } from "../ui";
+import { AiImportModal } from "./AiImportModal";
+import { AiImportTriggerButton } from "./AiImportTriggerButton";
 
 interface CodexModalProps {
   isOpen: boolean;
@@ -209,6 +212,7 @@ export function CodexModal({
     addEncounterLog,
     listEncounterLogs,
     removeEncounterLog,
+    applyAiImport,
   } = useChat();
 
   const [categoryFilter, setCategoryFilter] = useState<FilterCategory>("all");
@@ -225,6 +229,7 @@ export function CodexModal({
   const [isSaving, setIsSaving] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isAiImportOpen, setIsAiImportOpen] = useState(false);
 
   // Quick link pickers
   const [linkTargetId, setLinkTargetId] = useState("");
@@ -354,8 +359,12 @@ export function CodexModal({
   }, [codexEntries, isOpen, selectedId, loadEntryDetails]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setIsAiImportOpen(false);
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isAiImportOpen) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
@@ -363,7 +372,32 @@ export function CodexModal({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isAiImportOpen, onClose]);
+
+  const handleCodexAiImport = useCallback(
+    async (plan: AiImportPlan) => {
+      if (!activeChatId) return;
+      setErrorMsg(null);
+      const summary = await applyAiImport(activeChatId, plan, codexEntries);
+      const parts: string[] = [];
+      if (summary.createdEntries > 0) {
+        parts.push(`+${summary.createdEntries}`);
+      }
+      if (summary.updatedEntries > 0) {
+        parts.push(`обн. ${summary.updatedEntries}`);
+      }
+      if (summary.createdLinks > 0) {
+        parts.push(`связ. ${summary.createdLinks}`);
+      }
+      setSaveFeedback(
+        parts.length > 0 ? `Импорт: ${parts.join(", ")}` : "Импорт завершён"
+      );
+      if (draft?.id) {
+        void loadEntryDetails(draft);
+      }
+    },
+    [activeChatId, applyAiImport, codexEntries, draft, loadEntryDetails]
+  );
 
   const filteredEntries = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -524,8 +558,9 @@ export function CodexModal({
     locationTab === "dossier";
 
   return (
-    <AnimatePresence>
-      {isOpen && activeChatId && (
+    <>
+      <AnimatePresence>
+        {isOpen && activeChatId && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -701,8 +736,13 @@ export function CodexModal({
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {draft?.id && draft.entryType === "location" && (
+              <div className="flex items-center gap-2 shrink-0">
+                <AiImportTriggerButton
+                  compact
+                  onClick={() => setIsAiImportOpen(true)}
+                />
+
+                {draft?.id && draft.entryType === "location" && (
                 <div className="inline-flex rounded-[var(--radius-sm)] border border-hairline bg-recessed p-0.5">
                   <button
                     type="button"
@@ -1081,8 +1121,8 @@ export function CodexModal({
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
-                  <label className="block space-y-1">
+                <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
+                  <label className="block space-y-1 min-w-0">
                     <span className="block text-[11px] text-muted">
                       Альясы / прозвища (через запятую)
                     </span>
@@ -1093,29 +1133,64 @@ export function CodexModal({
                     />
                   </label>
 
-                  <div className="flex items-center justify-between gap-4 rounded-[var(--radius-sm)] border border-hairline bg-recessed px-3 py-2">
-                    <label className="flex items-center gap-2 text-[12px] text-primary cursor-pointer">
-                      <Eye className="w-3.5 h-3.5 text-accent" />
+                  <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
+                    <button
+                      type="button"
+                      aria-pressed={draft.isActiveInScene}
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          isActiveInScene: !draft.isActiveInScene,
+                        })
+                      }
+                      className={[
+                        "h-8 px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
+                        draft.isActiveInScene
+                          ? "border-accent/50 bg-accent/10 text-primary"
+                          : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
+                      ].join(" ")}
+                    >
+                      <Eye
+                        className={[
+                          "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
+                          draft.isActiveInScene
+                            ? "text-accent"
+                            : "text-[var(--text-secondary)]",
+                        ].join(" ")}
+                        strokeWidth={1.6}
+                      />
                       <span>В сцене</span>
-                      <Toggle
-                        ariaLabel="В сцене сейчас"
-                        checked={draft.isActiveInScene}
-                        onChange={(checked) =>
-                          setDraft({ ...draft, isActiveInScene: checked })
-                        }
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-pressed={draft.alwaysInclude}
+                      aria-label="Всегда в промпте (прикрепить ко всем ходам)"
+                      title="Всегда в промпте (прикрепить ко всем ходам)"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          alwaysInclude: !draft.alwaysInclude,
+                        })
+                      }
+                      className={[
+                        "h-8 w-8 sm:w-auto sm:px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
+                        draft.alwaysInclude
+                          ? "border-accent/50 bg-accent/10 text-primary"
+                          : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
+                      ].join(" ")}
+                    >
+                      <Pin
+                        className={[
+                          "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
+                          draft.alwaysInclude
+                            ? "text-accent"
+                            : "text-[var(--text-secondary)]",
+                        ].join(" ")}
+                        strokeWidth={1.6}
                       />
-                    </label>
-                    <label className="flex items-center gap-2 text-[12px] text-primary cursor-pointer">
-                      <Pin className="w-3.5 h-3.5 text-muted" />
-                      <span>Всегда в промпте</span>
-                      <Toggle
-                        ariaLabel="Всегда включать в контекст"
-                        checked={draft.alwaysInclude}
-                        onChange={(checked) =>
-                          setDraft({ ...draft, alwaysInclude: checked })
-                        }
-                      />
-                    </label>
+                      <span className="hidden sm:inline">Закреплён</span>
+                    </button>
                   </div>
                 </div>
 
@@ -1815,6 +1890,15 @@ export function CodexModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+      </AnimatePresence>
+
+      <AiImportModal
+        isOpen={isAiImportOpen}
+        onClose={() => setIsAiImportOpen(false)}
+        context="codex"
+        existingEntries={codexEntries}
+        onConfirmPlan={handleCodexAiImport}
+      />
+    </>
   );
 }

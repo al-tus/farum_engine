@@ -95,22 +95,54 @@ export type GenerateMode =
   | { mode: "regenerate"; messageId: string }
   | { mode: "continue"; messageId: string };
 
+export interface ActiveStreamState {
+  chatId: string;
+  requestId: string;
+  messageId: string | null;
+  swipeIndex: number;
+  isGenerating: boolean;
+  isThinking: boolean;
+  content: string;
+  gmSecretActive: boolean;
+  model: string | null;
+}
+
 export type StreamEvent =
   | {
       event: "started";
-      data: { messageId: string; swipeIndex: number };
+      data: {
+        chatId: string;
+        requestId: string;
+        messageId: string;
+        swipeIndex: number;
+        model?: string | null;
+        prefixContent?: string;
+      };
     }
   | {
       event: "delta";
-      data: { chunk: string; reasoningChunk?: string | null };
+      data: {
+        chatId: string;
+        requestId: string;
+        messageId: string;
+        chunk: string;
+        reasoningChunk?: string | null;
+      };
     }
   | {
       event: "gmSecretActive";
-      data: { active: boolean };
+      data: {
+        chatId: string;
+        requestId: string;
+        messageId: string;
+        active: boolean;
+      };
     }
   | {
       event: "finished";
       data: {
+        chatId: string;
+        requestId: string;
         messageId: string;
         fullContent: string;
         tokenCount: number | null;
@@ -118,9 +150,19 @@ export type StreamEvent =
     }
   | {
       event: "cancelled";
-      data: { messageId: string; partialContent: string };
+      data: {
+        chatId: string;
+        requestId: string;
+        messageId: string;
+        partialContent: string;
+      };
     }
   | {
       event: "error";
-      data: { message: string };
+      data: {
+        chatId: string;
+        requestId: string;
+        messageId?: string | null;
+        message: string;
+      };
     };

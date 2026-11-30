@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  ImagePlus,
   MessageSquarePlus,
   Pencil,
   Plus,
@@ -11,8 +19,14 @@ import {
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
+import {
+  invalidateAvatarCache,
+  setAvatarCacheEntry,
+  useAvatarUrl,
+} from "../../hooks/useAvatarUrl";
 import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
+import { isTauriRuntime, saveCharacterAvatar } from "../../lib/tauriApi";
 import type { Character } from "../../types";
 import { CharacterAvatar, TextArea, TextInput } from "../ui";
 
@@ -62,17 +76,33 @@ export function CharacterLibraryModal({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [pendingAvatar, setPendingAvatar] = useState<{
+    fileName: string;
+    bytes: number[];
+    previewUrl: string;
+  } | null>(null);
+  const [originalAvatarPath, setOriginalAvatarPath] = useState<string | null>(
+    null
+  );
+  const [isDraggingAvatar, setIsDraggingAvatar] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   const charactersRef = useRef(characters);
   charactersRef.current = characters;
   const isDirectEdit = Boolean(initialEditCharacterId);
+
+  const existingAvatarUrl = useAvatarUrl(editingDraft?.avatarPath);
+  const displayedAvatarUrl = pendingAvatar?.previewUrl ?? existingAvatarUrl;
 
   useEffect(() => {
     if (!isOpen) {
       setEditingDraft(null);
       setConfirmDeleteId(null);
       setStatusError(null);
+      setPendingAvatar(null);
+      setOriginalAvatarPath(null);
+      setIsDraggingAvatar(false);
       return;
     }
 
@@ -84,11 +114,19 @@ export function CharacterLibraryModal({
         setStatusError(null);
         setEditingDraft({ ...target });
         setTagsText(target.tags.join(", "));
+        setPendingAvatar(null);
+        setOriginalAvatarPath(target.avatarPath);
+        setIsDraggingAvatar(false);
       } else {
         setEditingDraft(null);
+        setPendingAvatar(null);
+        setOriginalAvatarPath(null);
       }
     } else {
       setEditingDraft(null);
+      setPendingAvatar(null);
+      setOriginalAvatarPath(null);
+      setIsDraggingAvatar(false);
     }
   }, [isOpen, initialEditCharacterId]);
 
@@ -100,6 +138,8 @@ export function CharacterLibraryModal({
         e.preventDefault();
         if (editingDraft && !isDirectEdit) {
           setEditingDraft(null);
+          setPendingAvatar(null);
+          setOriginalAvatarPath(null);
         } else {
           onClose();
         }
@@ -126,6 +166,76 @@ export function CharacterLibraryModal({
     setStatusError(null);
     setEditingDraft({ ...character });
     setTagsText(character.tags.join(", "));
+    setPendingAvatar(null);
+    setOriginalAvatarPath(character.avatarPath);
+    setIsDraggingAvatar(false);
+  };
+
+  const handleAvatarFile = async (file: File) => {
+    const nameLower = file.name.toLowerCase();
+    const isSupportedMime = [
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+    ].includes(file.type);
+    const isSupportedExt =
+      nameLower.endsWith(".png") ||
+      nameLower.endsWith(".jpg") ||
+      nameLower.endsWith(".jpeg") ||
+      nameLower.endsWith(".webp");
+
+    if (!isSupportedMime && !isSupportedExt) {
+      setStatusError("Поддерживаются только изображения PNG, JPG и WEBP");
+      return;
+    }
+
+    try {
+      const [buffer, previewUrl] = await Promise.all([
+        file.arrayBuffer(),
+        new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () =>
+            typeof reader.result === "string"
+              ? resolve(reader.result)
+              : reject(new Error("Не удалось прочитать изображение"));
+          reader.onerror = () =>
+            reject(new Error("Не удалось прочитать изображение"));
+          reader.readAsDataURL(file);
+        }),
+      ]);
+
+      setStatusError(null);
+      setPendingAvatar({
+        fileName: file.name,
+        bytes: Array.from(new Uint8Array(buffer)),
+        previewUrl,
+      });
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleAvatarInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) {
+      void handleAvatarFile(file);
+    }
+  };
+
+  const handleAvatarDrop = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingAvatar(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void handleAvatarFile(file);
+    }
+  };
+
+  const handleClearAvatar = () => {
+    setPendingAvatar(null);
+    setEditingDraft((prev) => (prev ? { ...prev, avatarPath: null } : prev));
   };
 
   const handleSaveEditor = async () => {
@@ -138,6 +248,23 @@ export function CharacterLibraryModal({
     setIsBusy(true);
     setStatusError(null);
     try {
+      let nextAvatarPath = editingDraft.avatarPath;
+      if (pendingAvatar) {
+        if (isTauriRuntime()) {
+          nextAvatarPath = await saveCharacterAvatar(
+            pendingAvatar.fileName,
+            pendingAvatar.bytes,
+            editingDraft.id || null,
+            originalAvatarPath
+          );
+          setAvatarCacheEntry(nextAvatarPath, pendingAvatar.previewUrl);
+        } else {
+          nextAvatarPath = pendingAvatar.previewUrl;
+        }
+      } else if (originalAvatarPath && !nextAvatarPath) {
+        invalidateAvatarCache(originalAvatarPath);
+      }
+
       const parsedTags = tagsText
         .split(",")
         .map((t) => t.trim())
@@ -145,8 +272,10 @@ export function CharacterLibraryModal({
       await saveCharacter({
         ...editingDraft,
         name: editingDraft.name.trim(),
+        avatarPath: nextAvatarPath,
         tags: parsedTags,
       });
+      setPendingAvatar(null);
       if (isDirectEdit) {
         onClose();
       } else {
@@ -294,45 +423,145 @@ export function CharacterLibraryModal({
 
         {editingDraft ? (
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <label className="space-y-1">
-                <span className="block text-[11.5px] text-muted">Имя *</span>
-                <TextInput
-                  value={editingDraft.name}
-                  placeholder="Имя персонажа"
-                  onChange={(e) =>
-                    setEditingDraft({ ...editingDraft, name: e.target.value })
-                  }
+            <div className="flex flex-col sm:flex-row gap-4 items-start">
+              {/* Left: vertical 3/4 avatar uploader / preview */}
+              <div className="w-[134px] shrink-0">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                  onChange={handleAvatarInputChange}
+                  className="hidden"
                 />
-              </label>
 
-              <label className="space-y-1">
-                <span className="block text-[11.5px] text-muted">
-                  Подзаголовок / роль
-                </span>
-                <TextInput
-                  value={editingDraft.tagline}
-                  placeholder="Короткое описание в списке"
-                  onChange={(e) =>
-                    setEditingDraft({
-                      ...editingDraft,
-                      tagline: e.target.value,
-                    })
-                  }
-                />
-              </label>
+                {displayedAvatarUrl ? (
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingAvatar(true);
+                    }}
+                    onDragLeave={() => setIsDraggingAvatar(false)}
+                    onDrop={handleAvatarDrop}
+                    className={[
+                      "group relative aspect-[3/4] w-full rounded-lg overflow-hidden border bg-recessed transition-colors duration-150",
+                      isDraggingAvatar
+                        ? "border-accent"
+                        : "border-hairline hover:border-accent/60",
+                    ].join(" ")}
+                  >
+                    <button
+                      type="button"
+                      data-press="none"
+                      onClick={() => avatarInputRef.current?.click()}
+                      title="Изменить фото"
+                      aria-label="Изменить фото персонажа"
+                      className="relative w-full h-full block active:scale-[0.97] transition-transform duration-150 cursor-pointer focus:outline-none"
+                    >
+                      <img
+                        src={displayedAvatarUrl}
+                        alt={editingDraft.name || "Аватар персонажа"}
+                        draggable={false}
+                        className="w-full h-full object-cover select-none"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
+                      >
+                        <Pencil
+                          className="w-5 h-5 text-primary"
+                          strokeWidth={1.7}
+                        />
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleClearAvatar();
+                      }}
+                      title="Убрать фото"
+                      aria-label="Убрать фото"
+                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-accent hover:border-accent/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
+                    >
+                      <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    data-press="none"
+                    onClick={() => avatarInputRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingAvatar(true);
+                    }}
+                    onDragLeave={() => setIsDraggingAvatar(false)}
+                    onDrop={handleAvatarDrop}
+                    className={[
+                      "group aspect-[3/4] w-full rounded-lg border border-dashed flex flex-col items-center justify-center p-3 text-center gap-2 active:scale-[0.97] transition-[colors,transform] duration-150 cursor-pointer focus:outline-none focus-visible:border-accent",
+                      isDraggingAvatar
+                        ? "border-accent bg-accent/10"
+                        : "border-hairline hover:border-accent/60 bg-elevated/40",
+                    ].join(" ")}
+                  >
+                    <ImagePlus
+                      className="w-7 h-7 text-muted group-hover:text-accent transition-colors duration-150"
+                      strokeWidth={1.5}
+                    />
+                    <div className="space-y-0.5 leading-tight">
+                      <div className="text-[12px] font-medium text-primary">
+                        Загрузить фото
+                      </div>
+                      <div className="text-[10.5px] text-muted">
+                        PNG, JPG, WEBP
+                      </div>
+                    </div>
+                  </button>
+                )}
+              </div>
+
+              {/* Right: stacked Name, Tagline, Tags */}
+              <div className="flex-1 min-w-0 w-full space-y-3">
+                <label className="block space-y-1">
+                  <span className="block text-[11.5px] text-muted">Имя *</span>
+                  <TextInput
+                    value={editingDraft.name}
+                    placeholder="Имя персонажа"
+                    onChange={(e) =>
+                      setEditingDraft({ ...editingDraft, name: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="block text-[11.5px] text-muted">
+                    Подзаголовок / роль
+                  </span>
+                  <TextInput
+                    value={editingDraft.tagline}
+                    placeholder="Короткое описание в списке"
+                    onChange={(e) =>
+                      setEditingDraft({
+                        ...editingDraft,
+                        tagline: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="block text-[11.5px] text-muted">
+                    Теги (через запятую)
+                  </span>
+                  <TextInput
+                    value={tagsText}
+                    placeholder="нуар, архив, sci-fi"
+                    onChange={(e) => setTagsText(e.target.value)}
+                  />
+                </label>
+              </div>
             </div>
-
-            <label className="block space-y-1">
-              <span className="block text-[11.5px] text-muted">
-                Теги (через запятую)
-              </span>
-              <TextInput
-                value={tagsText}
-                placeholder="нуар, архив, sci-fi"
-                onChange={(e) => setTagsText(e.target.value)}
-              />
-            </label>
 
             <label className="block space-y-1">
               <span className="block text-[11.5px] text-muted">Описание</span>
@@ -476,7 +705,7 @@ export function CharacterLibraryModal({
               </label>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden p-5">
               {filteredCharacters.length === 0 ? (
                 <div className="py-16 text-center text-[13px] text-muted">
                   Персонажи не найдены
@@ -486,10 +715,10 @@ export function CharacterLibraryModal({
                   {filteredCharacters.map((ch) => (
                     <div
                       key={ch.id}
-                      className="rounded-[var(--radius-md)] bg-recessed border border-hairline p-4 flex flex-col justify-between gap-3"
+                      className="min-w-0 overflow-hidden rounded-[var(--radius-md)] bg-recessed border border-hairline p-4 flex flex-col justify-between gap-3"
                     >
-                      <div className="space-y-2.5">
-                        <div className="flex items-start gap-3">
+                      <div className="space-y-2.5 min-w-0">
+                        <div className="flex items-start gap-3 min-w-0">
                           <CharacterAvatar
                             name={ch.name}
                             avatarPath={ch.avatarPath}
@@ -508,7 +737,7 @@ export function CharacterLibraryModal({
                         </div>
 
                         {ch.description && (
-                          <p className="text-[12.5px] leading-[1.5] text-muted line-clamp-2">
+                          <p className="text-[12.5px] leading-[1.5] text-muted line-clamp-2 [overflow-wrap:anywhere]">
                             {applyMessageMacros(
                               ch.description,
                               ch.name,
@@ -518,11 +747,11 @@ export function CharacterLibraryModal({
                         )}
 
                         {ch.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-1.5 min-w-0">
                             {ch.tags.slice(0, 5).map((tag) => (
                               <span
                                 key={tag}
-                                className="px-2 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[11px] font-medium"
+                                className="max-w-full truncate px-2 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[11px] font-medium"
                               >
                                 {tag}
                               </span>
@@ -584,6 +813,8 @@ export function CharacterLibraryModal({
             <button
               type="button"
               onClick={() => {
+                setPendingAvatar(null);
+                setOriginalAvatarPath(null);
                 if (isDirectEdit) {
                   onClose();
                 } else {

@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, Compass, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
+import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import { createDefaultGmConfig, type GmConfig } from "../../types/gm";
 import { TextArea, TextInput, Toggle } from "../ui";
+import { AiImportModal } from "./AiImportModal";
+import { AiImportTriggerButton } from "./AiImportTriggerButton";
 
 interface CreateCampaignModalProps {
   isOpen: boolean;
@@ -15,7 +18,7 @@ export function CreateCampaignModal({
   isOpen,
   onClose,
 }: CreateCampaignModalProps) {
-  const { createGmCampaign } = useChat();
+  const { createGmCampaign, applyAiImport } = useChat();
 
   const [title, setTitle] = useState("");
   const [firstSceneTitle, setFirstSceneTitle] = useState("Сцена 1");
@@ -24,6 +27,9 @@ export function CreateCampaignModal({
   const [showHiddenRules, setShowHiddenRules] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [isAiImportOpen, setIsAiImportOpen] = useState(false);
+  const [pendingAiImportPlan, setPendingAiImportPlan] =
+    useState<AiImportPlan | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -33,10 +39,13 @@ export function CreateCampaignModal({
       setOpeningMessage("");
       setShowHiddenRules(false);
       setErrorMsg(null);
+      setIsAiImportOpen(false);
+      setPendingAiImportPlan(null);
       return;
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isAiImportOpen) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
@@ -44,7 +53,42 @@ export function CreateCampaignModal({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isAiImportOpen, onClose]);
+
+  const handleAiPlanConfirm = useCallback((plan: AiImportPlan) => {
+    if (plan.campaign) {
+      if (plan.campaign.title.trim()) {
+        setTitle(plan.campaign.title.trim());
+      }
+      if (plan.campaign.firstSceneTitle.trim()) {
+        setFirstSceneTitle(plan.campaign.firstSceneTitle.trim());
+      }
+      setGmConfig((prev) => ({
+        ...prev,
+        systemPrompt: plan.campaign?.systemPrompt.trim()
+          ? plan.campaign.systemPrompt
+          : prev.systemPrompt,
+        hiddenRules:
+          plan.campaign?.hiddenRules && plan.campaign.hiddenRules.length > 0
+            ? plan.campaign.hiddenRules
+            : prev.hiddenRules,
+        defaultOocTtl: plan.campaign?.defaultOocTtl ?? prev.defaultOocTtl,
+      }));
+      if (plan.campaign.openingMessage.trim()) {
+        setOpeningMessage(plan.campaign.openingMessage);
+      }
+    }
+
+    const hasCodexOrWorldPayload =
+      plan.entities.some((e) => e.included) ||
+      plan.links.some((l) => l.included) ||
+      Boolean(plan.worldState?.included);
+
+    setPendingAiImportPlan(
+      hasCodexOrWorldPayload ? { ...plan, campaign: null } : null
+    );
+    setErrorMsg(null);
+  }, []);
 
   const handleSubmit = async () => {
     const trimmedTitle = title.trim();
@@ -56,12 +100,15 @@ export function CreateCampaignModal({
     setIsCreating(true);
     setErrorMsg(null);
     try {
-      await createGmCampaign(
+      const createdChatId = await createGmCampaign(
         trimmedTitle,
         gmConfig,
         openingMessage.trim() || null,
         firstSceneTitle.trim() || "Сцена 1"
       );
+      if (pendingAiImportPlan && createdChatId) {
+        await applyAiImport(createdChatId, pendingAiImportPlan, []);
+      }
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -71,7 +118,8 @@ export function CreateCampaignModal({
   };
 
   return (
-    <AnimatePresence>
+    <>
+      <AnimatePresence>
       {isOpen && (
         <motion.div
           role="dialog"
@@ -108,14 +156,20 @@ export function CreateCampaignModal({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Закрыть"
-                className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
-              >
-                <X className="w-4 h-4" strokeWidth={1.6} />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <AiImportTriggerButton
+                  compact
+                  onClick={() => setIsAiImportOpen(true)}
+                />
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Закрыть"
+                  className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.6} />
+                </button>
+              </div>
             </header>
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
@@ -252,6 +306,35 @@ export function CreateCampaignModal({
                 </AnimatePresence>
               </div>
 
+              {pendingAiImportPlan && (
+                <div className="rounded-[var(--radius-sm)] border border-accent/35 bg-accent-subtle/40 px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
+                  <span className="text-primary min-w-0 break-words">
+                    К импорту в Кодекс после создания:{" "}
+                    <span className="font-mono text-accent">
+                      {[
+                        pendingAiImportPlan.entities.filter((e) => e.included)
+                          .length > 0 &&
+                          `${pendingAiImportPlan.entities.filter((e) => e.included).length} сущн.`,
+                        pendingAiImportPlan.links.filter((l) => l.included)
+                          .length > 0 &&
+                          `${pendingAiImportPlan.links.filter((l) => l.included).length} связ.`,
+                        pendingAiImportPlan.worldState?.included && "HUD",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingAiImportPlan(null)}
+                    aria-label="Очистить отложенный импорт"
+                    className="w-5 h-5 rounded-[4px] flex items-center justify-center text-muted hover:text-primary hover:bg-canvas/60 cursor-pointer shrink-0"
+                  >
+                    <X className="w-3 h-3" strokeWidth={1.7} />
+                  </button>
+                </div>
+              )}
+
               {errorMsg && <p className="text-[12px] text-accent">{errorMsg}</p>}
             </div>
 
@@ -275,6 +358,15 @@ export function CreateCampaignModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+      </AnimatePresence>
+
+      <AiImportModal
+        isOpen={isAiImportOpen}
+        onClose={() => setIsAiImportOpen(false)}
+        context="gm_creation"
+        existingEntries={[]}
+        onConfirmPlan={handleAiPlanConfirm}
+      />
+    </>
   );
 }

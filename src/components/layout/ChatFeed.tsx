@@ -310,8 +310,11 @@ export function ChatFeed() {
     ? activeChat?.title || "ГМ"
     : activeCharacter?.name;
 
-  const activeStreamingText = streamingMessageId
-    ? messages.find((m) => m.id === streamingMessageId)?.swipes[0] ?? ""
+  const streamingMsg = streamingMessageId
+    ? messages.find((m) => m.id === streamingMessageId)
+    : undefined;
+  const activeStreamingText = streamingMsg
+    ? (streamingMsg.swipes[streamingMsg.activeSwipe] ?? streamingMsg.swipes[0] ?? "")
     : "";
 
   useEffect(() => {
@@ -458,13 +461,13 @@ export function ChatFeed() {
         animate={{ opacity: isMuted || isOocExpired ? 0.45 : 1, y: 0 }}
         transition={SPRING_POP}
         className={[
-          "group py-5 border-b border-hairline last:border-b-0",
+          "group min-w-0 py-5 border-b border-hairline last:border-b-0",
           isPinned ? "border-l-2 border-l-accent pl-3.5" : "",
         ].join(" ")}
       >
         {/* Editorial message header */}
-        <div className="flex items-center justify-between gap-3 mb-2">
-          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+        <div className="flex items-center justify-between gap-3 mb-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
             {isUser ? (
               <span
                 aria-hidden="true"
@@ -482,7 +485,7 @@ export function ChatFeed() {
               />
             )}
 
-            <span className="text-[13px] font-medium text-primary truncate">
+            <span className="text-[13px] font-medium text-primary truncate max-w-full">
               {getAuthorName(message)}
             </span>
 
@@ -684,7 +687,7 @@ export function ChatFeed() {
             </div>
           </div>
         ) : isOoc ? (
-          <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 font-mono text-[13px] leading-[1.55] text-primary whitespace-pre-wrap">
+          <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 font-mono text-[13px] leading-[1.55] text-primary whitespace-pre-wrap [overflow-wrap:anywhere]">
             {displayContent}
           </div>
         ) : (
@@ -777,8 +780,8 @@ export function ChatFeed() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-6">
-      <div className="max-w-[var(--reading-max-width)] mx-auto">
+    <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-6">
+      <div className="max-w-[var(--reading-max-width)] mx-auto min-w-0">
         {isLoading ? (
           <div className="py-16 text-[13px] text-muted">
             Загрузка истории…
@@ -787,14 +790,14 @@ export function ChatFeed() {
           messages.length === 0 && scenes.length <= 1 ? (
             <>
               {scenes.length > 0 && renderGmFeed()}
-              <div className="py-12 border-b border-hairline">
-                <div className="flex items-center gap-2.5 mb-2">
-                  <Compass className="w-4 h-4 text-accent" strokeWidth={1.6} />
-                  <span className="text-[14px] font-medium text-primary">
+              <div className="py-12 border-b border-hairline min-w-0">
+                <div className="flex items-center gap-2.5 mb-2 min-w-0">
+                  <Compass className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
+                  <span className="text-[14px] font-medium text-primary [overflow-wrap:anywhere] min-w-0">
                     {activeChat?.title}
                   </span>
                 </div>
-                <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-muted">
+                <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-w-full">
                   {activeChat?.gmConfig?.systemPrompt
                     ? getDisplayText(activeChat.gmConfig.systemPrompt)
                     : "Опишите первое действие игрока ниже, чтобы Мастер начал сцену."}
@@ -805,30 +808,33 @@ export function ChatFeed() {
             renderGmFeed()
           )
         ) : messages.length === 0 ? (
-          <div className="py-16 border-b border-hairline">
-            <div className="flex items-center gap-2.5 mb-3">
+          <div className="py-16 border-b border-hairline min-w-0">
+            <div className="flex items-start gap-2.5 mb-3 min-w-0">
               <CharacterAvatar
                 name={activeCharacter?.name ?? "farum"}
                 avatarPath={activeCharacter?.avatarPath}
                 size="sm"
               />
-              <span className="text-[14px] font-medium text-primary">
-                {activeCharacter?.name ?? "Новый чат"}
-              </span>
-              {activeCharacter?.tagline && (
-                <span className="text-[12px] text-muted">
-                  · {activeCharacter.tagline}
-                </span>
-              )}
+              <div className="min-w-0 flex-1 pt-0.5">
+                <div className="text-[14px] font-medium text-primary leading-snug line-clamp-2 [overflow-wrap:anywhere]">
+                  <span>{activeCharacter?.name ?? "Новый чат"}</span>
+                  {activeCharacter?.tagline && (
+                    <span className="font-normal text-[12.5px] text-muted">
+                      {" · "}
+                      {activeCharacter.tagline}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-            <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-muted">
+            <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-w-full">
               {activeCharacter?.description
                 ? getDisplayText(activeCharacter.description)
                 : "Напишите первое сообщение ниже, чтобы начать диалог."}
             </p>
           </div>
         ) : (
-          <div>{messages.map(renderMessageItem)}</div>
+          <div className="min-w-0">{messages.map(renderMessageItem)}</div>
         )}
 
         {/* Inline non-blocking API error banner */}
@@ -839,7 +845,7 @@ export function ChatFeed() {
                 className="w-4 h-4 text-accent shrink-0 mt-0.5"
                 strokeWidth={1.6}
               />
-              <span className="text-[12.5px] leading-[1.45] text-primary break-words">
+              <span className="text-[12.5px] leading-[1.45] text-primary [overflow-wrap:anywhere]">
                 {generationError}
               </span>
             </div>

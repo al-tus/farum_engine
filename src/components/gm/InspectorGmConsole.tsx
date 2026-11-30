@@ -304,6 +304,7 @@ export function InspectorGmConsole({
     setExpandedBlocks((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const hasContextPreview = contextPreview !== null;
   const totalTokens = contextPreview?.totalEstimatedTokens ?? 0;
   const contextLimit =
     contextPreview?.contextLimit ?? generation.contextLength;
@@ -1214,13 +1215,13 @@ export function InspectorGmConsole({
             <div className="rounded-[var(--radius-md)] border border-hairline bg-canvas p-3 space-y-2.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-[13px] font-mono font-medium text-primary">
-                  {formatCompactTokens(totalTokens)}{" "}
+                  {hasContextPreview ? formatCompactTokens(totalTokens) : "—"}{" "}
                   <span className="text-muted font-normal">
                     / {formatCompactTokens(contextLimit)} tok
                   </span>
                 </span>
                 <span className="text-[11px] font-mono text-muted">
-                  {fillPct}%
+                  {hasContextPreview ? `${fillPct}%` : "—"}
                 </span>
               </div>
 

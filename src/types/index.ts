@@ -1,4 +1,5 @@
 export type {
+  ActiveStreamState,
   Character,
   Chat,
   ChatSummary,

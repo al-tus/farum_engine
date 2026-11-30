@@ -43,21 +43,44 @@ pub enum GenerateMode {
 #[serde(tag = "event", content = "data", rename_all = "camelCase")]
 pub enum StreamEvent {
     Started {
+        #[serde(rename = "chatId")]
+        chat_id: String,
+        #[serde(rename = "requestId")]
+        request_id: String,
         #[serde(rename = "messageId")]
         message_id: String,
         #[serde(rename = "swipeIndex")]
         swipe_index: usize,
+        model: Option<String>,
+        #[serde(rename = "prefixContent")]
+        prefix_content: String,
     },
     Delta {
+        #[serde(rename = "chatId")]
+        chat_id: String,
+        #[serde(rename = "requestId")]
+        request_id: String,
+        #[serde(rename = "messageId")]
+        message_id: String,
         chunk: String,
         #[serde(rename = "reasoningChunk")]
         reasoning_chunk: Option<String>,
     },
     #[serde(rename = "gmSecretActive")]
     GmSecretActive {
+        #[serde(rename = "chatId")]
+        chat_id: String,
+        #[serde(rename = "requestId")]
+        request_id: String,
+        #[serde(rename = "messageId")]
+        message_id: String,
         active: bool,
     },
     Finished {
+        #[serde(rename = "chatId")]
+        chat_id: String,
+        #[serde(rename = "requestId")]
+        request_id: String,
         #[serde(rename = "messageId")]
         message_id: String,
         #[serde(rename = "fullContent")]
@@ -66,12 +89,22 @@ pub enum StreamEvent {
         token_count: Option<i64>,
     },
     Cancelled {
+        #[serde(rename = "chatId")]
+        chat_id: String,
+        #[serde(rename = "requestId")]
+        request_id: String,
         #[serde(rename = "messageId")]
         message_id: String,
         #[serde(rename = "partialContent")]
         partial_content: String,
     },
     Error {
+        #[serde(rename = "chatId")]
+        chat_id: String,
+        #[serde(rename = "requestId")]
+        request_id: String,
+        #[serde(rename = "messageId")]
+        message_id: Option<String>,
         message: String,
     },
 }
@@ -238,6 +271,8 @@ pub async fn generate_reply(
     mode: GenerateMode,
     on_event: Channel<StreamEvent>,
 ) -> Result<Message, AppError> {
+    let request_id = Uuid::new_v4().to_string();
+
     // 1. Register cancellation token for this chat
     let cancel_token = CancellationToken::new();
     {
@@ -263,6 +298,9 @@ pub async fn generate_reply(
     if base_url.is_empty() {
         let msg = "Не указан Base URL активного профиля API".to_string();
         let _ = on_event.send(StreamEvent::Error {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: None,
             message: msg.clone(),
         });
         return Err(AppError::Validation(msg));
@@ -272,6 +310,9 @@ pub async fn generate_reply(
     if model_id.is_empty() {
         let msg = "Не указан Model ID в настройках подключения".to_string();
         let _ = on_event.send(StreamEvent::Error {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: None,
             message: msg.clone(),
         });
         return Err(AppError::Validation(msg));
@@ -483,8 +524,12 @@ pub async fn generate_reply(
     };
 
     let _ = on_event.send(StreamEvent::Started {
+        chat_id: chat_id.clone(),
+        request_id: request_id.clone(),
         message_id: target_msg_id.clone(),
         swipe_index: target_swipe_idx,
+        model: Some(model_id.clone()),
+        prefix_content: prefix_text.clone(),
     });
 
     // 4. Build prompt messages and dynamic sampler payload
@@ -552,6 +597,7 @@ pub async fn generate_reply(
             return handle_cancelled(
                 &state,
                 &chat_id,
+                &request_id,
                 &target_msg_id,
                 target_swipe_idx,
                 &prefix_text,
@@ -570,6 +616,9 @@ pub async fn generate_reply(
             let err_msg = format!("Ошибка запроса к API: {err}");
             rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
             let _ = on_event.send(StreamEvent::Error {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: Some(target_msg_id.clone()),
                 message: err_msg.clone(),
             });
             return Err(AppError::Validation(err_msg));
@@ -587,6 +636,9 @@ pub async fn generate_reply(
         };
         rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
         let _ = on_event.send(StreamEvent::Error {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: Some(target_msg_id.clone()),
             message: err_msg.clone(),
         });
         return Err(AppError::Validation(err_msg));
@@ -667,6 +719,9 @@ pub async fn generate_reply(
                                                     if out.entered_secret_mode {
                                                         let _ = on_event.send(
                                                             StreamEvent::GmSecretActive {
+                                                                chat_id: chat_id.clone(),
+                                                                request_id: request_id.clone(),
+                                                                message_id: target_msg_id.clone(),
                                                                 active: true,
                                                             },
                                                         );
@@ -683,6 +738,9 @@ pub async fn generate_reply(
                                             if !visible_piece.is_empty() || reasoning_piece.is_some()
                                             {
                                                 let _ = on_event.send(StreamEvent::Delta {
+                                                    chat_id: chat_id.clone(),
+                                                    request_id: request_id.clone(),
+                                                    message_id: target_msg_id.clone(),
                                                     chunk: visible_piece,
                                                     reasoning_chunk: reasoning_piece,
                                                 });
@@ -715,6 +773,9 @@ pub async fn generate_reply(
                         );
                     }
                     let _ = on_event.send(StreamEvent::Error {
+                        chat_id: chat_id.clone(),
+                        request_id: request_id.clone(),
+                        message_id: Some(target_msg_id.clone()),
                         message: err_msg.clone(),
                     });
                     return Err(AppError::Validation(err_msg));
@@ -745,6 +806,9 @@ pub async fn generate_reply(
                                 let out = flt.push(&think_out.visible_chunk);
                                 if out.entered_secret_mode {
                                     let _ = on_event.send(StreamEvent::GmSecretActive {
+                                        chat_id: chat_id.clone(),
+                                        request_id: request_id.clone(),
+                                        message_id: target_msg_id.clone(),
                                         active: true,
                                     });
                                 }
@@ -757,6 +821,9 @@ pub async fn generate_reply(
                                     generated.push_str(&visible_piece);
                                 }
                                 let _ = on_event.send(StreamEvent::Delta {
+                                    chat_id: chat_id.clone(),
+                                    request_id: request_id.clone(),
+                                    message_id: target_msg_id.clone(),
                                     chunk: visible_piece,
                                     reasoning_chunk: combined_reasoning,
                                 });
@@ -772,6 +839,7 @@ pub async fn generate_reply(
         return handle_cancelled(
             &state,
             &chat_id,
+            &request_id,
             &target_msg_id,
             target_swipe_idx,
             &prefix_text,
@@ -787,11 +855,19 @@ pub async fn generate_reply(
         if !think_tail.visible_tail.is_empty() {
             let out = flt.push(&think_tail.visible_tail);
             if out.entered_secret_mode {
-                let _ = on_event.send(StreamEvent::GmSecretActive { active: true });
+                let _ = on_event.send(StreamEvent::GmSecretActive {
+                    chat_id: chat_id.clone(),
+                    request_id: request_id.clone(),
+                    message_id: target_msg_id.clone(),
+                    active: true,
+                });
             }
             if !out.visible_chunk.is_empty() {
                 generated.push_str(&out.visible_chunk);
                 let _ = on_event.send(StreamEvent::Delta {
+                    chat_id: chat_id.clone(),
+                    request_id: request_id.clone(),
+                    message_id: target_msg_id.clone(),
                     chunk: out.visible_chunk,
                     reasoning_chunk: None,
                 });
@@ -801,6 +877,9 @@ pub async fn generate_reply(
         if !tail.visible_tail.is_empty() {
             generated.push_str(&tail.visible_tail);
             let _ = on_event.send(StreamEvent::Delta {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: target_msg_id.clone(),
                 chunk: tail.visible_tail,
                 reasoning_chunk: None,
             });
@@ -815,6 +894,9 @@ pub async fn generate_reply(
         if !think_tail.visible_tail.is_empty() {
             generated.push_str(&think_tail.visible_tail);
             let _ = on_event.send(StreamEvent::Delta {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: target_msg_id.clone(),
                 chunk: think_tail.visible_tail,
                 reasoning_chunk: None,
             });
@@ -826,6 +908,9 @@ pub async fn generate_reply(
         let err_msg = "Модель вернула пустой ответ".to_string();
         rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
         let _ = on_event.send(StreamEvent::Error {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: Some(target_msg_id.clone()),
             message: err_msg.clone(),
         });
         return Err(AppError::Validation(err_msg));
@@ -867,6 +952,8 @@ pub async fn generate_reply(
     }
 
     let _ = on_event.send(StreamEvent::Finished {
+        chat_id: chat_id.clone(),
+        request_id: request_id.clone(),
         message_id: saved.id.clone(),
         full_content,
         token_count: saved.token_count,
@@ -879,6 +966,7 @@ pub async fn generate_reply(
 fn handle_cancelled(
     state: &AppState,
     chat_id: &str,
+    request_id: &str,
     target_msg_id: &str,
     target_swipe_idx: usize,
     prefix_text: &str,
@@ -890,6 +978,8 @@ fn handle_cancelled(
     if generated.is_empty() {
         rollback_if_empty(state, target_msg_id, mode, backup_swipes);
         let _ = on_event.send(StreamEvent::Cancelled {
+            chat_id: chat_id.to_string(),
+            request_id: request_id.to_string(),
             message_id: target_msg_id.to_string(),
             partial_content: prefix_text.to_string(),
         });
@@ -910,6 +1000,8 @@ fn handle_cancelled(
     )?;
 
     let _ = on_event.send(StreamEvent::Cancelled {
+        chat_id: chat_id.to_string(),
+        request_id: request_id.to_string(),
         message_id: saved.id.clone(),
         partial_content,
     });

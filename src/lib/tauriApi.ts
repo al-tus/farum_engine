@@ -87,6 +87,20 @@ export function getAvatarDataUrl(avatarPath: string): Promise<string> {
   return callIpc<string>("get_avatar_data_url", { avatarPath });
 }
 
+export function saveCharacterAvatar(
+  fileName: string,
+  fileBytes: number[],
+  characterId?: string | null,
+  previousAvatarPath?: string | null
+): Promise<string> {
+  return callIpc<string>("save_character_avatar", {
+    fileName,
+    fileBytes,
+    characterId: characterId ?? null,
+    previousAvatarPath: previousAvatarPath ?? null,
+  });
+}
+
 // Chats
 export function listChats(search?: string): Promise<ChatSummary[]> {
   return callIpc<ChatSummary[]>("list_chats", {

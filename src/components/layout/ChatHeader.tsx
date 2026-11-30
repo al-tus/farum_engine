@@ -44,6 +44,7 @@ export function ChatHeader({
   const title = activeChat?.title || activeCharacter?.name || "farum";
   const modelName = activeProfile?.modelId.trim() || activeProfile?.name || "Локальная модель";
   const isGmMode = activeChat?.mode === "gm";
+  const hasContextPreview = contextPreview !== null;
   const usedTokens = contextPreview?.totalEstimatedTokens ?? 0;
   const maxTokens =
     contextPreview?.contextLimit ?? settings.generation.contextLength;
@@ -124,7 +125,7 @@ export function ChatHeader({
           >
             <Activity className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
             <span>
-              {formatCompactTokens(usedTokens)} /{" "}
+              {hasContextPreview ? formatCompactTokens(usedTokens) : "—"} /{" "}
               {formatCompactTokens(maxTokens)}
             </span>
           </button>

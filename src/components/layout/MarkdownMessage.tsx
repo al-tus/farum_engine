@@ -61,7 +61,7 @@ export function MarkdownMessage({
   isStreaming = false,
 }: MarkdownMessageProps) {
   return (
-    <div className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-primary">
+    <div className="min-w-0 text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-primary [overflow-wrap:anywhere]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -107,7 +107,7 @@ export function MarkdownMessage({
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-accent hover:underline"
+                className="text-accent hover:underline [overflow-wrap:anywhere]"
               >
                 {children}
               </a>

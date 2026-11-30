@@ -2,22 +2,62 @@ import { useEffect, useState } from "react";
 import { getAvatarDataUrl, isTauriRuntime } from "../lib/tauriApi";
 
 const avatarCache = new Map<string, string>();
+const listeners = new Set<() => void>();
+
+function notifyAvatarListeners() {
+  listeners.forEach((fn) => fn());
+}
+
+export function setAvatarCacheEntry(avatarPath: string, dataUrl: string): void {
+  avatarCache.set(avatarPath, dataUrl);
+  notifyAvatarListeners();
+}
+
+export function invalidateAvatarCache(avatarPath?: string | null): void {
+  if (avatarPath) {
+    avatarCache.delete(avatarPath);
+  } else {
+    avatarCache.clear();
+  }
+  notifyAvatarListeners();
+}
+
+function resolveImmediateUrl(avatarPath?: string | null): string | null {
+  if (!avatarPath) return null;
+  if (avatarPath.startsWith("data:") || avatarPath.startsWith("blob:")) {
+    return avatarPath;
+  }
+  return avatarCache.get(avatarPath) ?? null;
+}
 
 export function useAvatarUrl(avatarPath?: string | null): string | null {
-  const [url, setUrl] = useState<string | null>(() => {
-    if (!avatarPath) return null;
-    return avatarCache.get(avatarPath) ?? null;
-  });
+  const [version, setVersion] = useState(0);
+  const [url, setUrl] = useState<string | null>(() =>
+    resolveImmediateUrl(avatarPath)
+  );
 
   useEffect(() => {
-    if (!avatarPath || !isTauriRuntime()) {
+    const bump = () => setVersion((v) => v + 1);
+    listeners.add(bump);
+    return () => {
+      listeners.delete(bump);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!avatarPath) {
       setUrl(null);
       return;
     }
 
-    const cached = avatarCache.get(avatarPath);
-    if (cached) {
-      setUrl(cached);
+    const immediate = resolveImmediateUrl(avatarPath);
+    if (immediate) {
+      setUrl(immediate);
+      return;
+    }
+
+    if (!isTauriRuntime()) {
+      setUrl(null);
       return;
     }
 
@@ -38,7 +78,7 @@ export function useAvatarUrl(avatarPath?: string | null): string | null {
     return () => {
       cancelled = true;
     };
-  }, [avatarPath]);
+  }, [avatarPath, version]);
 
-  return url;
+  return resolveImmediateUrl(avatarPath) ?? url;
 }
