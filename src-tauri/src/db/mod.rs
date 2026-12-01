@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 
-const LATEST_SCHEMA_VERSION: i32 = 4;
+const LATEST_SCHEMA_VERSION: i32 = 5;
 
 pub fn init_db(app_data_dir: &Path) -> Result<(Connection, PathBuf), AppError> {
     fs::create_dir_all(app_data_dir)?;
@@ -137,12 +137,24 @@ pub(crate) fn apply_migrations(conn: &mut Connection) -> Result<(), AppError> {
         apply_v4_secrets_schema(conn)?;
     }
 
+    if current_version < 5 {
+        apply_v5_codex_avatar_schema(conn)?;
+    }
+
     Ok(())
 }
 
 pub(crate) fn apply_v4_secrets_schema(conn: &mut Connection) -> Result<(), AppError> {
     let tx = conn.transaction()?;
     ensure_column(&tx, "messages", "gm_hidden_notes", "TEXT")?;
+    tx.pragma_update(None, "user_version", 4)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub(crate) fn apply_v5_codex_avatar_schema(conn: &mut Connection) -> Result<(), AppError> {
+    let tx = conn.transaction()?;
+    ensure_column(&tx, "codex_entries", "avatar_path", "TEXT")?;
     tx.pragma_update(None, "user_version", LATEST_SCHEMA_VERSION)?;
     tx.commit()?;
     Ok(())

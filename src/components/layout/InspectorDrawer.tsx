@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -17,33 +17,7 @@ import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_PANEL, SPRING_POP } from "../../lib/motion";
 import type { CodexEntryType } from "../../types";
 import { InspectorGmConsole, type GmInspectorTab } from "../gm";
-import { TextArea } from "../ui";
-
-function SplitMaximizeIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={18}
-      height={18}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="text-primary overflow-visible"
-    >
-      <g className="portrait-arrow-tr">
-        <polyline points="15 3 21 3 21 9" />
-        <line x1="21" y1="3" x2="14" y2="10" />
-      </g>
-      <g className="portrait-arrow-bl">
-        <polyline points="9 21 3 21 3 15" />
-        <line x1="3" y1="21" x2="10" y2="14" />
-      </g>
-    </svg>
-  );
-}
+import { SplitMaximizeIcon, TextArea } from "../ui";
 
 interface InspectorDrawerProps {
   isOpen: boolean;
@@ -88,6 +62,24 @@ export function InspectorDrawer({
   const [areTagsExpanded, setAreTagsExpanded] = useState(false);
   const [tagAnimCycle, setTagAnimCycle] = useState(0);
 
+  const portraitRef = useRef<HTMLDivElement>(null);
+  const rightColRef = useRef<HTMLDivElement>(null);
+  const headerTextRef = useRef<HTMLDivElement>(null);
+  const measureContainerRef = useRef<HTMLDivElement>(null);
+
+  const characterTags = useMemo(
+    () => activeCharacter?.tags ?? [],
+    [activeCharacter?.tags]
+  );
+
+  const [tagLayout, setTagLayout] = useState<{
+    sideIndices: number[];
+    bottomIndices: number[];
+  }>({
+    sideIndices: [],
+    bottomIndices: characterTags.map((_, i) => i),
+  });
+
   const avatarUrl = useAvatarUrl(activeCharacter?.avatarPath);
 
   useEffect(() => {
@@ -103,6 +95,113 @@ export function InspectorDrawer({
       setIsLightboxOpen(false);
     }
   }, [isOpen, activeCharacter?.id]);
+
+  useLayoutEffect(() => {
+    if (!isOpen || isGmMode || !activeCharacter) return;
+
+    const tags = activeCharacter.tags;
+    if (tags.length === 0) {
+      setTagLayout((prev) =>
+        prev.sideIndices.length === 0 && prev.bottomIndices.length === 0
+          ? prev
+          : { sideIndices: [], bottomIndices: [] }
+      );
+      return;
+    }
+
+    const computeLayout = () => {
+      const portraitEl = portraitRef.current;
+      const rightColEl = rightColRef.current;
+      const headerTextEl = headerTextRef.current;
+      const measureEl = measureContainerRef.current;
+      if (!portraitEl || !rightColEl || !headerTextEl || !measureEl) {
+        return;
+      }
+
+      const portraitHeight = portraitEl.getBoundingClientRect().height;
+      const headerTextHeight = headerTextEl.getBoundingClientRect().height;
+      const sideWidth = rightColEl.getBoundingClientRect().width;
+      const ptSide = 8; // pt-2 above side tag slot
+      const gap = 6; // gap-1.5 (6px)
+
+      const children = Array.from(measureEl.children) as HTMLElement[];
+      if (children.length === 0 || sideWidth <= 0 || portraitHeight <= 0) {
+        return;
+      }
+
+      const tagRects = children.map((el) => el.getBoundingClientRect());
+      const rowHeight = Math.max(
+        18,
+        Math.ceil(tagRects[0]?.height ?? 20)
+      );
+
+      const availableHeight = portraitHeight - headerTextHeight - ptSide;
+      const maxSideRows =
+        availableHeight >= rowHeight
+          ? Math.min(3, Math.floor((availableHeight + gap) / (rowHeight + gap)))
+          : 0;
+
+      const remaining = tags.map((_, idx) => idx);
+      const sideIndices: number[] = [];
+
+      for (let row = 0; row < maxSideRows; row++) {
+        let usedWidth = 0;
+        let isFirst = true;
+
+        while (remaining.length > 0) {
+          let chosenPos = -1;
+          for (let i = 0; i < remaining.length; i++) {
+            const tagIdx = remaining[i];
+            const tagWidth = tagRects[tagIdx]?.width ?? sideWidth + 1;
+            const needed = isFirst ? tagWidth : tagWidth + gap;
+            if (usedWidth + needed <= sideWidth + 0.5) {
+              chosenPos = i;
+              usedWidth += needed;
+              isFirst = false;
+              break;
+            }
+          }
+          if (chosenPos === -1) {
+            break;
+          }
+          const [picked] = remaining.splice(chosenPos, 1);
+          sideIndices.push(picked);
+        }
+      }
+
+      const bottomIndices = remaining;
+
+      setTagLayout((prev) => {
+        const sameSide =
+          prev.sideIndices.length === sideIndices.length &&
+          prev.sideIndices.every((v, i) => v === sideIndices[i]);
+        const sameBottom =
+          prev.bottomIndices.length === bottomIndices.length &&
+          prev.bottomIndices.every((v, i) => v === bottomIndices[i]);
+        return sameSide && sameBottom ? prev : { sideIndices, bottomIndices };
+      });
+    };
+
+    computeLayout();
+
+    const ro = new ResizeObserver(() => {
+      computeLayout();
+    });
+    if (portraitRef.current) ro.observe(portraitRef.current);
+    if (rightColRef.current) ro.observe(rightColRef.current);
+    if (headerTextRef.current) ro.observe(headerTextRef.current);
+
+    return () => ro.disconnect();
+  }, [
+    isOpen,
+    isGmMode,
+    activeCharacter,
+    activeCharacter?.id,
+    activeCharacter?.name,
+    activeCharacter?.tagline,
+    characterTags,
+    avatarUrl,
+  ]);
 
   useEffect(() => {
     if (!isLightboxOpen) return;
@@ -202,80 +301,150 @@ export function InspectorDrawer({
 
                     {activeCharacter ? (
                       <>
-                        {/* Hero: float-left portrait wrapped by name, tagline and tags */}
-                        <div className="flow-root">
-                          {avatarUrl ? (
-                            <button
-                              type="button"
-                              data-press="none"
-                              onClick={() => setIsLightboxOpen(true)}
-                              title="Открыть изображение"
-                              aria-label="Открыть изображение"
-                              className="portrait-trigger group relative float-left mr-3.5 w-[116px] aspect-[3/4] rounded-lg overflow-hidden border border-hairline bg-canvas active:scale-[0.97] transition-transform duration-150 cursor-pointer focus:outline-none focus-visible:border-accent"
-                            >
-                              <img
-                                src={avatarUrl}
-                                alt={activeCharacter.name}
-                                draggable={false}
-                                className="w-full h-full object-cover select-none"
-                              />
+                        {/* Hidden DOM measurer for exact two-slot best-fit tag packing */}
+                        {activeCharacter.tags.length > 0 && (
+                          <div
+                            ref={measureContainerRef}
+                            aria-hidden="true"
+                            className="fixed left-[-9999px] top-0 invisible pointer-events-none flex flex-wrap gap-1.5 w-[264px]"
+                          >
+                            {activeCharacter.tags.map((tag, idx) => (
                               <span
-                                aria-hidden="true"
-                                className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
+                                key={`measure-${idx}`}
+                                className="inline-flex items-center max-w-full text-[11px] px-2 py-0.5 rounded-md border font-medium leading-tight whitespace-nowrap"
                               >
-                                <SplitMaximizeIcon />
+                                <span>{tag}</span>
                               </span>
-                            </button>
-                          ) : (
-                            <div className="float-left mr-3.5 mb-2 w-[116px] aspect-[3/4] rounded-lg overflow-hidden border border-hairline bg-canvas flex items-center justify-center text-[24px] font-medium text-muted select-none">
-                              {getInitials(activeCharacter.name)}
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Two-column Hero Header: 3:4 Portrait + Name/Tagline/Side Tag Slot */}
+                        <div>
+                          <div className="flex gap-3.5 items-stretch">
+                            <div
+                              ref={portraitRef}
+                              className="w-[116px] aspect-[3/4] shrink-0"
+                            >
+                              {avatarUrl ? (
+                                <button
+                                  type="button"
+                                  data-press="none"
+                                  onClick={() => setIsLightboxOpen(true)}
+                                  title="Открыть изображение"
+                                  aria-label="Открыть изображение"
+                                  className="portrait-trigger group relative w-full h-full rounded-lg overflow-hidden border border-hairline bg-canvas active:scale-[0.97] transition-transform duration-150 cursor-pointer focus:outline-none focus-visible:border-accent"
+                                >
+                                  <img
+                                    src={avatarUrl}
+                                    alt={activeCharacter.name}
+                                    draggable={false}
+                                    className="w-full h-full object-cover select-none"
+                                  />
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
+                                  >
+                                    <SplitMaximizeIcon />
+                                  </span>
+                                </button>
+                              ) : (
+                                <div className="w-full h-full rounded-lg overflow-hidden border border-hairline bg-canvas flex items-center justify-center text-[24px] font-medium text-muted select-none">
+                                  {getInitials(activeCharacter.name)}
+                                </div>
+                              )}
                             </div>
-                          )}
 
-                          <h3 className="text-[15px] font-semibold text-primary leading-snug line-clamp-2 [overflow-wrap:anywhere]">
-                            {activeCharacter.name}
-                          </h3>
-                          {activeCharacter.tagline && (
-                            <p className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-relaxed line-clamp-4 [overflow-wrap:anywhere]">
-                              {activeCharacter.tagline}
-                            </p>
-                          )}
+                            <div
+                              ref={rightColRef}
+                              className="flex-1 min-w-0 flex flex-col"
+                            >
+                              <div ref={headerTextRef}>
+                                <h3 className="text-[15px] font-semibold text-primary leading-snug line-clamp-2 [overflow-wrap:anywhere]">
+                                  {activeCharacter.name}
+                                </h3>
+                                {activeCharacter.tagline && (
+                                  <p className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-relaxed line-clamp-4 [overflow-wrap:anywhere]">
+                                    {activeCharacter.tagline}
+                                  </p>
+                                )}
+                              </div>
 
-                          {activeCharacter.tags.length > 0 &&
+                              {tagLayout.sideIndices.length > 0 && (
+                                <div
+                                  key={`side-${activeCharacter.id}:${tagAnimCycle}`}
+                                  className="mt-auto pt-2 flex flex-wrap gap-1.5 min-w-0"
+                                >
+                                  {tagLayout.sideIndices.map((tagIdx, orderIdx) => {
+                                    const tag = activeCharacter.tags[tagIdx];
+                                    if (tag === undefined) return null;
+                                    return (
+                                      <span
+                                        key={`${tag}-${tagIdx}`}
+                                        style={{
+                                          animationDelay: `${Math.min(orderIdx, 10) * 35}ms`,
+                                        }}
+                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20 font-medium leading-tight"
+                                      >
+                                        <span className="truncate">{tag}</span>
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Bottom Full-Width Tag Slot */}
+                          {tagLayout.bottomIndices.length > 0 &&
                             (() => {
-                              const visibleLimit = 6;
-                              const displayedTags = areTagsExpanded
-                                ? activeCharacter.tags
-                                : activeCharacter.tags.slice(0, visibleLimit);
+                              const totalVisibleLimit = 8;
+                              const maxBottomCollapsed = Math.max(
+                                0,
+                                totalVisibleLimit - tagLayout.sideIndices.length
+                              );
+                              const shouldCollapse =
+                                !areTagsExpanded &&
+                                activeCharacter.tags.length > totalVisibleLimit &&
+                                tagLayout.bottomIndices.length > maxBottomCollapsed;
+                              const displayedBottomIndices = shouldCollapse
+                                ? tagLayout.bottomIndices.slice(0, maxBottomCollapsed)
+                                : tagLayout.bottomIndices;
                               const hiddenCount =
-                                activeCharacter.tags.length -
-                                displayedTags.length;
+                                tagLayout.bottomIndices.length -
+                                displayedBottomIndices.length;
 
                               return (
                                 <div
-                                  key={`${activeCharacter.id}:${tagAnimCycle}`}
-                                  className="mt-2.5"
+                                  key={`bottom-${activeCharacter.id}:${tagAnimCycle}`}
+                                  className="mt-2 flex flex-wrap gap-1.5 min-w-0"
                                 >
-                                  {displayedTags.map((tag, idx) => (
-                                    <span
-                                      key={`${tag}-${idx}`}
-                                      style={{
-                                        animationDelay: `${Math.min(idx, 10) * 35}ms`,
-                                      }}
-                                      className="animate-tag-spring inline-flex items-center align-top mr-1.5 mb-1.5 max-w-full text-[11px] px-2 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20 font-medium leading-tight"
-                                    >
-                                      <span className="truncate">{tag}</span>
-                                    </span>
-                                  ))}
+                                  {displayedBottomIndices.map((tagIdx, orderIdx) => {
+                                    const tag = activeCharacter.tags[tagIdx];
+                                    if (tag === undefined) return null;
+                                    const animIdx =
+                                      tagLayout.sideIndices.length + orderIdx;
+                                    return (
+                                      <span
+                                        key={`${tag}-${tagIdx}`}
+                                        style={{
+                                          animationDelay: `${Math.min(animIdx, 10) * 35}ms`,
+                                        }}
+                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20 font-medium leading-tight"
+                                      >
+                                        <span className="truncate">{tag}</span>
+                                      </span>
+                                    );
+                                  })}
                                   {hiddenCount > 0 && (
                                     <button
                                       type="button"
                                       onClick={() => setAreTagsExpanded(true)}
                                       style={{
-                                        animationDelay: `${Math.min(displayedTags.length, 10) * 35}ms`,
+                                        animationDelay: `${Math.min(tagLayout.sideIndices.length + displayedBottomIndices.length, 10) * 35}ms`,
                                       }}
                                       title="Показать все теги"
-                                      className="animate-tag-spring inline-flex items-center align-top mr-1.5 mb-1.5 max-w-full text-[11px] px-2 py-0.5 rounded-md bg-elevated hover:bg-elevated/80 text-[var(--text-secondary)] hover:text-primary border border-hairline leading-tight transition-colors duration-150 cursor-pointer"
+                                      className="animate-tag-spring inline-flex items-center max-w-full min-w-0 text-[11px] px-2 py-0.5 rounded-md bg-elevated hover:bg-elevated/80 text-[var(--text-secondary)] hover:text-primary border border-hairline leading-tight transition-colors duration-150 cursor-pointer"
                                     >
                                       <span>+{hiddenCount}</span>
                                     </button>

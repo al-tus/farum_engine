@@ -1,11 +1,21 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
   Check,
   Eye,
+  ImagePlus,
   Link2,
   MapPin,
+  Pencil,
   Pin,
   Plus,
   Search,
@@ -16,7 +26,13 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
+import {
+  invalidateAvatarCache,
+  setAvatarCacheEntry,
+  useAvatarUrl,
+} from "../../hooks/useAvatarUrl";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
+import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import {
@@ -24,6 +40,7 @@ import {
   normalizeRelationshipTone,
   RELATIONSHIP_TONE_LIST,
 } from "../../lib/relationshipTones";
+import { isTauriRuntime, saveCodexAvatar } from "../../lib/tauriApi";
 import { formatEffectiveNpcStatus } from "../../types";
 import type {
   CodexEntry,
@@ -42,6 +59,7 @@ import type {
 import { SecretField, SegmentedControl, TextArea, TextInput, Toggle } from "../ui";
 import { AiImportModal } from "./AiImportModal";
 import { AiImportTriggerButton } from "./AiImportTriggerButton";
+import { NpcPassportView } from "./NpcPassportView";
 
 interface CodexModalProps {
   isOpen: boolean;
@@ -109,6 +127,7 @@ function createEmptyEntry(
     staticTraits,
     dynamicState,
     secretNotes: "",
+    avatarPath: null,
     isActiveInScene: entryType === "npc",
     alwaysInclude: false,
     updatedByAi: false,
@@ -189,6 +208,77 @@ function buildAppearanceLine(entry: CodexEntry): string {
   return parts.join(" · ") || "Детали внешности не указаны";
 }
 
+function CodexSidebarItem({
+  entry,
+  isSelected,
+  onClick,
+}: {
+  entry: CodexEntry;
+  isSelected: boolean;
+  onClick: () => void;
+}) {
+  const avatarUrl = useAvatarUrl(
+    entry.entryType === "npc" ? entry.avatarPath : null
+  );
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={[
+        "w-full text-left px-2.5 py-2 rounded-[var(--radius-sm)] border transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2",
+        isSelected
+          ? "bg-elevated border-hairline text-primary"
+          : "bg-transparent border-transparent text-muted hover:bg-canvas hover:text-primary",
+      ].join(" ")}
+    >
+      <div className="min-w-0 flex items-center gap-2">
+        {entry.entryType === "location" ? (
+          <MapPin className="w-3.5 h-3.5 shrink-0 text-accent" strokeWidth={1.6} />
+        ) : entry.entryType === "npc" ? (
+          avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={entry.name}
+              draggable={false}
+              className="w-5 h-5 rounded-sm object-cover shrink-0 border border-hairline bg-canvas select-none"
+            />
+          ) : (
+            <UserRound
+              className="w-3.5 h-3.5 shrink-0 text-muted"
+              strokeWidth={1.6}
+            />
+          )
+        ) : (
+          <BookOpen
+            className="w-3.5 h-3.5 shrink-0 text-muted"
+            strokeWidth={1.6}
+          />
+        )}
+        <span className="text-[12.5px] font-medium truncate">{entry.name}</span>
+      </div>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {entry.updatedByAi && (
+          <span
+            title="Обновлено Архивариусом"
+            className="w-1.5 h-1.5 rounded-full bg-accent"
+          />
+        )}
+        {entry.alwaysInclude && (
+          <Pin className="w-3 h-3 text-muted" strokeWidth={1.6} />
+        )}
+        {entry.isActiveInScene && (
+          <span
+            title="Активен в сцене"
+            className="w-1.5 h-1.5 rounded-full border border-emerald-400 bg-emerald-400/70"
+          />
+        )}
+      </div>
+    </button>
+  );
+}
+
 export function CodexModal({
   isOpen,
   onClose,
@@ -221,6 +311,16 @@ export function CodexModal({
   const [draft, setDraft] = useState<CodexEntry | null>(null);
   const [aliasesInput, setAliasesInput] = useState("");
   const [locationTab, setLocationTab] = useState<"dossier" | "edit">("dossier");
+  const [npcMode, setNpcMode] = useState<"view" | "edit">("view");
+
+  const [pendingAvatar, setPendingAvatar] = useState<PreparedAvatarFile | null>(
+    null
+  );
+  const [originalAvatarPath, setOriginalAvatarPath] = useState<string | null>(
+    null
+  );
+  const [isDraggingAvatar, setIsDraggingAvatar] = useState(false);
+  const editAvatarInputRef = useRef<HTMLInputElement>(null);
 
   const [dossier, setDossier] = useState<LocationDossier | null>(null);
   const [entryLinks, setEntryLinks] = useState<CodexLink[]>([]);
@@ -230,6 +330,10 @@ export function CodexModal({
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isAiImportOpen, setIsAiImportOpen] = useState(false);
+
+  const existingEditAvatarUrl = useAvatarUrl(draft?.avatarPath);
+  const displayedEditAvatarUrl =
+    pendingAvatar?.previewUrl ?? existingEditAvatarUrl;
 
   // Quick link pickers
   const [linkTargetId, setLinkTargetId] = useState("");
@@ -275,6 +379,9 @@ export function CodexModal({
       setSelectedId(entry.id);
       setDraft({ ...entry });
       setAliasesInput(entry.aliases.join(", "));
+      setPendingAvatar(null);
+      setOriginalAvatarPath(entry.avatarPath ?? null);
+      setIsDraggingAvatar(false);
       setErrorMsg(null);
       setSaveFeedback(null);
       if (entry.entryType === "location" && preferDossier) {
@@ -283,6 +390,7 @@ export function CodexModal({
         setLocationTab("edit");
       }
       if (entry.entryType === "npc") {
+        setNpcMode(preferDossier ? "view" : "edit");
         const dyn = asNpcDynamic(entry.dynamicState);
         setEncTone(normalizeRelationshipTone(dyn.relationshipTone));
         setEncLocationId(
@@ -301,7 +409,11 @@ export function CodexModal({
       setSelectedId(null);
       setDraft(fresh);
       setAliasesInput("");
+      setPendingAvatar(null);
+      setOriginalAvatarPath(null);
+      setIsDraggingAvatar(false);
       setLocationTab("edit");
+      setNpcMode("edit");
       setDossier(null);
       setEntryLinks([]);
       setEncounterLogs([]);
@@ -348,7 +460,10 @@ export function CodexModal({
           ? {
               ...prev,
               isActiveInScene: latest.isActiveInScene,
+              alwaysInclude: latest.alwaysInclude,
               updatedByAi: latest.updatedByAi,
+              avatarPath:
+                npcMode === "view" ? (latest.avatarPath ?? null) : prev.avatarPath,
               dynamicState: latest.dynamicState,
               updatedAt: latest.updatedAt,
             }
@@ -356,7 +471,7 @@ export function CodexModal({
       );
       void loadEntryDetails(latest);
     }
-  }, [codexEntries, isOpen, selectedId, loadEntryDetails]);
+  }, [codexEntries, isOpen, selectedId, npcMode, loadEntryDetails]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -452,6 +567,23 @@ export function CodexModal({
     setIsSaving(true);
     setErrorMsg(null);
     try {
+      let nextAvatarPath = draft.avatarPath ?? null;
+      if (pendingAvatar) {
+        if (isTauriRuntime()) {
+          nextAvatarPath = await saveCodexAvatar(
+            pendingAvatar.fileName,
+            pendingAvatar.bytes,
+            draft.id || null,
+            originalAvatarPath
+          );
+          setAvatarCacheEntry(nextAvatarPath, pendingAvatar.previewUrl);
+        } else {
+          nextAvatarPath = pendingAvatar.previewUrl;
+        }
+      } else if (originalAvatarPath && !nextAvatarPath) {
+        invalidateAvatarCache(originalAvatarPath);
+      }
+
       const parsedAliases = aliasesInput
         .split(",")
         .map((s) => s.trim())
@@ -462,11 +594,17 @@ export function CodexModal({
         chatId: activeChatId,
         name: trimmedName,
         aliases: parsedAliases,
+        avatarPath: nextAvatarPath,
         updatedByAi: false,
       });
       setSelectedId(saved.id);
       setDraft(saved);
       setAliasesInput(saved.aliases.join(", "));
+      setPendingAvatar(null);
+      setOriginalAvatarPath(saved.avatarPath ?? null);
+      if (saved.entryType === "npc") {
+        setNpcMode("view");
+      }
       setSaveFeedback("Сохранено");
       window.setTimeout(() => setSaveFeedback(null), 1500);
       await loadEntryDetails(saved);
@@ -474,6 +612,115 @@ export function CodexModal({
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleEditAvatarFile = async (file: File) => {
+    try {
+      const prepared = await readAvatarFile(file);
+      setErrorMsg(null);
+      setPendingAvatar(prepared);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleEditAvatarInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) {
+      void handleEditAvatarFile(file);
+    }
+  };
+
+  const handleEditAvatarDrop = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingAvatar(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void handleEditAvatarFile(file);
+    }
+  };
+
+  const handleClearEditAvatar = () => {
+    setPendingAvatar(null);
+    setDraft((prev) => (prev ? { ...prev, avatarPath: null } : prev));
+  };
+
+  const handleDirectUploadAvatar = async (prepared: PreparedAvatarFile) => {
+    if (!draft?.id || !activeChatId) return;
+    setErrorMsg(null);
+    const latest = codexEntries.find((e) => e.id === draft.id) ?? draft;
+    let nextAvatarPath: string;
+    if (isTauriRuntime()) {
+      nextAvatarPath = await saveCodexAvatar(
+        prepared.fileName,
+        prepared.bytes,
+        latest.id,
+        latest.avatarPath ?? null
+      );
+      setAvatarCacheEntry(nextAvatarPath, prepared.previewUrl);
+    } else {
+      nextAvatarPath = prepared.previewUrl;
+    }
+    const saved = await saveCodexEntry({
+      ...latest,
+      chatId: activeChatId,
+      avatarPath: nextAvatarPath,
+    });
+    setDraft(saved);
+    setOriginalAvatarPath(saved.avatarPath ?? null);
+    setPendingAvatar(null);
+  };
+
+  const handleDirectClearAvatar = async () => {
+    if (!draft?.id || !activeChatId) return;
+    setErrorMsg(null);
+    const latest = codexEntries.find((e) => e.id === draft.id) ?? draft;
+    if (latest.avatarPath) {
+      invalidateAvatarCache(latest.avatarPath);
+    }
+    const saved = await saveCodexEntry({
+      ...latest,
+      chatId: activeChatId,
+      avatarPath: null,
+    });
+    setDraft(saved);
+    setOriginalAvatarPath(null);
+    setPendingAvatar(null);
+  };
+
+  const handleQuickTogglePin = async () => {
+    if (!draft?.id || !activeChatId) return;
+    setErrorMsg(null);
+    const latest = codexEntries.find((e) => e.id === draft.id) ?? draft;
+    try {
+      const saved = await saveCodexEntry({
+        ...latest,
+        chatId: activeChatId,
+        alwaysInclude: !latest.alwaysInclude,
+      });
+      setDraft(saved);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleCancelNpcEdit = () => {
+    if (draft?.id) {
+      const latest = codexEntries.find((e) => e.id === draft.id);
+      if (latest) {
+        selectExistingEntry(latest, true);
+        return;
+      }
+      setNpcMode("view");
+      return;
+    }
+    if (codexEntries.length > 0) {
+      selectExistingEntry(codexEntries[0], true);
+    } else {
+      onClose();
     }
   };
 
@@ -556,6 +803,11 @@ export function CodexModal({
     Boolean(draft?.id) &&
     draft?.entryType === "location" &&
     locationTab === "dossier";
+
+  const isNpcPassportView =
+    Boolean(draft?.id) &&
+    draft?.entryType === "npc" &&
+    npcMode === "view";
 
   return (
     <>
@@ -644,57 +896,23 @@ export function CodexModal({
                 Записей пока нет
               </div>
             ) : (
-              filteredEntries.map((entry) => {
-                const isSelected = selectedId === entry.id;
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    onClick={() => selectExistingEntry(entry, true)}
-                    className={[
-                      "w-full text-left px-2.5 py-2 rounded-[var(--radius-sm)] border transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2",
-                      isSelected
-                        ? "bg-elevated border-hairline text-primary"
-                        : "bg-transparent border-transparent text-muted hover:bg-canvas hover:text-primary",
-                    ].join(" ")}
-                  >
-                    <div className="min-w-0 flex items-center gap-2">
-                      {entry.entryType === "location" ? (
-                        <MapPin className="w-3.5 h-3.5 shrink-0 text-accent" strokeWidth={1.6} />
-                      ) : entry.entryType === "npc" ? (
-                        <UserRound className="w-3.5 h-3.5 shrink-0 text-muted" strokeWidth={1.6} />
-                      ) : (
-                        <BookOpen className="w-3.5 h-3.5 shrink-0 text-muted" strokeWidth={1.6} />
-                      )}
-                      <span className="text-[12.5px] font-medium truncate">
-                        {entry.name}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {entry.updatedByAi && (
-                        <span
-                          title="Обновлено Архивариусом"
-                          className="w-1.5 h-1.5 rounded-full bg-accent"
-                        />
-                      )}
-                      {entry.alwaysInclude && (
-                        <Pin className="w-3 h-3 text-muted" strokeWidth={1.6} />
-                      )}
-                      {entry.isActiveInScene && (
-                        <span
-                          title="Активен в сцене"
-                          className="w-1.5 h-1.5 rounded-full border border-emerald-400 bg-emerald-400/70"
-                        />
-                      )}
-                    </div>
-                  </button>
-                );
-              })
+              filteredEntries.map((entry) => (
+                <CodexSidebarItem
+                  key={entry.id}
+                  entry={entry}
+                  isSelected={selectedId === entry.id}
+                  onClick={() => selectExistingEntry(entry, true)}
+                />
+              ))
             )}
           </div>
 
-          <div className="p-2.5 border-t border-hairline shrink-0">
+          <div className="p-2.5 border-t border-hairline shrink-0 flex items-center gap-2">
+            <AiImportTriggerButton
+              iconOnly
+              title="Создать или импортировать через ИИ"
+              onClick={() => setIsAiImportOpen(true)}
+            />
             <button
               type="button"
               onClick={() =>
@@ -702,7 +920,7 @@ export function CodexModal({
                   categoryFilter === "all" ? "npc" : categoryFilter
                 )
               }
-              className="w-full h-8 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 h-9 rounded-lg bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
               <span>Новая запись</span>
@@ -714,7 +932,7 @@ export function CodexModal({
         <section className="flex-1 min-w-0 flex flex-col bg-canvas overflow-hidden">
           <header className="h-12 px-5 border-b border-hairline flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-[14px] font-medium text-primary truncate">
+              <span className="text-[15px] font-semibold text-primary truncate">
                 {draft?.name.trim() || "Новая запись Кодекса"}
               </span>
               {draft?.updatedByAi && draft.id && (
@@ -736,11 +954,63 @@ export function CodexModal({
               )}
             </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <AiImportTriggerButton
-                  compact
-                  onClick={() => setIsAiImportOpen(true)}
-                />
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isNpcPassportView && draft && (
+                  <>
+                    <button
+                      type="button"
+                      aria-pressed={draft.isActiveInScene}
+                      onClick={() =>
+                        void toggleEntryActiveInScene(
+                          draft.id,
+                          !draft.isActiveInScene
+                        )
+                      }
+                      title="Включить или убрать NPC из текущей сцены"
+                      className={[
+                        "h-7 px-2 rounded-[var(--radius-sm)] border text-[11.5px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
+                        draft.isActiveInScene
+                          ? "border-accent/50 bg-accent/10 text-primary"
+                          : "bg-recessed border-hairline text-muted hover:text-primary",
+                      ].join(" ")}
+                    >
+                      <Eye
+                        className={[
+                          "w-3.5 h-3.5 shrink-0",
+                          draft.isActiveInScene ? "text-accent" : "text-muted",
+                        ].join(" ")}
+                        strokeWidth={1.6}
+                      />
+                      <span>В сцене</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-pressed={draft.alwaysInclude}
+                      aria-label="Всегда в промпте (закрепить)"
+                      title="Всегда в промпте (закрепить)"
+                      onClick={() => void handleQuickTogglePin()}
+                      className={[
+                        "h-7 w-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0",
+                        draft.alwaysInclude
+                          ? "border-accent/50 bg-accent/10 text-accent"
+                          : "bg-recessed border-hairline text-muted hover:text-primary",
+                      ].join(" ")}
+                    >
+                      <Pin className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setNpcMode("edit")}
+                      title="Редактировать паспорт NPC"
+                      className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated hover:border-accent/50 text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Pencil className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                      <span>Редактировать</span>
+                    </button>
+                  </>
+                )}
 
                 {draft?.id && draft.entryType === "location" && (
                 <div className="inline-flex rounded-[var(--radius-sm)] border border-hairline bg-recessed p-0.5">
@@ -787,7 +1057,20 @@ export function CodexModal({
                 </div>
               )}
 
-              {(!isExistingLocationDossier || !draft?.id) && draft && (
+              {draft?.entryType === "npc" && !isNpcPassportView && (
+                <button
+                  type="button"
+                  onClick={handleCancelNpcEdit}
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary cursor-pointer"
+                >
+                  Отмена
+                </button>
+              )}
+
+              {((draft?.entryType === "npc" && !isNpcPassportView) ||
+                (draft?.entryType !== "npc" &&
+                  (!isExistingLocationDossier || !draft?.id) &&
+                  draft)) && (
                 <button
                   type="button"
                   disabled={isSaving}
@@ -826,8 +1109,24 @@ export function CodexModal({
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-5">
-            {draft && isExistingLocationDossier && dossier ? (
+          <div className="flex-1 overflow-y-auto p-5">
+            <AnimatePresence mode="wait">
+              {draft && (
+                <motion.div
+                  key={
+                    isExistingLocationDossier
+                      ? `loc-dossier:${draft.id}`
+                      : isNpcPassportView
+                        ? `npc-view:${draft.id}`
+                        : `edit:${draft.id || "new"}:${draft.entryType}`
+                  }
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -2 }}
+                  transition={FADE_CRISP}
+                  className="space-y-5"
+                >
+            {isExistingLocationDossier && dossier ? (
               /* LOCATION DOSSIER VIEW */
               <>
                 <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-2.5">
@@ -1084,9 +1383,231 @@ export function CodexModal({
                   </div>
                 )}
               </>
-            ) : draft ? (
+            ) : isNpcPassportView && npcStatic && npcDynamic ? (
+              <NpcPassportView
+                entry={draft}
+                npcStatic={npcStatic}
+                npcDynamic={npcDynamic}
+                entryLinks={entryLinks}
+                entryById={entryById}
+                onSelectEntry={(target) => selectExistingEntry(target, true)}
+                onEnterEdit={() => setNpcMode("edit")}
+                onUploadAvatar={handleDirectUploadAvatar}
+                onClearAvatar={handleDirectClearAvatar}
+                onError={(msg) => setErrorMsg(msg)}
+              />
+            ) : (
               /* FULL PASSPORT / EDITOR VIEW */
               <>
+                {draft.entryType === "npc" ? (
+                  <div className="flex flex-col sm:flex-row gap-4 items-start">
+                    {/* Left: NPC 3:4 avatar uploader */}
+                    <div className="w-[120px] shrink-0">
+                      <input
+                        ref={editAvatarInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                        onChange={handleEditAvatarInputChange}
+                        className="hidden"
+                      />
+                      {displayedEditAvatarUrl ? (
+                        <div
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsDraggingAvatar(true);
+                          }}
+                          onDragLeave={() => setIsDraggingAvatar(false)}
+                          onDrop={handleEditAvatarDrop}
+                          className={[
+                            "group relative aspect-[3/4] w-full rounded-lg overflow-hidden border bg-recessed transition-colors duration-150",
+                            isDraggingAvatar
+                              ? "border-accent"
+                              : "border-hairline hover:border-accent/60",
+                          ].join(" ")}
+                        >
+                          <button
+                            type="button"
+                            data-press="none"
+                            onClick={() => editAvatarInputRef.current?.click()}
+                            title="Изменить фото"
+                            aria-label="Изменить фото NPC"
+                            className="relative w-full h-full block active:scale-[0.97] transition-transform duration-150 cursor-pointer focus:outline-none"
+                          >
+                            <img
+                              src={displayedEditAvatarUrl}
+                              alt={draft.name || "Портрет NPC"}
+                              draggable={false}
+                              className="w-full h-full object-cover select-none"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
+                            >
+                              <Pencil
+                                className="w-5 h-5 text-primary"
+                                strokeWidth={1.7}
+                              />
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleClearEditAvatar();
+                            }}
+                            title="Убрать фото"
+                            aria-label="Убрать фото"
+                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-accent hover:border-accent/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
+                          >
+                            <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          data-press="none"
+                          onClick={() => editAvatarInputRef.current?.click()}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsDraggingAvatar(true);
+                          }}
+                          onDragLeave={() => setIsDraggingAvatar(false)}
+                          onDrop={handleEditAvatarDrop}
+                          className={[
+                            "group aspect-[3/4] w-full rounded-lg border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 active:scale-[0.97] transition-[colors,transform] duration-150 cursor-pointer focus:outline-none focus-visible:border-accent",
+                            isDraggingAvatar
+                              ? "border-accent bg-accent/10"
+                              : "border-hairline hover:border-accent/60 bg-elevated/40",
+                          ].join(" ")}
+                        >
+                          <ImagePlus
+                            className="w-6 h-6 text-muted group-hover:text-accent transition-colors duration-150"
+                            strokeWidth={1.5}
+                          />
+                          <div className="space-y-0.5 leading-tight">
+                            <div className="text-[11.5px] font-medium text-primary">
+                              Загрузить фото
+                            </div>
+                            <div className="text-[10px] text-muted">
+                              PNG, JPG, WEBP
+                            </div>
+                          </div>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Right: Name, Category, Aliases & Toggles */}
+                    <div className="flex-1 min-w-0 w-full space-y-3">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <label className="block space-y-1 md:col-span-2">
+                          <span className="block text-[11px] text-muted">
+                            Имя NPC
+                          </span>
+                          <TextInput
+                            value={draft.name}
+                            onChange={(e) =>
+                              setDraft({ ...draft, name: e.target.value })
+                            }
+                            placeholder="Имя NPC…"
+                          />
+                        </label>
+
+                        <label className="block space-y-1">
+                          <span className="block text-[11px] text-muted">
+                            Категория
+                          </span>
+                          <select
+                            value={draft.entryType}
+                            onChange={(e) =>
+                              handleTypeChange(e.target.value as CodexEntryType)
+                            }
+                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
+                          >
+                            {ENTRY_TYPE_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
+                        <label className="block space-y-1 min-w-0">
+                          <span className="block text-[11px] text-muted">
+                            Альясы / прозвища (через запятую)
+                          </span>
+                          <TextInput
+                            value={aliasesInput}
+                            onChange={(e) => setAliasesInput(e.target.value)}
+                            placeholder="Напр.: Рыжая, Связной…"
+                          />
+                        </label>
+
+                        <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
+                          <button
+                            type="button"
+                            aria-pressed={draft.isActiveInScene}
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                isActiveInScene: !draft.isActiveInScene,
+                              })
+                            }
+                            className={[
+                              "h-8 px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
+                              draft.isActiveInScene
+                                ? "border-accent/50 bg-accent/10 text-primary"
+                                : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
+                            ].join(" ")}
+                          >
+                            <Eye
+                              className={[
+                                "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
+                                draft.isActiveInScene
+                                  ? "text-accent"
+                                  : "text-[var(--text-secondary)]",
+                              ].join(" ")}
+                              strokeWidth={1.6}
+                            />
+                            <span>В сцене</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            aria-pressed={draft.alwaysInclude}
+                            aria-label="Всегда в промпте (прикрепить ко всем ходам)"
+                            title="Всегда в промпте (прикрепить ко всем ходам)"
+                            onClick={() =>
+                              setDraft({
+                                ...draft,
+                                alwaysInclude: !draft.alwaysInclude,
+                              })
+                            }
+                            className={[
+                              "h-8 w-8 sm:w-auto sm:px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
+                              draft.alwaysInclude
+                                ? "border-accent/50 bg-accent/10 text-primary"
+                                : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
+                            ].join(" ")}
+                          >
+                            <Pin
+                              className={[
+                                "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
+                                draft.alwaysInclude
+                                  ? "text-accent"
+                                  : "text-[var(--text-secondary)]",
+                              ].join(" ")}
+                              strokeWidth={1.6}
+                            />
+                            <span className="hidden sm:inline">Закреплён</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <label className="block space-y-1 md:col-span-2">
                     <span className="block text-[11px] text-muted">
@@ -1193,6 +1714,8 @@ export function CodexModal({
                     </button>
                   </div>
                 </div>
+                  </>
+                )}
 
                 {/* NPC Fields */}
                 {draft.entryType === "npc" && npcStatic && npcDynamic && (
@@ -1884,7 +2407,10 @@ export function CodexModal({
                   />
                 </div>
               </>
-            ) : null}
+            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </section>
           </motion.div>

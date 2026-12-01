@@ -51,12 +51,21 @@ pub struct BundleCharacter {
     pub avatar_ext: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundleAvatar {
+    pub base64: String,
+    pub ext: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct BundleCodex {
     pub entities: Vec<CodexEntry>,
     pub links: Vec<CodexLink>,
     pub encounters: Vec<EncounterLog>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub avatars: HashMap<String, BundleAvatar>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -326,6 +335,15 @@ pub(crate) fn export_chat_bundle_internal(
             })?
             .collect::<Result<Vec<_>, _>>()?;
 
+        let mut codex_avatars: HashMap<String, BundleAvatar> = HashMap::new();
+        for e in &entities {
+            if let (Some(base64), Some(ext)) =
+                encode_local_avatar(app_data_dir, e.avatar_path.as_deref())
+            {
+                codex_avatars.insert(e.id.clone(), BundleAvatar { base64, ext });
+            }
+        }
+
         let ws = parse_world_state_str(&world_state_raw);
         (
             cfg,
@@ -335,6 +353,7 @@ pub(crate) fn export_chat_bundle_internal(
                 entities,
                 links,
                 encounters,
+                avatars: codex_avatars,
             }),
             ws,
         )
@@ -549,13 +568,23 @@ pub(crate) fn import_chat_bundle_internal(
                     }
                 }
             }
+            let imported_avatar_path = if let Some(av) = codex.avatars.get(&e.id) {
+                decode_and_save_avatar(
+                    app_data_dir,
+                    &format!("codex-{new_eid}"),
+                    Some(&av.base64),
+                    Some(&av.ext),
+                )?
+            } else {
+                None
+            };
             tx.execute(
                 "
                 INSERT INTO codex_entries (
                     id, chat_id, entry_type, name, aliases_json, static_traits_json,
-                    dynamic_state_json, secret_notes, is_active_in_scene,
+                    dynamic_state_json, secret_notes, avatar_path, is_active_in_scene,
                     always_include, updated_by_ai, created_at, updated_at
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
                 ",
                 params![
                     new_eid,
@@ -566,6 +595,7 @@ pub(crate) fn import_chat_bundle_internal(
                     serde_json::to_string(&e.static_traits)?,
                     serde_json::to_string(&dyn_val)?,
                     e.secret_notes,
+                    imported_avatar_path,
                     if e.is_active_in_scene { 1i64 } else { 0i64 },
                     if e.always_include { 1i64 } else { 0i64 },
                     if e.updated_by_ai { 1i64 } else { 0i64 },

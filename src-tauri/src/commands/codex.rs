@@ -44,6 +44,7 @@ pub(crate) fn row_to_codex_entry(row: &Row<'_>) -> Result<CodexEntry, rusqlite::
         dynamic_state: serde_json::from_str(&dynamic_json)
             .unwrap_or_else(|_| serde_json::json!({})),
         secret_notes: row.get("secret_notes")?,
+        avatar_path: row.get("avatar_path")?,
         is_active_in_scene: active_i64 != 0,
         always_include: always_i64 != 0,
         updated_by_ai: ai_i64 != 0,
@@ -84,7 +85,7 @@ pub(crate) fn fetch_codex_entries_internal(
     let mut stmt = conn.prepare(
         "
         SELECT id, chat_id, entry_type, name, aliases_json, static_traits_json,
-               dynamic_state_json, secret_notes, is_active_in_scene,
+               dynamic_state_json, secret_notes, avatar_path, is_active_in_scene,
                always_include, updated_by_ai, created_at, updated_at
         FROM codex_entries
         WHERE chat_id = ?1
@@ -103,7 +104,7 @@ fn fetch_codex_entry_by_id(conn: &Connection, entry_id: &str) -> Result<CodexEnt
     conn.query_row(
         "
         SELECT id, chat_id, entry_type, name, aliases_json, static_traits_json,
-               dynamic_state_json, secret_notes, is_active_in_scene,
+               dynamic_state_json, secret_notes, avatar_path, is_active_in_scene,
                always_include, updated_by_ai, created_at, updated_at
         FROM codex_entries
         WHERE id = ?1
@@ -423,9 +424,9 @@ pub(crate) fn upsert_codex_entry_internal(
         "
         INSERT INTO codex_entries (
             id, chat_id, entry_type, name, aliases_json, static_traits_json,
-            dynamic_state_json, secret_notes, is_active_in_scene,
+            dynamic_state_json, secret_notes, avatar_path, is_active_in_scene,
             always_include, updated_by_ai, created_at, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
         ON CONFLICT(id) DO UPDATE SET
             entry_type = excluded.entry_type,
             name = excluded.name,
@@ -433,6 +434,7 @@ pub(crate) fn upsert_codex_entry_internal(
             static_traits_json = excluded.static_traits_json,
             dynamic_state_json = excluded.dynamic_state_json,
             secret_notes = excluded.secret_notes,
+            avatar_path = excluded.avatar_path,
             is_active_in_scene = excluded.is_active_in_scene,
             always_include = excluded.always_include,
             updated_by_ai = excluded.updated_by_ai,
@@ -447,6 +449,7 @@ pub(crate) fn upsert_codex_entry_internal(
             static_json,
             dynamic_json,
             entry.secret_notes,
+            entry.avatar_path,
             active_i64,
             always_i64,
             ai_i64,

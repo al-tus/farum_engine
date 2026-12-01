@@ -67,6 +67,7 @@ pub fn run() {
             commands::bundle::import_chat_bundle,
             commands::cards::import_character_card,
             commands::cards::save_character_avatar,
+            commands::cards::save_codex_avatar,
             commands::cards::get_avatar_data_url,
             commands::music::scan_music_folder,
             llm::client::test_connection,

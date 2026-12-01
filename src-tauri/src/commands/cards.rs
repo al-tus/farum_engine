@@ -455,23 +455,18 @@ fn detect_avatar_extension(file_name: &str, bytes: &[u8]) -> Result<&'static str
     }
 }
 
-#[tauri::command]
-pub fn save_character_avatar(
-    state: State<'_, AppState>,
-    file_name: String,
-    file_bytes: Vec<u8>,
-    character_id: Option<String>,
+fn save_avatar_internal(
+    state: &AppState,
+    file_name: &str,
+    file_bytes: &[u8],
+    target_id: String,
     previous_avatar_path: Option<String>,
 ) -> Result<String, AppError> {
     if file_bytes.is_empty() {
         return Err(AppError::Validation("Выбран пустой файл изображения".to_string()));
     }
 
-    let ext = detect_avatar_extension(&file_name, &file_bytes)?;
-    let target_id = character_id
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    let ext = detect_avatar_extension(file_name, file_bytes)?;
 
     let avatars_dir = state.app_data_dir.join("avatars");
     fs::create_dir_all(&avatars_dir)?;
@@ -479,7 +474,7 @@ pub fn save_character_avatar(
     let ts = Utc::now().timestamp_millis();
     let rel_path = format!("avatars/{target_id}-{ts}.{ext}");
     let full_path = state.app_data_dir.join(&rel_path);
-    fs::write(&full_path, &file_bytes)?;
+    fs::write(&full_path, file_bytes)?;
 
     if let Some(prev) = previous_avatar_path {
         let trimmed_prev = prev.trim();
@@ -490,15 +485,22 @@ pub fn save_character_avatar(
                     .components()
                     .any(|c| matches!(c, std::path::Component::ParentDir));
             if is_safe {
-                let ref_count: i64 = state
-                    .lock_db()?
+                let conn = state.lock_db()?;
+                let char_refs: i64 = conn
                     .query_row(
                         "SELECT COUNT(*) FROM characters WHERE avatar_path = ?1 AND id != ?2",
                         params![trimmed_prev, target_id],
                         |row| row.get(0),
                     )
                     .unwrap_or(1);
-                if ref_count == 0 {
+                let codex_refs: i64 = conn
+                    .query_row(
+                        "SELECT COUNT(*) FROM codex_entries WHERE avatar_path = ?1",
+                        params![trimmed_prev],
+                        |row| row.get(0),
+                    )
+                    .unwrap_or(1);
+                if char_refs == 0 && codex_refs == 0 {
                     let _ = fs::remove_file(state.app_data_dir.join(prev_rel));
                 }
             }
@@ -506,6 +508,37 @@ pub fn save_character_avatar(
     }
 
     Ok(rel_path)
+}
+
+#[tauri::command]
+pub fn save_character_avatar(
+    state: State<'_, AppState>,
+    file_name: String,
+    file_bytes: Vec<u8>,
+    character_id: Option<String>,
+    previous_avatar_path: Option<String>,
+) -> Result<String, AppError> {
+    let target_id = character_id
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    save_avatar_internal(&state, &file_name, &file_bytes, target_id, previous_avatar_path)
+}
+
+#[tauri::command]
+pub fn save_codex_avatar(
+    state: State<'_, AppState>,
+    file_name: String,
+    file_bytes: Vec<u8>,
+    entry_id: Option<String>,
+    previous_avatar_path: Option<String>,
+) -> Result<String, AppError> {
+    let base_id = entry_id
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    let target_id = format!("codex-{base_id}");
+    save_avatar_internal(&state, &file_name, &file_bytes, target_id, previous_avatar_path)
 }
 
 #[cfg(test)]

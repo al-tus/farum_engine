@@ -294,6 +294,8 @@ pub struct CodexEntry {
     #[serde(default)]
     pub secret_notes: String,
     #[serde(default)]
+    pub avatar_path: Option<String>,
+    #[serde(default)]
     pub is_active_in_scene: bool,
     #[serde(default)]
     pub always_include: bool,

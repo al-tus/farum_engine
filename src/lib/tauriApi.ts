@@ -101,6 +101,20 @@ export function saveCharacterAvatar(
   });
 }
 
+export function saveCodexAvatar(
+  fileName: string,
+  fileBytes: number[],
+  entryId?: string | null,
+  previousAvatarPath?: string | null
+): Promise<string> {
+  return callIpc<string>("save_codex_avatar", {
+    fileName,
+    fileBytes,
+    entryId: entryId ?? null,
+    previousAvatarPath: previousAvatarPath ?? null,
+  });
+}
+
 // Chats
 export function listChats(search?: string): Promise<ChatSummary[]> {
   return callIpc<ChatSummary[]>("list_chats", {

@@ -263,6 +263,7 @@ export function InspectorGmConsole({
         lastEncounterSummary: "",
       },
       secretNotes: "",
+      avatarPath: null,
       isActiveInScene: true,
       alwaysInclude: false,
       updatedByAi: false,

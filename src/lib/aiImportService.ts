@@ -55,6 +55,7 @@ function buildUpsertPayload(
     staticTraits: item.staticTraits,
     dynamicState,
     secretNotes: item.secretNotes,
+    avatarPath: existing?.avatarPath ?? null,
     isActiveInScene: item.isActiveInScene,
     alwaysInclude: item.alwaysInclude,
     updatedByAi: false,

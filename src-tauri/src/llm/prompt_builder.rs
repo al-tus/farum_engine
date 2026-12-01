@@ -2060,6 +2060,7 @@ mod tests {
             })
             .unwrap(),
             secret_notes: "Работает на стражу".to_string(),
+            avatar_path: None,
             is_active_in_scene: false,
             always_include: false,
             updated_by_ai: false,
@@ -2313,6 +2314,7 @@ mod tests {
             })
             .unwrap(),
             secret_notes: secret.to_string(),
+            avatar_path: None,
             is_active_in_scene: is_active,
             always_include: false,
             updated_by_ai: false,

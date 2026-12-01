@@ -896,6 +896,7 @@ pub fn apply_archivist_patch_tx(
             static_traits: merge_static_traits_append_only(&Value::Object(Map::new()), &clean_static),
             dynamic_state: merge_dynamic_state(&Value::Object(Map::new()), &new_item.dynamic_state),
             secret_notes: extracted_secret.unwrap_or_default(),
+            avatar_path: None,
             is_active_in_scene: new_item.is_active_in_scene,
             always_include: false,
             updated_by_ai: true,

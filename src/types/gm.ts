@@ -189,6 +189,7 @@ export interface CodexEntry {
   staticTraits: NpcStaticTraits | LocationStaticTraits | GenericStaticTraits | Record<string, unknown>;
   dynamicState: NpcDynamicState | LocationDynamicState | Record<string, unknown>;
   secretNotes: string;
+  avatarPath?: string | null;
   isActiveInScene: boolean;
   alwaysInclude: boolean;
   updatedByAi: boolean;
