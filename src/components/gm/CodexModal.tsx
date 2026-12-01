@@ -707,6 +707,30 @@ export function CodexModal({
     }
   };
 
+  const handleToggleStatusPersistence = async () => {
+    if (!draft?.id || !activeChatId || draft.entryType !== "npc") return;
+    setErrorMsg(null);
+    const latest = codexEntries.find((e) => e.id === draft.id) ?? draft;
+    const dyn = asNpcDynamic(latest.dynamicState);
+    const nextPersistence: NpcStatusPersistence =
+      dyn.statusPersistence === "anchored" ? "transient" : "anchored";
+    try {
+      const saved = await saveCodexEntry({
+        ...latest,
+        chatId: activeChatId,
+        dynamicState: {
+          ...dyn,
+          statusPersistence: nextPersistence,
+          statusStale:
+            nextPersistence === "anchored" ? false : dyn.statusStale,
+        },
+      });
+      setDraft(saved);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const handleCancelNpcEdit = () => {
     if (draft?.id) {
       const latest = codexEntries.find((e) => e.id === draft.id);
@@ -1394,6 +1418,7 @@ export function CodexModal({
                 onEnterEdit={() => setNpcMode("edit")}
                 onUploadAvatar={handleDirectUploadAvatar}
                 onClearAvatar={handleDirectClearAvatar}
+                onToggleStatusPersistence={handleToggleStatusPersistence}
                 onError={(msg) => setErrorMsg(msg)}
               />
             ) : (
