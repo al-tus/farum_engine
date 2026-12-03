@@ -448,6 +448,107 @@ pub fn delete_scene(state: State<'_, AppState>, scene_id: String) -> Result<(), 
     Ok(())
 }
 
+pub(crate) fn merge_scene_with_previous_internal(
+    conn: &mut Connection,
+    chat_id: &str,
+    scene_id: &str,
+) -> Result<Vec<Scene>, AppError> {
+    let now = Utc::now().to_rfc3339();
+    let tx = conn.transaction()?;
+
+    let scenes = fetch_scenes_internal(&tx, chat_id)?;
+    let target_idx = scenes
+        .iter()
+        .position(|s| s.id == scene_id)
+        .ok_or_else(|| AppError::NotFound(format!("Сцена {scene_id} не найдена")))?;
+
+    if target_idx == 0 {
+        return Err(AppError::Validation(
+            "Первую базовую сцену нельзя удалить или объединить с предыдущей".to_string(),
+        ));
+    }
+
+    let prev_scene_id = scenes[target_idx - 1].id.clone();
+    let was_last_scene = target_idx + 1 == scenes.len();
+
+    // 1. Move all messages and encounter logs from target_scene into prev_scene
+    tx.execute(
+        "UPDATE messages SET scene_id = ?1 WHERE chat_id = ?2 AND scene_id = ?3",
+        params![prev_scene_id, chat_id, scene_id],
+    )?;
+    tx.execute(
+        "UPDATE encounter_logs SET scene_id = ?1 WHERE chat_id = ?2 AND scene_id = ?3",
+        params![prev_scene_id, chat_id, scene_id],
+    )?;
+
+    // 2. Dismiss any pending Archivist patches from the canceled scene split
+    tx.execute(
+        "
+        UPDATE archivist_patches
+        SET status = 'rejected'
+        WHERE chat_id = ?1
+          AND status = 'pending'
+          AND (scene_id = ?2 OR (?3 = 1 AND scene_id = ?4))
+        ",
+        params![
+            chat_id,
+            scene_id,
+            if was_last_scene { 1i64 } else { 0i64 },
+            prev_scene_id
+        ],
+    )?;
+
+    // 3. If target_scene was the latest/active scene, reopen prev_scene as 'full' and drop stale summary
+    if was_last_scene {
+        tx.execute(
+            "
+            UPDATE scenes
+            SET context_mode = 'full',
+                summary = '',
+                is_closed = 0,
+                updated_at = ?1
+            WHERE id = ?2 AND chat_id = ?3
+            ",
+            params![now, prev_scene_id, chat_id],
+        )?;
+    }
+
+    // 4. Delete target_scene and compact order_index for remaining scenes (1, 2, 3...)
+    tx.execute(
+        "DELETE FROM scenes WHERE id = ?1 AND chat_id = ?2",
+        params![scene_id, chat_id],
+    )?;
+
+    let mut next_order = 1i64;
+    for scene in scenes.iter().filter(|s| s.id != scene_id) {
+        if scene.order_index != next_order {
+            tx.execute(
+                "UPDATE scenes SET order_index = ?1, updated_at = ?2 WHERE id = ?3",
+                params![next_order, now, scene.id],
+            )?;
+        }
+        next_order += 1;
+    }
+
+    tx.execute(
+        "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
+        params![now, chat_id],
+    )?;
+
+    tx.commit()?;
+    fetch_scenes_internal(conn, chat_id)
+}
+
+#[tauri::command]
+pub fn merge_scene_with_previous(
+    state: State<'_, AppState>,
+    chat_id: String,
+    scene_id: String,
+) -> Result<Vec<Scene>, AppError> {
+    let mut conn = state.lock_db()?;
+    merge_scene_with_previous_internal(&mut conn, &chat_id, &scene_id)
+}
+
 #[tauri::command]
 pub fn set_message_context_flag(
     state: State<'_, AppState>,
@@ -503,4 +604,115 @@ pub fn set_message_context_flag(
     msg.ooc_ttl = resolved_ttl;
     msg.updated_at = now;
     Ok(msg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::commands::chats::fetch_chat_messages_internal;
+    use crate::db::init_db_in_memory;
+
+    fn seed_chat_with_three_scenes(conn: &Connection) {
+        let now = "2026-01-01T00:00:00Z";
+        conn.execute(
+            "INSERT INTO chats (id, title, mode, created_at, updated_at) VALUES ('c1', 'Кампания', 'gm', ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        conn.execute(
+            "INSERT INTO scenes (id, chat_id, order_index, title, context_mode, summary, is_closed, created_at, updated_at) VALUES ('s1', 'c1', 1, 'Глава 1', 'summary', 'Старая сводка 1', 1, '2026-01-01T00:00:01Z', ?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO scenes (id, chat_id, order_index, title, context_mode, summary, is_closed, created_at, updated_at) VALUES ('s2', 'c1', 2, 'Глава 2', 'summary', 'Случайная сводка 2', 1, '2026-01-01T00:00:02Z', ?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO scenes (id, chat_id, order_index, title, context_mode, summary, is_closed, created_at, updated_at) VALUES ('s3', 'c1', 3, 'Глава 3', 'full', '', 0, '2026-01-01T00:00:03Z', ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        conn.execute(
+            "INSERT INTO messages (id, chat_id, role, swipes_json, active_swipe, scene_id, context_flag, created_at, updated_at) VALUES ('m1', 'c1', 'assistant', '[\"Начало\"]', 0, 's1', 'normal', '2026-01-01T00:00:10Z', ?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO messages (id, chat_id, role, swipes_json, active_swipe, scene_id, context_flag, created_at, updated_at) VALUES ('m2', 'c1', 'user', '[\"Ход во второй\"]', 0, 's2', 'normal', '2026-01-01T00:00:20Z', ?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO messages (id, chat_id, role, swipes_json, active_swipe, scene_id, context_flag, created_at, updated_at) VALUES ('m3', 'c1', 'assistant', '[\"Ход в третьей\"]', 0, 's3', 'normal', '2026-01-01T00:00:30Z', ?1)",
+            params![now],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn merge_scene_protects_first_scene() {
+        let mut conn = init_db_in_memory().unwrap();
+        seed_chat_with_three_scenes(&conn);
+
+        let err = merge_scene_with_previous_internal(&mut conn, "c1", "s1").unwrap_err();
+        assert!(matches!(err, AppError::Validation(_)));
+        assert_eq!(fetch_scenes_internal(&conn, "c1").unwrap().len(), 3);
+    }
+
+    #[test]
+    fn merge_last_scene_moves_messages_reopens_prev_as_full_and_clears_summary_and_patches() {
+        let mut conn = init_db_in_memory().unwrap();
+        seed_chat_with_three_scenes(&conn);
+
+        conn.execute(
+            "INSERT INTO archivist_patches (id, chat_id, scene_id, patch_json, status, created_at) VALUES ('p1', 'c1', 's2', '{}', 'pending', '2026-01-01T00:01:00Z')",
+            [],
+        )
+        .unwrap();
+
+        let remaining = merge_scene_with_previous_internal(&mut conn, "c1", "s3").unwrap();
+        assert_eq!(remaining.len(), 2);
+        assert_eq!(remaining[1].id, "s2");
+        assert_eq!(remaining[1].order_index, 2);
+        assert_eq!(remaining[1].context_mode, "full");
+        assert_eq!(remaining[1].summary, "");
+        assert!(!remaining[1].is_closed);
+
+        let msgs = fetch_chat_messages_internal(&conn, "c1").unwrap();
+        assert_eq!(msgs.len(), 3);
+        assert_eq!(msgs[2].scene_id.as_deref(), Some("s2"));
+
+        let active_id = resolve_active_scene_id(&conn, "c1").unwrap();
+        assert_eq!(active_id.as_deref(), Some("s2"));
+
+        let pending_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM archivist_patches WHERE chat_id = 'c1' AND status = 'pending'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(pending_count, 0);
+    }
+
+    #[test]
+    fn merge_middle_scene_moves_messages_and_renumbers_following_scenes() {
+        let mut conn = init_db_in_memory().unwrap();
+        seed_chat_with_three_scenes(&conn);
+
+        let remaining = merge_scene_with_previous_internal(&mut conn, "c1", "s2").unwrap();
+        assert_eq!(remaining.len(), 2);
+        assert_eq!(remaining[0].id, "s1");
+        assert_eq!(remaining[0].order_index, 1);
+        assert_eq!(remaining[1].id, "s3");
+        assert_eq!(remaining[1].order_index, 2);
+        assert!(!remaining[1].is_closed);
+
+        let msgs = fetch_chat_messages_internal(&conn, "c1").unwrap();
+        assert_eq!(msgs[1].scene_id.as_deref(), Some("s1"));
+    }
 }

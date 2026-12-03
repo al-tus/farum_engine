@@ -18,9 +18,11 @@ import {
   Target,
   X,
 } from "lucide-react";
+import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
+import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { getToneMeta } from "../../lib/relationshipTones";
 import {
@@ -59,6 +61,11 @@ export function NpcPassportView({
   onToggleStatusPersistence,
   onError,
 }: NpcPassportViewProps) {
+  const { settings } = useSettings();
+  const displayUserName = settings.prompts.persona.name.trim() || "Вы";
+  const resolveMacro = (text: string) =>
+    applyMessageMacros(text, entry.name, displayUserName);
+
   const avatarUrl = useAvatarUrl(entry.avatarPath);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingAvatar, setIsDraggingAvatar] = useState(false);
@@ -126,29 +133,31 @@ export function NpcPassportView({
   const toneMeta = getToneMeta(
     npcDynamic.relationshipTone,
     npcDynamic.relationshipLabel
+      ? resolveMacro(npcDynamic.relationshipLabel)
+      : npcDynamic.relationshipLabel
   );
 
-  const roleText = (npcStatic.role ?? "").trim();
+  const roleText = resolveMacro((npcStatic.role ?? "").trim());
   const passportParams = [
-    { label: "Пол", value: (npcStatic.gender ?? "").trim() },
-    { label: "Возраст", value: (npcStatic.age ?? "").trim() },
-    { label: "Рост", value: (npcStatic.height ?? "").trim() },
+    { label: "Пол", value: resolveMacro((npcStatic.gender ?? "").trim()) },
+    { label: "Возраст", value: resolveMacro((npcStatic.age ?? "").trim()) },
+    { label: "Рост", value: resolveMacro((npcStatic.height ?? "").trim()) },
   ].filter((item) => item.value.length > 0);
 
   const physicalTraits = [
-    { label: "Телосложение", value: (npcStatic.build ?? "").trim() },
-    { label: "Волосы", value: (npcStatic.hair ?? "").trim() },
-    { label: "Глаза", value: (npcStatic.eyes ?? "").trim() },
+    { label: "Телосложение", value: resolveMacro((npcStatic.build ?? "").trim()) },
+    { label: "Волосы", value: resolveMacro((npcStatic.hair ?? "").trim()) },
+    { label: "Глаза", value: resolveMacro((npcStatic.eyes ?? "").trim()) },
   ].filter((row) => row.value.length > 0);
 
   const detailTraits = [
     {
       label: "Особые приметы",
-      value: (npcStatic.distinctiveFeatures ?? "").trim(),
+      value: resolveMacro((npcStatic.distinctiveFeatures ?? "").trim()),
     },
     {
       label: "Речь и манеры",
-      value: (npcStatic.voiceAndManner ?? "").trim(),
+      value: resolveMacro((npcStatic.voiceAndManner ?? "").trim()),
     },
   ].filter((row) => row.value.length > 0);
 
@@ -156,7 +165,9 @@ export function NpcPassportView({
   const hasAppearanceSection =
     physicalTraits.length > 0 || detailTraits.length > 0;
 
-  const aliasesList = entry.aliases.map((a) => a.trim()).filter(Boolean);
+  const aliasesList = entry.aliases
+    .map((a) => resolveMacro(a.trim()))
+    .filter(Boolean);
   const mrzName =
     entry.name
       .trim()
@@ -169,20 +180,28 @@ export function NpcPassportView({
     ? entryById.get(npcDynamic.currentLocationId)
     : undefined;
   const rawStatus = (npcDynamic.status ?? "").trim();
-  const effectiveStatus = rawStatus ? formatEffectiveNpcStatus(npcDynamic) : "";
+  const effectiveStatus = rawStatus
+    ? resolveMacro(formatEffectiveNpcStatus(npcDynamic))
+    : "";
   const isAnchoredStatus = npcDynamic.statusPersistence === "anchored";
-  const currentGoalText = (npcDynamic.currentGoal ?? "").trim();
+  const currentGoalText = resolveMacro((npcDynamic.currentGoal ?? "").trim());
 
   const hasWorldCard = Boolean(
     locationEntry || effectiveStatus || currentGoalText
   );
 
-  const relationshipNoteText = (npcDynamic.relationshipNote ?? "").trim();
-  const lastEncounterText = (npcDynamic.lastEncounterSummary ?? "").trim();
+  const relationshipNoteText = resolveMacro(
+    (npcDynamic.relationshipNote ?? "").trim()
+  );
+  const lastEncounterText = resolveMacro(
+    (npcDynamic.lastEncounterSummary ?? "").trim()
+  );
   const hasRelationCard = Boolean(relationshipNoteText || lastEncounterText);
 
-  const nonEmptyFacts = npcStatic.facts.map((f) => f.trim()).filter(Boolean);
-  const secretNotesText = entry.secretNotes.trim();
+  const nonEmptyFacts = npcStatic.facts
+    .map((f) => resolveMacro(f.trim()))
+    .filter(Boolean);
+  const secretNotesText = resolveMacro(entry.secretNotes.trim());
 
   const hasAnyPassportData =
     Boolean(roleText) ||
@@ -573,7 +592,7 @@ export function NpcPassportView({
                       />
                       <div className="min-w-0 text-[13px] leading-relaxed">
                         <span className="text-muted/80 font-medium block text-[11px] mb-0.5">
-                          Причина отношения
+                          Примечание об отношении
                         </span>
                         <p className="text-primary/90 [overflow-wrap:anywhere]">
                           {relationshipNoteText}
@@ -649,7 +668,7 @@ export function NpcPassportView({
                     </span>
                     {l.note && (
                       <span className="text-muted [overflow-wrap:anywhere]">
-                        · {l.note}
+                        · {resolveMacro(l.note)}
                       </span>
                     )}
                   </button>
@@ -667,7 +686,7 @@ export function NpcPassportView({
             </div>
             <SecretField
               readOnly
-              value={entry.secretNotes}
+              value={secretNotesText}
               resetKey={`${entry.id}:passport`}
             />
           </div>

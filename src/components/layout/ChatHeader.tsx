@@ -50,7 +50,7 @@ export function ChatHeader({
     contextPreview?.contextLimit ?? settings.generation.contextLength;
 
   return (
-    <header className="h-12 shrink-0 border-b border-hairline bg-canvas px-4 flex items-center justify-between gap-3">
+    <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-4 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2.5 min-w-0">
         <h1 className="text-[14px] font-medium text-primary truncate">
           {title}

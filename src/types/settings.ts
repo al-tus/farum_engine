@@ -120,6 +120,12 @@ export interface ArchivistSettings {
   autoSummarizeOnSceneClose: boolean;
 }
 
+export interface SuggestionsSettings {
+  profileId: string | null;
+  modelOverride: string | null;
+  customPrompt: string | null;
+}
+
 export interface AppSettings {
   version: number;
   general: GeneralSettings;
@@ -128,4 +134,5 @@ export interface AppSettings {
   generation: GenerationSettings;
   prompts: PromptsSettings;
   archivist: ArchivistSettings;
+  suggestions: SuggestionsSettings;
 }

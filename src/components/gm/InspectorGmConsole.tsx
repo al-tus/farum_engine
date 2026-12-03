@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
+import { applyMessageMacros } from "../../lib/macros";
 import { SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import {
   createDefaultGmConfig,
@@ -138,6 +139,7 @@ export function InspectorGmConsole({
   } = useChat();
   const { settings } = useSettings();
   const { generation } = settings;
+  const displayUserName = settings.prompts.persona.name.trim() || "Вы";
 
   const activeProfile =
     settings.connections.profiles.find(
@@ -751,7 +753,11 @@ export function InspectorGmConsole({
                                   />
                                 )}
                                 <span className="truncate">
-                                  {effectiveStatus}
+                                  {applyMessageMacros(
+                                    effectiveStatus,
+                                    entry.name,
+                                    displayUserName
+                                  )}
                                 </span>
                               </>
                             )}
@@ -922,7 +928,13 @@ export function InspectorGmConsole({
                                   strokeWidth={1.7}
                                 />
                               )}
-                              <span className="truncate">{effectiveStatus}</span>
+                              <span className="truncate">
+                                {applyMessageMacros(
+                                  effectiveStatus,
+                                  entry.name,
+                                  displayUserName
+                                )}
+                              </span>
                             </>
                           )}
                         </div>

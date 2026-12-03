@@ -9,6 +9,7 @@ import type {
   PromptsSettings,
   SamplerKey,
   SamplerParam,
+  SuggestionsSettings,
 } from "../types";
 import {
   isTauriRuntime,
@@ -62,6 +63,18 @@ export const GENERATION_PRESETS: GenerationPreset[] = [
     presence_penalty: { enabled: false, value: 0.0 },
   },
 ];
+
+export const DEFAULT_SUGGESTIONS_PROMPT = `Ты помогаешь игроку в текстовой ролевой игре придумать 3 коротких, живых варианта следующего хода от лица персонажа игрока ({{user}}).
+
+Ключевые правила:
+1. Отвечай на ГЛАВНЫЙ АКТУАЛЬНЫЙ МОМЕНТ в самом конце последнего сообщения (прямой вопрос, пауза, действие или вызов, обращённый к {{user}}). Не реагируй на шутки из начала сообщения так, будто финальной реплики не было.
+2. Держись характера {{user}}, его отношений с персонажами в сцене и фактов сцены. Не выдумывай с потолка новых персонажей, предметы одежды или левые сюжетные ветки.
+3. Точно подстраивайся под стиль последних реплик самого игрока (1-е или 3-е лицо, оформление диалогов и действий, длина, темп). Если игрок ещё не писал, используй естественный живой стиль без лишнего пафоса.
+4. Запрещено писать 3 варианта по одному шаблону (например, начинать каждый с «Я [делаю X]. — [говорю Y]»). Меняй конструкцию: один вариант может начинаться сразу с реплики, другой — с короткого жеста и паузы, третий — с действия.
+5. Запрещены заезженные ИИ-штампы («тихо хмыкаю», «отряхиваю невидимые пылинки», «понимающий взгляд», «кривая усмешка», «лениво опираясь»). Пиши на чистом, грамотном, разговорном русском без искажённых слов.
+6. Три варианта должны давать реально разный выбор по смыслу (например: честный/прямой ответ, уход через иронию или встречный вопрос, неожиданное действие или перевод фокуса).
+7. label — конкретный короткий ярлык хода (1–3 слова по сути выбора, например: «Выбрать её», «Отшутиться», «Перевести на капитана», а не общие слова вроде «Иронично ответить»).
+8. Длина text — 1–3 готовых к отправке предложения строго от лица {{user}}, без реплик и реакций за других персонажей.`;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   version: 2,
@@ -133,6 +146,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     everyNTurns: 6,
     autoApply: false,
     autoSummarizeOnSceneClose: true,
+  },
+  suggestions: {
+    profileId: null,
+    modelOverride: null,
+    customPrompt: null,
   },
 };
 
@@ -283,6 +301,39 @@ function mergeArchivist(
   };
 }
 
+function mergeSuggestions(
+  rawSuggestions: unknown,
+  profiles: ApiProfile[]
+): SuggestionsSettings {
+  const def = DEFAULT_SETTINGS.suggestions;
+  if (
+    !rawSuggestions ||
+    typeof rawSuggestions !== "object" ||
+    Array.isArray(rawSuggestions)
+  ) {
+    return { ...def };
+  }
+
+  const obj = rawSuggestions as Record<string, unknown>;
+  const rawProfileId =
+    typeof obj.profileId === "string" &&
+    profiles.some((p) => p.id === obj.profileId)
+      ? obj.profileId
+      : null;
+  const modelOverride =
+    typeof obj.modelOverride === "string" && obj.modelOverride.trim()
+      ? obj.modelOverride
+      : null;
+  const customPrompt =
+    typeof obj.customPrompt === "string" ? obj.customPrompt : null;
+
+  return {
+    profileId: rawProfileId,
+    modelOverride,
+    customPrompt,
+  };
+}
+
 function mergeGeneral(rawGeneral: unknown): GeneralSettings {
   const def = DEFAULT_SETTINGS.general;
   if (
@@ -401,6 +452,7 @@ export function mergeSettings(raw: Partial<AppSettings>): AppSettings {
     generation: mergeGeneration(raw.generation),
     prompts: mergePrompts(raw.prompts),
     archivist: mergeArchivist(raw.archivist, profiles),
+    suggestions: mergeSuggestions(raw.suggestions, profiles),
   };
 }
 

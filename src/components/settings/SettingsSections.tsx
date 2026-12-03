@@ -34,6 +34,7 @@ import { useBackgroundMusic } from "../../hooks/useBackgroundMusic";
 import { formatBytes } from "../../lib/format";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import {
+  DEFAULT_SUGGESTIONS_PROMPT,
   GENERATION_PRESETS,
   GOOGLE_AI_STUDIO_PROFILE_TEMPLATE,
 } from "../../lib/settingsStorage";
@@ -62,6 +63,7 @@ import {
   Toggle,
 } from "../ui";
 import { SettingGroup, SettingRow } from "./SettingRow";
+import { AssistantConnectionPicker } from "./AssistantConnectionPicker";
 
 export type SettingsSectionId =
   | "general"
@@ -69,7 +71,7 @@ export type SettingsSectionId =
   | "connections"
   | "generation"
   | "prompts"
-  | "archivist"
+  | "assistants"
   | "keybindings"
   | "data";
 
@@ -115,11 +117,11 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
     description: "Профиль пользователя и глобальные системные инструкции.",
   },
   {
-    id: "archivist",
-    label: "Archivist",
-    subtitle: "Архивариус (ИИ-память)",
+    id: "assistants",
+    label: "Assistants",
+    subtitle: "Архивариус и подсказки",
     description:
-      "Фоновая нейросеть для извлечения сущностей Кодекса, связей, сводок сцен и состояния мира.",
+      "Вспомогательные модели, подключения и правила для фонового Архивариуса и быстрых подсказок ответов.",
   },
   {
     id: "keybindings",
@@ -289,6 +291,8 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
   });
   const [musicFolderError, setMusicFolderError] = useState<string | null>(null);
   const [isMaturePromptExpanded, setIsMaturePromptExpanded] = useState(false);
+  const [isSuggestionsPromptExpanded, setIsSuggestionsPromptExpanded] =
+    useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [dataFeedback, setDataFeedback] = useState<{
     type: "success" | "error";
@@ -1701,16 +1705,16 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       ),
     },
 
-    // 5.5 Archivist
+    // 5.5 Assistants (Archivist & Reply Suggestions)
     {
       id: "archivist-enabled",
-      section: "archivist",
-      sectionLabel: "Archivist",
-      groupTitle: "Работа Архивариуса",
+      section: "assistants",
+      sectionLabel: "Assistants",
+      groupTitle: "Архивариус (ИИ-память)",
       title: "Включить фонового Архивариуса",
       description:
         "Автоматически или по запросу извлекает NPC, локации, связи, итоги встреч и изменения состояния мира из GM-кампании.",
-      keywords: "archivist архивариус память кодекс gm ии",
+      keywords: "assistants archivist архивариус память кодекс gm ии",
       render: (badge) => (
         <SettingRow
           title="Включить фонового Архивариуса"
@@ -1732,84 +1736,41 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     },
     {
       id: "archivist-connection",
-      section: "archivist",
-      sectionLabel: "Archivist",
-      groupTitle: "Модель и подключение",
+      section: "assistants",
+      sectionLabel: "Assistants",
+      groupTitle: "Архивариус (ИИ-память)",
       title: "Профиль API и модель Архивариуса",
       description:
-        "Можно выделить отдельный быстрый и недорогой профиль (например, Gemini 3.5 Flash-Lite), не меняя основную модель чата.",
-      keywords: "archivist gemini google ai studio model profile модель",
+        "Можно выделить отдельный быстрый и недорогой профиль, не меняя основную модель чата.",
+      keywords: "assistants archivist архивариус api key model profile модель быстрая",
       render: (badge) => (
         <SettingRow
           title="Профиль API и модель Архивариуса"
-          description="Можно выделить отдельный быстрый и недорогой профиль (например, Gemini 3.5 Flash-Lite), не меняя основную модель чата."
+          description="Можно выделить отдельный быстрый и недорогой профиль, не меняя основную модель чата."
           categoryBadge={badge}
           stacked
         >
-          <div className="space-y-3 pt-1">
-            <div className="flex items-end gap-2 flex-wrap">
-              <label className="flex-1 min-w-[220px] space-y-1">
-                <span className="block text-[11.5px] text-muted">
-                  Профиль из Connections
-                </span>
-                <select
-                  value={settings.archivist.profileId ?? ""}
-                  onChange={(e) =>
-                    updateSettings((prev) => ({
-                      ...prev,
-                      archivist: {
-                        ...prev.archivist,
-                        profileId: e.target.value || null,
-                      },
-                    }))
-                  }
-                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
-                >
-                  <option value="">
-                    Использовать активный профиль чата ({activeProfile.name})
-                  </option>
-                  {settings.connections.profiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.modelId || "модель не задана"})
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {!hasGoogleAiProfile && (
-                <button
-                  type="button"
-                  onClick={() => handleAddGoogleAiProfile(true)}
-                  className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-accent inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  <span>Добавить профиль Google AI Studio</span>
-                </button>
-              )}
-            </div>
-
-            <label className="block space-y-1">
-              <span className="block text-[11.5px] text-muted">
-                Model ID (опционально)
-              </span>
-              <TextInput
-                value={settings.archivist.modelOverride}
-                placeholder="gemini-3.5-flash-lite (если пусто — используется модель профиля)"
-                className="font-mono text-[12.5px]"
-                onChange={(e) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    archivist: {
-                      ...prev.archivist,
-                      modelOverride: e.target.value,
-                    },
-                  }))
-                }
-              />
-              <span className="block text-[11px] text-muted">
-                Рекомендуется: gemini-3.5-flash-lite или быстрая дешёвая модель.
-              </span>
-            </label>
+          <div className="space-y-3">
+            <AssistantConnectionPicker
+              allowUseCurrentChat={false}
+              profileId={settings.archivist.profileId}
+              modelOverride={settings.archivist.modelOverride || null}
+              onChangeProfileId={(nextId) =>
+                updateSettings((prev) => ({
+                  ...prev,
+                  archivist: { ...prev.archivist, profileId: nextId },
+                }))
+              }
+              onChangeModelOverride={(nextModel) =>
+                updateSettings((prev) => ({
+                  ...prev,
+                  archivist: {
+                    ...prev.archivist,
+                    modelOverride: nextModel ?? "",
+                  },
+                }))
+              }
+            />
 
             <ArchivistTestPanel />
           </div>
@@ -1818,13 +1779,13 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     },
     {
       id: "archivist-triggers",
-      section: "archivist",
-      sectionLabel: "Archivist",
-      groupTitle: "Триггеры и применение патчей",
+      section: "assistants",
+      sectionLabel: "Assistants",
+      groupTitle: "Архивариус · Триггеры и патчи",
       title: "Режим запуска",
       description:
         "Когда запускать фоновый разбор ходов для обновления Кодекса и World State HUD.",
-      keywords: "trigger режим запуска сцена ходы архивариус",
+      keywords: "assistants trigger режим запуска сцена ходы архивариус archivist",
       render: (badge) => (
         <SettingRow
           title="Режим запуска"
@@ -1878,13 +1839,13 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     },
     {
       id: "archivist-auto-apply",
-      section: "archivist",
-      sectionLabel: "Archivist",
-      groupTitle: "Триггеры и применение патчей",
+      section: "assistants",
+      sectionLabel: "Assistants",
+      groupTitle: "Архивариус · Триггеры и патчи",
       title: "Применять патчи автоматически (без подтверждения)",
       description:
         "Если выключено, патч сохраняется в очередь на проверку («Память: +N»). Если включено — применяется сразу с пометкой updated_by_ai.",
-      keywords: "auto apply патч подтверждение дифф",
+      keywords: "assistants auto apply патч подтверждение дифф архивариус archivist",
       render: (badge) => (
         <SettingRow
           title="Применять патчи автоматически (без подтверждения)"
@@ -1906,13 +1867,13 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     },
     {
       id: "archivist-auto-summarize",
-      section: "archivist",
-      sectionLabel: "Archivist",
-      groupTitle: "Триггеры и применение патчей",
+      section: "assistants",
+      sectionLabel: "Assistants",
+      groupTitle: "Архивариус · Триггеры и патчи",
       title: "Генерировать сводку при закрытии сцены",
       description:
         "Автоматически заполнять summary закрытой сцены при переходе к новой сцене.",
-      keywords: "summary сводка закрытие сцены",
+      keywords: "assistants summary сводка закрытие сцены архивариус archivist",
       render: (badge) => (
         <SettingRow
           title="Генерировать сводку при закрытии сцены"
@@ -1934,6 +1895,129 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
           />
         </SettingRow>
       ),
+    },
+    {
+      id: "suggestions-settings",
+      section: "assistants",
+      sectionLabel: "Assistants",
+      groupTitle: "ПОДСКАЗКИ ОТВЕТОВ (SUGGESTIONS)",
+      title: "Модель и стиль подсказок («Лампочка»)",
+      description:
+        "Настройка модели и стиля для 3 быстрых вариантов ответа по кнопке «Лампочка».",
+      keywords:
+        "assistants подсказки suggestions лампочка lightbulb варианты ответа стиль промпт архивариус archivist",
+      render: (badge) => {
+        const isPromptCustomized =
+          settings.suggestions.customPrompt !== null &&
+          settings.suggestions.customPrompt.trim().length > 0 &&
+          settings.suggestions.customPrompt.trim() !==
+            DEFAULT_SUGGESTIONS_PROMPT.trim();
+
+        return (
+          <SettingRow
+            title="Модель и стиль подсказок («Лампочка»)"
+            description="Настройка модели и стиля для 3 быстрых вариантов ответа по кнопке «Лампочка»."
+            categoryBadge={badge}
+            stacked
+          >
+            <div>
+              <AssistantConnectionPicker
+                allowUseCurrentChat
+                profileId={settings.suggestions.profileId}
+                modelOverride={settings.suggestions.modelOverride}
+                onChangeProfileId={(nextId) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    suggestions: { ...prev.suggestions, profileId: nextId },
+                  }))
+                }
+                onChangeModelOverride={(nextModel) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    suggestions: {
+                      ...prev.suggestions,
+                      modelOverride: nextModel,
+                    },
+                  }))
+                }
+              />
+
+              <div className="flex justify-end mt-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsSuggestionsPromptExpanded((v) => !v)}
+                  className="text-[12px] text-[var(--text-secondary)] hover:text-primary transition-colors duration-150 cursor-pointer select-none"
+                >
+                  {isSuggestionsPromptExpanded
+                    ? "Скрыть промпт"
+                    : "Показать промпт"}
+                </button>
+              </div>
+
+              <AnimatePresence initial={false}>
+                {isSuggestionsPromptExpanded && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0, marginTop: 0 }}
+                    animate={{ height: "auto", opacity: 1, marginTop: 10 }}
+                    exit={{ height: 0, opacity: 0, marginTop: 0 }}
+                    transition={SPRING_COLLAPSE}
+                    className="overflow-hidden space-y-2"
+                  >
+                    <TextArea
+                      rows={8}
+                      showTokenHint
+                      value={
+                        settings.suggestions.customPrompt ??
+                        DEFAULT_SUGGESTIONS_PROMPT
+                      }
+                      placeholder={DEFAULT_SUGGESTIONS_PROMPT}
+                      className="font-mono text-[12px]"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateSettings((prev) => ({
+                          ...prev,
+                          suggestions: {
+                            ...prev.suggestions,
+                            customPrompt:
+                              val.trim() === DEFAULT_SUGGESTIONS_PROMPT.trim()
+                                ? null
+                                : val,
+                          },
+                        }));
+                      }}
+                    />
+
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <span className="text-[11px] text-muted leading-snug">
+                        Формат JSON для 3 вариантов добавляется приложением автоматически — здесь можно свободно менять длину, тон и стиль.
+                      </span>
+
+                      {isPromptCustomized && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateSettings((prev) => ({
+                              ...prev,
+                              suggestions: {
+                                ...prev.suggestions,
+                                customPrompt: null,
+                              },
+                            }))
+                          }
+                          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                        >
+                          <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+                          <span>Сбросить по умолчанию</span>
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </SettingRow>
+        );
+      },
     },
 
     // 6. Keybindings
@@ -2656,13 +2740,25 @@ export function SettingsSectionView({
     <div className="space-y-6">
       {sectionId === "generation" && <GenerationModelBanner />}
 
-      {Array.from(groups.entries()).map(([groupTitle, groupItems]) => (
-        <SettingGroup key={groupTitle} title={groupTitle}>
-          {groupItems.map((item) => (
-            <div key={item.id}>{item.render()}</div>
-          ))}
-        </SettingGroup>
-      ))}
+      {Array.from(groups.entries()).map(([groupTitle, groupItems]) => {
+        const isSuggestionsGroup =
+          sectionId === "assistants" &&
+          groupTitle === "ПОДСКАЗКИ ОТВЕТОВ (SUGGESTIONS)";
+        return (
+          <div
+            key={groupTitle}
+            className={
+              isSuggestionsGroup ? "pt-6 border-t border-hairline" : undefined
+            }
+          >
+            <SettingGroup title={groupTitle}>
+              {groupItems.map((item) => (
+                <div key={item.id}>{item.render()}</div>
+              ))}
+            </SettingGroup>
+          </div>
+        );
+      })}
 
       {sectionId === "generation" && unsupportedItems.length > 0 && (
         <section className="pt-2 border-t border-hairline">

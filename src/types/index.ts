@@ -9,6 +9,7 @@ export type {
   ImportBundleResult,
   Message,
   MessageRole,
+  ReplySuggestion,
   StreamEvent,
 } from "./chat";
 export {
@@ -69,5 +70,6 @@ export type {
   SamplerKey,
   SamplerParam,
   SendShortcut,
+  SuggestionsSettings,
   UserPersona,
 } from "./settings";

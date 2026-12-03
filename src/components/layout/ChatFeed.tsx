@@ -18,6 +18,7 @@ import {
   Sparkles,
   Terminal,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
@@ -53,19 +54,27 @@ function stripThinkTags(text: string): string {
 
 function SceneDivider({
   scene,
+  sceneIndex,
+  prevSceneTitle,
+  messageCount,
   hiddenCount,
   isLocallyExpanded,
   isSummarizing,
   onToggleLocalExpand,
   onSummarizeScene,
+  onMergeWithPrevious,
   onUpdateScene,
 }: {
   scene: Scene;
+  sceneIndex: number;
+  prevSceneTitle?: string;
+  messageCount: number;
   hiddenCount: number;
   isLocallyExpanded: boolean;
   isSummarizing: boolean;
   onToggleLocalExpand: () => void;
   onSummarizeScene: () => void;
+  onMergeWithPrevious: () => Promise<void>;
   onUpdateScene: (
     sceneId: string,
     patch: {
@@ -79,6 +88,8 @@ function SceneDivider({
   const [titleDraft, setTitleDraft] = useState(scene.title);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [summaryDraft, setSummaryDraft] = useState(scene.summary);
+  const [confirmMergeOpen, setConfirmMergeOpen] = useState(false);
+  const [isMerging, setIsMerging] = useState(false);
 
   useEffect(() => {
     setTitleDraft(scene.title);
@@ -87,6 +98,23 @@ function SceneDivider({
   useEffect(() => {
     setSummaryDraft(scene.summary);
   }, [scene.summary]);
+
+  useEffect(() => {
+    if (messageCount === 0) {
+      setConfirmMergeOpen(false);
+    }
+  }, [messageCount, scene.id]);
+
+  const handleMerge = async () => {
+    if (isMerging) return;
+    setIsMerging(true);
+    try {
+      await onMergeWithPrevious();
+      setConfirmMergeOpen(false);
+    } finally {
+      setIsMerging(false);
+    }
+  };
 
   const commitTitle = () => {
     setIsRenaming(false);
@@ -170,8 +198,83 @@ function SceneDivider({
               void onUpdateScene(scene.id, { contextMode: mode })
             }
           />
+
+          {sceneIndex > 0 && (
+            <button
+              type="button"
+              disabled={isMerging}
+              onClick={() => {
+                if (messageCount === 0) {
+                  void handleMerge();
+                } else {
+                  setConfirmMergeOpen((v) => !v);
+                }
+              }}
+              title={
+                messageCount === 0
+                  ? "Отменить новую сцену и вернуться к предыдущей"
+                  : "Объединить с предыдущей сценой (сообщения сохранятся)"
+              }
+              aria-label={
+                messageCount === 0
+                  ? "Отменить новую сцену и вернуться к предыдущей"
+                  : "Объединить с предыдущей сценой (сообщения сохранятся)"
+              }
+              className={[
+                "w-7 h-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:opacity-45",
+                confirmMergeOpen
+                  ? "bg-accent-subtle border-accent/50 text-accent"
+                  : "bg-transparent border-transparent hover:border-hairline text-[var(--text-secondary)] hover:text-accent",
+              ].join(" ")}
+            >
+              {isMerging ? (
+                <Loader2
+                  className="w-3.5 h-3.5 animate-spin text-accent"
+                  strokeWidth={1.6}
+                />
+              ) : (
+                <Undo2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+              )}
+            </button>
+          )}
         </div>
       </div>
+
+      <AnimatePresence initial={false}>
+        {confirmMergeOpen && messageCount > 0 && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING_COLLAPSE}
+            className="overflow-hidden"
+          >
+            <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 flex items-center justify-between gap-3 flex-wrap">
+              <span className="text-[12px] text-primary/90 [overflow-wrap:anywhere]">
+                Объединить «{scene.title}» с предыдущей сценой? Все сообщения сохранятся и перейдут в «{prevSceneTitle ?? "предыдущую сцену"}».
+              </span>
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
+                <button
+                  type="button"
+                  disabled={isMerging}
+                  onClick={() => setConfirmMergeOpen(false)}
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-muted hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  disabled={isMerging}
+                  onClick={() => void handleMerge()}
+                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-medium text-primary transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {isMerging ? "Объединение…" : "Объединить"}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence initial={false}>
         {isSummaryOpen && (
@@ -291,6 +394,7 @@ export function ChatFeed() {
     removeMessage,
     switchSwipe,
     updateScene,
+    mergeSceneWithPrevious,
     summarizeSceneAction,
     summarizingSceneIds,
     setMessageContextFlag,
@@ -733,16 +837,20 @@ export function ChatFeed() {
 
     return (
       <div>
-        {sortedScenes.map((scene) => {
+        {sortedScenes.map((scene, sceneIdx) => {
           const sceneMessages = messages.filter((m) => m.sceneId === scene.id);
           const isFolded = scene.contextMode !== "full";
           const isLocallyExpanded = Boolean(expandedFoldedScenes[scene.id]);
           const showMessages = !isFolded || isLocallyExpanded;
+          const prevScene = sceneIdx > 0 ? sortedScenes[sceneIdx - 1] : undefined;
 
           return (
             <div key={scene.id}>
               <SceneDivider
                 scene={scene}
+                sceneIndex={sceneIdx}
+                prevSceneTitle={prevScene?.title}
+                messageCount={sceneMessages.length}
                 hiddenCount={sceneMessages.length}
                 isLocallyExpanded={isLocallyExpanded}
                 isSummarizing={Boolean(summarizingSceneIds[scene.id])}
@@ -753,6 +861,7 @@ export function ChatFeed() {
                   }))
                 }
                 onSummarizeScene={() => void summarizeSceneAction(scene.id)}
+                onMergeWithPrevious={() => mergeSceneWithPrevious(scene.id)}
                 onUpdateScene={updateScene}
               />
               <AnimatePresence initial={false}>

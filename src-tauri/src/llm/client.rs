@@ -18,8 +18,8 @@ use crate::commands::settings::read_settings_from_dir;
 use crate::error::AppError;
 use crate::llm::gm_secrets::GmSecretsStreamFilter;
 use crate::llm::prompt_builder::{
-    build_completion_messages, build_completions_request, build_gm_prompt, estimate_tokens,
-    SettingsSnapshot,
+    append_continue_scene_remark, build_completion_messages, build_completions_request,
+    build_gm_prompt, estimate_tokens, SettingsSnapshot,
 };
 use crate::llm::think_filter::ThinkTagStreamFilter;
 use crate::models::{Character, CodexEntry, GmConfig, Message, ModelCapabilities, Scene, WorldState};
@@ -29,6 +29,7 @@ use crate::state::AppState;
 #[serde(tag = "mode", rename_all = "camelCase")]
 pub enum GenerateMode {
     NewReply,
+    ContinueScene,
     Regenerate {
         #[serde(rename = "messageId")]
         message_id: String,
@@ -37,6 +38,26 @@ pub enum GenerateMode {
         #[serde(rename = "messageId")]
         message_id: String,
     },
+}
+
+fn should_append_continue_remark(mode: &GenerateMode, history: &[Message]) -> bool {
+    match mode {
+        GenerateMode::ContinueScene => true,
+        GenerateMode::Regenerate { .. } => {
+            let last_active = history.iter().rev().find(|m| {
+                if m.context_flag == "muted" {
+                    return false;
+                }
+                m.swipes
+                    .get(m.active_swipe)
+                    .or_else(|| m.swipes.first())
+                    .map(|s| !s.trim().is_empty())
+                    .unwrap_or(false)
+            });
+            matches!(last_active, Some(m) if m.role == "assistant")
+        }
+        GenerateMode::NewReply | GenerateMode::Continue { .. } => false,
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -406,7 +427,7 @@ pub async fn generate_reply(
 
         let (history_for_prompt, target_msg_id, target_swipe_idx, prefix_text, backup_swipes) =
             match &mode {
-            GenerateMode::NewReply => {
+            GenerateMode::NewReply | GenerateMode::ContinueScene => {
                 let new_msg_id = Uuid::new_v4().to_string();
                 let swipes = vec![String::new()];
                 let swipes_json = serde_json::to_string(&swipes)?;
@@ -533,7 +554,7 @@ pub async fn generate_reply(
     });
 
     // 4. Build prompt messages and dynamic sampler payload
-    let prompt_messages = if chat_mode == "gm" {
+    let mut prompt_messages = if chat_mode == "gm" {
         let cfg = gm_config.unwrap_or_default();
         build_gm_prompt(
             &settings,
@@ -549,6 +570,28 @@ pub async fn generate_reply(
     } else {
         build_completion_messages(&settings, character.as_ref(), &history_for_prompt)
     };
+
+    if should_append_continue_remark(&mode, &history_for_prompt) {
+        let char_name = if chat_mode == "gm" {
+            if chat_title.trim().is_empty() {
+                "Мастер"
+            } else {
+                chat_title.trim()
+            }
+        } else {
+            character
+                .as_ref()
+                .map(|c| c.name.as_str())
+                .filter(|n| !n.trim().is_empty())
+                .unwrap_or("Assistant")
+        };
+        append_continue_scene_remark(
+            &mut prompt_messages,
+            &settings,
+            chat_mode == "gm",
+            char_name,
+        );
+    }
 
     let supported_from_profile = profile
         .cached_models
@@ -962,6 +1005,15 @@ pub async fn generate_reply(
     Ok(saved)
 }
 
+#[tauri::command]
+pub async fn continue_scene_generation(
+    state: State<'_, AppState>,
+    chat_id: String,
+    on_event: Channel<StreamEvent>,
+) -> Result<Message, AppError> {
+    generate_reply(state, chat_id, GenerateMode::ContinueScene, on_event).await
+}
+
 #[allow(clippy::too_many_arguments)]
 fn handle_cancelled(
     state: &AppState,
@@ -1017,7 +1069,7 @@ fn rollback_if_empty(
 ) {
     if let Ok(conn) = state.lock_db() {
         match mode {
-            GenerateMode::NewReply => {
+            GenerateMode::NewReply | GenerateMode::ContinueScene => {
                 let _ = conn.execute("DELETE FROM messages WHERE id = ?1", params![target_msg_id]);
             }
             GenerateMode::Regenerate { .. } => {

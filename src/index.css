@@ -200,11 +200,42 @@
   will-change: transform;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-tag-spring {
-    animation: none;
+@keyframes corona-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
   }
-  .animate-ai-orb {
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-corona-breathe {
+  animation: corona-breathe 1.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes suggestion-glide-in {
+  0% {
+    opacity: 0;
+    transform: translate(-14px, 14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+}
+
+.animate-suggestion-glide {
+  animation: suggestion-glide-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tag-spring,
+  .animate-ai-orb,
+  .animate-corona-breathe,
+  .animate-suggestion-glide {
     animation: none;
   }
   .portrait-arrow-tr,

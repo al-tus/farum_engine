@@ -23,6 +23,7 @@ import type {
   MessageContextFlag,
   MessageRole,
   ModelCapabilities,
+  ReplySuggestion,
   Scene,
   SceneContextMode,
   StreamEvent,
@@ -235,6 +236,13 @@ export function deleteScene(sceneId: string): Promise<void> {
   return callIpc<void>("delete_scene", { sceneId });
 }
 
+export function mergeSceneWithPrevious(
+  chatId: string,
+  sceneId: string
+): Promise<Scene[]> {
+  return callIpc<Scene[]>("merge_scene_with_previous", { chatId, sceneId });
+}
+
 // Codex, World State, GM Screen & Context X-Ray
 export function updateWorldState(
   chatId: string,
@@ -438,6 +446,28 @@ export function generateReply(
     chatId,
     mode,
     onEvent: channel,
+  });
+}
+
+export function continueSceneGeneration(
+  chatId: string,
+  onEvent: (event: StreamEvent) => void
+): Promise<Message> {
+  const channel = new Channel<StreamEvent>();
+  channel.onmessage = onEvent;
+  return callIpc<Message>("continue_scene_generation", {
+    chatId,
+    onEvent: channel,
+  });
+}
+
+export function generateReplySuggestions(
+  chatId: string,
+  draftHint?: string | null
+): Promise<ReplySuggestion[]> {
+  return callIpc<ReplySuggestion[]>("generate_reply_suggestions", {
+    chatId,
+    draftHint: draftHint?.trim() ? draftHint.trim() : null,
   });
 }
 

@@ -24,6 +24,7 @@ import {
   addMessage as ipcAddMessage,
   applyArchivistPatch as ipcApplyArchivistPatch,
   cancelGeneration as ipcCancelGeneration,
+  continueSceneGeneration as ipcContinueSceneGeneration,
   createChat as ipcCreateChat,
   createCodexLink as ipcCreateCodexLink,
   createGmCampaign as ipcCreateGmCampaign,
@@ -37,6 +38,7 @@ import {
   deleteScene as ipcDeleteScene,
   exportChatBundle as ipcExportChatBundle,
   generateReply as ipcGenerateReply,
+  generateReplySuggestions as ipcGenerateReplySuggestions,
   getChatMessages as ipcGetChatMessages,
   getLocationDossier as ipcGetLocationDossier,
   importCharacterCard as ipcImportCharacterCard,
@@ -49,6 +51,7 @@ import {
   listEncounterLogs as ipcListEncounterLogs,
   listEntryLinks as ipcListEntryLinks,
   listScenes as ipcListScenes,
+  mergeSceneWithPrevious as ipcMergeSceneWithPrevious,
   previewContext as ipcPreviewContext,
   rejectArchivistPatch as ipcRejectArchivistPatch,
   renameChat as ipcRenameChat,
@@ -84,6 +87,7 @@ import {
   type Message,
   type MessageContextFlag,
   type RelationshipTone,
+  type ReplySuggestion,
   type Scene,
   type SceneContextMode,
   type WorldState,
@@ -157,6 +161,7 @@ interface ChatContextValue {
     }
   ) => Promise<void>;
   deleteScene: (sceneId: string) => Promise<void>;
+  mergeSceneWithPrevious: (sceneId: string) => Promise<void>;
   renameChat: (chatId: string, title: string) => Promise<void>;
   deleteChat: (chatId: string) => Promise<void>;
   sendMessage: (
@@ -169,6 +174,9 @@ interface ChatContextValue {
     oocTtl?: number | null
   ) => Promise<void>;
   generateReply: (mode?: GenerateMode) => Promise<void>;
+  requestReplySuggestions: (
+    draftHint?: string | null
+  ) => Promise<ReplySuggestion[]>;
   stopGeneration: () => Promise<void>;
   editMessage: (messageId: string, content: string) => Promise<void>;
   removeMessage: (messageId: string, cascadeAfter?: boolean) => Promise<void>;
@@ -329,6 +337,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const lastGenParamsByChatRef = useRef<
     Record<string, { chatId: string; mode: GenerateMode }>
   >({});
+  const sceneMergeEpochRef = useRef<Record<string, number>>({});
 
   const fallbackMessagesRef = useRef<Record<string, Message[]>>({
     ...FALLBACK_MESSAGES,
@@ -646,9 +655,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       isArchivingRef.current[targetId] = true;
       setIsArchivingByChatId((prev) => ({ ...prev, [targetId]: true }));
       setArchivistError(null);
+      const mergeEpochAtStart = sceneMergeEpochRef.current[targetId] ?? 0;
 
       try {
         const record = await ipcRunArchivist(targetId, scope);
+        if ((sceneMergeEpochRef.current[targetId] ?? 0) !== mergeEpochAtStart) {
+          if (record.status === "pending") {
+            void ipcRejectArchivistPatch(record.id).catch(() => {});
+          }
+          return null;
+        }
         if (record.status === "applied") {
           const [nextChats, nextCodex, nextScenes] = await Promise.all([
             ipcListChats(searchQuery),
@@ -691,8 +707,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       setSummarizingSceneIds((prev) => ({ ...prev, [sceneId]: true }));
       setArchivistError(null);
+      const mergeEpochAtStart = sceneMergeEpochRef.current[targetId] ?? 0;
       try {
         const updated = await ipcSummarizeScene(targetId, sceneId);
+        if ((sceneMergeEpochRef.current[targetId] ?? 0) !== mergeEpochAtStart) {
+          if (!updated.summary || updated.isClosed) {
+            // Re-clear stale summary if scene was reopened via merge while summarizing
+            void ipcUpdateScene(sceneId, { summary: "" }).catch(() => {});
+          }
+          return null;
+        }
         if (targetId === activeChatIdRef.current) {
           setScenes((prev) =>
             prev.map((s) => (s.id === sceneId ? updated : s))
@@ -1391,6 +1415,81 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [isTauri]
   );
 
+  const mergeSceneWithPrevious = useCallback(
+    async (sceneId: string) => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return;
+
+      sceneMergeEpochRef.current[targetChatId] =
+        (sceneMergeEpochRef.current[targetChatId] ?? 0) + 1;
+      setArchivistError(null);
+      setIsArchivingByChatId((prev) => ({ ...prev, [targetChatId]: false }));
+
+      if (!isTauri) {
+        const currentScenes = [
+          ...(fallbackScenesRef.current[targetChatId] ?? []),
+        ].sort((a, b) => a.orderIndex - b.orderIndex);
+        const idx = currentScenes.findIndex((s) => s.id === sceneId);
+        if (idx <= 0) return;
+
+        const prevScene = currentScenes[idx - 1];
+        const wasLastScene = idx + 1 === currentScenes.length;
+
+        const currentMsgs = fallbackMessagesRef.current[targetChatId] ?? [];
+        const movedMsgs = currentMsgs.map((m) =>
+          m.sceneId === sceneId ? { ...m, sceneId: prevScene.id } : m
+        );
+        fallbackMessagesRef.current[targetChatId] = movedMsgs;
+        messagesCacheRef.current[targetChatId] = movedMsgs;
+
+        const nextScenes = currentScenes
+          .filter((s) => s.id !== sceneId)
+          .map((s, orderIdx) => {
+            const updatedBase =
+              wasLastScene && s.id === prevScene.id
+                ? { ...s, contextMode: "full" as const, summary: "", isClosed: false }
+                : s;
+            return { ...updatedBase, orderIndex: orderIdx + 1 };
+          });
+        fallbackScenesRef.current[targetChatId] = nextScenes;
+
+        if (activeChatIdRef.current === targetChatId) {
+          setScenes(nextScenes);
+          setRawMessages(movedMsgs);
+          setSummarizingSceneIds((prev) => {
+            const next = { ...prev };
+            delete next[sceneId];
+            delete next[prevScene.id];
+            return next;
+          });
+          setPendingPatches([]);
+        }
+        await refreshChats();
+        return;
+      }
+
+      const [nextScenes, nextMsgs] = await Promise.all([
+        ipcMergeSceneWithPrevious(targetChatId, sceneId),
+        ipcGetChatMessages(targetChatId),
+      ]);
+      const nextPatches = await ipcListArchivistPatches(targetChatId, "pending");
+      messagesCacheRef.current[targetChatId] = nextMsgs;
+
+      if (activeChatIdRef.current === targetChatId) {
+        setScenes(nextScenes);
+        setRawMessages(nextMsgs);
+        setPendingPatches(nextPatches);
+        setSummarizingSceneIds((prev) => {
+          const next = { ...prev };
+          delete next[sceneId];
+          return next;
+        });
+      }
+      await refreshChats();
+    },
+    [isTauri, refreshChats]
+  );
+
   const renameChat = useCallback(
     async (chatId: string, title: string) => {
       const trimmed = title.trim();
@@ -1528,7 +1627,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       }));
 
       try {
-        const finalMsg = await ipcGenerateReply(targetChatId, mode, (ev) => {
+        const onStreamEvent = (ev: import("../types").StreamEvent) => {
           const eventChatId = ev.data.chatId;
           const eventRequestId = ev.data.requestId;
 
@@ -1680,7 +1779,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               return next;
             });
           }
-        });
+        };
+
+        const finalMsg =
+          mode.mode === "continueScene"
+            ? await ipcContinueSceneGeneration(targetChatId, onStreamEvent)
+            : await ipcGenerateReply(targetChatId, mode, onStreamEvent);
 
         // Reload messages from SQLite so decremented oocTtl and final state stay exact
         const refreshedMsgs = await ipcGetChatMessages(targetChatId);
@@ -1775,6 +1879,32 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       await runGeneration(chatId, mode);
     },
     [runGeneration]
+  );
+
+  const requestReplySuggestions = useCallback(
+    async (draftHint?: string | null): Promise<ReplySuggestion[]> => {
+      const chatId = activeChatIdRef.current;
+      if (!chatId) return [];
+      if (!isTauri) {
+        const hintSuffix = draftHint?.trim() ? ` (${draftHint.trim()})` : "";
+        return [
+          {
+            label: "Прямолинейно",
+            text: `Не сводя взгляда, делаю шаг вперёд${hintSuffix}. — Давай без обиняков: что здесь происходит?`,
+          },
+          {
+            label: "Отшутиться",
+            text: `Усмехаюсь, слегка поправляя воротник${hintSuffix}. — Звучит почти как приглашение на неприятности.`,
+          },
+          {
+            label: "Осмотреться",
+            text: `Выдерживаю короткую паузу и медленно осматриваю помещение, прежде чем ответить${hintSuffix}.`,
+          },
+        ];
+      }
+      return ipcGenerateReplySuggestions(chatId, draftHint);
+    },
+    [isTauri]
   );
 
   const retryLastGeneration = useCallback(async () => {
@@ -2704,11 +2834,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         createScene,
         updateScene,
         deleteScene,
+        mergeSceneWithPrevious,
         renameChat,
         deleteChat,
         sendMessage,
         setMessageContextFlag,
         generateReply,
+        requestReplySuggestions,
         stopGeneration,
         editMessage,
         removeMessage,

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  BookMarked,
   Database,
   FileText,
   Keyboard,
@@ -9,6 +8,7 @@ import {
   Search,
   Sliders,
   SlidersHorizontal,
+  Sparkles,
   Type,
   X,
 } from "lucide-react";
@@ -35,7 +35,7 @@ const SECTION_ICONS: Record<
   connections: Plug,
   generation: SlidersHorizontal,
   prompts: FileText,
-  archivist: BookMarked,
+  assistants: Sparkles,
   keybindings: Keyboard,
   data: Database,
 };

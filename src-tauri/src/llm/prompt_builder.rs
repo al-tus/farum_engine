@@ -36,6 +36,14 @@ impl Default for ArchivistConfig {
     }
 }
 
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SuggestionsConfig {
+    pub profile_id: Option<String>,
+    pub model_override: Option<String>,
+    pub custom_prompt: Option<String>,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SettingsSnapshot {
@@ -44,6 +52,7 @@ pub struct SettingsSnapshot {
     pub generation: GenerationConfig,
     pub prompts: PromptsConfig,
     pub archivist: ArchivistConfig,
+    pub suggestions: SuggestionsConfig,
 }
 
 impl Default for SettingsSnapshot {
@@ -54,6 +63,7 @@ impl Default for SettingsSnapshot {
             generation: GenerationConfig::default(),
             prompts: PromptsConfig::default(),
             archivist: ArchivistConfig::default(),
+            suggestions: SuggestionsConfig::default(),
         }
     }
 }
@@ -486,6 +496,63 @@ pub fn estimate_tokens(text: &str) -> usize {
     ((chars as f64) / 3.5).ceil() as usize
 }
 
+pub fn normalize_consecutive_assistant_messages(
+    messages: Vec<ChatCompletionMessage>,
+) -> Vec<ChatCompletionMessage> {
+    let mut normalized: Vec<ChatCompletionMessage> = Vec::with_capacity(messages.len());
+    for msg in messages {
+        if msg.role == "assistant" {
+            if let Some(prev) = normalized.last_mut() {
+                if prev.role == "assistant" {
+                    let trimmed_next = msg.content.trim();
+                    if !trimmed_next.is_empty() {
+                        if !prev.content.trim().is_empty() {
+                            prev.content.push_str("\n\n");
+                        }
+                        prev.content.push_str(&msg.content);
+                    }
+                    continue;
+                }
+            }
+        }
+        normalized.push(msg);
+    }
+    normalized
+}
+
+pub fn build_continue_scene_remark(
+    settings: &SettingsSnapshot,
+    is_gm: bool,
+    char_name: &str,
+) -> String {
+    let user_name = settings.prompts.persona.name.trim();
+    let effective_user = if user_name.is_empty() {
+        "User"
+    } else {
+        user_name
+    };
+
+    let template = if is_gm {
+        "[Системная ремарка: {{user}} сейчас воздерживается от реплик и активных действий. Не превращай это в искусственное событие и не заставляй всех обращать на него внимание, если сцена может спокойно идти дальше — просто развивай диалоги между NPC и события вокруг. Исключение: если к {{user}} только что напрямую обратились в упор и ждут ответа, NPC могут естественно отреагировать на его паузу согласно своему характеру. Никогда не пиши реплики, мысли или действия за {{user}}.]"
+    } else {
+        "[Системная ремарка: {{user}} сейчас молчит и просто наблюдает за происходящим. Естественно продолжай сцену и действия от лица {{char}}, не дописывая реплики, мысли или решения за {{user}}.]"
+    };
+
+    apply_macros(template, char_name, effective_user)
+}
+
+pub fn append_continue_scene_remark(
+    messages: &mut Vec<ChatCompletionMessage>,
+    settings: &SettingsSnapshot,
+    is_gm: bool,
+    char_name: &str,
+) {
+    messages.push(ChatCompletionMessage {
+        role: "user".to_string(),
+        content: build_continue_scene_remark(settings, is_gm, char_name),
+    });
+}
+
 pub fn apply_macros(input: &str, char_name: &str, user_name: &str) -> String {
     if !input.contains("{{") {
         return input.to_string();
@@ -685,7 +752,7 @@ pub fn build_completion_messages(
         });
     }
 
-    result
+    normalize_consecutive_assistant_messages(result)
 }
 
 #[derive(Debug, Clone)]
@@ -1751,7 +1818,7 @@ pub fn build_gm_prompt(
     let total_estimated_tokens = preview_blocks.iter().map(|b| b.estimated_tokens).sum();
 
     BuiltPrompt {
-        llm_messages: result,
+        llm_messages: normalize_consecutive_assistant_messages(result),
         preview: ContextPreview {
             total_estimated_tokens,
             context_limit: settings.generation.context_length,
@@ -2413,5 +2480,230 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(!full_text.contains("Трактирщик Боб"));
+    }
+
+    #[test]
+    fn replaces_user_macro_across_all_codex_lod_layers() {
+        let mut settings = SettingsSnapshot::default();
+        settings.prompts.persona.name = "Лиам".to_string();
+        settings.generation.context_length = 32768;
+
+        let active_npc = CodexEntry {
+            id: "npc_active".to_string(),
+            chat_id: "c1".to_string(),
+            entry_type: "npc".to_string(),
+            name: "Элион".to_string(),
+            aliases: vec![],
+            static_traits: json!({
+                "role": "Телохранитель {{user}}",
+                "voiceAndManner": "Говорит с {{user}} на ты",
+                "facts": ["Служил отцу {{user}}"]
+            }),
+            dynamic_state: json!({
+                "relationshipTone": "friendly",
+                "relationshipNote": "Благодарен {{user}} за спасение",
+                "status": "прикрывает {{user}}",
+                "currentGoal": "Защитить {{user}}",
+                "lastEncounterSummary": "Помог {{user}} в порту"
+            }),
+            secret_notes: "Скрывает от {{user}} своё прошлое".to_string(),
+            avatar_path: None,
+            is_active_in_scene: true,
+            always_include: false,
+            updated_by_ai: false,
+            created_at: String::new(),
+            updated_at: "2026-01-01T00:00:00Z".to_string(),
+        };
+
+        let mentioned_npc = CodexEntry {
+            id: "npc_mentioned".to_string(),
+            chat_id: "c1".to_string(),
+            entry_type: "npc".to_string(),
+            name: "Акари".to_string(),
+            aliases: vec![],
+            static_traits: json!({ "role": "Связной {{user}}" }),
+            dynamic_state: json!({
+                "relationshipTone": "wary",
+                "relationshipNote": "Не доверяет {{user}}",
+                "status": "ждёт письма от {{user}}",
+                "currentGoal": "Проверить {{user}}",
+                "lastEncounterSummary": "Спорила с {{user}}"
+            }),
+            secret_notes: "Шпионит за {{user}}".to_string(),
+            avatar_path: None,
+            is_active_in_scene: false,
+            always_include: false,
+            updated_by_ai: false,
+            created_at: String::new(),
+            updated_at: "2026-01-02T00:00:00Z".to_string(),
+        };
+
+        let radar_npc = CodexEntry {
+            id: "npc_radar".to_string(),
+            chat_id: "c1".to_string(),
+            entry_type: "npc".to_string(),
+            name: "Ворн".to_string(),
+            aliases: vec![],
+            static_traits: json!({ "role": "Капитан наёмников {{user}}" }),
+            dynamic_state: json!({
+                "status": "ищет {{user}}",
+                "currentGoal": "Перехватить {{user}} у причала"
+            }),
+            secret_notes: "Купил долги {{user}}".to_string(),
+            avatar_path: None,
+            is_active_in_scene: false,
+            always_include: false,
+            updated_by_ai: false,
+            created_at: String::new(),
+            updated_at: "2026-01-03T00:00:00Z".to_string(),
+        };
+
+        let history = vec![Message {
+            id: "m1".to_string(),
+            chat_id: "c1".to_string(),
+            role: "user".to_string(),
+            swipes: vec!["Нужно предупредить Акари.".to_string()],
+            active_swipe: 0,
+            model: None,
+            token_count: None,
+            scene_id: None,
+            context_flag: "normal".to_string(),
+            ooc_ttl: None,
+            gm_hidden_notes: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }];
+
+        let built = build_gm_prompt(
+            &settings,
+            "Порт",
+            &GmConfig::default(),
+            &WorldState::default(),
+            "",
+            &[],
+            &[active_npc, mentioned_npc, radar_npc],
+            &history,
+        );
+
+        let layer1 = built
+            .preview
+            .blocks
+            .iter()
+            .find(|b| b.id == "codex_lore")
+            .unwrap();
+        let layer2 = built
+            .preview
+            .blocks
+            .iter()
+            .find(|b| b.id == "codex_auto_mention")
+            .unwrap();
+        let layer3 = built
+            .preview
+            .blocks
+            .iter()
+            .find(|b| b.id == "codex_offscreen_radar")
+            .unwrap();
+
+        for block in [layer1, layer2, layer3] {
+            assert!(!block.content.contains("{{"));
+            assert!(block.content.contains("Лиам"));
+        }
+        assert!(layer1.content.contains("Отношение к Лиам: дружелюбное — Благодарен Лиам за спасение"));
+        assert!(layer2.content.contains("Не доверяет Лиам"));
+        assert!(layer3.content.contains("Перехватить Лиам у причала"));
+        assert!(layer3.content.contains("Купил долги Лиам"));
+    }
+
+    #[test]
+    fn merges_consecutive_assistant_messages_and_appends_continue_remark() {
+        let mut settings = SettingsSnapshot::default();
+        settings.prompts.persona.name = "Лиам".to_string();
+        settings.generation.context_length = 32768;
+
+        let character = Character {
+            id: "ch1".to_string(),
+            name: "Нора".to_string(),
+            tagline: String::new(),
+            description: String::new(),
+            personality: String::new(),
+            scenario: String::new(),
+            first_message: String::new(),
+            example_dialogue: String::new(),
+            system_prompt: String::new(),
+            post_history_instructions: String::new(),
+            avatar_path: None,
+            tags: vec![],
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+
+        let history = vec![
+            Message {
+                id: "m1".to_string(),
+                chat_id: "c1".to_string(),
+                role: "user".to_string(),
+                swipes: vec!["Привет".to_string()],
+                active_swipe: 0,
+                model: None,
+                token_count: None,
+                scene_id: None,
+                context_flag: "normal".to_string(),
+                ooc_ttl: None,
+                gm_hidden_notes: None,
+                created_at: String::new(),
+                updated_at: String::new(),
+            },
+            Message {
+                id: "m2".to_string(),
+                chat_id: "c1".to_string(),
+                role: "assistant".to_string(),
+                swipes: vec!["Первый ответ.".to_string()],
+                active_swipe: 0,
+                model: None,
+                token_count: None,
+                scene_id: None,
+                context_flag: "normal".to_string(),
+                ooc_ttl: None,
+                gm_hidden_notes: None,
+                created_at: String::new(),
+                updated_at: String::new(),
+            },
+            Message {
+                id: "m3".to_string(),
+                chat_id: "c1".to_string(),
+                role: "assistant".to_string(),
+                swipes: vec!["Второе продолжение.".to_string()],
+                active_swipe: 0,
+                model: None,
+                token_count: None,
+                scene_id: None,
+                context_flag: "normal".to_string(),
+                ooc_ttl: None,
+                gm_hidden_notes: None,
+                created_at: String::new(),
+                updated_at: String::new(),
+            },
+        ];
+
+        let mut msgs = build_completion_messages(&settings, Some(&character), &history);
+        let assistant_msgs: Vec<&ChatCompletionMessage> =
+            msgs.iter().filter(|m| m.role == "assistant").collect();
+        assert_eq!(assistant_msgs.len(), 1);
+        assert_eq!(
+            assistant_msgs[0].content,
+            "Первый ответ.\n\nВторое продолжение."
+        );
+
+        append_continue_scene_remark(&mut msgs, &settings, false, "Нора");
+        let last = msgs.last().unwrap();
+        assert_eq!(last.role, "user");
+        assert!(last.content.contains("Лиам сейчас молчит"));
+        assert!(last.content.contains("от лица Нора"));
+        assert!(!last.content.contains("{{"));
+
+        let gm_remark = build_continue_scene_remark(&settings, true, "Порт");
+        assert!(gm_remark.contains("Лиам сейчас воздерживается"));
+        assert!(gm_remark.contains("диалоги между NPC"));
+        assert!(!gm_remark.contains("{{"));
     }
 }

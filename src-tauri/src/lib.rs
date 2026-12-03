@@ -41,6 +41,7 @@ pub fn run() {
             commands::gm::create_scene,
             commands::gm::update_scene,
             commands::gm::delete_scene,
+            commands::gm::merge_scene_with_previous,
             commands::gm::set_message_context_flag,
             commands::codex::update_world_state,
             commands::codex::update_gm_scratchpad,
@@ -72,7 +73,9 @@ pub fn run() {
             commands::music::scan_music_folder,
             llm::client::test_connection,
             llm::client::generate_reply,
+            llm::client::continue_scene_generation,
             llm::client::cancel_generation,
+            llm::suggestions::generate_reply_suggestions,
         ])
         .run(tauri::generate_context!())
         .expect("error while running farum");

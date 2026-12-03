@@ -90,8 +90,14 @@ export interface ImportBundleResult {
   mode: ChatMode;
 }
 
+export interface ReplySuggestion {
+  label: string;
+  text: string;
+}
+
 export type GenerateMode =
   | { mode: "newReply" }
+  | { mode: "continueScene" }
   | { mode: "regenerate"; messageId: string }
   | { mode: "continue"; messageId: string };
 

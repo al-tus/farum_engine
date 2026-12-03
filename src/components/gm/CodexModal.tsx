@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
+import { useSettings } from "../../context/SettingsContext";
 import {
   invalidateAvatarCache,
   setAvatarCacheEntry,
@@ -34,6 +35,7 @@ import {
 import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
+import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import {
   getToneMeta,
@@ -304,6 +306,9 @@ export function CodexModal({
     removeEncounterLog,
     applyAiImport,
   } = useChat();
+
+  const { settings } = useSettings();
+  const displayUserName = settings.prompts.persona.name.trim() || "Вы";
 
   const [categoryFilter, setCategoryFilter] = useState<FilterCategory>("all");
   const [search, setSearch] = useState("");
@@ -815,7 +820,16 @@ export function CodexModal({
     }
   };
 
-  const entryById = new Map(codexEntries.map((e) => [e.id, e]));
+  const entryById = useMemo(
+    () => new Map(codexEntries.map((e) => [e.id, e])),
+    [codexEntries]
+  );
+
+  const resolveDisplayMacro = useCallback(
+    (text: string, charName?: string | null) =>
+      applyMessageMacros(text, charName ?? draft?.name, displayUserName),
+    [draft?.name, displayUserName]
+  );
 
   const npcStatic = draft ? asNpcStatic(draft.staticTraits) : null;
   const npcDynamic = draft ? asNpcDynamic(draft.dynamicState) : null;
@@ -1163,18 +1177,18 @@ export function CodexModal({
                         </h3>
                         {locStatic?.region && (
                           <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-muted">
-                            {locStatic.region}
+                            {resolveDisplayMacro(locStatic.region, dossier.location.name)}
                           </span>
                         )}
                         {locStatic?.atmosphere && (
                           <span className="text-[11px] px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-muted">
-                            {locStatic.atmosphere}
+                            {resolveDisplayMacro(locStatic.atmosphere, dossier.location.name)}
                           </span>
                         )}
                       </div>
                       {locStatic?.description && (
                         <p className="text-[12.5px] text-primary/90 leading-relaxed">
-                          {locStatic.description}
+                          {resolveDisplayMacro(locStatic.description, dossier.location.name)}
                         </p>
                       )}
                     </div>
@@ -1209,7 +1223,7 @@ export function CodexModal({
                             Текущая обстановка
                           </span>
                           <span className="text-primary">
-                            {locDynamic.currentCondition}
+                            {resolveDisplayMacro(locDynamic.currentCondition, dossier.location.name)}
                           </span>
                         </div>
                       )}
@@ -1219,7 +1233,7 @@ export function CodexModal({
                             Последние события
                           </span>
                           <span className="text-primary">
-                            {locDynamic.latestEvents}
+                            {resolveDisplayMacro(locDynamic.latestEvents, dossier.location.name)}
                           </span>
                         </div>
                       )}
@@ -1274,6 +1288,8 @@ export function CodexModal({
                         const tone = getToneMeta(
                           dyn.relationshipTone,
                           dyn.relationshipLabel
+                            ? resolveDisplayMacro(dyn.relationshipLabel, item.entry.name)
+                            : dyn.relationshipLabel
                         );
                         const matchingLink = entryLinks.find(
                           (l) =>
@@ -1326,13 +1342,13 @@ export function CodexModal({
                               </div>
 
                               <div className="text-[11.5px] text-muted truncate">
-                                {buildAppearanceLine(item.entry)}
+                                {resolveDisplayMacro(buildAppearanceLine(item.entry), item.entry.name)}
                               </div>
 
                               {dyn.relationshipNote && (
                                 <div className="text-[12px] text-primary/90">
                                   <span className="text-muted">Отношение: </span>
-                                  {dyn.relationshipNote}
+                                  {resolveDisplayMacro(dyn.relationshipNote, item.entry.name)}
                                 </div>
                               )}
 
@@ -1341,7 +1357,7 @@ export function CodexModal({
                                   <span className="text-primary/80">
                                     Последняя встреча:{" "}
                                   </span>
-                                  {encounterText}
+                                  {resolveDisplayMacro(encounterText, item.entry.name)}
                                 </div>
                               )}
                             </div>
@@ -1395,7 +1411,9 @@ export function CodexModal({
                             </div>
                             <div className="text-[11px] text-muted truncate">
                               {item.entry.entryType}
-                              {item.linkNote ? ` · ${item.linkNote}` : ""}
+                              {item.linkNote
+                                ? ` · ${resolveDisplayMacro(item.linkNote, item.entry.name)}`
+                                : ""}
                             </div>
                           </div>
                           <span className="text-[11px] text-muted shrink-0">
@@ -2093,7 +2111,7 @@ export function CodexModal({
                                       )}
                                     </div>
                                     <div className="text-primary">
-                                      {log.outcome}
+                                      {resolveDisplayMacro(log.outcome, draft?.name)}
                                     </div>
                                   </div>
                                   <button
@@ -2352,7 +2370,7 @@ export function CodexModal({
                                 </button>
                                 {l.note && (
                                   <span className="text-muted truncate">
-                                    · {l.note}
+                                    · {resolveDisplayMacro(l.note, other?.name ?? draft?.name)}
                                   </span>
                                 )}
                               </div>

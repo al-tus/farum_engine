@@ -1,33 +1,61 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowUp, Plus, Square } from "lucide-react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
+import { ArrowUp, FastForward, Lightbulb, Plus, Square } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "../../context/SettingsContext";
 import { FADE_CRISP, SPRING_POP, SPRING_TACTILE } from "../../lib/motion";
 import type { MessageContextFlag } from "../../types";
 
 interface ComposerProps {
+  containerRef?: RefObject<HTMLDivElement | null>;
   value: string;
   placeholder?: string;
   isGenerating?: boolean;
   isGmMode?: boolean;
   defaultOocTtl?: number;
+  isSuggestionsOpen?: boolean;
+  isLoadingSuggestions?: boolean;
+  hasSuggestionsFeature?: boolean;
+  focusSignal?: number;
   onChange: (value: string) => void;
   onSend: (options?: {
     contextFlag?: MessageContextFlag;
     oocTtl?: number | null;
   }) => void;
+  onContinueScene?: () => void;
+  onToggleSuggestions?: () => void;
+  onCloseSuggestions?: () => void;
   onStop?: () => void;
   onCreateScene?: (title: string) => Promise<void>;
 }
 
+const BUTTON_MORPH_TRANSITION = {
+  duration: 0.16,
+  ease: [0.22, 1, 0.36, 1] as const,
+};
+
 export function Composer({
+  containerRef,
   value,
   placeholder = "Написать сообщение…",
   isGenerating = false,
   isGmMode = false,
   defaultOocTtl = 2,
+  isSuggestionsOpen = false,
+  isLoadingSuggestions = false,
+  hasSuggestionsFeature = false,
+  focusSignal = 0,
   onChange,
   onSend,
+  onContinueScene,
+  onToggleSuggestions,
+  onCloseSuggestions,
   onStop,
   onCreateScene,
 }: ComposerProps) {
@@ -40,7 +68,6 @@ export function Composer({
   const [newSceneTitle, setNewSceneTitle] = useState("");
   const [sendPulseCount, setSendPulseCount] = useState(0);
   const prevHeightRef = useRef<number>(0);
-  const prevCanSendRef = useRef(false);
 
   useEffect(() => {
     if (!isGmMode) {
@@ -48,6 +75,18 @@ export function Composer({
       setIsNewSceneOpen(false);
     }
   }, [isGmMode]);
+
+  useEffect(() => {
+    if (focusSignal === 0) return;
+    window.requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        const len = el.value.length;
+        el.setSelectionRange(len, len);
+      }
+    });
+  }, [focusSignal]);
 
   useLayoutEffect(() => {
     const el = textareaRef.current;
@@ -64,14 +103,11 @@ export function Composer({
   }, [value]);
 
   const canSend = value.trim().length > 0;
-  const justActivatedSend = canSend && !prevCanSendRef.current;
-
-  useEffect(() => {
-    prevCanSendRef.current = canSend;
-  }, [canSend]);
+  const isContinueMode = !isGenerating && !isOocActive && !canSend;
 
   const triggerSend = () => {
     if (isGenerating || !value.trim()) return;
+    onCloseSuggestions?.();
     setSendPulseCount((c) => c + 1);
     if (isGmMode && isOocActive) {
       onSend({ contextFlag: "ooc", oocTtl: defaultOocTtl });
@@ -79,6 +115,12 @@ export function Composer({
     } else {
       onSend();
     }
+  };
+
+  const triggerContinueScene = () => {
+    if (isGenerating || !isContinueMode || !onContinueScene) return;
+    onCloseSuggestions?.();
+    onContinueScene();
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -91,7 +133,10 @@ export function Composer({
 
     if (shouldSend) {
       e.preventDefault();
-      triggerSend();
+      // Strict misclick guard: Enter on empty input never triggers Continue Scene.
+      if (value.trim()) {
+        triggerSend();
+      }
     }
   };
 
@@ -104,7 +149,13 @@ export function Composer({
   };
 
   const shortcutLabel = sendShortcut === "enter" ? "Enter" : "Ctrl+Enter";
-  const hintKey = isGenerating ? "generating" : isOocActive ? "ooc" : sendShortcut;
+  const hintKey = isGenerating
+    ? "generating"
+    : isOocActive
+      ? "ooc"
+      : isContinueMode
+        ? "continue"
+        : sendShortcut;
   const hintText = isGenerating
     ? "Идёт генерация ответа…"
     : isOocActive
@@ -114,7 +165,10 @@ export function Composer({
         : "Ctrl+Enter — отправить · Enter — новая строка";
 
   return (
-    <div className="shrink-0 bg-canvas px-6 pb-4 pt-2">
+    <div
+      ref={containerRef}
+      className="relative z-20 shrink-0 bg-transparent px-6 pb-4 pt-2"
+    >
       <div className="relative max-w-[var(--reading-max-width)] mx-auto">
         {/* Inline new scene popover */}
         <AnimatePresence>
@@ -185,6 +239,27 @@ export function Composer({
             className="flex-1 bg-transparent px-1.5 py-1 text-[15px] leading-[1.55] text-primary placeholder:text-muted focus:outline-none resize-none max-h-[200px]"
           />
 
+          {!isGenerating && hasSuggestionsFeature && onToggleSuggestions && (
+            <button
+              type="button"
+              data-press="none"
+              onClick={onToggleSuggestions}
+              aria-pressed={isSuggestionsOpen}
+              aria-label="Подсказать 3 варианта ответа"
+              title="Подсказать 3 варианта ответа (если начать писать идею — разовьёт её)"
+              className={[
+                "w-8 h-8 rounded-md flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 cursor-pointer",
+                isLoadingSuggestions
+                  ? "text-accent bg-accent-subtle/60 animate-pulse"
+                  : isSuggestionsOpen
+                    ? "text-accent bg-accent-subtle/60"
+                    : "text-muted hover:text-primary hover:bg-white/[0.04]",
+              ].join(" ")}
+            >
+              <Lightbulb className="w-4 h-4" strokeWidth={1.7} />
+            </button>
+          )}
+
           {isGmMode && !isGenerating && (
             <button
               type="button"
@@ -220,6 +295,24 @@ export function Composer({
               >
                 <Square className="w-3.5 h-3.5 fill-current" strokeWidth={1.6} />
               </motion.button>
+            ) : isContinueMode ? (
+              <motion.button
+                key="continue"
+                type="button"
+                data-press="none"
+                onClick={triggerContinueScene}
+                disabled={!onContinueScene}
+                initial={{ opacity: 0, scale: 0.86 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.86 }}
+                whileTap={{ scale: 0.92 }}
+                transition={BUTTON_MORPH_TRANSITION}
+                aria-label="Промолчать и продолжить сцену"
+                title="Промолчать и продолжить сцену"
+                className="w-8 h-8 rounded-md bg-recessed hover:bg-elevated border border-hairline hover:border-accent/50 text-muted hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              >
+                <FastForward className="w-4 h-4" strokeWidth={1.7} />
+              </motion.button>
             ) : (
               <motion.button
                 key="send"
@@ -227,14 +320,14 @@ export function Composer({
                 data-press="none"
                 onClick={triggerSend}
                 disabled={!canSend}
-                initial={{ opacity: 0, scale: 0.88 }}
+                initial={{ opacity: 0, scale: 0.86 }}
                 animate={{
                   opacity: canSend ? 1 : 0.35,
-                  scale: justActivatedSend ? [0.92, 1.04, 1] : 1,
+                  scale: 1,
                 }}
-                exit={{ opacity: 0, scale: 0.88 }}
+                exit={{ opacity: 0, scale: 0.86 }}
                 whileTap={canSend ? { scale: 0.92 } : undefined}
-                transition={SPRING_POP}
+                transition={BUTTON_MORPH_TRANSITION}
                 aria-label="Отправить сообщение"
                 title={`Отправить (${shortcutLabel})`}
                 className="w-8 h-8 rounded-md bg-accent hover:bg-accent-hover disabled:hover:bg-accent text-primary flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:cursor-default"

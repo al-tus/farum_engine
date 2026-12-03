@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CharacterLibraryModal } from "./components/characters";
 import {
   ArchivistReviewModal,
@@ -12,11 +12,13 @@ import {
   Composer,
   HomeScreen,
   InspectorDrawer,
+  ReplySuggestionsOverlay,
   Sidebar,
 } from "./components/layout";
 import { SettingsModal } from "./components/settings";
 import type { SettingsSectionId } from "./components/settings/SettingsSections";
 import { useChat } from "./context/ChatContext";
+import { useReplySuggestions } from "./hooks/useReplySuggestions";
 import type { CodexEntryType, MessageContextFlag } from "./types";
 
 export function App() {
@@ -28,10 +30,15 @@ export function App() {
     createChat,
     createScene,
     sendMessage,
+    generateReply,
+    requestReplySuggestions,
     stopGeneration,
   } = useChat();
 
   const [draft, setDraft] = useState("");
+  const [composerFocusSignal, setComposerFocusSignal] = useState(0);
+  const [composerHeight, setComposerHeight] = useState(96);
+  const composerWrapperRef = useRef<HTMLDivElement>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const [libraryModalState, setLibraryModalState] = useState<{
@@ -126,6 +133,29 @@ export function App() {
   };
 
   const isGmMode = activeChat?.mode === "gm";
+  const replySuggestions = useReplySuggestions(
+    activeChat?.id,
+    requestReplySuggestions
+  );
+
+  useLayoutEffect(() => {
+    const el = composerWrapperRef.current;
+    if (!el) return;
+    const updateHeight = () => {
+      setComposerHeight(el.offsetHeight);
+    };
+    updateHeight();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [activeChat?.id]);
+
+  const handleSelectSuggestion = (text: string) => {
+    setDraft(text);
+    replySuggestions.close();
+    setComposerFocusSignal((n) => n + 1);
+  };
 
   return (
     <div className="h-screen w-screen flex bg-canvas text-primary overflow-hidden select-text">
@@ -138,7 +168,7 @@ export function App() {
         onOpenChatSettings={handleOpenChatSettings}
       />
 
-      <main className="flex-1 min-w-0 flex flex-col bg-canvas">
+      <main className="relative flex-1 min-w-0 flex flex-col bg-canvas overflow-hidden">
         {activeChat ? (
           <>
             <ChatHeader
@@ -151,11 +181,28 @@ export function App() {
 
             <ChatFeed />
 
+            <ReplySuggestionsOverlay
+              isOpen={replySuggestions.isOpen}
+              isLoading={replySuggestions.isLoading}
+              suggestions={replySuggestions.suggestions}
+              error={replySuggestions.error}
+              generationId={replySuggestions.generationId}
+              bottomOffset={composerHeight}
+              onRefresh={() => void replySuggestions.refresh(draft)}
+              onSelect={handleSelectSuggestion}
+              onClose={replySuggestions.close}
+            />
+
             <Composer
+              containerRef={composerWrapperRef}
               value={draft}
               isGenerating={isGenerating}
               isGmMode={isGmMode}
               defaultOocTtl={activeChat.gmConfig?.defaultOocTtl ?? 2}
+              isSuggestionsOpen={replySuggestions.isOpen}
+              isLoadingSuggestions={replySuggestions.isLoading}
+              hasSuggestionsFeature
+              focusSignal={composerFocusSignal}
               placeholder={
                 isGmMode
                   ? "Опишите действие или реплику…"
@@ -165,6 +212,11 @@ export function App() {
               }
               onChange={setDraft}
               onSend={handleSend}
+              onContinueScene={() =>
+                void generateReply({ mode: "continueScene" })
+              }
+              onToggleSuggestions={() => replySuggestions.toggle(draft)}
+              onCloseSuggestions={replySuggestions.close}
               onStop={() => void stopGeneration()}
               onCreateScene={
                 isGmMode ? (title) => createScene(title, true) : undefined
@@ -186,7 +238,7 @@ export function App() {
           onChangeGmTab={setGmInspectorTab}
           onOpenCodex={openCodex}
           onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
-          onOpenArchivistSettings={() => openSettings("archivist")}
+          onOpenArchivistSettings={() => openSettings("assistants")}
           onOpenGenerationSettings={() => openSettings("generation")}
         />
       )}
