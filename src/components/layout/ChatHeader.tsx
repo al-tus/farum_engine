@@ -1,4 +1,11 @@
-import { Activity, BookMarked, BookOpen, Loader2, UserStar } from "lucide-react";
+import {
+  Activity,
+  BookMarked,
+  BookOpen,
+  Feather,
+  Loader2,
+  UserStar,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
@@ -9,6 +16,7 @@ interface ChatHeaderProps {
   onToggleInspector: () => void;
   onOpenXRay?: () => void;
   onOpenCodex?: () => void;
+  onOpenStylePassport?: () => void;
   onOpenArchivistReview?: () => void;
 }
 
@@ -25,6 +33,7 @@ export function ChatHeader({
   onToggleInspector,
   onOpenXRay,
   onOpenCodex,
+  onOpenStylePassport,
   onOpenArchivistReview,
 }: ChatHeaderProps) {
   const {
@@ -44,6 +53,8 @@ export function ChatHeader({
   const title = activeChat?.title || activeCharacter?.name || "farum";
   const modelName = activeProfile?.modelId.trim() || activeProfile?.name || "Локальная модель";
   const isGmMode = activeChat?.mode === "gm";
+  const isStoryMode = activeChat?.mode === "story";
+  const hasCodexAndXRay = isGmMode || isStoryMode;
   const hasContextPreview = contextPreview !== null;
   const usedTokens = contextPreview?.totalEstimatedTokens ?? 0;
   const maxTokens =
@@ -59,6 +70,12 @@ export function ChatHeader({
         {isGmMode && (
           <span className="text-[11px] font-mono text-accent bg-accent-subtle rounded-[4px] px-1.5 py-0.5 shrink-0">
             GM
+          </span>
+        )}
+
+        {isStoryMode && (
+          <span className="text-[11px] font-mono text-accent bg-accent-subtle rounded-[4px] px-1.5 py-0.5 shrink-0">
+            История
           </span>
         )}
 
@@ -104,7 +121,19 @@ export function ChatHeader({
           )}
         </AnimatePresence>
 
-        {isGmMode && onOpenCodex && (
+        {isStoryMode && onOpenStylePassport && (
+          <button
+            type="button"
+            onClick={onOpenStylePassport}
+            title="Открыть Стилевой паспорт и настройки POV"
+            className="h-7 px-2.5 rounded-md border border-hairline bg-recessed hover:bg-elevated text-[11.5px] text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+          >
+            <Feather className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+            <span>Стиль</span>
+          </button>
+        )}
+
+        {hasCodexAndXRay && onOpenCodex && (
           <button
             type="button"
             onClick={onOpenCodex}
@@ -116,7 +145,7 @@ export function ChatHeader({
           </button>
         )}
 
-        {isGmMode && onOpenXRay && (
+        {hasCodexAndXRay && onOpenXRay && (
           <button
             type="button"
             onClick={onOpenXRay}

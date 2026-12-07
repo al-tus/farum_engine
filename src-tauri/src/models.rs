@@ -102,6 +102,86 @@ impl Default for GmConfig {
     }
 }
 
+fn default_narrative_person() -> String {
+    "third".to_string()
+}
+
+fn default_narrative_tense() -> String {
+    "past".to_string()
+}
+
+pub fn normalize_narrative_person(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "first" | "1" | "1st" => "first",
+        _ => "third",
+    }
+}
+
+pub fn normalize_narrative_tense(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "present" => "present",
+        _ => "past",
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct StoryConfig {
+    pub synopsis: String,
+    pub style_passport: String,
+    pub style_sample: String,
+    pub default_pov_entry_id: Option<String>,
+    #[serde(default = "default_narrative_person")]
+    pub default_person: String,
+    #[serde(default = "default_narrative_tense")]
+    pub default_tense: String,
+    #[serde(default)]
+    pub last_archived_message_id: Option<String>,
+}
+
+impl Default for StoryConfig {
+    fn default() -> Self {
+        Self {
+            synopsis: String::new(),
+            style_passport: String::new(),
+            style_sample: String::new(),
+            default_pov_entry_id: None,
+            default_person: default_narrative_person(),
+            default_tense: default_narrative_tense(),
+            last_archived_message_id: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum StoryTurnMode {
+    Weave,
+    Polish,
+    Continue,
+    Manual,
+}
+
+impl StoryTurnMode {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            StoryTurnMode::Weave => "weave",
+            StoryTurnMode::Polish => "polish",
+            StoryTurnMode::Continue => "continue",
+            StoryTurnMode::Manual => "manual",
+        }
+    }
+
+    pub fn from_opt(raw: Option<&str>) -> Self {
+        match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+            Some("polish") => StoryTurnMode::Polish,
+            Some("continue") => StoryTurnMode::Continue,
+            Some("manual") => StoryTurnMode::Manual,
+            _ => StoryTurnMode::Weave,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Scene {
@@ -113,6 +193,14 @@ pub struct Scene {
     pub context_mode: String,
     pub summary: String,
     pub is_closed: bool,
+    #[serde(default)]
+    pub pov_mode: Option<String>,
+    #[serde(default)]
+    pub pov_entry_id: Option<String>,
+    #[serde(default)]
+    pub narrative_person: Option<String>,
+    #[serde(default)]
+    pub narrative_tense: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -140,6 +228,8 @@ pub struct ChatSummary {
     pub title: String,
     pub mode: String,
     pub gm_config: Option<GmConfig>,
+    #[serde(default)]
+    pub story_config: Option<StoryConfig>,
     pub world_state: Option<WorldState>,
     pub gm_scratchpad: Option<String>,
     pub character_name: Option<String>,
@@ -165,6 +255,10 @@ pub struct Message {
     pub ooc_ttl: Option<i32>,
     #[serde(default)]
     pub gm_hidden_notes: Option<String>,
+    #[serde(default)]
+    pub author_draft: Option<String>,
+    #[serde(default)]
+    pub turn_mode: Option<String>,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -178,6 +272,8 @@ pub struct Chat {
     pub title: String,
     pub mode: String,
     pub gm_config: Option<GmConfig>,
+    #[serde(default)]
+    pub story_config: Option<StoryConfig>,
     pub world_state: Option<WorldState>,
     pub gm_scratchpad: Option<String>,
     pub scenes: Vec<Scene>,

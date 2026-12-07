@@ -94,14 +94,23 @@ pub(crate) fn resolve_persona_config_for_chat(
     conn: &Connection,
     chat_id: &str,
 ) -> Result<Option<PersonaConfig>, AppError> {
-    let bound_id: Option<String> = conn
+    let chat_meta: Option<(String, Option<String>)> = conn
         .query_row(
-            "SELECT persona_id FROM chats WHERE id = ?1",
+            "SELECT mode, persona_id FROM chats WHERE id = ?1",
             params![chat_id],
-            |row| row.get::<_, Option<String>>(0),
+            |row| Ok((row.get(0)?, row.get::<_, Option<String>>(1)?)),
         )
-        .optional()?
-        .flatten();
+        .optional()?;
+
+    let (chat_mode, bound_id) = match chat_meta {
+        Some((mode, pid)) => (mode, pid),
+        None => (String::new(), None),
+    };
+
+    // Story mode is strictly detached from player personas.
+    if chat_mode == "story" {
+        return Ok(None);
+    }
 
     if let Some(pid) = bound_id {
         let found: Option<(String, String)> = conn
@@ -136,6 +145,20 @@ pub(crate) fn apply_chat_persona_to_settings(
     chat_id: &str,
     settings: &mut SettingsSnapshot,
 ) -> Result<(), AppError> {
+    let chat_mode: Option<String> = conn
+        .query_row(
+            "SELECT mode FROM chats WHERE id = ?1",
+            params![chat_id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if chat_mode.as_deref() == Some("story") {
+        settings.prompts.persona = PersonaConfig {
+            name: String::new(),
+            description: String::new(),
+        };
+        return Ok(());
+    }
     if let Some(persona) = resolve_persona_config_for_chat(conn, chat_id)? {
         settings.prompts.persona = persona;
     }
@@ -363,7 +386,7 @@ fn delete_persona_internal(
 
     if let Some(ref replacement_id) = fallback_default_id {
         tx.execute(
-            "UPDATE chats SET persona_id = ?1 WHERE persona_id = ?2",
+            "UPDATE chats SET persona_id = ?1 WHERE persona_id = ?2 AND mode != 'story'",
             params![replacement_id, id],
         )?;
         if was_default {
@@ -408,13 +431,21 @@ fn set_chat_persona_internal(
     chat_id: &str,
     persona_id: &str,
 ) -> Result<Vec<Persona>, AppError> {
-    let chat_exists: bool = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM chats WHERE id = ?1)",
-        params![chat_id],
-        |row| row.get(0),
-    )?;
-    if !chat_exists {
-        return Err(AppError::NotFound(format!("Чат {chat_id} не найден")));
+    let chat_mode: Option<String> = conn
+        .query_row(
+            "SELECT mode FROM chats WHERE id = ?1",
+            params![chat_id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    match chat_mode.as_deref() {
+        None => return Err(AppError::NotFound(format!("Чат {chat_id} не найден"))),
+        Some("story") => {
+            return Err(AppError::Validation(
+                "Режим Истории не использует персону игрока".to_string(),
+            ));
+        }
+        _ => {}
     }
 
     let persona_exists: bool = conn.query_row(
@@ -675,6 +706,8 @@ mod tests {
             context_flag: "normal".to_string(),
             ooc_ttl: None,
             gm_hidden_notes: None,
+            author_draft: None,
+            turn_mode: None,
             created_at: now.clone(),
             updated_at: now,
         };

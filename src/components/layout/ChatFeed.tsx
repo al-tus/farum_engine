@@ -9,6 +9,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Feather,
   FileText,
   Loader2,
   Lock,
@@ -408,8 +409,13 @@ export function ChatFeed() {
   const [expandedFoldedScenes, setExpandedFoldedScenes] = useState<
     Record<string, boolean>
   >({});
+  const [expandedDrafts, setExpandedDrafts] = useState<Record<string, boolean>>(
+    {}
+  );
 
   const isGmMode = activeChat?.mode === "gm";
+  const isStoryMode = activeChat?.mode === "story";
+  const hasChapters = isGmMode || isStoryMode;
   const personaName = activePersonaName;
   const effectiveCharName = isGmMode
     ? activeChat?.title || "ГМ"
@@ -442,7 +448,11 @@ export function ChatFeed() {
   };
 
   const getDisplayText = (raw: string): string => {
-    return applyMessageMacros(stripThinkTags(raw), effectiveCharName, personaName);
+    const clean = stripThinkTags(raw);
+    if (isStoryMode) {
+      return clean;
+    }
+    return applyMessageMacros(clean, effectiveCharName, personaName);
   };
 
   const getAuthorName = (msg: Message): string => {
@@ -451,6 +461,9 @@ export function ChatFeed() {
     }
     if (msg.role === "system") {
       return "Система";
+    }
+    if (isStoryMode) {
+      return activeChat?.title || "История";
     }
     if (isGmMode) {
       return activeChat?.title || "Мастер";
@@ -553,9 +566,11 @@ export function ChatFeed() {
 
     const flag = message.contextFlag;
     const isPinned = isGmMode && flag === "pinned";
-    const isMuted = isGmMode && flag === "muted";
+    const isMuted = hasChapters && flag === "muted";
     const isOoc = isGmMode && flag === "ooc";
     const isOocExpired = isOoc && (message.oocTtl ?? 0) <= 0;
+    const hasAuthorDraft = Boolean(isStoryMode && message.authorDraft?.trim());
+    const isDraftExpanded = Boolean(expandedDrafts[message.id]);
 
     const shouldAnimateEntry = message.id === newlyAddedMessageId;
 
@@ -582,6 +597,10 @@ export function ChatFeed() {
               <span className="w-5 h-5 rounded-[4px] bg-recessed border border-hairline flex items-center justify-center text-accent shrink-0">
                 <Compass className="w-3 h-3" strokeWidth={1.6} />
               </span>
+            ) : isStoryMode ? (
+              <span className="w-5 h-5 rounded-[4px] bg-recessed border border-hairline flex items-center justify-center text-accent shrink-0">
+                <Feather className="w-3 h-3" strokeWidth={1.6} />
+              </span>
             ) : (
               <CharacterAvatar
                 name={activeCharacter?.name ?? "Ассистент"}
@@ -593,6 +612,27 @@ export function ChatFeed() {
             <span className="text-[13px] font-medium text-primary truncate max-w-full">
               {getAuthorName(message)}
             </span>
+
+            {hasAuthorDraft && (
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedDrafts((prev) => ({
+                    ...prev,
+                    [message.id]: !prev[message.id],
+                  }))
+                }
+                title="Показать исходный набросок соавтора"
+                className={[
+                  "px-1.5 py-0.5 rounded-[4px] border text-[10.5px] font-mono transition-colors cursor-pointer",
+                  isDraftExpanded
+                    ? "bg-accent-subtle border-accent/40 text-accent"
+                    : "bg-recessed border-hairline text-muted hover:text-primary",
+                ].join(" ")}
+              >
+                Набросок
+              </button>
+            )}
 
             {showTimestamps && (
               <span className="text-[11.5px] text-muted">
@@ -733,7 +773,7 @@ export function ChatFeed() {
                 <Pencil className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
 
-              {isLastAssistant && (
+              {(isLastAssistant || (isStoryMode && isAssistant)) && (
                 <button
                   type="button"
                   disabled={isGenerating}
@@ -744,7 +784,11 @@ export function ChatFeed() {
                     })
                   }
                   aria-label="Регенерировать ответ"
-                  title="Регенерировать (новый свайп)"
+                  title={
+                    isStoryMode
+                      ? "Переписать фрагмент по исходному наброску (новый свайп)"
+                      : "Регенерировать (новый свайп)"
+                  }
                   className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer disabled:opacity-40"
                 >
                   <RotateCw className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -763,6 +807,26 @@ export function ChatFeed() {
             </div>
           )}
         </div>
+
+        {/* Optional collapsible co-author raw draft preview in Story mode */}
+        <AnimatePresence initial={false}>
+          {hasAuthorDraft && isDraftExpanded && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={SPRING_COLLAPSE}
+              className="overflow-hidden mb-3"
+            >
+              <div className="rounded-[var(--radius-sm)] border border-hairline bg-recessed px-3 py-2 text-[12px] leading-[1.5] text-muted whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <span className="block text-[10.5px] font-mono uppercase tracking-wider text-muted/80 mb-1">
+                  Исходный набросок
+                </span>
+                {message.authorDraft}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Editorial content or inline editor */}
         {isEditing ? (
@@ -896,21 +960,34 @@ export function ChatFeed() {
           <div className="py-16 text-[13px] text-muted">
             Загрузка истории…
           </div>
-        ) : isGmMode ? (
+        ) : hasChapters ? (
           messages.length === 0 && scenes.length <= 1 ? (
             <>
               {scenes.length > 0 && renderGmFeed()}
               <div className="py-12 border-b border-hairline min-w-0">
                 <div className="flex items-center gap-2.5 mb-2 min-w-0">
-                  <Compass className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
+                  {isStoryMode ? (
+                    <Feather
+                      className="w-4 h-4 text-accent shrink-0"
+                      strokeWidth={1.6}
+                    />
+                  ) : (
+                    <Compass
+                      className="w-4 h-4 text-accent shrink-0"
+                      strokeWidth={1.6}
+                    />
+                  )}
                   <span className="text-[14px] font-medium text-primary [overflow-wrap:anywhere] min-w-0">
                     {activeChat?.title}
                   </span>
                 </div>
                 <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-w-full">
-                  {activeChat?.gmConfig?.systemPrompt
-                    ? getDisplayText(activeChat.gmConfig.systemPrompt)
-                    : "Опишите первое действие игрока ниже, чтобы Мастер начал сцену."}
+                  {isStoryMode
+                    ? activeChat?.storyConfig?.synopsis?.trim() ||
+                      "Напишите набросок или бит сцены ниже — соавтор вплетёт его в художественный текст и продолжит главу."
+                    : activeChat?.gmConfig?.systemPrompt
+                      ? getDisplayText(activeChat.gmConfig.systemPrompt)
+                      : "Опишите первое действие игрока ниже, чтобы Мастер начал сцену."}
                 </p>
               </div>
             </>

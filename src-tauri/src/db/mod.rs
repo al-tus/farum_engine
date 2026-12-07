@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::commands::settings::read_settings_from_dir;
 use crate::error::AppError;
 
-const LATEST_SCHEMA_VERSION: i32 = 6;
+const LATEST_SCHEMA_VERSION: i32 = 7;
 
 pub fn init_db(app_data_dir: &Path) -> Result<(Connection, PathBuf), AppError> {
     fs::create_dir_all(app_data_dir)?;
@@ -147,6 +147,10 @@ pub(crate) fn apply_migrations(conn: &mut Connection) -> Result<(), AppError> {
         apply_v6_personas_schema(conn)?;
     }
 
+    if current_version < 7 {
+        apply_v7_story_schema(conn)?;
+    }
+
     Ok(())
 }
 
@@ -192,6 +196,37 @@ pub(crate) fn apply_v6_personas_schema(conn: &mut Connection) -> Result<(), AppE
         "persona_id",
         "TEXT REFERENCES personas(id) ON DELETE SET NULL",
     )?;
+    tx.pragma_update(None, "user_version", 6)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub(crate) fn apply_v7_story_schema(conn: &mut Connection) -> Result<(), AppError> {
+    let tx = conn.transaction()?;
+
+    // 1. Story project configuration (Style Passport + default POV settings)
+    ensure_column(
+        &tx,
+        "chats",
+        "story_config_json",
+        "TEXT NOT NULL DEFAULT '{}'",
+    )?;
+
+    // 2. Chapter-level POV & narrative overrides on scenes
+    ensure_column(&tx, "scenes", "pov_mode", "TEXT")?;
+    ensure_column(
+        &tx,
+        "scenes",
+        "pov_entry_id",
+        "TEXT REFERENCES codex_entries(id) ON DELETE SET NULL",
+    )?;
+    ensure_column(&tx, "scenes", "narrative_person", "TEXT")?;
+    ensure_column(&tx, "scenes", "narrative_tense", "TEXT")?;
+
+    // 3. Co-author raw draft and turn processing mode on messages
+    ensure_column(&tx, "messages", "author_draft", "TEXT")?;
+    ensure_column(&tx, "messages", "turn_mode", "TEXT")?;
+
     tx.pragma_update(None, "user_version", LATEST_SCHEMA_VERSION)?;
     tx.commit()?;
     Ok(())
@@ -368,7 +403,7 @@ pub(crate) fn seed_initial_persona_from_values(
         params![persona_id, resolved_name, resolved_desc, now],
     )?;
     tx.execute(
-        "UPDATE chats SET persona_id = ?1 WHERE persona_id IS NULL",
+        "UPDATE chats SET persona_id = ?1 WHERE persona_id IS NULL AND mode != 'story'",
         params![persona_id],
     )?;
     tx.commit()?;

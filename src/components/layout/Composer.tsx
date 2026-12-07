@@ -19,6 +19,7 @@ interface ComposerProps {
   placeholder?: string;
   isGenerating?: boolean;
   isGmMode?: boolean;
+  isStoryMode?: boolean;
   defaultOocTtl?: number;
   isSuggestionsOpen?: boolean;
   isLoadingSuggestions?: boolean;
@@ -47,6 +48,7 @@ export function Composer({
   placeholder = "Написать сообщение…",
   isGenerating = false,
   isGmMode = false,
+  isStoryMode = false,
   defaultOocTtl = 2,
   isSuggestionsOpen = false,
   isLoadingSuggestions = false,
@@ -70,12 +72,16 @@ export function Composer({
   const [sendPulseCount, setSendPulseCount] = useState(0);
   const prevHeightRef = useRef<number>(0);
 
+  const supportsScenes = isGmMode || isStoryMode;
+
   useEffect(() => {
     if (!isGmMode) {
       setIsOocActive(false);
+    }
+    if (!supportsScenes) {
       setIsNewSceneOpen(false);
     }
-  }, [isGmMode]);
+  }, [isGmMode, supportsScenes]);
 
   useEffect(() => {
     if (focusSignal === 0) return;
@@ -171,9 +177,9 @@ export function Composer({
       className="relative z-20 shrink-0 bg-transparent px-6 pb-4 pt-2"
     >
       <div className="relative max-w-[var(--reading-max-width)] mx-auto">
-        {/* Inline new scene popover */}
+        {/* Inline new scene / chapter popover */}
         <AnimatePresence>
-          {isGmMode && isNewSceneOpen && (
+          {supportsScenes && isNewSceneOpen && (
             <motion.div
               key="new-scene-popover"
               initial={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -195,7 +201,11 @@ export function Composer({
                     setIsNewSceneOpen(false);
                   }
                 }}
-                placeholder="Название новой сцены (текущая закроется)…"
+                placeholder={
+                  isStoryMode
+                    ? "Название новой главы (текущая закроется)…"
+                    : "Название новой сцены (текущая закроется)…"
+                }
                 className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-colors duration-150"
               />
               <button
@@ -225,7 +235,7 @@ export function Composer({
               : "bg-elevated border-hairline focus-within:border-white/22 focus-within:bg-[#191919]",
           ].join(" ")}
         >
-          <ComposerPersonaSwitcher />
+          {!isStoryMode && <ComposerPersonaSwitcher />}
 
           <textarea
             ref={textareaRef}
@@ -310,8 +320,16 @@ export function Composer({
                 exit={{ opacity: 0, scale: 0.86 }}
                 whileTap={{ scale: 0.92 }}
                 transition={BUTTON_MORPH_TRANSITION}
-                aria-label="Промолчать и продолжить сцену"
-                title="Промолчать и продолжить сцену"
+                aria-label={
+                  isStoryMode
+                    ? "Продолжить главу без наброска"
+                    : "Промолчать и продолжить сцену"
+                }
+                title={
+                  isStoryMode
+                    ? "Продолжить главу без наброска"
+                    : "Промолчать и продолжить сцену"
+                }
                 className="w-8 h-8 rounded-md bg-recessed hover:bg-elevated border border-hairline hover:border-accent/50 text-muted hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
               >
                 <FastForward className="w-4 h-4" strokeWidth={1.7} />
@@ -361,14 +379,14 @@ export function Composer({
             </motion.span>
           </AnimatePresence>
 
-          {isGmMode && onCreateScene ? (
+          {supportsScenes && onCreateScene ? (
             <button
               type="button"
               onClick={() => setIsNewSceneOpen((v) => !v)}
               className="inline-flex items-center gap-1 text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
             >
               <Plus className="w-3 h-3" strokeWidth={1.6} />
-              <span>Новая сцена</span>
+              <span>{isStoryMode ? "Новая глава" : "Новая сцена"}</span>
             </button>
           ) : (
             <span>Локальный клиент</span>

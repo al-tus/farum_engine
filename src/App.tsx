@@ -6,6 +6,7 @@ import {
   CreateCampaignModal,
   type GmInspectorTab,
 } from "./components/gm";
+import { CreateStoryModal, type StoryInspectorTab } from "./components/story";
 import {
   ChatFeed,
   ChatHeader,
@@ -19,7 +20,7 @@ import { SettingsModal } from "./components/settings";
 import type { SettingsSectionId } from "./components/settings/SettingsSections";
 import { useChat } from "./context/ChatContext";
 import { useReplySuggestions } from "./hooks/useReplySuggestions";
-import type { CodexEntryType, MessageContextFlag } from "./types";
+import type { ChatMode, CodexEntryType, MessageContextFlag } from "./types";
 
 export function App() {
   const {
@@ -46,7 +47,10 @@ export function App() {
     editCharacterId?: string | null;
   }>({ isOpen: false });
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
+  const [isStoryModalOpen, setIsStoryModalOpen] = useState(false);
   const [gmInspectorTab, setGmInspectorTab] = useState<GmInspectorTab>("scene");
+  const [storyInspectorTab, setStoryInspectorTab] =
+    useState<StoryInspectorTab>("style");
   const [codexModalState, setCodexModalState] = useState<{
     isOpen: boolean;
     entryId?: string | null;
@@ -70,13 +74,22 @@ export function App() {
   };
 
   const openXRay = () => {
-    setGmInspectorTab("xray");
+    if (activeChat?.mode === "story") {
+      setStoryInspectorTab("xray");
+    } else {
+      setGmInspectorTab("xray");
+    }
+    setIsInspectorOpen(true);
+  };
+
+  const openStylePassport = () => {
+    setStoryInspectorTab("style");
     setIsInspectorOpen(true);
   };
 
   const handleOpenChatSettings = (
     chatId: string,
-    mode: "standard" | "gm",
+    mode: ChatMode,
     characterId: string | null
   ) => {
     if (mode === "gm") {
@@ -84,6 +97,15 @@ export function App() {
         void selectChat(chatId);
       }
       setGmInspectorTab("screen");
+      setIsInspectorOpen(true);
+      return;
+    }
+
+    if (mode === "story") {
+      if (activeChat?.id !== chatId) {
+        void selectChat(chatId);
+      }
+      setStoryInspectorTab("style");
       setIsInspectorOpen(true);
       return;
     }
@@ -133,6 +155,7 @@ export function App() {
   };
 
   const isGmMode = activeChat?.mode === "gm";
+  const isStoryMode = activeChat?.mode === "story";
   const replySuggestions = useReplySuggestions(
     activeChat?.id,
     requestReplySuggestions
@@ -164,6 +187,7 @@ export function App() {
         onToggleCollapse={() => setIsSidebarOpen((v) => !v)}
         onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
         onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
+        onOpenCreateStory={() => setIsStoryModalOpen(true)}
         onOpenSettings={openSettings}
         onOpenChatSettings={handleOpenChatSettings}
       />
@@ -176,39 +200,45 @@ export function App() {
               onToggleInspector={() => setIsInspectorOpen((v) => !v)}
               onOpenXRay={openXRay}
               onOpenCodex={() => openCodex()}
+              onOpenStylePassport={openStylePassport}
               onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
             />
 
             <ChatFeed />
 
-            <ReplySuggestionsOverlay
-              isOpen={replySuggestions.isOpen}
-              isLoading={replySuggestions.isLoading}
-              suggestions={replySuggestions.suggestions}
-              error={replySuggestions.error}
-              generationId={replySuggestions.generationId}
-              bottomOffset={composerHeight}
-              onRefresh={() => void replySuggestions.refresh(draft)}
-              onSelect={handleSelectSuggestion}
-              onClose={replySuggestions.close}
-            />
+            {!isStoryMode && (
+              <ReplySuggestionsOverlay
+                isOpen={replySuggestions.isOpen}
+                isLoading={replySuggestions.isLoading}
+                suggestions={replySuggestions.suggestions}
+                error={replySuggestions.error}
+                generationId={replySuggestions.generationId}
+                bottomOffset={composerHeight}
+                onRefresh={() => void replySuggestions.refresh(draft)}
+                onSelect={handleSelectSuggestion}
+                onClose={replySuggestions.close}
+              />
+            )}
 
             <Composer
               containerRef={composerWrapperRef}
               value={draft}
               isGenerating={isGenerating}
               isGmMode={isGmMode}
+              isStoryMode={isStoryMode}
               defaultOocTtl={activeChat.gmConfig?.defaultOocTtl ?? 2}
               isSuggestionsOpen={replySuggestions.isOpen}
               isLoadingSuggestions={replySuggestions.isLoading}
-              hasSuggestionsFeature
+              hasSuggestionsFeature={!isStoryMode}
               focusSignal={composerFocusSignal}
               placeholder={
-                isGmMode
-                  ? "Опишите действие или реплику…"
-                  : activeCharacter
-                    ? `Написать ${activeCharacter.name}…`
-                    : "Написать сообщение…"
+                isStoryMode
+                  ? "Набросок или бит сцены (вплетёт и продолжит главу)…"
+                  : isGmMode
+                    ? "Опишите действие или реплику…"
+                    : activeCharacter
+                      ? `Написать ${activeCharacter.name}…`
+                      : "Написать сообщение…"
               }
               onChange={setDraft}
               onSend={handleSend}
@@ -219,7 +249,9 @@ export function App() {
               onCloseSuggestions={replySuggestions.close}
               onStop={() => void stopGeneration()}
               onCreateScene={
-                isGmMode ? (title) => createScene(title, true) : undefined
+                isGmMode || isStoryMode
+                  ? (title) => createScene(title, true)
+                  : undefined
               }
             />
           </>
@@ -227,6 +259,7 @@ export function App() {
           <HomeScreen
             onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
             onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
+            onOpenCreateStory={() => setIsStoryModalOpen(true)}
           />
         )}
       </main>
@@ -236,6 +269,8 @@ export function App() {
           isOpen={isInspectorOpen}
           activeGmTab={gmInspectorTab}
           onChangeGmTab={setGmInspectorTab}
+          activeStoryTab={storyInspectorTab}
+          onChangeStoryTab={setStoryInspectorTab}
           onOpenCodex={openCodex}
           onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
           onOpenArchivistSettings={() => openSettings("assistants")}
@@ -252,6 +287,11 @@ export function App() {
       <CreateCampaignModal
         isOpen={isCampaignModalOpen}
         onClose={() => setIsCampaignModalOpen(false)}
+      />
+
+      <CreateStoryModal
+        isOpen={isStoryModalOpen}
+        onClose={() => setIsStoryModalOpen(false)}
       />
 
       <CodexModal

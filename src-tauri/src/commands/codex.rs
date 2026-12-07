@@ -6,15 +6,16 @@ use tauri::State;
 use uuid::Uuid;
 
 use crate::commands::chats::{fetch_chat_messages_internal, row_to_character};
-use crate::commands::gm::{fetch_scenes_internal, parse_gm_config_str};
+use crate::commands::gm::{fetch_scenes_internal, parse_gm_config_str, resolve_active_scene_id};
 use crate::commands::settings::read_settings_from_dir;
+use crate::commands::story::parse_story_config_str;
 use crate::error::AppError;
 use crate::llm::prompt_builder::{
-    build_gm_prompt, build_standard_preview, SettingsSnapshot,
+    build_gm_prompt, build_standard_preview, build_story_prompt, SettingsSnapshot,
 };
 use crate::models::{
     normalize_status_persistence, Character, CodexEntry, CodexLink, ContextPreview, EncounterLog,
-    LinkedNpcItem, LinkedOtherItem, LocationDossier, NpcDynamicState, WorldState,
+    LinkedNpcItem, LinkedOtherItem, LocationDossier, NpcDynamicState, StoryTurnMode, WorldState,
 };
 use crate::state::AppState;
 
@@ -903,10 +904,19 @@ pub fn preview_context(
 
     let conn = state.lock_db()?;
     crate::commands::personas::apply_chat_persona_to_settings(&conn, &chat_id, &mut settings)?;
-    let chat_row: Option<(Option<String>, String, String, String, String, String)> = conn
+    let chat_row: Option<(
+        Option<String>,
+        String,
+        String,
+        String,
+        String,
+        String,
+        String,
+    )> = conn
         .query_row(
             "
-            SELECT character_id, title, mode, gm_config_json, world_state_json, gm_scratchpad
+            SELECT character_id, title, mode, gm_config_json, story_config_json,
+                   world_state_json, gm_scratchpad
             FROM chats
             WHERE id = ?1
             ",
@@ -919,15 +929,45 @@ pub fn preview_context(
                     row.get(3)?,
                     row.get(4)?,
                     row.get(5)?,
+                    row.get(6)?,
                 ))
             },
         )
         .optional()?;
 
-    let (character_id, chat_title, chat_mode, gm_config_raw, world_state_raw, gm_scratchpad) =
-        chat_row.ok_or_else(|| AppError::NotFound(format!("Чат {chat_id} не найден")))?;
+    let (
+        character_id,
+        chat_title,
+        chat_mode,
+        gm_config_raw,
+        story_config_raw,
+        world_state_raw,
+        gm_scratchpad,
+    ) = chat_row.ok_or_else(|| AppError::NotFound(format!("Чат {chat_id} не найден")))?;
 
     let history = fetch_chat_messages_internal(&conn, &chat_id)?;
+
+    if chat_mode == "story" {
+        let story_config = parse_story_config_str(&story_config_raw).unwrap_or_default();
+        let world_state = parse_world_state_str(&world_state_raw).unwrap_or_default();
+        let scenes = fetch_scenes_internal(&conn, &chat_id)?;
+        let codex_entries = fetch_codex_entries_internal(&conn, &chat_id)?;
+        let active_scene_id = resolve_active_scene_id(&conn, &chat_id)?;
+
+        let built = build_story_prompt(
+            &settings,
+            &chat_title,
+            &story_config,
+            &world_state,
+            &scenes,
+            &codex_entries,
+            &history,
+            active_scene_id.as_deref(),
+            StoryTurnMode::Continue,
+            None,
+        );
+        return Ok(built.preview);
+    }
 
     if chat_mode == "gm" {
         let gm_config = parse_gm_config_str(&gm_config_raw).unwrap_or_default();

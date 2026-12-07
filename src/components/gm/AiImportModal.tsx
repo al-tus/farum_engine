@@ -48,7 +48,7 @@ import type {
   NpcStaticTraits,
 } from "../../types/gm";
 
-export type AiImportContext = "gm_creation" | "codex";
+export type AiImportContext = "gm_creation" | "story_creation" | "codex";
 
 interface AiImportModalProps {
   isOpen: boolean;
@@ -67,6 +67,14 @@ const GM_MODE_OPTIONS: ModeOption[] = [
   { id: "gm_campaign", label: "Вся кампания" },
   { id: "codex_batch", label: "Весь Кодекс" },
   { id: "npc", label: "NPC" },
+  { id: "location", label: "Локация" },
+  { id: "generic_entry", label: "Лор / Предмет" },
+];
+
+const STORY_MODE_OPTIONS: ModeOption[] = [
+  { id: "story_project", label: "Вся История" },
+  { id: "codex_batch", label: "Весь Кодекс" },
+  { id: "npc", label: "Персонаж" },
   { id: "location", label: "Локация" },
   { id: "generic_entry", label: "Лор / Предмет" },
 ];
@@ -124,12 +132,15 @@ function buildPlanHeaderStats(plan: AiImportPlan, context: AiImportContext): str
   if (context === "gm_creation" && plan.campaign) {
     parts.push("Кампания");
   }
-  if (plan.stats.npcCount > 0) parts.push(`${plan.stats.npcCount} NPC`);
+  if (context === "story_creation" && (plan.story || plan.campaign)) {
+    parts.push("История");
+  }
+  if (plan.stats.npcCount > 0) parts.push(`${plan.stats.npcCount} перс.`);
   if (plan.stats.locationCount > 0) parts.push(`${plan.stats.locationCount} локац.`);
   if (plan.stats.otherCount > 0) parts.push(`${plan.stats.otherCount} лор/проч.`);
   const validLinksCount = plan.links.filter((l) => !l.warning).length;
   if (validLinksCount > 0) parts.push(`${validLinksCount} связей`);
-  if (plan.worldState) parts.push("HUD");
+  if (plan.worldState) parts.push("Мир");
   return parts.join(" · ") || "Пустой набор";
 }
 
@@ -141,9 +152,17 @@ export function AiImportModal({
   onConfirmPlan,
 }: AiImportModalProps) {
   const modeOptions =
-    context === "gm_creation" ? GM_MODE_OPTIONS : CODEX_MODE_OPTIONS;
+    context === "gm_creation"
+      ? GM_MODE_OPTIONS
+      : context === "story_creation"
+        ? STORY_MODE_OPTIONS
+        : CODEX_MODE_OPTIONS;
   const defaultMode: AiImportMode =
-    context === "gm_creation" ? "gm_campaign" : "npc";
+    context === "gm_creation"
+      ? "gm_campaign"
+      : context === "story_creation"
+        ? "story_project"
+        : "npc";
 
   const [mode, setMode] = useState<AiImportMode>(defaultMode);
   const [promptText, setPromptText] = useState<string>(() =>
@@ -270,9 +289,12 @@ export function AiImportModal({
           return;
         }
         setPlan(result.plan);
-        setIncludeCampaign(Boolean(result.plan.campaign));
+        setIncludeCampaign(Boolean(result.plan.campaign || result.plan.story));
         setIncludeOpeningMessage(
-          Boolean(result.plan.campaign?.openingMessage.trim())
+          Boolean(
+            result.plan.campaign?.openingMessage.trim() ||
+              result.plan.story?.openingPassage.trim()
+          )
         );
         setResponseStep("preview");
       }, 420);
@@ -378,7 +400,9 @@ export function AiImportModal({
     ).length;
     const links = validLinks.filter((l) => l.included).length;
     const campaign =
-      context === "gm_creation" && Boolean(plan.campaign) && includeCampaign;
+      ((context === "gm_creation" && Boolean(plan.campaign)) ||
+        (context === "story_creation" && Boolean(plan.story || plan.campaign))) &&
+      includeCampaign;
     const worldState = Boolean(plan.worldState?.included);
     const totalActions =
       entities + links + (campaign ? 1 : 0) + (worldState ? 1 : 0);
@@ -398,9 +422,37 @@ export function AiImportModal({
           }
         : null;
 
+    const preparedStory =
+      context === "story_creation" && includeCampaign
+        ? plan.story
+          ? {
+              ...plan.story,
+              openingPassage: includeOpeningMessage
+                ? plan.story.openingPassage
+                : "",
+            }
+          : plan.campaign
+            ? {
+                title: plan.campaign.title,
+                firstChapterTitle:
+                  plan.campaign.firstSceneTitle || "Глава 1",
+                synopsis: plan.campaign.systemPrompt,
+                stylePassport: "",
+                styleSample: "",
+                defaultPerson: "third" as const,
+                defaultTense: "past" as const,
+                povCharacterName: null,
+                openingPassage: includeOpeningMessage
+                  ? plan.campaign.openingMessage
+                  : "",
+              }
+            : null
+        : null;
+
     const preparedPlan: AiImportPlan = {
       ...plan,
       campaign: preparedCampaign,
+      story: preparedStory,
     };
 
     setIsSubmitting(true);
@@ -455,7 +507,7 @@ export function AiImportModal({
                       Импорт через ИИ
                     </h2>
                     <p className="text-[11px] text-muted truncate">
-                      {context === "gm_creation"
+                      {context === "gm_creation" || context === "story_creation"
                         ? "Скопируйте промпт, отправьте любой нейросети и вставьте готовый ответ"
                         : "Создайте персонажей, локации или лор во внешней нейросети и добавьте в Кодекс"}
                     </p>
@@ -724,6 +776,94 @@ export function AiImportModal({
                       )}
 
                       <div className="max-h-[270px] overflow-y-auto space-y-2 pr-0.5">
+                        {/* Story block */}
+                        {(plan.story || plan.campaign) &&
+                          context === "story_creation" && (() => {
+                            const storyTitle =
+                              plan.story?.title ||
+                              plan.campaign?.title ||
+                              "Без названия";
+                            const chapterTitle =
+                              plan.story?.firstChapterTitle ||
+                              plan.campaign?.firstSceneTitle ||
+                              "Глава 1";
+                            const summaryLine =
+                              plan.story?.synopsis ||
+                              plan.story?.stylePassport ||
+                              plan.campaign?.systemPrompt ||
+                              "";
+                            const hasOpening = Boolean(
+                              plan.story?.openingPassage.trim() ||
+                                plan.campaign?.openingMessage.trim()
+                            );
+                            return (
+                              <div className="rounded-[var(--radius-sm)] border border-hairline bg-recessed p-3 space-y-2">
+                                <label className="flex items-start gap-2.5 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={includeCampaign}
+                                    onChange={(e) =>
+                                      setIncludeCampaign(e.target.checked)
+                                    }
+                                    className="mt-0.5 accent-[#DB5A42] cursor-pointer"
+                                  />
+                                  <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-[12.5px] font-medium text-primary break-words">
+                                        История: {storyTitle}
+                                      </span>
+                                      <span className="text-[10.5px] font-mono text-muted shrink-0">
+                                        {chapterTitle}
+                                      </span>
+                                    </div>
+                                    {summaryLine && (
+                                      <p className="text-[11px] text-muted line-clamp-2 break-words">
+                                        {summaryLine}
+                                      </p>
+                                    )}
+                                    {plan.story && (
+                                      <div className="text-[10.5px] font-mono text-muted flex flex-wrap gap-2">
+                                        <span>
+                                          {plan.story.defaultPerson === "first"
+                                            ? "1-е лицо"
+                                            : "3-е лицо"}
+                                        </span>
+                                        <span>·</span>
+                                        <span>
+                                          {plan.story.defaultTense === "present"
+                                            ? "настоящее"
+                                            : "прошедшее"}
+                                        </span>
+                                        {plan.story.povCharacterName && (
+                                          <>
+                                            <span>·</span>
+                                            <span>
+                                              POV: {plan.story.povCharacterName}
+                                            </span>
+                                          </>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                </label>
+
+                                {includeCampaign && hasOpening && (
+                                  <label className="pl-6 flex items-center gap-2 text-[11.5px] text-muted cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={includeOpeningMessage}
+                                      onChange={(e) =>
+                                        setIncludeOpeningMessage(e.target.checked)
+                                      }
+                                      className="accent-[#DB5A42] cursor-pointer"
+                                    />
+                                    <span>Подставить стартовый фрагмент главы</span>
+                                  </label>
+                                )}
+                              </div>
+                            );
+                          })()}
+
                         {/* Campaign block */}
                         {plan.campaign && context === "gm_creation" && (
                           <div className="rounded-[var(--radius-sm)] border border-hairline bg-recessed p-3 space-y-2">

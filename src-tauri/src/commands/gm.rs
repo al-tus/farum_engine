@@ -19,6 +19,10 @@ pub(crate) fn row_to_scene(row: &Row<'_>) -> Result<Scene, rusqlite::Error> {
         context_mode: row.get("context_mode")?,
         summary: row.get("summary")?,
         is_closed: is_closed_i64 != 0,
+        pov_mode: row.get("pov_mode")?,
+        pov_entry_id: row.get("pov_entry_id")?,
+        narrative_person: row.get("narrative_person")?,
+        narrative_tense: row.get("narrative_tense")?,
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
     })
@@ -31,7 +35,8 @@ pub(crate) fn fetch_scenes_internal(
     let mut stmt = conn.prepare(
         "
         SELECT id, chat_id, order_index, title, location_id, context_mode,
-               summary, is_closed, created_at, updated_at
+               summary, is_closed, pov_mode, pov_entry_id, narrative_person,
+               narrative_tense, created_at, updated_at
         FROM scenes
         WHERE chat_id = ?1
         ORDER BY order_index ASC, created_at ASC, rowid ASC
@@ -147,6 +152,10 @@ pub fn create_gm_campaign(
         context_mode: "full".to_string(),
         summary: String::new(),
         is_closed: false,
+        pov_mode: None,
+        pov_entry_id: None,
+        narrative_person: None,
+        narrative_tense: None,
         created_at: now.clone(),
         updated_at: now.clone(),
     };
@@ -187,6 +196,8 @@ pub fn create_gm_campaign(
             context_flag: "normal".to_string(),
             ooc_ttl: None,
             gm_hidden_notes: None,
+            author_draft: None,
+            turn_mode: None,
             created_at: now.clone(),
             updated_at: now.clone(),
         });
@@ -201,6 +212,7 @@ pub fn create_gm_campaign(
         title: resolved_title,
         mode: "gm".to_string(),
         gm_config: Some(gm_config),
+        story_config: None,
         world_state: Some(crate::models::WorldState::default()),
         gm_scratchpad: Some(String::new()),
         scenes: vec![first_scene],
@@ -306,6 +318,10 @@ pub fn create_scene(
         context_mode: "full".to_string(),
         summary: String::new(),
         is_closed: false,
+        pov_mode: None,
+        pov_entry_id: None,
+        narrative_person: None,
+        narrative_tense: None,
         created_at: now.clone(),
         updated_at: now,
     })
@@ -319,6 +335,10 @@ pub fn update_scene(
     context_mode: Option<String>,
     summary: Option<String>,
     is_closed: Option<bool>,
+    pov_mode: Option<String>,
+    pov_entry_id: Option<String>,
+    narrative_person: Option<String>,
+    narrative_tense: Option<String>,
 ) -> Result<Scene, AppError> {
     if let Some(ref mode) = context_mode {
         if !matches!(mode.as_str(), "full" | "summary" | "muted") {
@@ -333,7 +353,8 @@ pub fn update_scene(
         .query_row(
             "
             SELECT id, chat_id, order_index, title, location_id, context_mode,
-                   summary, is_closed, created_at, updated_at
+                   summary, is_closed, pov_mode, pov_entry_id, narrative_person,
+                   narrative_tense, created_at, updated_at
             FROM scenes
             WHERE id = ?1
             ",
@@ -363,6 +384,61 @@ pub fn update_scene(
         scene.is_closed = next_closed;
     }
 
+    if let Some(raw_pov_mode) = pov_mode {
+        let cleaned = raw_pov_mode.trim().to_ascii_lowercase();
+        if cleaned.is_empty() || cleaned == "inherit" {
+            scene.pov_mode = None;
+            scene.pov_entry_id = None;
+        } else if cleaned == "omniscient" {
+            scene.pov_mode = Some("omniscient".to_string());
+            scene.pov_entry_id = None;
+        } else if cleaned == "focal" {
+            scene.pov_mode = Some("focal".to_string());
+        } else {
+            return Err(AppError::Validation(format!(
+                "Недопустимый режим POV: {raw_pov_mode}"
+            )));
+        }
+    }
+
+    if let Some(raw_pov_id) = pov_entry_id {
+        let cleaned = raw_pov_id.trim().to_string();
+        if cleaned.is_empty() {
+            scene.pov_entry_id = None;
+        } else {
+            scene.pov_entry_id = Some(cleaned);
+            if scene.pov_mode.as_deref() != Some("omniscient") {
+                scene.pov_mode = Some("focal".to_string());
+            }
+        }
+    }
+
+    if let Some(raw_person) = narrative_person {
+        let cleaned = raw_person.trim().to_ascii_lowercase();
+        if cleaned.is_empty() || cleaned == "inherit" {
+            scene.narrative_person = None;
+        } else if matches!(cleaned.as_str(), "first" | "third") {
+            scene.narrative_person = Some(cleaned);
+        } else {
+            return Err(AppError::Validation(format!(
+                "Недопустимое лицо повествования: {raw_person}"
+            )));
+        }
+    }
+
+    if let Some(raw_tense) = narrative_tense {
+        let cleaned = raw_tense.trim().to_ascii_lowercase();
+        if cleaned.is_empty() || cleaned == "inherit" {
+            scene.narrative_tense = None;
+        } else if matches!(cleaned.as_str(), "past" | "present") {
+            scene.narrative_tense = Some(cleaned);
+        } else {
+            return Err(AppError::Validation(format!(
+                "Недопустимое время повествования: {raw_tense}"
+            )));
+        }
+    }
+
     let now = Utc::now().to_rfc3339();
     scene.updated_at = now.clone();
     let is_closed_i64: i64 = if scene.is_closed { 1 } else { 0 };
@@ -370,14 +446,20 @@ pub fn update_scene(
     conn.execute(
         "
         UPDATE scenes
-        SET title = ?1, context_mode = ?2, summary = ?3, is_closed = ?4, updated_at = ?5
-        WHERE id = ?6
+        SET title = ?1, context_mode = ?2, summary = ?3, is_closed = ?4,
+            pov_mode = ?5, pov_entry_id = ?6, narrative_person = ?7,
+            narrative_tense = ?8, updated_at = ?9
+        WHERE id = ?10
         ",
         params![
             scene.title,
             scene.context_mode,
             scene.summary,
             is_closed_i64,
+            scene.pov_mode,
+            scene.pov_entry_id,
+            scene.narrative_person,
+            scene.narrative_tense,
             now,
             scene_id
         ],

@@ -3,6 +3,8 @@ import type {
   GmConfig,
   MessageContextFlag,
   Scene,
+  StoryConfig,
+  StoryTurnMode,
   WorldState,
 } from "./gm";
 
@@ -53,6 +55,7 @@ export interface ChatSummary {
   title: string;
   mode: ChatMode;
   gmConfig: GmConfig | null;
+  storyConfig?: StoryConfig | null;
   worldState: WorldState | null;
   gmScratchpad: string | null;
   characterName: string | null;
@@ -75,6 +78,8 @@ export interface Message {
   contextFlag: MessageContextFlag;
   oocTtl: number | null;
   gmHiddenNotes?: string | null;
+  authorDraft?: string | null;
+  turnMode?: StoryTurnMode | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -86,6 +91,7 @@ export interface Chat {
   title: string;
   mode: ChatMode;
   gmConfig: GmConfig | null;
+  storyConfig?: StoryConfig | null;
   worldState: WorldState | null;
   gmScratchpad: string | null;
   scenes: Scene[];
@@ -121,6 +127,11 @@ export interface ReplySuggestion {
 export type GenerateMode =
   | { mode: "newReply" }
   | { mode: "continueScene" }
+  | {
+      mode: "storyTurn";
+      turnMode?: StoryTurnMode;
+      draft?: string | null;
+    }
   | { mode: "regenerate"; messageId: string }
   | { mode: "continue"; messageId: string };
 

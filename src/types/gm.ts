@@ -1,4 +1,34 @@
-export type ChatMode = "standard" | "gm";
+export type ChatMode = "standard" | "gm" | "story";
+
+export type NarrativePerson = "first" | "third";
+
+export type NarrativeTense = "past" | "present";
+
+export type StoryTurnMode = "weave" | "polish" | "continue" | "manual";
+
+export type ScenePovMode = "omniscient" | "focal";
+
+export interface StoryConfig {
+  synopsis: string;
+  stylePassport: string;
+  styleSample: string;
+  defaultPovEntryId: string | null;
+  defaultPerson: NarrativePerson;
+  defaultTense: NarrativeTense;
+  lastArchivedMessageId?: string | null;
+}
+
+export function createDefaultStoryConfig(): StoryConfig {
+  return {
+    synopsis: "",
+    stylePassport: "",
+    styleSample: "",
+    defaultPovEntryId: null,
+    defaultPerson: "third",
+    defaultTense: "past",
+    lastArchivedMessageId: null,
+  };
+}
 
 export type SceneContextMode = "full" | "summary" | "muted";
 
@@ -29,6 +59,10 @@ export interface Scene {
   contextMode: SceneContextMode;
   summary: string;
   isClosed: boolean;
+  povMode?: ScenePovMode | null;
+  povEntryId?: string | null;
+  narrativePerson?: NarrativePerson | null;
+  narrativeTense?: NarrativeTense | null;
   createdAt: string;
   updatedAt: string;
 }

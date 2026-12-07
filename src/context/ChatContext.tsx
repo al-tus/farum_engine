@@ -23,6 +23,7 @@ import {
   acknowledgeAiUpdate as ipcAcknowledgeAiUpdate,
   addEncounterLog as ipcAddEncounterLog,
   addMessage as ipcAddMessage,
+  addStoryManualFragment as ipcAddStoryManualFragment,
   applyArchivistPatch as ipcApplyArchivistPatch,
   cancelGeneration as ipcCancelGeneration,
   continueSceneGeneration as ipcContinueSceneGeneration,
@@ -30,6 +31,7 @@ import {
   createCodexLink as ipcCreateCodexLink,
   createGmCampaign as ipcCreateGmCampaign,
   createScene as ipcCreateScene,
+  createStory as ipcCreateStory,
   deleteCharacter as ipcDeleteCharacter,
   deleteChat as ipcDeleteChat,
   deleteCodexEntry as ipcDeleteCodexEntry,
@@ -69,6 +71,7 @@ import {
   updateGmScratchpad as ipcUpdateGmScratchpad,
   updateMessageContent as ipcUpdateMessageContent,
   updateScene as ipcUpdateScene,
+  updateStoryConfig as ipcUpdateStoryConfig,
   updateWorldState as ipcUpdateWorldState,
   upsertCharacter as ipcUpsertCharacter,
   upsertCodexEntry as ipcUpsertCodexEntry,
@@ -82,6 +85,7 @@ import {
   type ArchivistPatchRecord,
   type ArchivistScope,
   type Character,
+  type ChatMode,
   type ChatSummary,
   type CodexEntry,
   type CodexLink,
@@ -92,12 +96,17 @@ import {
   type LocationDossier,
   type Message,
   type MessageContextFlag,
+  type NarrativePerson,
+  type NarrativeTense,
   type Persona,
   type PersonaInput,
   type RelationshipTone,
   type ReplySuggestion,
   type Scene,
   type SceneContextMode,
+  type ScenePovMode,
+  type StoryConfig,
+  type StoryTurnMode,
   type WorldState,
 } from "../types";
 import { useSettings } from "./SettingsContext";
@@ -105,6 +114,7 @@ import { useSettings } from "./SettingsContext";
 interface SendMessageOptions {
   contextFlag?: MessageContextFlag;
   oocTtl?: number | null;
+  storyTurnMode?: StoryTurnMode;
 }
 
 interface ChatContextValue {
@@ -157,6 +167,17 @@ interface ChatContextValue {
     openingMessage?: string | null,
     firstSceneTitle?: string | null
   ) => Promise<string>;
+  createStory: (
+    title: string,
+    storyConfig: StoryConfig,
+    openingPassage?: string | null,
+    firstChapterTitle?: string | null
+  ) => Promise<string>;
+  updateStoryConfig: (chatId: string, storyConfig: StoryConfig) => Promise<void>;
+  addStoryManualFragment: (
+    content: string,
+    sceneId?: string | null
+  ) => Promise<void>;
   applyAiImport: (
     chatId: string,
     plan: AiImportPlan,
@@ -171,6 +192,10 @@ interface ChatContextValue {
       contextMode?: SceneContextMode;
       summary?: string;
       isClosed?: boolean;
+      povMode?: ScenePovMode | "inherit" | "";
+      povEntryId?: string | "";
+      narrativePerson?: NarrativePerson | "inherit" | "";
+      narrativeTense?: NarrativeTense | "inherit" | "";
     }
   ) => Promise<void>;
   deleteScene: (sceneId: string) => Promise<void>;
@@ -388,7 +413,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
 
   const loadChatDetails = useCallback(
-    async (chatId: string | null, modeHint?: "standard" | "gm") => {
+    async (chatId: string | null, modeHint?: ChatMode) => {
       setNewlyAddedMessageId(null);
       if (!chatId) {
         setRawMessages([]);
@@ -410,13 +435,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const shouldLoadGm = modeHint === "gm";
+        const hasCodexAndScenes = modeHint === "gm" || modeHint === "story";
+        const shouldLoadPatches = modeHint === "gm";
         const [loadedMsgs, loadedScenes, loadedCodex, loadedPatches] =
           await Promise.all([
             ipcGetChatMessages(chatId),
-            shouldLoadGm ? ipcListScenes(chatId) : Promise.resolve([]),
-            shouldLoadGm ? ipcListCodexEntries(chatId) : Promise.resolve([]),
-            shouldLoadGm
+            hasCodexAndScenes ? ipcListScenes(chatId) : Promise.resolve([]),
+            hasCodexAndScenes
+              ? ipcListCodexEntries(chatId)
+              : Promise.resolve([]),
+            shouldLoadPatches
               ? ipcListArchivistPatches(chatId, "pending")
               : Promise.resolve([]),
           ]);
@@ -458,12 +486,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         activeChatIdRef.current = initialChat?.id ?? null;
         setActiveChatId(initialChat?.id ?? null);
         if (initialChat) {
+          const hasCodexAndScenes =
+            initialChat.mode === "gm" || initialChat.mode === "story";
           const isGm = initialChat.mode === "gm";
           const [initialMessages, initialScenes, initialCodex, initialPatches] =
             await Promise.all([
               ipcGetChatMessages(initialChat.id),
-              isGm ? ipcListScenes(initialChat.id) : Promise.resolve([]),
-              isGm
+              hasCodexAndScenes
+                ? ipcListScenes(initialChat.id)
+                : Promise.resolve([]),
+              hasCodexAndScenes
                 ? ipcListCodexEntries(initialChat.id)
                 : Promise.resolve([]),
               isGm
@@ -792,7 +824,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }
 
     const activeSceneId =
-      activeChat?.mode === "gm" ? getActiveSceneId(scenes) : null;
+      activeChat?.mode === "gm" || activeChat?.mode === "story"
+        ? getActiveSceneId(scenes)
+        : null;
     const now = new Date().toISOString();
     return [
       ...rawMessages,
@@ -999,6 +1033,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             id: chatSummary.id,
             title: chatSummary.title,
             gmConfig: chatSummary.gmConfig,
+            storyConfig: chatSummary.storyConfig ?? undefined,
             gmScratchpad: chatSummary.gmScratchpad,
             createdAt: chatSummary.createdAt,
             updatedAt: chatSummary.updatedAt,
@@ -1021,7 +1056,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           scenes: fallbackScenesRef.current[chatId] ?? [],
           messages: fallbackMessagesRef.current[chatId] ?? [],
           codex:
-            chatSummary.mode === "gm"
+            chatSummary.mode === "gm" || chatSummary.mode === "story"
               ? {
                   entities: fallbackCodexRef.current[chatId] ?? [],
                   links: fallbackLinksRef.current[chatId] ?? [],
@@ -1061,10 +1096,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(text) as {
           format?: string;
           version?: number;
-          mode?: "standard" | "gm";
+          mode?: ChatMode;
           chat?: {
             title?: string;
             gmConfig?: GmConfig | null;
+            storyConfig?: StoryConfig | null;
             gmScratchpad?: string | null;
           };
           messages?: Message[];
@@ -1077,7 +1113,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         }
         const now = new Date().toISOString();
         const newChatId = `imported-${Date.now()}`;
-        const mode = parsed.mode === "gm" ? "gm" : "standard";
+        const mode: ChatMode =
+          parsed.mode === "gm"
+            ? "gm"
+            : parsed.mode === "story"
+              ? "story"
+              : "standard";
         const msgs = (parsed.messages ?? []).map((m, i) => ({
           ...m,
           id: `imp-msg-${Date.now()}-${i}`,
@@ -1086,11 +1127,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const summary: ChatSummary = {
           id: newChatId,
           characterId: null,
-          personaId: defaultPersona?.id ?? null,
+          personaId: mode === "story" ? null : (defaultPersona?.id ?? null),
           title: parsed.chat?.title || "Импортированный чат",
           mode,
           gmConfig: mode === "gm" ? (parsed.chat?.gmConfig ?? null) : null,
-          worldState: mode === "gm" ? (parsed.worldState ?? null) : null,
+          storyConfig:
+            mode === "story" ? (parsed.chat?.storyConfig ?? null) : null,
+          worldState:
+            mode === "gm" || mode === "story"
+              ? (parsed.worldState ?? null)
+              : null,
           gmScratchpad: mode === "gm" ? (parsed.chat?.gmScratchpad ?? "") : null,
           characterName: null,
           characterAvatarPath: null,
@@ -1146,7 +1192,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
 
   const activeCharacter = useMemo(() => {
-    if (!activeChat || activeChat.mode === "gm") return null;
+    if (!activeChat || activeChat.mode === "gm" || activeChat.mode === "story") {
+      return null;
+    }
     if (activeChat.characterId) {
       return characters.find((ch) => ch.id === activeChat.characterId) ?? null;
     }
@@ -1334,6 +1382,189 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [isTauri, refreshChats, markChatRecentlyCreated]
   );
 
+  const createStory = useCallback(
+    async (
+      title: string,
+      storyConfig: StoryConfig,
+      openingPassage?: string | null,
+      firstChapterTitle?: string | null
+    ): Promise<string> => {
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        const chatId = `fallback-story-${Date.now()}`;
+        const sceneId = `fallback-chapter-${Date.now()}`;
+        const chapterTitle = firstChapterTitle?.trim() || "Глава 1";
+        const firstChapter: Scene = {
+          id: sceneId,
+          chatId,
+          orderIndex: 1,
+          title: chapterTitle,
+          locationId: null,
+          contextMode: "full",
+          summary: "",
+          isClosed: false,
+          povMode: null,
+          povEntryId: null,
+          narrativePerson: null,
+          narrativeTense: null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        const opening = openingPassage?.trim() || "";
+        const initialMsgs: Message[] = opening
+          ? [
+              {
+                id: `fallback-story-msg-${Date.now()}`,
+                chatId,
+                role: "assistant",
+                swipes: [opening],
+                activeSwipe: 0,
+                model: null,
+                tokenCount: null,
+                sceneId,
+                contextFlag: "normal",
+                oocTtl: null,
+                authorDraft: null,
+                turnMode: "manual",
+                createdAt: now,
+                updatedAt: now,
+              },
+            ]
+          : [];
+        const summary: ChatSummary = {
+          id: chatId,
+          characterId: null,
+          personaId: null,
+          title: title.trim() || "Новая История",
+          mode: "story",
+          gmConfig: null,
+          storyConfig,
+          worldState: createDefaultWorldState(),
+          gmScratchpad: null,
+          characterName: null,
+          characterAvatarPath: null,
+          lastMessagePreview: initialMsgs[0]
+            ? stripPreview(initialMsgs[0].swipes[0])
+            : null,
+          messageCount: initialMsgs.length,
+          createdAt: now,
+          updatedAt: now,
+        };
+        fallbackScenesRef.current[chatId] = [firstChapter];
+        fallbackMessagesRef.current[chatId] = initialMsgs;
+        fallbackChatsRef.current = [summary, ...fallbackChatsRef.current];
+        messagesCacheRef.current[chatId] = initialMsgs;
+        markChatRecentlyCreated(chatId);
+        activeChatIdRef.current = chatId;
+        setActiveChatId(chatId);
+        setScenes([firstChapter]);
+        setCodexEntries([]);
+        setPendingPatches([]);
+        setRawMessages(initialMsgs);
+        await refreshChats();
+        return chatId;
+      }
+
+      const created = await ipcCreateStory(
+        title,
+        storyConfig,
+        openingPassage,
+        firstChapterTitle
+      );
+      messagesCacheRef.current[created.id] = created.messages;
+      markChatRecentlyCreated(created.id);
+      activeChatIdRef.current = created.id;
+      setActiveChatId(created.id);
+      setScenes(created.scenes);
+      setCodexEntries([]);
+      setPendingPatches([]);
+      setRawMessages(created.messages);
+      await refreshChats();
+      return created.id;
+    },
+    [isTauri, refreshChats, markChatRecentlyCreated]
+  );
+
+  const updateStoryConfig = useCallback(
+    async (chatId: string, storyConfig: StoryConfig) => {
+      if (!isTauri) {
+        fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+          c.id === chatId ? { ...c, storyConfig } : c
+        );
+        setChats((prev) =>
+          prev.map((c) => (c.id === chatId ? { ...c, storyConfig } : c))
+        );
+        return;
+      }
+
+      const saved = await ipcUpdateStoryConfig(chatId, storyConfig);
+      setChats((prev) =>
+        prev.map((c) => (c.id === chatId ? { ...c, storyConfig: saved } : c))
+      );
+    },
+    [isTauri]
+  );
+
+  const addStoryManualFragment = useCallback(
+    async (content: string, sceneId?: string | null) => {
+      const targetChatId = activeChatIdRef.current;
+      const trimmed = content.trim();
+      if (!targetChatId || !trimmed) return;
+
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        const activeSceneId = sceneId ?? getActiveSceneId(scenes);
+        const newMsg: Message = {
+          id: `fallback-story-manual-${Date.now()}`,
+          chatId: targetChatId,
+          role: "assistant",
+          swipes: [trimmed],
+          activeSwipe: 0,
+          model: null,
+          tokenCount: null,
+          sceneId: activeSceneId,
+          contextFlag: "normal",
+          oocTtl: null,
+          authorDraft: null,
+          turnMode: "manual",
+          createdAt: now,
+          updatedAt: now,
+        };
+        const existing = fallbackMessagesRef.current[targetChatId] ?? [];
+        const nextList = [...existing, newMsg];
+        fallbackMessagesRef.current[targetChatId] = nextList;
+        fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+          c.id === targetChatId
+            ? {
+                ...c,
+                lastMessagePreview: stripPreview(trimmed),
+                messageCount: nextList.length,
+                updatedAt: now,
+              }
+            : c
+        );
+        updateRawMessagesForChat(targetChatId, nextList);
+        if (activeChatIdRef.current === targetChatId) {
+          markMessageNewlyAdded(newMsg.id);
+        }
+        await refreshChats();
+        return;
+      }
+
+      const saved = await ipcAddStoryManualFragment(
+        targetChatId,
+        trimmed,
+        sceneId
+      );
+      if (activeChatIdRef.current === targetChatId) {
+        markMessageNewlyAdded(saved.id);
+      }
+      updateRawMessagesForChat(targetChatId, (prev) => [...prev, saved]);
+      await refreshChats();
+    },
+    [isTauri, scenes, updateRawMessagesForChat, markMessageNewlyAdded, refreshChats]
+  );
+
   const applyAiImport = useCallback(
     async (
       chatId: string,
@@ -1431,6 +1662,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           worldStateApplied = true;
         }
 
+        const resolvedNameToId: Record<string, string> = {};
+        for (const e of currentList) {
+          const k = e.name.trim().toLowerCase();
+          if (k) resolvedNameToId[k] = e.id;
+        }
+
         return {
           createdEntries,
           updatedEntries,
@@ -1439,6 +1676,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           skippedLinks: plan.links.length,
           worldStateApplied,
           warnings: [],
+          resolvedNameToId,
         };
       }
 
@@ -1566,12 +1804,55 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         contextMode?: SceneContextMode;
         summary?: string;
         isClosed?: boolean;
+        povMode?: ScenePovMode | "inherit" | "";
+        povEntryId?: string | "";
+        narrativePerson?: NarrativePerson | "inherit" | "";
+        narrativeTense?: NarrativeTense | "inherit" | "";
       }
     ) => {
       if (!isTauri) {
         if (!activeChatId) return;
         const nextList = (fallbackScenesRef.current[activeChatId] ?? []).map(
-          (s) => (s.id === sceneId ? { ...s, ...patch } : s)
+          (s) => {
+            if (s.id !== sceneId) return s;
+            const updated: Scene = { ...s };
+            if (patch.title !== undefined) updated.title = patch.title;
+            if (patch.contextMode !== undefined) {
+              updated.contextMode = patch.contextMode;
+            }
+            if (patch.summary !== undefined) updated.summary = patch.summary;
+            if (patch.isClosed !== undefined) updated.isClosed = patch.isClosed;
+            if (patch.povMode !== undefined) {
+              if (patch.povMode === "" || patch.povMode === "inherit") {
+                updated.povMode = null;
+                updated.povEntryId = null;
+              } else if (patch.povMode === "omniscient") {
+                updated.povMode = "omniscient";
+                updated.povEntryId = null;
+              } else {
+                updated.povMode = "focal";
+              }
+            }
+            if (patch.povEntryId !== undefined) {
+              updated.povEntryId = patch.povEntryId || null;
+              if (patch.povEntryId && updated.povMode !== "omniscient") {
+                updated.povMode = "focal";
+              }
+            }
+            if (patch.narrativePerson !== undefined) {
+              updated.narrativePerson =
+                patch.narrativePerson === "" || patch.narrativePerson === "inherit"
+                  ? null
+                  : patch.narrativePerson;
+            }
+            if (patch.narrativeTense !== undefined) {
+              updated.narrativeTense =
+                patch.narrativeTense === "" || patch.narrativeTense === "inherit"
+                  ? null
+                  : patch.narrativeTense;
+            }
+            return updated;
+          }
         );
         fallbackScenesRef.current[activeChatId] = nextList;
         setScenes(nextList);
@@ -2162,6 +2443,24 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       setGenerationErrorByChat((prev) => ({ ...prev, [targetChatId]: null }));
 
+      const currentChatObj =
+        chats.find((c) => c.id === targetChatId) ?? activeChat;
+
+      // Story (Co-Author) Mode: send draft as a literary turn (default: weave) without creating a player user message
+      if (currentChatObj?.mode === "story") {
+        const storyTurnMode: StoryTurnMode = options?.storyTurnMode ?? "weave";
+        if (storyTurnMode === "manual") {
+          await addStoryManualFragment(text);
+          return;
+        }
+        await runGeneration(targetChatId, {
+          mode: "storyTurn",
+          turnMode: storyTurnMode,
+          draft: storyTurnMode === "continue" ? null : text,
+        });
+        return;
+      }
+
       const flag: MessageContextFlag = options?.contextFlag ?? "normal";
       const ttl =
         flag === "ooc"
@@ -2230,9 +2529,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     },
     [
       activeChat,
+      chats,
       scenes,
       isTauri,
       createChat,
+      addStoryManualFragment,
       activeCharacter,
       characters,
       refreshChats,
@@ -2622,6 +2923,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [
     activeChatId,
     activeChat?.gmConfig,
+    activeChat?.storyConfig,
     activeChat?.personaId,
     activePersona?.name,
     activePersona?.description,
@@ -2687,7 +2989,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
 
   const refreshCodexEntries = useCallback(async () => {
-    if (!activeChatId || activeChat?.mode !== "gm") {
+    if (
+      !activeChatId ||
+      (activeChat?.mode !== "gm" && activeChat?.mode !== "story")
+    ) {
       setCodexEntries([]);
       return;
     }
@@ -3042,6 +3347,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         selectChat,
         createChat,
         createGmCampaign,
+        createStory,
+        updateStoryConfig,
+        addStoryManualFragment,
         applyAiImport,
         updateGmConfig,
         createScene,

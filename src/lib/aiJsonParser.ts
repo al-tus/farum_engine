@@ -11,6 +11,8 @@ import type {
   HiddenRule,
   LocationDynamicState,
   LocationStaticTraits,
+  NarrativePerson,
+  NarrativeTense,
   NpcDynamicState,
   NpcStaticTraits,
   NpcStatusPersistence,
@@ -27,6 +29,18 @@ export interface ImportedCampaignPlan {
   firstSceneTitle: string;
   hiddenRules?: HiddenRule[];
   defaultOocTtl?: number;
+}
+
+export interface ImportedStoryPlan {
+  title: string;
+  firstChapterTitle: string;
+  synopsis: string;
+  stylePassport: string;
+  styleSample: string;
+  defaultPerson: NarrativePerson;
+  defaultTense: NarrativeTense;
+  povCharacterName: string | null;
+  openingPassage: string;
 }
 
 export interface ImportedWorldStatePlan {
@@ -70,6 +84,7 @@ export interface ImportedLinkPlan {
 
 export interface AiImportStats {
   hasCampaign: boolean;
+  hasStory: boolean;
   hasWorldState: boolean;
   totalEntities: number;
   npcCount: number;
@@ -82,8 +97,14 @@ export interface AiImportStats {
 }
 
 export interface AiImportPlan {
-  sourceFormat: "ai_campaign" | "ai_codex" | "ai_single" | "fatum_bundle";
+  sourceFormat:
+    | "ai_campaign"
+    | "ai_story"
+    | "ai_codex"
+    | "ai_single"
+    | "fatum_bundle";
   campaign: ImportedCampaignPlan | null;
+  story: ImportedStoryPlan | null;
   worldState: ImportedWorldStatePlan | null;
   entities: ImportedEntityPlan[];
   links: ImportedLinkPlan[];
@@ -676,10 +697,21 @@ export function parseAiImportInput(
 
   let sourceFormat: AiImportPlan["sourceFormat"] = "ai_codex";
   let campaign: ImportedCampaignPlan | null = null;
+  let story: ImportedStoryPlan | null = null;
   let rawWorldState: unknown = null;
   let rawEntities: unknown[] = [];
   let rawLinks: unknown[] = [];
   const bundleIdToName = new Map<string, string>();
+
+  const normalizePersonVal = (val: unknown): NarrativePerson => {
+    const s = asTrimmedString(val).toLowerCase();
+    return s === "first" || s === "1" || s === "1st" ? "first" : "third";
+  };
+
+  const normalizeTenseVal = (val: unknown): NarrativeTense => {
+    const s = asTrimmedString(val).toLowerCase();
+    return s === "present" ? "present" : "past";
+  };
 
   if (Array.isArray(rootVal)) {
     sourceFormat = rootVal.length === 1 ? "ai_single" : "ai_codex";
@@ -699,10 +731,38 @@ export function parseAiImportInput(
       const chatMeta = asRecord(obj.chat);
       const codexObj = asRecord(obj.codex);
       const gmConfig = asRecord(chatMeta?.gmConfig);
+      const storyConfig = asRecord(chatMeta?.storyConfig);
       const scenesArr = Array.isArray(obj.scenes) ? obj.scenes : [];
       const firstSceneObj = asRecord(scenesArr[0]);
 
-      if (obj.mode === "gm" || gmConfig) {
+      rawWorldState = obj.worldState ?? null;
+      rawEntities = Array.isArray(codexObj?.entities) ? codexObj.entities : [];
+      rawLinks = Array.isArray(codexObj?.links) ? codexObj.links : [];
+
+      for (const item of rawEntities) {
+        const rec = asRecord(item);
+        const id = asTrimmedString(rec?.id);
+        const name = asTrimmedString(rec?.name);
+        if (id && name) {
+          bundleIdToName.set(id, name);
+        }
+      }
+
+      if (obj.mode === "story" || storyConfig) {
+        const povId = asTrimmedString(storyConfig?.defaultPovEntryId);
+        story = {
+          title: asTrimmedString(chatMeta?.title) || "Импортированная История",
+          firstChapterTitle:
+            asTrimmedString(firstSceneObj?.title) || "Глава 1",
+          synopsis: asString(storyConfig?.synopsis).trim(),
+          stylePassport: asString(storyConfig?.stylePassport).trim(),
+          styleSample: asString(storyConfig?.styleSample).trim(),
+          defaultPerson: normalizePersonVal(storyConfig?.defaultPerson),
+          defaultTense: normalizeTenseVal(storyConfig?.defaultTense),
+          povCharacterName: povId ? (bundleIdToName.get(povId) ?? null) : null,
+          openingPassage: "",
+        };
+      } else if (obj.mode === "gm" || gmConfig) {
         campaign = {
           title: asTrimmedString(chatMeta?.title) || "Импортированная кампания",
           systemPrompt: asString(gmConfig?.systemPrompt).trim(),
@@ -718,36 +778,78 @@ export function parseAiImportInput(
               : undefined,
         };
       }
-
-      rawWorldState = obj.worldState ?? null;
-      rawEntities = Array.isArray(codexObj?.entities) ? codexObj.entities : [];
-      rawLinks = Array.isArray(codexObj?.links) ? codexObj.links : [];
-
-      for (const item of rawEntities) {
-        const rec = asRecord(item);
-        const id = asTrimmedString(rec?.id);
-        const name = asTrimmedString(rec?.name);
-        if (id && name) {
-          bundleIdToName.set(id, name);
-        }
-      }
     } else if (looksLikeSingleEntity(obj)) {
       sourceFormat = "ai_single";
       rawEntities = [obj];
     } else {
+      const storyObj = asRecord(obj.story) ?? obj;
       const campaignObj = asRecord(obj.campaign) ?? obj;
       const codexObj = asRecord(obj.codex);
 
-      const hasCampaignFields = Boolean(
-        asRecord(obj.campaign) ||
-          asTrimmedString(campaignObj.systemPrompt) ||
-          asTrimmedString(campaignObj.openingMessage) ||
-          asTrimmedString(campaignObj.openingPrompt) ||
-          (asTrimmedString(campaignObj.title) &&
-            (obj.entities !== undefined || codexObj !== null || obj.worldState !== undefined))
+      const hasStoryFields = Boolean(
+        asRecord(obj.story) ||
+          asTrimmedString(storyObj.stylePassport) ||
+          asTrimmedString(storyObj.styleSample) ||
+          asTrimmedString(storyObj.synopsis) ||
+          asTrimmedString(storyObj.firstChapterTitle) ||
+          asTrimmedString(storyObj.openingPassage) ||
+          asTrimmedString(storyObj.povCharacterName) ||
+          storyObj.defaultPerson !== undefined ||
+          storyObj.defaultTense !== undefined
       );
 
-      if (hasCampaignFields) {
+      const hasCampaignFields = Boolean(
+        !hasStoryFields &&
+          (asRecord(obj.campaign) ||
+            asTrimmedString(campaignObj.systemPrompt) ||
+            asTrimmedString(campaignObj.openingMessage) ||
+            asTrimmedString(campaignObj.openingPrompt) ||
+            (asTrimmedString(campaignObj.title) &&
+              (obj.entities !== undefined ||
+                codexObj !== null ||
+                obj.worldState !== undefined)))
+      );
+
+      if (hasStoryFields) {
+        sourceFormat = "ai_story";
+        story = {
+          title:
+            asTrimmedString(storyObj.title ?? storyObj.name) ||
+            "Новая История",
+          firstChapterTitle:
+            asTrimmedString(
+              storyObj.firstChapterTitle ??
+                storyObj.chapterTitle ??
+                storyObj.firstSceneTitle
+            ) || "Глава 1",
+          synopsis: asString(
+            storyObj.synopsis ?? storyObj.premise ?? storyObj.systemPrompt
+          ).trim(),
+          stylePassport: asString(
+            storyObj.stylePassport ?? storyObj.style ?? storyObj.styleRules
+          ).trim(),
+          styleSample: asString(
+            storyObj.styleSample ?? storyObj.sample ?? storyObj.proseSample
+          ).trim(),
+          defaultPerson: normalizePersonVal(
+            storyObj.defaultPerson ?? storyObj.narrativePerson ?? storyObj.person
+          ),
+          defaultTense: normalizeTenseVal(
+            storyObj.defaultTense ?? storyObj.narrativeTense ?? storyObj.tense
+          ),
+          povCharacterName:
+            asOptionalTrimmedString(
+              storyObj.povCharacterName ??
+                storyObj.povCharacter ??
+                storyObj.focalCharacter
+            ) ?? null,
+          openingPassage: asString(
+            storyObj.openingPassage ??
+              storyObj.openingMessage ??
+              storyObj.firstPassage
+          ).trim(),
+        };
+      } else if (hasCampaignFields) {
         sourceFormat = "ai_campaign";
         campaign = {
           title:
@@ -974,11 +1076,17 @@ export function parseAiImportInput(
 
   const worldState = normalizeWorldStatePlan(rawWorldState, bundleIdToName);
 
-  if (!campaign && !worldState && entities.length === 0 && links.length === 0) {
+  if (
+    !campaign &&
+    !story &&
+    !worldState &&
+    entities.length === 0 &&
+    links.length === 0
+  ) {
     return {
       ok: false,
       error:
-        "JSON распознан, но в нём нет данных кампании, World State или записей Кодекса (ожидаются поля `title`/`systemPrompt` или `entities`/`name`).",
+        "JSON распознан, но в нём нет данных проекта, World State или записей Кодекса (ожидаются поля `title`/`synopsis`/`systemPrompt` или `entities`/`name`).",
     };
   }
 
@@ -997,12 +1105,14 @@ export function parseAiImportInput(
     plan: {
       sourceFormat,
       campaign,
+      story,
       worldState,
       entities,
       links,
       warnings,
       stats: {
         hasCampaign: campaign !== null,
+        hasStory: story !== null,
         hasWorldState: worldState !== null,
         totalEntities: entities.length,
         npcCount,

@@ -15,14 +15,18 @@ use crate::commands::chats::{
 use crate::commands::codex::{fetch_codex_entries_internal, parse_world_state_str};
 use crate::commands::gm::{fetch_scenes_internal, parse_gm_config_str, resolve_active_scene_id};
 use crate::commands::settings::read_settings_from_dir;
+use crate::commands::story::parse_story_config_str;
 use crate::error::AppError;
 use crate::llm::gm_secrets::GmSecretsStreamFilter;
 use crate::llm::prompt_builder::{
     append_continue_scene_remark, build_completion_messages, build_completions_request,
-    build_gm_prompt, estimate_tokens, SettingsSnapshot,
+    build_gm_prompt, build_story_prompt, estimate_tokens, SettingsSnapshot,
 };
 use crate::llm::think_filter::ThinkTagStreamFilter;
-use crate::models::{Character, CodexEntry, GmConfig, Message, ModelCapabilities, Scene, WorldState};
+use crate::models::{
+    Character, CodexEntry, GmConfig, Message, ModelCapabilities, Scene, StoryConfig, StoryTurnMode,
+    WorldState,
+};
 use crate::state::AppState;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -30,6 +34,12 @@ use crate::state::AppState;
 pub enum GenerateMode {
     NewReply,
     ContinueScene,
+    StoryTurn {
+        #[serde(rename = "turnMode", default)]
+        turn_mode: Option<String>,
+        #[serde(default)]
+        draft: Option<String>,
+    },
     Regenerate {
         #[serde(rename = "messageId")]
         message_id: String,
@@ -56,7 +66,9 @@ fn should_append_continue_remark(mode: &GenerateMode, history: &[Message]) -> bo
             });
             matches!(last_active, Some(m) if m.role == "assistant")
         }
-        GenerateMode::NewReply | GenerateMode::Continue { .. } => false,
+        GenerateMode::NewReply | GenerateMode::StoryTurn { .. } | GenerateMode::Continue { .. } => {
+            false
+        }
     }
 }
 
@@ -310,6 +322,85 @@ pub async fn generate_reply(
         chat_id: chat_id.clone(),
     };
 
+    // Handle Story Manual Insertion immediately without requiring LLM connection settings
+    if let GenerateMode::StoryTurn {
+        ref turn_mode,
+        ref draft,
+    } = mode
+    {
+        if StoryTurnMode::from_opt(turn_mode.as_deref()) == StoryTurnMode::Manual {
+            let text = draft
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| {
+                    AppError::Validation("Текст фрагмента для ручной вставки пуст".to_string())
+                })?
+                .to_string();
+
+            let saved = {
+                let mut conn = state.lock_db()?;
+                let active_scene_id = resolve_active_scene_id(&conn, &chat_id)?;
+                let now = Utc::now().to_rfc3339();
+                let msg_id = Uuid::new_v4().to_string();
+                let swipes = vec![text.clone()];
+                let swipes_json = serde_json::to_string(&swipes)?;
+                let est_tokens = i64::try_from(estimate_tokens(&text)).ok();
+
+                let tx = conn.transaction()?;
+                tx.execute(
+                    "
+                    INSERT INTO messages (
+                        id, chat_id, role, swipes_json, active_swipe, model, token_count,
+                        scene_id, context_flag, ooc_ttl, author_draft, turn_mode, created_at, updated_at
+                    ) VALUES (?1, ?2, 'assistant', ?3, 0, NULL, ?4, ?5, 'normal', NULL, NULL, 'manual', ?6, ?6)
+                    ",
+                    params![msg_id, chat_id, swipes_json, est_tokens, active_scene_id, now],
+                )?;
+                tx.execute(
+                    "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
+                    params![now, chat_id],
+                )?;
+                tx.commit()?;
+
+                Message {
+                    id: msg_id,
+                    chat_id: chat_id.clone(),
+                    role: "assistant".to_string(),
+                    swipes,
+                    active_swipe: 0,
+                    model: None,
+                    token_count: est_tokens,
+                    scene_id: active_scene_id,
+                    context_flag: "normal".to_string(),
+                    ooc_ttl: None,
+                    gm_hidden_notes: None,
+                    author_draft: None,
+                    turn_mode: Some(StoryTurnMode::Manual.as_str().to_string()),
+                    created_at: now.clone(),
+                    updated_at: now,
+                }
+            };
+
+            let _ = on_event.send(StreamEvent::Started {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: saved.id.clone(),
+                swipe_index: 0,
+                model: None,
+                prefix_content: String::new(),
+            });
+            let _ = on_event.send(StreamEvent::Finished {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: saved.id.clone(),
+                full_content: text,
+                token_count: saved.token_count,
+            });
+            return Ok(saved);
+        }
+    }
+
     // 2. Load settings snapshot
     let settings_val = read_settings_from_dir(&state.app_data_dir)?;
     let mut settings = SettingsSnapshot::from_json_value(settings_val);
@@ -339,17 +430,21 @@ pub async fn generate_reply(
         return Err(AppError::Validation(msg));
     }
 
-    // 3. Load chat, optional character, GM metadata/scenes, and messages; prepare DB row
+    // 3. Load chat, optional character, GM/Story metadata/scenes, and messages; prepare DB row
     let (
         chat_mode,
         chat_title,
         gm_config,
+        story_config,
         world_state,
         gm_scratchpad,
         scenes,
         codex_entries,
         character,
         history_for_prompt,
+        story_active_scene_id,
+        story_turn_mode,
+        story_author_draft,
         target_msg_id,
         target_swipe_idx,
         prefix_text,
@@ -357,9 +452,22 @@ pub async fn generate_reply(
     ) = {
         let mut conn = state.lock_db()?;
 
-        let chat_row: Option<(Option<String>, String, String, String, String, String)> = conn
+        let chat_row: Option<(
+            Option<String>,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+        )> = conn
             .query_row(
-                "SELECT character_id, title, mode, gm_config_json, world_state_json, gm_scratchpad FROM chats WHERE id = ?1",
+                "
+                SELECT character_id, title, mode, gm_config_json, story_config_json,
+                       world_state_json, gm_scratchpad
+                FROM chats
+                WHERE id = ?1
+                ",
                 params![chat_id],
                 |row| {
                     Ok((
@@ -369,13 +477,21 @@ pub async fn generate_reply(
                         row.get(3)?,
                         row.get(4)?,
                         row.get(5)?,
+                        row.get(6)?,
                     ))
                 },
             )
             .optional()?;
 
-        let (character_id, chat_title, chat_mode, gm_config_raw, world_state_raw, gm_scratchpad) =
-            chat_row.ok_or_else(|| AppError::NotFound(format!("Чат {chat_id} не найден")))?;
+        let (
+            character_id,
+            chat_title,
+            chat_mode,
+            gm_config_raw,
+            story_config_raw,
+            world_state_raw,
+            gm_scratchpad,
+        ) = chat_row.ok_or_else(|| AppError::NotFound(format!("Чат {chat_id} не найден")))?;
 
         crate::commands::personas::apply_chat_persona_to_settings(&conn, &chat_id, &mut settings)?;
 
@@ -385,19 +501,25 @@ pub async fn generate_reply(
             None
         };
 
-        let world_state: WorldState = if chat_mode == "gm" {
+        let story_config: Option<StoryConfig> = if chat_mode == "story" {
+            parse_story_config_str(&story_config_raw)
+        } else {
+            None
+        };
+
+        let world_state: WorldState = if chat_mode == "gm" || chat_mode == "story" {
             parse_world_state_str(&world_state_raw).unwrap_or_default()
         } else {
             WorldState::default()
         };
 
-        let scenes: Vec<Scene> = if chat_mode == "gm" {
+        let scenes: Vec<Scene> = if chat_mode == "gm" || chat_mode == "story" {
             fetch_scenes_internal(&conn, &chat_id)?
         } else {
             Vec::new()
         };
 
-        let codex_entries: Vec<CodexEntry> = if chat_mode == "gm" {
+        let codex_entries: Vec<CodexEntry> = if chat_mode == "gm" || chat_mode == "story" {
             fetch_codex_entries_internal(&conn, &chat_id)?
         } else {
             Vec::new()
@@ -420,29 +542,63 @@ pub async fn generate_reply(
         };
 
         let all_messages = fetch_chat_messages_internal(&conn, &chat_id)?;
-        let active_scene_id = if chat_mode == "gm" {
+        let active_scene_id = if chat_mode == "gm" || chat_mode == "story" {
             resolve_active_scene_id(&conn, &chat_id)?
         } else {
             None
         };
         let now = Utc::now().to_rfc3339();
 
-        let (history_for_prompt, target_msg_id, target_swipe_idx, prefix_text, backup_swipes) =
-            match &mode {
-            GenerateMode::NewReply | GenerateMode::ContinueScene => {
+        let (
+            history_for_prompt,
+            story_active_scene_id,
+            story_turn_mode,
+            story_author_draft,
+            target_msg_id,
+            target_swipe_idx,
+            prefix_text,
+            backup_swipes,
+        ) = match &mode {
+            GenerateMode::StoryTurn { turn_mode, draft } => {
+                let resolved_turn = StoryTurnMode::from_opt(turn_mode.as_deref());
+                let cleaned_draft = if resolved_turn == StoryTurnMode::Continue {
+                    None
+                } else {
+                    draft
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string())
+                };
+                if resolved_turn == StoryTurnMode::Polish && cleaned_draft.is_none() {
+                    return Err(AppError::Validation(
+                        "Для режима шлифовки требуется набросок соавтора".to_string(),
+                    ));
+                }
+
                 let new_msg_id = Uuid::new_v4().to_string();
                 let swipes = vec![String::new()];
                 let swipes_json = serde_json::to_string(&swipes)?;
+                let turn_mode_str = resolved_turn.as_str().to_string();
 
                 let tx = conn.transaction()?;
                 tx.execute(
                     "
                     INSERT INTO messages (
                         id, chat_id, role, swipes_json, active_swipe, model, token_count,
-                        scene_id, context_flag, ooc_ttl, created_at, updated_at
-                    ) VALUES (?1, ?2, 'assistant', ?3, 0, ?4, NULL, ?5, 'normal', NULL, ?6, ?6)
+                        scene_id, context_flag, ooc_ttl, author_draft, turn_mode, created_at, updated_at
+                    ) VALUES (?1, ?2, 'assistant', ?3, 0, ?4, NULL, ?5, 'normal', NULL, ?6, ?7, ?8, ?8)
                     ",
-                    params![new_msg_id, chat_id, swipes_json, model_id, active_scene_id, now],
+                    params![
+                        new_msg_id,
+                        chat_id,
+                        swipes_json,
+                        model_id,
+                        active_scene_id,
+                        cleaned_draft,
+                        turn_mode_str,
+                        now
+                    ],
                 )?;
                 tx.execute(
                     "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
@@ -452,6 +608,56 @@ pub async fn generate_reply(
 
                 (
                     all_messages,
+                    active_scene_id,
+                    resolved_turn,
+                    cleaned_draft,
+                    new_msg_id,
+                    0usize,
+                    String::new(),
+                    None,
+                )
+            }
+            GenerateMode::NewReply | GenerateMode::ContinueScene => {
+                let is_story = chat_mode == "story";
+                let resolved_turn = StoryTurnMode::Continue;
+                let turn_mode_col: Option<&str> = if is_story {
+                    Some(resolved_turn.as_str())
+                } else {
+                    None
+                };
+                let new_msg_id = Uuid::new_v4().to_string();
+                let swipes = vec![String::new()];
+                let swipes_json = serde_json::to_string(&swipes)?;
+
+                let tx = conn.transaction()?;
+                tx.execute(
+                    "
+                    INSERT INTO messages (
+                        id, chat_id, role, swipes_json, active_swipe, model, token_count,
+                        scene_id, context_flag, ooc_ttl, author_draft, turn_mode, created_at, updated_at
+                    ) VALUES (?1, ?2, 'assistant', ?3, 0, ?4, NULL, ?5, 'normal', NULL, NULL, ?6, ?7, ?7)
+                    ",
+                    params![
+                        new_msg_id,
+                        chat_id,
+                        swipes_json,
+                        model_id,
+                        active_scene_id,
+                        turn_mode_col,
+                        now
+                    ],
+                )?;
+                tx.execute(
+                    "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
+                    params![now, chat_id],
+                )?;
+                tx.commit()?;
+
+                (
+                    all_messages,
+                    active_scene_id,
+                    resolved_turn,
+                    None,
                     new_msg_id,
                     0usize,
                     String::new(),
@@ -480,6 +686,25 @@ pub async fn generate_reply(
                     .unwrap_or(all_messages.len());
                 let history = all_messages[..pos].to_vec();
 
+                let stored_draft = existing
+                    .author_draft
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|s| s.to_string());
+                let regen_turn_mode = match existing.turn_mode.as_deref() {
+                    Some("polish") if stored_draft.is_some() => StoryTurnMode::Polish,
+                    Some("continue") => StoryTurnMode::Continue,
+                    _ if stored_draft.is_some() => StoryTurnMode::Weave,
+                    _ => StoryTurnMode::Continue,
+                };
+                let regen_draft = if regen_turn_mode == StoryTurnMode::Continue {
+                    None
+                } else {
+                    stored_draft
+                };
+                let regen_scene_id = existing.scene_id.clone().or(active_scene_id);
+
                 existing.swipes.push(String::new());
                 let new_swipe_idx = existing.swipes.len() - 1;
                 let swipes_json = serde_json::to_string(&existing.swipes)?;
@@ -492,6 +717,9 @@ pub async fn generate_reply(
 
                 (
                     history,
+                    regen_scene_id,
+                    regen_turn_mode,
+                    regen_draft,
                     message_id.clone(),
                     new_swipe_idx,
                     String::new(),
@@ -518,9 +746,13 @@ pub async fn generate_reply(
                     .get(existing.active_swipe)
                     .cloned()
                     .unwrap_or_default();
+                let cont_scene_id = existing.scene_id.clone().or(active_scene_id);
 
                 (
                     history,
+                    cont_scene_id,
+                    StoryTurnMode::Continue,
+                    None,
                     message_id.clone(),
                     existing.active_swipe,
                     prefix,
@@ -533,12 +765,16 @@ pub async fn generate_reply(
             chat_mode,
             chat_title,
             gm_config,
+            story_config,
             world_state,
             gm_scratchpad,
             scenes,
             codex_entries,
             character,
             history_for_prompt,
+            story_active_scene_id,
+            story_turn_mode,
+            story_author_draft,
             target_msg_id,
             target_swipe_idx,
             prefix_text,
@@ -556,7 +792,22 @@ pub async fn generate_reply(
     });
 
     // 4. Build prompt messages and dynamic sampler payload
-    let mut prompt_messages = if chat_mode == "gm" {
+    let mut prompt_messages = if chat_mode == "story" {
+        let scfg = story_config.unwrap_or_default();
+        build_story_prompt(
+            &settings,
+            &chat_title,
+            &scfg,
+            &world_state,
+            &scenes,
+            &codex_entries,
+            &history_for_prompt,
+            story_active_scene_id.as_deref(),
+            story_turn_mode,
+            story_author_draft.as_deref(),
+        )
+        .llm_messages
+    } else if chat_mode == "gm" {
         let cfg = gm_config.unwrap_or_default();
         build_gm_prompt(
             &settings,
@@ -573,7 +824,7 @@ pub async fn generate_reply(
         build_completion_messages(&settings, character.as_ref(), &history_for_prompt)
     };
 
-    if should_append_continue_remark(&mode, &history_for_prompt) {
+    if chat_mode != "story" && should_append_continue_remark(&mode, &history_for_prompt) {
         let char_name = if chat_mode == "gm" {
             if chat_title.trim().is_empty() {
                 "Мастер"
@@ -961,7 +1212,7 @@ pub async fn generate_reply(
         return Err(AppError::Validation(err_msg));
     }
 
-    let full_content = if chat_mode == "gm" {
+    let full_content = if chat_mode == "gm" || chat_mode == "story" {
         format!("{prefix_text}{generated}").trim_end().to_string()
     } else {
         format!("{prefix_text}{generated}")
@@ -1071,7 +1322,9 @@ fn rollback_if_empty(
 ) {
     if let Ok(conn) = state.lock_db() {
         match mode {
-            GenerateMode::NewReply | GenerateMode::ContinueScene => {
+            GenerateMode::NewReply
+            | GenerateMode::ContinueScene
+            | GenerateMode::StoryTurn { .. } => {
                 let _ = conn.execute("DELETE FROM messages WHERE id = ?1", params![target_msg_id]);
             }
             GenerateMode::Regenerate { .. } => {

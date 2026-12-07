@@ -16,6 +16,7 @@ export type {
 } from "./chat";
 export {
   createDefaultGmConfig,
+  createDefaultStoryConfig,
   createDefaultWorldState,
   formatEffectiveNpcStatus,
 } from "./gm";
@@ -43,6 +44,8 @@ export type {
   LocationDynamicState,
   LocationStaticTraits,
   MessageContextFlag,
+  NarrativePerson,
+  NarrativeTense,
   NpcDynamicState,
   NpcStaticTraits,
   NpcStatusPersistence,
@@ -53,6 +56,9 @@ export type {
   RelationshipTone,
   Scene,
   SceneContextMode,
+  ScenePovMode,
+  StoryConfig,
+  StoryTurnMode,
   WorldState,
   WorldStatePatch,
 } from "./gm";

@@ -13,9 +13,10 @@ use uuid::Uuid;
 use crate::commands::chats::{fetch_chat_messages_internal, row_to_character};
 use crate::commands::codex::{fetch_codex_entries_internal, parse_world_state_str};
 use crate::commands::gm::{fetch_scenes_internal, parse_gm_config_str};
+use crate::commands::story::parse_story_config_str;
 use crate::error::AppError;
 use crate::models::{
-    CodexEntry, CodexLink, EncounterLog, GmConfig, Message, Scene, WorldState,
+    CodexEntry, CodexLink, EncounterLog, GmConfig, Message, Scene, StoryConfig, WorldState,
 };
 use crate::state::AppState;
 
@@ -75,6 +76,8 @@ pub struct BundleChatMeta {
     pub title: String,
     #[serde(default)]
     pub gm_config: Option<GmConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub story_config: Option<StoryConfig>,
     #[serde(default)]
     pub gm_scratchpad: Option<String>,
     #[serde(default)]
@@ -212,11 +215,12 @@ pub(crate) fn export_chat_bundle_internal(
         String,
         String,
         String,
+        String,
     )> = conn
         .query_row(
             "
-            SELECT character_id, title, mode, gm_config_json, world_state_json,
-                   gm_scratchpad, created_at, updated_at
+            SELECT character_id, title, mode, gm_config_json, story_config_json,
+                   world_state_json, gm_scratchpad, created_at, updated_at
             FROM chats
             WHERE id = ?1
             ",
@@ -231,6 +235,7 @@ pub(crate) fn export_chat_bundle_internal(
                     r.get(5)?,
                     r.get(6)?,
                     r.get(7)?,
+                    r.get(8)?,
                 ))
             },
         )
@@ -241,6 +246,7 @@ pub(crate) fn export_chat_bundle_internal(
         title,
         mode,
         gm_config_raw,
+        story_config_raw,
         world_state_raw,
         gm_scratchpad,
         created_at,
@@ -285,81 +291,97 @@ pub(crate) fn export_chat_bundle_internal(
 
     let messages = fetch_chat_messages_internal(conn, chat_id)?;
 
-    let (gm_config, scratch_opt, scenes, codex, world_state) = if mode == "gm" {
-        let cfg = parse_gm_config_str(&gm_config_raw);
-        let scenes = fetch_scenes_internal(conn, chat_id)?;
-        let entities = fetch_codex_entries_internal(conn, chat_id)?;
+    let (gm_config, story_config, scratch_opt, scenes, codex, world_state) =
+        if mode == "gm" || mode == "story" {
+            let cfg = if mode == "gm" {
+                parse_gm_config_str(&gm_config_raw)
+            } else {
+                None
+            };
+            let scfg = if mode == "story" {
+                parse_story_config_str(&story_config_raw)
+            } else {
+                None
+            };
+            let scenes = fetch_scenes_internal(conn, chat_id)?;
+            let entities = fetch_codex_entries_internal(conn, chat_id)?;
 
-        let mut link_stmt = conn.prepare(
-            "
-            SELECT id, chat_id, source_id, target_id, relation_type, note, created_at
-            FROM codex_links
-            WHERE chat_id = ?1
-            ORDER BY created_at ASC, rowid ASC
-            ",
-        )?;
-        let links = link_stmt
-            .query_map(params![chat_id], |r| {
-                Ok(CodexLink {
-                    id: r.get("id")?,
-                    chat_id: r.get("chat_id")?,
-                    source_id: r.get("source_id")?,
-                    target_id: r.get("target_id")?,
-                    relation_type: r.get("relation_type")?,
-                    note: r.get("note")?,
-                    created_at: r.get("created_at")?,
-                })
-            })?
-            .collect::<Result<Vec<_>, _>>()?;
+            let mut link_stmt = conn.prepare(
+                "
+                SELECT id, chat_id, source_id, target_id, relation_type, note, created_at
+                FROM codex_links
+                WHERE chat_id = ?1
+                ORDER BY created_at ASC, rowid ASC
+                ",
+            )?;
+            let links = link_stmt
+                .query_map(params![chat_id], |r| {
+                    Ok(CodexLink {
+                        id: r.get("id")?,
+                        chat_id: r.get("chat_id")?,
+                        source_id: r.get("source_id")?,
+                        target_id: r.get("target_id")?,
+                        relation_type: r.get("relation_type")?,
+                        note: r.get("note")?,
+                        created_at: r.get("created_at")?,
+                    })
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
 
-        let mut enc_stmt = conn.prepare(
-            "
-            SELECT id, chat_id, entry_id, location_id, scene_id, outcome, tone, created_at
-            FROM encounter_logs
-            WHERE chat_id = ?1
-            ORDER BY created_at ASC, rowid ASC
-            ",
-        )?;
-        let encounters = enc_stmt
-            .query_map(params![chat_id], |r| {
-                Ok(EncounterLog {
-                    id: r.get("id")?,
-                    chat_id: r.get("chat_id")?,
-                    entry_id: r.get("entry_id")?,
-                    location_id: r.get("location_id")?,
-                    scene_id: r.get("scene_id")?,
-                    outcome: r.get("outcome")?,
-                    tone: r.get("tone")?,
-                    created_at: r.get("created_at")?,
-                })
-            })?
-            .collect::<Result<Vec<_>, _>>()?;
+            let mut enc_stmt = conn.prepare(
+                "
+                SELECT id, chat_id, entry_id, location_id, scene_id, outcome, tone, created_at
+                FROM encounter_logs
+                WHERE chat_id = ?1
+                ORDER BY created_at ASC, rowid ASC
+                ",
+            )?;
+            let encounters = enc_stmt
+                .query_map(params![chat_id], |r| {
+                    Ok(EncounterLog {
+                        id: r.get("id")?,
+                        chat_id: r.get("chat_id")?,
+                        entry_id: r.get("entry_id")?,
+                        location_id: r.get("location_id")?,
+                        scene_id: r.get("scene_id")?,
+                        outcome: r.get("outcome")?,
+                        tone: r.get("tone")?,
+                        created_at: r.get("created_at")?,
+                    })
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
 
-        let mut codex_avatars: HashMap<String, BundleAvatar> = HashMap::new();
-        for e in &entities {
-            if let (Some(base64), Some(ext)) =
-                encode_local_avatar(app_data_dir, e.avatar_path.as_deref())
-            {
-                codex_avatars.insert(e.id.clone(), BundleAvatar { base64, ext });
+            let mut codex_avatars: HashMap<String, BundleAvatar> = HashMap::new();
+            for e in &entities {
+                if let (Some(base64), Some(ext)) =
+                    encode_local_avatar(app_data_dir, e.avatar_path.as_deref())
+                {
+                    codex_avatars.insert(e.id.clone(), BundleAvatar { base64, ext });
+                }
             }
-        }
 
-        let ws = parse_world_state_str(&world_state_raw);
-        (
-            cfg,
-            Some(gm_scratchpad),
-            scenes,
-            Some(BundleCodex {
-                entities,
-                links,
-                encounters,
-                avatars: codex_avatars,
-            }),
-            ws,
-        )
-    } else {
-        (None, None, Vec::new(), None, None)
-    };
+            let ws = parse_world_state_str(&world_state_raw);
+            let scratch = if mode == "gm" {
+                Some(gm_scratchpad)
+            } else {
+                None
+            };
+            (
+                cfg,
+                scfg,
+                scratch,
+                scenes,
+                Some(BundleCodex {
+                    entities,
+                    links,
+                    encounters,
+                    avatars: codex_avatars,
+                }),
+                ws,
+            )
+        } else {
+            (None, None, None, Vec::new(), None, None)
+        };
 
     let safe_name = sanitize_filename(&title);
     let bundle = ChatBundle {
@@ -371,6 +393,7 @@ pub(crate) fn export_chat_bundle_internal(
             id: chat_id.to_string(),
             title,
             gm_config,
+            story_config,
             gm_scratchpad: scratch_opt,
             created_at,
             updated_at,
@@ -409,7 +432,7 @@ pub(crate) fn import_chat_bundle_internal(
             bundle.version
         )));
     }
-    if !matches!(bundle.mode.as_str(), "standard" | "gm") {
+    if !matches!(bundle.mode.as_str(), "standard" | "gm" | "story") {
         return Err(AppError::Validation(format!(
             "Недопустимый режим чата: {}",
             bundle.mode
@@ -442,12 +465,22 @@ pub(crate) fn import_chat_bundle_internal(
         message_id_map.insert(m.id.clone(), Uuid::new_v4().to_string());
     }
 
-    // Remap GmConfig & WorldState references
+    // Remap GmConfig, StoryConfig & WorldState references
     let remapped_gm_config = bundle.chat.gm_config.clone().map(|mut cfg| {
         cfg.last_archived_message_id = cfg
             .last_archived_message_id
             .and_then(|old_id| message_id_map.get(&old_id).cloned());
         cfg
+    });
+
+    let remapped_story_config = bundle.chat.story_config.clone().map(|mut cfg| {
+        cfg.default_pov_entry_id = cfg
+            .default_pov_entry_id
+            .and_then(|old_id| entity_id_map.get(&old_id).cloned());
+        cfg.last_archived_message_id = cfg
+            .last_archived_message_id
+            .and_then(|old_id| message_id_map.get(&old_id).cloned());
+        crate::commands::story::normalize_story_config(cfg)
     });
 
     let remapped_world_state = bundle.world_state.clone().map(|mut ws| {
@@ -508,33 +541,47 @@ pub(crate) fn import_chat_bundle_internal(
     } else {
         "{}".to_string()
     };
-    let world_state_json = if bundle.mode == "gm" {
+    let story_config_json = if bundle.mode == "story" {
+        serde_json::to_string(&remapped_story_config.unwrap_or_default())?
+    } else {
+        "{}".to_string()
+    };
+    let world_state_json = if bundle.mode == "gm" || bundle.mode == "story" {
         serde_json::to_string(&remapped_world_state.unwrap_or_default())?
     } else {
         "{}".to_string()
     };
-    let gm_scratchpad = bundle.chat.gm_scratchpad.clone().unwrap_or_default();
+    let gm_scratchpad = if bundle.mode == "gm" {
+        bundle.chat.gm_scratchpad.clone().unwrap_or_default()
+    } else {
+        String::new()
+    };
     let created_at = if bundle.chat.created_at.trim().is_empty() {
         now.clone()
     } else {
         bundle.chat.created_at.clone()
     };
 
-    let default_persona_id = crate::commands::personas::resolve_default_persona_id(&tx)?;
+    let persona_id = if bundle.mode == "story" {
+        None
+    } else {
+        crate::commands::personas::resolve_default_persona_id(&tx)?
+    };
     tx.execute(
         "
         INSERT INTO chats (
             id, character_id, persona_id, title, mode, gm_config_json,
-            world_state_json, gm_scratchpad, created_at, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+            story_config_json, world_state_json, gm_scratchpad, created_at, updated_at
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
         ",
         params![
             new_chat_id,
             new_char_id,
-            default_persona_id,
+            persona_id,
             imported_title,
             bundle.mode,
             gm_config_json,
+            story_config_json,
             world_state_json,
             gm_scratchpad,
             created_at,
@@ -618,6 +665,10 @@ pub(crate) fn import_chat_bundle_internal(
             .location_id
             .as_ref()
             .and_then(|old_loc| entity_id_map.get(old_loc).cloned());
+        let remapped_pov_entry = s
+            .pov_entry_id
+            .as_ref()
+            .and_then(|old_pov| entity_id_map.get(old_pov).cloned());
         let ctx_mode = match s.context_mode.as_str() {
             "full" | "summary" | "muted" => s.context_mode.as_str(),
             _ => "full",
@@ -626,8 +677,9 @@ pub(crate) fn import_chat_bundle_internal(
             "
             INSERT INTO scenes (
                 id, chat_id, order_index, title, location_id, context_mode,
-                summary, is_closed, created_at, updated_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+                summary, is_closed, pov_mode, pov_entry_id, narrative_person,
+                narrative_tense, created_at, updated_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
             ",
             params![
                 new_sid,
@@ -638,6 +690,10 @@ pub(crate) fn import_chat_bundle_internal(
                 ctx_mode,
                 s.summary,
                 if s.is_closed { 1i64 } else { 0i64 },
+                s.pov_mode,
+                remapped_pov_entry,
+                s.narrative_person,
+                s.narrative_tense,
                 if s.created_at.is_empty() { &now } else { &s.created_at },
                 if s.updated_at.is_empty() { &now } else { &s.updated_at },
             ],
@@ -663,8 +719,9 @@ pub(crate) fn import_chat_bundle_internal(
             "
             INSERT INTO messages (
                 id, chat_id, role, swipes_json, active_swipe, model, token_count,
-                scene_id, context_flag, ooc_ttl, gm_hidden_notes, created_at, updated_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                scene_id, context_flag, ooc_ttl, gm_hidden_notes, author_draft,
+                turn_mode, created_at, updated_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
             ",
             params![
                 new_mid,
@@ -678,6 +735,8 @@ pub(crate) fn import_chat_bundle_internal(
                 m.context_flag,
                 m.ooc_ttl,
                 m.gm_hidden_notes,
+                m.author_draft,
+                m.turn_mode,
                 if m.created_at.is_empty() { &now } else { &m.created_at },
                 if m.updated_at.is_empty() { &now } else { &m.updated_at },
             ],
@@ -905,5 +964,88 @@ mod tests {
 
         // Unused import check prevention
         let _ = get_location_dossier;
+    }
+
+    #[test]
+    fn round_trip_export_and_import_story_bundle_preserves_passport_pov_drafts_and_no_persona() {
+        let mut conn = init_db_in_memory().unwrap();
+        let now = Utc::now().to_rfc3339();
+
+        // Seed a default persona to verify Story import never binds a player persona
+        conn.execute(
+            "INSERT INTO personas (id, name, description, private_note, is_default, last_used_at, created_at, updated_at) VALUES ('p1', 'Игрок', 'Описание', '', 1, ?1, ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        let story_cfg = StoryConfig {
+            synopsis: "Город на сваях".to_string(),
+            style_passport: "Плотная образная проза".to_string(),
+            style_sample: "Дождь стучал по жести.".to_string(),
+            default_pov_entry_id: Some("char_1".to_string()),
+            default_person: "third".to_string(),
+            default_tense: "past".to_string(),
+            last_archived_message_id: None,
+        };
+
+        conn.execute(
+            "INSERT INTO chats (id, persona_id, title, mode, story_config_json, world_state_json, created_at, updated_at) VALUES ('st_orig', NULL, 'Солёный ветер', 'story', ?1, '{\"currentLocationName\":\"Набережная\"}', ?2, ?2)",
+            params![serde_json::to_string(&story_cfg).unwrap(), now],
+        )
+        .unwrap();
+
+        conn.execute(
+            "INSERT INTO codex_entries (id, chat_id, entry_type, name, aliases_json, static_traits_json, dynamic_state_json, secret_notes, is_active_in_scene, always_include, updated_by_ai, created_at, updated_at) VALUES ('char_1', 'st_orig', 'npc', 'Алина', '[]', '{\"role\":\"Картограф\"}', '{}', '', 1, 0, 0, ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        conn.execute(
+            "INSERT INTO scenes (id, chat_id, order_index, title, context_mode, summary, is_closed, pov_mode, pov_entry_id, narrative_person, narrative_tense, created_at, updated_at) VALUES ('ch_1', 'st_orig', 1, 'Глава 1', 'full', '', 0, 'focal', 'char_1', 'first', 'present', ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        conn.execute(
+            "INSERT INTO messages (id, chat_id, role, swipes_json, active_swipe, scene_id, context_flag, author_draft, turn_mode, created_at, updated_at) VALUES ('m_1', 'st_orig', 'assistant', '[\"Алина раскрыла карту.\"]', 0, 'ch_1', 'normal', 'Алина достаёт карту', 'weave', ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        let exported = export_chat_bundle_internal(&conn, None, "st_orig").unwrap();
+        let imported = import_chat_bundle_internal(&mut conn, None, &exported.json).unwrap();
+        assert_eq!(imported.mode, "story");
+        assert_ne!(imported.chat_id, "st_orig");
+
+        let (persona_id, story_cfg_raw): (Option<String>, String) = conn
+            .query_row(
+                "SELECT persona_id, story_config_json FROM chats WHERE id = ?1",
+                params![imported.chat_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert!(persona_id.is_none());
+
+        let new_entries = fetch_codex_entries_internal(&conn, &imported.chat_id).unwrap();
+        assert_eq!(new_entries.len(), 1);
+        let new_char_id = &new_entries[0].id;
+        assert_ne!(new_char_id, "char_1");
+
+        let new_cfg = parse_story_config_str(&story_cfg_raw).unwrap();
+        assert_eq!(new_cfg.style_passport, "Плотная образная проза");
+        assert_eq!(new_cfg.style_sample, "Дождь стучал по жести.");
+        assert_eq!(new_cfg.default_pov_entry_id.as_deref(), Some(new_char_id.as_str()));
+
+        let new_scenes = fetch_scenes_internal(&conn, &imported.chat_id).unwrap();
+        assert_eq!(new_scenes.len(), 1);
+        assert_eq!(new_scenes[0].pov_mode.as_deref(), Some("focal"));
+        assert_eq!(new_scenes[0].pov_entry_id.as_deref(), Some(new_char_id.as_str()));
+        assert_eq!(new_scenes[0].narrative_person.as_deref(), Some("first"));
+        assert_eq!(new_scenes[0].narrative_tense.as_deref(), Some("present"));
+
+        let new_msgs = fetch_chat_messages_internal(&conn, &imported.chat_id).unwrap();
+        assert_eq!(new_msgs.len(), 1);
+        assert_eq!(new_msgs[0].author_draft.as_deref(), Some("Алина достаёт карту"));
+        assert_eq!(new_msgs[0].turn_mode.as_deref(), Some("weave"));
     }
 }

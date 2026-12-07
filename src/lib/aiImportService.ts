@@ -21,6 +21,7 @@ export interface AiImportApplySummary {
   skippedLinks: number;
   worldStateApplied: boolean;
   warnings: string[];
+  resolvedNameToId?: Record<string, string>;
 }
 
 function normalizeNameKey(name: string): string {
@@ -231,6 +232,7 @@ export async function applyAiImportPlan(
     skippedLinks,
     worldStateApplied,
     warnings,
+    resolvedNameToId: Object.fromEntries(nameToId.entries()),
   };
 }
 

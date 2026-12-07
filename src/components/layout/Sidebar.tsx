@@ -5,6 +5,7 @@ import {
   BookUser,
   Compass,
   Download,
+  Feather,
   MoreVertical,
   PanelLeft,
   Pencil,
@@ -22,6 +23,7 @@ import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { applyMessageMacros } from "../../lib/macros";
 import { SPRING_PANEL, SPRING_POP, SPRING_TAB } from "../../lib/motion";
+import type { ChatMode } from "../../types";
 import type { SettingsSectionId } from "../settings/SettingsSections";
 import { CharacterAvatar } from "../ui";
 
@@ -30,10 +32,11 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   onOpenLibrary: () => void;
   onOpenCreateCampaign: () => void;
+  onOpenCreateStory: () => void;
   onOpenSettings: (initialSection?: SettingsSectionId) => void;
   onOpenChatSettings: (
     chatId: string,
-    mode: "standard" | "gm",
+    mode: ChatMode,
     characterId: string | null
   ) => void;
 }
@@ -93,6 +96,7 @@ export function Sidebar({
   onToggleCollapse,
   onOpenLibrary,
   onOpenCreateCampaign,
+  onOpenCreateStory,
   onOpenSettings,
   onOpenChatSettings,
 }: SidebarProps) {
@@ -294,6 +298,16 @@ export function Sidebar({
             >
               <Compass className="w-4 h-4" strokeWidth={1.6} />
             </button>
+
+            <button
+              type="button"
+              onClick={onOpenCreateStory}
+              aria-label="Новая История (соавторство)"
+              title="Новая История (соавторство)"
+              className="w-8 h-8 rounded-[var(--radius-md)] bg-elevated hover:bg-elevated/80 border border-hairline flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer shrink-0"
+            >
+              <Feather className="w-4 h-4" strokeWidth={1.6} />
+            </button>
           </div>
 
           {isSearchOpen ? (
@@ -390,16 +404,21 @@ export function Sidebar({
                 const isMenuOpen = menuAnchor?.chatId === chat.id;
                 const displayName = chat.characterName || chat.title;
                 const isGm = chat.mode === "gm";
+                const isStory = chat.mode === "story";
                 const isChatGenerating = Boolean(
                   streamsByChat[chat.id]?.isGenerating
                 );
                 const preview = chat.lastMessagePreview
-                  ? applyMessageMacros(
-                      chat.lastMessagePreview,
-                      isGm ? chat.title : displayName,
-                      resolveChatPersonaName(chat)
-                    )
-                  : "Нет сообщений";
+                  ? isStory
+                    ? chat.lastMessagePreview
+                    : applyMessageMacros(
+                        chat.lastMessagePreview,
+                        isGm ? chat.title : displayName,
+                        resolveChatPersonaName(chat)
+                      )
+                  : isStory
+                    ? "Чистая глава"
+                    : "Нет сообщений";
 
                 return (
                   <div
@@ -469,6 +488,18 @@ export function Sidebar({
                             >
                               <Compass className="w-4 h-4" strokeWidth={1.6} />
                             </div>
+                          ) : isStory ? (
+                            <div
+                              title="История (соавторство)"
+                              className={[
+                                "w-8 h-8 rounded-[var(--radius-sm)] shrink-0 flex items-center justify-center border transition-colors duration-150",
+                                isActive
+                                  ? "bg-accent-subtle text-accent border-accent/30"
+                                  : "bg-canvas text-muted border-hairline",
+                              ].join(" ")}
+                            >
+                              <Feather className="w-4 h-4" strokeWidth={1.6} />
+                            </div>
                           ) : (
                             <CharacterAvatar
                               name={displayName}
@@ -483,6 +514,11 @@ export function Sidebar({
                               <div className="text-[13px] font-medium text-primary truncate leading-tight">
                                 {chat.title}
                               </div>
+                              {isStory && (
+                                <span className="text-[9.5px] font-mono uppercase tracking-wide text-muted bg-canvas border border-hairline rounded-[3px] px-1 py-0 shrink-0 leading-[1.45]">
+                                  История
+                                </span>
+                              )}
                               {isChatGenerating && (
                                 <span
                                   title="Идёт генерация ответа…"
@@ -610,6 +646,16 @@ export function Sidebar({
 
           <button
             type="button"
+            onClick={onOpenCreateStory}
+            aria-label="Новая История"
+            title="Новая История (соавторство)"
+            className="w-9 h-9 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer"
+          >
+            <Feather className="w-4 h-4" strokeWidth={1.6} />
+          </button>
+
+          <button
+            type="button"
             onClick={handleOpenSearchFromRail}
             aria-label="Поиск"
             title="Поиск"
@@ -698,7 +744,9 @@ export function Sidebar({
                 <span>
                   {activeMenuChat.mode === "gm"
                     ? "Настройки кампании"
-                    : "Настройки персонажа"}
+                    : activeMenuChat.mode === "story"
+                      ? "Стилевой паспорт"
+                      : "Настройки персонажа"}
                 </span>
               </button>
 

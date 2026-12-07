@@ -1,5 +1,6 @@
 export type AiImportMode =
   | "gm_campaign"
+  | "story_project"
   | "codex_batch"
   | "npc"
   | "location"
@@ -17,6 +18,12 @@ export const AI_IMPORT_MODES: AiImportModeMeta[] = [
     label: "Вся кампания (GM)",
     description:
       "Сеттинг, первая сцена, стартовый пост Мастера, World State, сущности Кодекса и связи.",
+  },
+  {
+    id: "story_project",
+    label: "Вся История (соавторство)",
+    description:
+      "Название, завязка, Стилевой паспорт, образец слога, настройки POV, стартовые персонажи и локации Кодекса.",
   },
   {
     id: "codex_batch",
@@ -233,6 +240,98 @@ const GM_CAMPAIGN_SCHEMA_EXAMPLE = `{
   ]
 }`;
 
+const STORY_PROJECT_SCHEMA_EXAMPLE = `{
+  "title": "Название книги или Истории",
+  "firstChapterTitle": "Глава 1. Название первой главы",
+  "synopsis": "Краткая завязка, сеттинг, ключевой конфликт и атмосфера мира.",
+  "stylePassport": "Правила голоса и стиля прозы: темп, интонация, длина фраз, сенсорные детали, жанровые акценты, чего избегать.",
+  "styleSample": "1–2 коротких абзаца текста-эталона, задающих ритм и звучание книги (опционально).",
+  "defaultPerson": "third",
+  "defaultTense": "past",
+  "povCharacterName": "Точное имя фокального персонажа из entities или null для всезнающего рассказчика",
+  "openingPassage": "Опциональный стартовый художественный абзац первой главы (или пустая строка).",
+  "worldState": {
+    "currentLocation": "Точное имя стартовой локации из entities",
+    "timeOfDay": "Время суток",
+    "dateLabel": "Дата или эпоха"
+  },
+  "entities": [
+    {
+      "entryType": "location",
+      "name": "Имя стартовой локации",
+      "aliases": ["Локация", "Локации"],
+      "isActiveInScene": true,
+      "alwaysInclude": false,
+      "staticTraits": {
+        "region": "Регион",
+        "atmosphere": "Атмосфера, свет, запахи, звуки",
+        "description": "Выразительное описание места",
+        "landmarks": ["Ориентир"]
+      },
+      "dynamicState": {
+        "currentCondition": "Текущая обстановка",
+        "latestEvents": "Недавние события"
+      },
+      "secretNotes": "Скрытая деталь или подтекст места"
+    },
+    {
+      "entryType": "npc",
+      "name": "Имя героя",
+      "aliases": ["Имя", "Имени", "Прозвище"],
+      "isActiveInScene": true,
+      "alwaysInclude": false,
+      "staticTraits": {
+        "role": "Роль в истории",
+        "gender": "Пол",
+        "age": "Возраст",
+        "height": "Рост",
+        "hair": "Волосы",
+        "eyes": "Глаза",
+        "build": "Телосложение",
+        "distinctiveFeatures": "Особые приметы",
+        "voiceAndManner": "Речь, интонации и характерные жесты",
+        "facts": ["Открытый факт о персонаже"]
+      },
+      "dynamicState": {
+        "currentLocation": "Имя стартовой локации",
+        "currentGoal": "Чего персонаж добивается в начале истории",
+        "status": "Чем занят в начале первой главы",
+        "statusPersistence": "transient"
+      },
+      "secretNotes": "Внутренний конфликт, тайна или скрытый мотив"
+    }
+  ],
+  "links": [
+    {
+      "from": "Имя героя",
+      "to": "Имя стартовой локации",
+      "relationType": "located_in",
+      "note": "Краткое пояснение связи"
+    }
+  ]
+}`;
+
+const STORY_CODEX_RULES_BLOCK = [
+  "Справочник полей для режима Истории (соавторства):",
+  '- В режиме Истории НЕТ «игрока» и шаблона {{user}} — все герои равноправно живут в массиве entities с entryType: "npc".',
+  '- defaultPerson: строго "third" (3-е лицо) или "first" (1-е лицо).',
+  '- defaultTense: строго "past" (прошедшее время) или "present" (настоящее время).',
+  '- povCharacterName: точное имя фокального персонажа из entities либо null (всезнающий рассказчик).',
+  '- Не добавляй технические идентификаторы (id, chatId, currentLocationId). В связях links ("from", "to") используй точные имена сущностей.',
+  '- aliases: только имена, падежные формы, фамилии и прозвища (без общих существительных вроде «город» или «дом»).',
+  '- Допустимые значения entryType: "npc", "location", "faction", "item", "lore".',
+  '- isActiveInScene: true только для персонажей и локаций, которые присутствуют в первой главе.',
+].join("\n");
+
+const STORY_OUTPUT_FOOTER = [
+  "Требования к формату ответа:",
+  "- Верни СТРОГО валидный JSON внутри одного блока ```json ... ``` без комментариев (// или /* */) внутри JSON и без висячих запятых.",
+  "- Не добавляй лишних пояснений вне блока кода.",
+  "",
+  "МОЯ ИДЕЯ ИСТОРИИ: [опишите здесь идею книги, жанр, героев и желаемый стиль прозы]",
+  "(Если ниже ничего не дописано — сначала задай 2–3 коротких вопроса о жанре, героях и стиле, и только после ответа выдай итоговый JSON.)"
+].join("\n");
+
 const CODEX_BATCH_SCHEMA_EXAMPLE = `{
   "worldState": {
     "currentLocation": "Точное имя локации (опционально)",
@@ -293,6 +392,21 @@ export function generateAiImportPrompt(mode: AiImportMode): string {
         "```",
         "",
         OUTPUT_FOOTER,
+      ].join("\n");
+
+    case "story_project":
+      return [
+        "Ты — литературный редактор и соавтор художественной прозы. По моей идее ниже подготовь стартовый пакет литературного проекта (Истории) в формате строгого JSON: завязку, Стилевой паспорт, образец слога, настройки повествования (POV), стартовых персонажей, локации и связи между ними.",
+        "",
+        STORY_CODEX_RULES_BLOCK,
+        RELATION_TYPES_HINT,
+        "",
+        "JSON-схема ответа (используй ровно эти имена полей):",
+        "```json",
+        STORY_PROJECT_SCHEMA_EXAMPLE,
+        "```",
+        "",
+        STORY_OUTPUT_FOOTER,
       ].join("\n");
 
     case "codex_batch":

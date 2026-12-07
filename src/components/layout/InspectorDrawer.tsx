@@ -17,12 +17,15 @@ import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_PANEL, SPRING_POP } from "../../lib/motion";
 import type { CodexEntryType } from "../../types";
 import { InspectorGmConsole, type GmInspectorTab } from "../gm";
+import { InspectorStoryConsole, type StoryInspectorTab } from "../story";
 import { SplitMaximizeIcon, TextArea } from "../ui";
 
 interface InspectorDrawerProps {
   isOpen: boolean;
   activeGmTab?: GmInspectorTab;
   onChangeGmTab?: (tab: GmInspectorTab) => void;
+  activeStoryTab?: StoryInspectorTab;
+  onChangeStoryTab?: (tab: StoryInspectorTab) => void;
   onOpenCodex?: (
     entryId?: string | null,
     createType?: CodexEntryType | null
@@ -36,6 +39,8 @@ export function InspectorDrawer({
   isOpen,
   activeGmTab = "scene",
   onChangeGmTab,
+  activeStoryTab = "style",
+  onChangeStoryTab,
   onOpenCodex,
   onOpenArchivistReview,
   onOpenArchivistSettings,
@@ -52,6 +57,8 @@ export function InspectorDrawer({
     ) ?? settings.connections.profiles[0];
 
   const isGmMode = activeChat?.mode === "gm";
+  const isStoryMode = activeChat?.mode === "story";
+  const isWideConsole = isGmMode || isStoryMode;
 
   // Standard character editing state
   const [isEditing, setIsEditing] = useState(false);
@@ -98,7 +105,7 @@ export function InspectorDrawer({
   }, [isOpen, activeCharacter?.id]);
 
   useLayoutEffect(() => {
-    if (!isOpen || isGmMode || !activeCharacter) return;
+    if (!isOpen || isWideConsole || !activeCharacter) return;
 
     const tags = activeCharacter.tags;
     if (tags.length === 0) {
@@ -195,7 +202,7 @@ export function InspectorDrawer({
     return () => ro.disconnect();
   }, [
     isOpen,
-    isGmMode,
+    isWideConsole,
     activeCharacter,
     activeCharacter?.id,
     activeCharacter?.name,
@@ -241,7 +248,7 @@ export function InspectorDrawer({
     }
   };
 
-  const targetWidth = isGmMode ? 340 : 296;
+  const targetWidth = isWideConsole ? 340 : 296;
 
   return (
     <>
@@ -261,7 +268,7 @@ export function InspectorDrawer({
               exit={{ x: 12, opacity: 0 }}
               transition={SPRING_PANEL}
               className={
-                isGmMode
+                isWideConsole
                   ? "w-[340px] shrink-0 h-full flex flex-col"
                   : "w-[296px] shrink-0 h-full flex flex-col"
               }
@@ -275,6 +282,15 @@ export function InspectorDrawer({
                   }
                   onOpenArchivistReview={onOpenArchivistReview}
                   onOpenArchivistSettings={onOpenArchivistSettings}
+                  onOpenGenerationSettings={onOpenGenerationSettings}
+                />
+              ) : isStoryMode ? (
+                <InspectorStoryConsole
+                  activeTab={activeStoryTab}
+                  onChangeTab={(tab) => onChangeStoryTab?.(tab)}
+                  onOpenCodex={(entryId, createType) =>
+                    onOpenCodex?.(entryId, createType)
+                  }
                   onOpenGenerationSettings={onOpenGenerationSettings}
                 />
               ) : (

@@ -189,7 +189,8 @@ pub async fn summarize_scene(
             .query_row(
                 "
                 SELECT id, chat_id, order_index, title, location_id, context_mode,
-                       summary, is_closed, created_at, updated_at
+                       summary, is_closed, pov_mode, pov_entry_id, narrative_person,
+                       narrative_tense, created_at, updated_at
                 FROM scenes
                 WHERE id = ?1 AND chat_id = ?2
                 ",
@@ -245,7 +246,8 @@ pub async fn summarize_scene(
         .query_row(
             "
             SELECT id, chat_id, order_index, title, location_id, context_mode,
-                   summary, is_closed, created_at, updated_at
+                   summary, is_closed, pov_mode, pov_entry_id, narrative_person,
+                   narrative_tense, created_at, updated_at
             FROM scenes
             WHERE id = ?1
             ",

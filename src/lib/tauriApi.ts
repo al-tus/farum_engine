@@ -23,11 +23,15 @@ import type {
   MessageContextFlag,
   MessageRole,
   ModelCapabilities,
+  NarrativePerson,
+  NarrativeTense,
   Persona,
   PersonaInput,
   ReplySuggestion,
   Scene,
   SceneContextMode,
+  ScenePovMode,
+  StoryConfig,
   StreamEvent,
   WorldState,
 } from "../types";
@@ -261,6 +265,10 @@ export function updateScene(
     contextMode?: SceneContextMode;
     summary?: string;
     isClosed?: boolean;
+    povMode?: ScenePovMode | "inherit" | "";
+    povEntryId?: string | "";
+    narrativePerson?: NarrativePerson | "inherit" | "";
+    narrativeTense?: NarrativeTense | "inherit" | "";
   }
 ): Promise<Scene> {
   return callIpc<Scene>("update_scene", {
@@ -269,6 +277,46 @@ export function updateScene(
     contextMode: patch.contextMode ?? null,
     summary: patch.summary ?? null,
     isClosed: patch.isClosed ?? null,
+    povMode: patch.povMode !== undefined ? patch.povMode : null,
+    povEntryId: patch.povEntryId !== undefined ? patch.povEntryId : null,
+    narrativePerson:
+      patch.narrativePerson !== undefined ? patch.narrativePerson : null,
+    narrativeTense:
+      patch.narrativeTense !== undefined ? patch.narrativeTense : null,
+  });
+}
+
+// Story (Co-Author) Mode
+export function createStory(
+  title: string,
+  storyConfig: StoryConfig,
+  openingPassage?: string | null,
+  firstChapterTitle?: string | null
+): Promise<Chat> {
+  return callIpc<Chat>("create_story", {
+    title,
+    storyConfig,
+    openingPassage: openingPassage ?? null,
+    firstChapterTitle: firstChapterTitle ?? null,
+  });
+}
+
+export function updateStoryConfig(
+  chatId: string,
+  storyConfig: StoryConfig
+): Promise<StoryConfig> {
+  return callIpc<StoryConfig>("update_story_config", { chatId, storyConfig });
+}
+
+export function addStoryManualFragment(
+  chatId: string,
+  content: string,
+  sceneId?: string | null
+): Promise<Message> {
+  return callIpc<Message>("add_story_manual_fragment", {
+    chatId,
+    content,
+    sceneId: sceneId ?? null,
   });
 }
 

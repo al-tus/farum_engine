@@ -4,9 +4,10 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::models::{
-    format_effective_npc_status, normalize_status_persistence, Character, CodexEntry,
-    ContextPreview, ContextPreviewBlock, GenericStaticTraits, GmConfig, LocationDynamicState,
-    LocationStaticTraits, Message, ModelCapabilities, NpcDynamicState, NpcStaticTraits, Scene,
+    format_effective_npc_status, normalize_narrative_person, normalize_narrative_tense,
+    normalize_status_persistence, Character, CodexEntry, ContextPreview, ContextPreviewBlock,
+    GenericStaticTraits, GmConfig, LocationDynamicState, LocationStaticTraits, Message,
+    ModelCapabilities, NpcDynamicState, NpcStaticTraits, Scene, StoryConfig, StoryTurnMode,
     WorldState,
 };
 
@@ -1827,6 +1828,652 @@ pub fn build_gm_prompt(
     }
 }
 
+fn format_story_codex_entry(
+    entry: &CodexEntry,
+    location_names: &HashMap<&str, &str>,
+) -> String {
+    let type_label = match entry.entry_type.as_str() {
+        "npc" => "Персонаж",
+        "location" => "Локация",
+        "faction" => "Фракция",
+        "item" => "Предмет",
+        _ => "Лор",
+    };
+
+    let mut tags: Vec<&str> = Vec::new();
+    if entry.is_active_in_scene {
+        tags.push("В главе");
+    }
+    if entry.always_include {
+        tags.push("Всегда в контексте");
+    }
+
+    let aliases_part = if entry.aliases.is_empty() {
+        String::new()
+    } else {
+        format!(" (альясы: {})", entry.aliases.join(", "))
+    };
+    let tags_part = if tags.is_empty() {
+        String::new()
+    } else {
+        format!(" [{}]", tags.join(", "))
+    };
+
+    let mut lines: Vec<String> = vec![format!(
+        "#### {} ({type_label}){aliases_part}{tags_part}",
+        entry.name.trim()
+    )];
+
+    match entry.entry_type.as_str() {
+        "npc" => {
+            let st: NpcStaticTraits =
+                serde_json::from_value(entry.static_traits.clone()).unwrap_or_default();
+            let dyn_state: NpcDynamicState =
+                serde_json::from_value(entry.dynamic_state.clone()).unwrap_or_default();
+
+            let mut profile_parts: Vec<String> = Vec::new();
+            push_opt_part(&mut profile_parts, "Роль", &st.role);
+            push_opt_part(&mut profile_parts, "Пол", &st.gender);
+            push_opt_part(&mut profile_parts, "Возраст", &st.age);
+            push_opt_part(&mut profile_parts, "Рост", &st.height);
+            push_opt_part(&mut profile_parts, "Телосложение", &st.build);
+            push_opt_part(&mut profile_parts, "Волосы", &st.hair);
+            push_opt_part(&mut profile_parts, "Глаза", &st.eyes);
+            push_opt_part(&mut profile_parts, "Особые приметы", &st.distinctive_features);
+            if !profile_parts.is_empty() {
+                lines.push(format!("- Внешность и профиль: {}", profile_parts.join("; ")));
+            }
+            if let Some(voice) = st
+                .voice_and_manner
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                lines.push(format!("- Речь и манеры: {voice}"));
+            }
+            let facts: Vec<&str> = st
+                .facts
+                .iter()
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !facts.is_empty() {
+                lines.push(format!("- Ключевые факты: {}", facts.join("; ")));
+            }
+
+            let is_transient_stale =
+                normalize_status_persistence(Some(&dyn_state.status_persistence)) == "transient"
+                    && dyn_state.status_stale;
+            if let Some(loc_name) = resolve_npc_location_label(entry, &dyn_state, location_names) {
+                if is_transient_stale {
+                    lines.push(format!("- Локация: последний раз видели в: {loc_name}"));
+                } else {
+                    lines.push(format!("- Текущая локация: {loc_name}"));
+                }
+            }
+
+            if dyn_state
+                .status
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .is_some()
+            {
+                lines.push(format!("- Статус: {}", format_effective_npc_status(&dyn_state)));
+            }
+            if let Some(goal) = dyn_state
+                .current_goal
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                lines.push(format!("- Текущая цель: {goal}"));
+            }
+            if !dyn_state.last_encounter_summary.trim().is_empty() {
+                lines.push(format!(
+                    "- Недавние события: {}",
+                    dyn_state.last_encounter_summary.trim()
+                ));
+            }
+        }
+        "location" => {
+            let st: LocationStaticTraits =
+                serde_json::from_value(entry.static_traits.clone()).unwrap_or_default();
+            let dyn_state: LocationDynamicState =
+                serde_json::from_value(entry.dynamic_state.clone()).unwrap_or_default();
+
+            let mut loc_meta: Vec<String> = Vec::new();
+            push_opt_part(&mut loc_meta, "Регион", &st.region);
+            push_opt_part(&mut loc_meta, "Атмосфера", &st.atmosphere);
+            if !loc_meta.is_empty() {
+                lines.push(format!("- Детали: {}", loc_meta.join("; ")));
+            }
+            if !st.description.trim().is_empty() {
+                lines.push(format!("- Описание: {}", st.description.trim()));
+            }
+            let landmarks: Vec<&str> = st
+                .landmarks
+                .iter()
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !landmarks.is_empty() {
+                lines.push(format!("- Ориентиры: {}", landmarks.join(", ")));
+            }
+            if let Some(cond) = dyn_state
+                .current_condition
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                lines.push(format!("- Текущая обстановка: {cond}"));
+            }
+            if let Some(events) = dyn_state
+                .latest_events
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                lines.push(format!("- Последние события: {events}"));
+            }
+        }
+        _ => {
+            let st: GenericStaticTraits =
+                serde_json::from_value(entry.static_traits.clone()).unwrap_or_default();
+            if !st.summary.trim().is_empty() {
+                lines.push(format!("- Описание: {}", st.summary.trim()));
+            }
+            let facts: Vec<&str> = st
+                .facts
+                .iter()
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !facts.is_empty() {
+                lines.push(format!("- Факты: {}", facts.join("; ")));
+            }
+            if let Some(obj) = entry.dynamic_state.as_object() {
+                for (k, v) in obj {
+                    if let Some(s) = v.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                        lines.push(format!("- {k}: {s}"));
+                    }
+                }
+            }
+        }
+    }
+
+    if !entry.secret_notes.trim().is_empty() {
+        lines.push(format!(
+            "- Скрытые мотивы и подтекст: {}",
+            entry.secret_notes.trim()
+        ));
+    }
+
+    lines.join("\n")
+}
+
+fn resolve_story_pov_entry<'a>(
+    story_config: &StoryConfig,
+    active_scene: Option<&Scene>,
+    codex_entries: &'a [CodexEntry],
+) -> Option<&'a CodexEntry> {
+    let target_id: Option<&str> = match active_scene {
+        Some(scene) => match scene.pov_mode.as_deref() {
+            Some("omniscient") => None,
+            Some("focal") => scene.pov_entry_id.as_deref(),
+            _ => scene
+                .pov_entry_id
+                .as_deref()
+                .or(story_config.default_pov_entry_id.as_deref()),
+        },
+        None => story_config.default_pov_entry_id.as_deref(),
+    };
+
+    let entry_id = target_id.map(str::trim).filter(|s| !s.is_empty())?;
+    codex_entries.iter().find(|e| e.id == entry_id)
+}
+
+fn build_story_task_instruction(
+    turn_mode: StoryTurnMode,
+    author_draft: Option<&str>,
+    chapter_is_empty: bool,
+) -> String {
+    let cleaned_draft = author_draft.map(str::trim).filter(|s| !s.is_empty());
+
+    match (turn_mode, cleaned_draft) {
+        (StoryTurnMode::Polish, Some(draft)) => format!(
+            "[Задание: Только отшлифовать]\n\
+            Литературно перепиши следующий набросок соавтора в стиле книги: выстрой ритм, выразительные детали, пластику и язык тела, бережно сохраняя смысл, интонацию и удачные формулировки прямой речи.\n\
+            Строго остановись ровно там, где заканчивается набросок — не додумывай новых событий, не добавляй следующих реплик и не продвигай сцену дальше.\n\
+            Начинай ответ сразу с художественного текста, без комментариев и повторения уже написанного.\n\n\
+            Набросок соавтора:\n{draft}"
+        ),
+        (StoryTurnMode::Weave, Some(draft)) => {
+            if chapter_is_empty {
+                format!(
+                    "[Задание: Вплести и продолжить — открытие главы]\n\
+                    Открой главу, превратив следующий набросок соавтора в выразительную художественную прозу в стиле книги. Бережно сохрани смысл, интонацию и удачные формулировки прямой речи из наброска. Отработав набросок, органично продвинь сцену на 1–3 абзаца вперёд до естественной паузы.\n\
+                    Начинай ответ сразу с художественного текста, без заголовков, комментариев и вступлений.\n\n\
+                    Набросок соавтора:\n{draft}"
+                )
+            } else {
+                format!(
+                    "[Задание: Вплести и продолжить]\n\
+                    Органично продолжи главу с места остановки, превратив следующий набросок соавтора в выразительную художественную прозу в стиле книги. Бережно сохрани смысл, интонацию и удачные формулировки прямой речи из наброска. После отработки наброска плавно продвинь сцену на 1–3 абзаца вперёд до естественной смысловой паузы.\n\
+                    Начинай ответ сразу с художественного текста, без комментариев и повторения уже написанного.\n\n\
+                    Набросок соавтора:\n{draft}"
+                )
+            }
+        }
+        _ => {
+            if chapter_is_empty {
+                "[Задание: Начать главу]\n\
+                Открой главу выразительным художественным фрагментом (2–3 абзаца) в стиле книги, опираясь на синопсис, активные сущности Кодекса, сводки прошлых глав и заданные параметры повествования (POV, лицо и время). Остановись на естественной паузе.\n\
+                Начинай ответ сразу с художественного текста, без заголовков, комментариев и вступлений."
+                    .to_string()
+            } else {
+                "[Задание: Продолжить сцену]\n\
+                Самостоятельно и органично продолжи художественный текст главы на 2–3 абзаца вперёд в стиле книги, опираясь на уже написанный текст, активных персонажей Кодекса и текущее состояние главы. Остановись на естественной паузе.\n\
+                Начинай ответ сразу с художественного текста, без комментариев и повторения уже написанного."
+                    .to_string()
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn build_story_prompt(
+    settings: &SettingsSnapshot,
+    chat_title: &str,
+    story_config: &StoryConfig,
+    world_state: &WorldState,
+    scenes: &[Scene],
+    codex_entries: &[CodexEntry],
+    history: &[Message],
+    active_scene_id: Option<&str>,
+    turn_mode: StoryTurnMode,
+    author_draft: Option<&str>,
+) -> BuiltPrompt {
+    let mut sorted_scenes: Vec<&Scene> = scenes.iter().collect();
+    sorted_scenes.sort_by_key(|s| s.order_index);
+
+    let active_scene: Option<&Scene> = active_scene_id
+        .and_then(|sid| sorted_scenes.iter().copied().find(|s| s.id == sid))
+        .or_else(|| sorted_scenes.iter().rev().copied().find(|s| !s.is_closed))
+        .or_else(|| sorted_scenes.last().copied());
+
+    let resolved_active_scene_id = active_scene.map(|s| s.id.as_str()).or(active_scene_id);
+
+    let mut system_sections: Vec<String> = Vec::new();
+    let mut preview_blocks: Vec<ContextPreviewBlock> = Vec::new();
+
+    // 1. Literary Co-Author Role + Synopsis + Style Passport (stable prefix)
+    let mut role_and_style_parts: Vec<String> = Vec::new();
+    let title_line = if chat_title.trim().is_empty() {
+        String::new()
+    } else {
+        format!("Работа над книгой «{}».\n", chat_title.trim())
+    };
+    role_and_style_parts.push(format!(
+        "{title_line}Ты — литературный соавтор художественной прозы. Ты пишешь цельную, выразительную книгу вместе с автором, а не ведёшь переписку и не выступаешь игровым мастером.\n\
+        Базовые принципы работы:\n\
+        - Бережное отношение к прямой речи: если соавтор даёт в наброске прямую речь или реплики персонажей, обязательно сохраняй их смысл, интонацию и удачные формулировки, лишь аккуратно обрамляя действием, паузами и ритмом.\n\
+        - Чистый выход: начинай ответ сразу с художественного текста — без комментариев от себя, вступлений, оценок, заголовков и повторения уже написанного.\n\
+        - Анти-экспозиция: Кодекс и сводки прошлых глав — это твоя авторская память о мире и героях. Проявляй факты через жесты, детали, подтекст и интонации, а не через пересказ анкет."
+    ));
+
+    if !story_config.synopsis.trim().is_empty() {
+        role_and_style_parts.push(format!(
+            "### Мир и завязка\n{}",
+            story_config.synopsis.trim()
+        ));
+    }
+
+    if !story_config.style_passport.trim().is_empty() {
+        role_and_style_parts.push(format!(
+            "### Стилевой паспорт\n{}",
+            story_config.style_passport.trim()
+        ));
+    }
+
+    if !story_config.style_sample.trim().is_empty() {
+        role_and_style_parts.push(format!(
+            "### Образец слога (ориентир по ритму, лексике и интонации)\n{}",
+            story_config.style_sample.trim()
+        ));
+    }
+
+    let role_and_style_text = role_and_style_parts.join("\n\n");
+    preview_blocks.push(ContextPreviewBlock {
+        id: "story_system".to_string(),
+        label: "Роль соавтора и Стилевой паспорт".to_string(),
+        category: "system".to_string(),
+        estimated_tokens: estimate_tokens(&role_and_style_text) + 4,
+        item_count: role_and_style_parts.len(),
+        content: role_and_style_text.clone(),
+    });
+    system_sections.push(role_and_style_text);
+
+    // 2. Past chapter summaries (context_mode == "summary" and non-empty)
+    let summary_lines: Vec<String> = sorted_scenes
+        .iter()
+        .filter(|s| {
+            s.context_mode == "summary"
+                && !s.summary.trim().is_empty()
+                && Some(s.id.as_str()) != resolved_active_scene_id
+        })
+        .map(|s| {
+            format!(
+                "- [Глава {}: {}]: {}",
+                s.order_index,
+                s.title.trim(),
+                s.summary.trim()
+            )
+        })
+        .collect();
+
+    if !summary_lines.is_empty() {
+        let summaries_text = format!("### Сводки прошлых глав\n{}", summary_lines.join("\n"));
+        preview_blocks.push(ContextPreviewBlock {
+            id: "story_summaries".to_string(),
+            label: "Сводки прошлых глав".to_string(),
+            category: "scenes".to_string(),
+            estimated_tokens: estimate_tokens(&summaries_text) + 4,
+            item_count: summary_lines.len(),
+            content: summaries_text.clone(),
+        });
+        system_sections.push(summaries_text);
+    }
+
+    // 3. Active Codex entities (Active in chapter + Always Include + Current Location + Focal POV + Auto-Mention)
+    let location_names: HashMap<&str, &str> = codex_entries
+        .iter()
+        .filter(|e| e.entry_type == "location")
+        .map(|e| (e.id.as_str(), e.name.trim()))
+        .collect();
+
+    let resolved_pov_entry = resolve_story_pov_entry(story_config, active_scene, codex_entries);
+    let current_loc_id = world_state
+        .current_location_id
+        .as_deref()
+        .or_else(|| active_scene.and_then(|s| s.location_id.as_deref()));
+
+    let mut included_ids: HashSet<String> = HashSet::new();
+    let active_codex: Vec<&CodexEntry> = codex_entries
+        .iter()
+        .filter(|entry| {
+            entry.is_active_in_scene
+                || entry.always_include
+                || current_loc_id == Some(entry.id.as_str())
+                || resolved_pov_entry.map(|p| p.id.as_str()) == Some(entry.id.as_str())
+        })
+        .collect();
+
+    for entry in &active_codex {
+        included_ids.insert(entry.id.clone());
+    }
+
+    if !active_codex.is_empty() {
+        let formatted: Vec<String> = active_codex
+            .iter()
+            .map(|entry| format_story_codex_entry(entry, &location_names))
+            .collect();
+        let codex_text = format!("### Активные сущности Кодекса\n\n{}", formatted.join("\n\n"));
+        preview_blocks.push(ContextPreviewBlock {
+            id: "story_codex".to_string(),
+            label: "Активный Кодекс".to_string(),
+            category: "lore".to_string(),
+            estimated_tokens: estimate_tokens(&codex_text) + 4,
+            item_count: active_codex.len(),
+            content: codex_text.clone(),
+        });
+        system_sections.push(codex_text);
+    }
+
+    // Collect clean prose fragments belonging to the current chapter (excluding raw drafts / muted / ooc)
+    let chapter_fragments: Vec<&str> = history
+        .iter()
+        .filter(|m| {
+            if m.role != "assistant" || m.context_flag == "muted" || m.context_flag == "ooc" {
+                return false;
+            }
+            match resolved_active_scene_id {
+                Some(active_id) => m.scene_id.as_deref() == Some(active_id),
+                None => true,
+            }
+        })
+        .filter_map(|m| {
+            m.swipes
+                .get(m.active_swipe)
+                .or_else(|| m.swipes.first())
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+        })
+        .collect();
+
+    // Auto-mention Codex entries from the current draft + last 3 prose fragments
+    let mut mention_sources: Vec<String> = Vec::new();
+    if let Some(d) = author_draft.map(str::trim).filter(|s| !s.is_empty()) {
+        mention_sources.push(d.to_string());
+    }
+    for frag in chapter_fragments.iter().rev().take(3) {
+        mention_sources.push((*frag).to_string());
+    }
+
+    let mut mentioned_entries: Vec<(usize, &CodexEntry)> = if !mention_sources.is_empty() {
+        codex_entries
+            .iter()
+            .filter(|entry| !included_ids.contains(&entry.id))
+            .filter_map(|entry| {
+                entry_mention_rank(entry, &mention_sources).map(|rank| (rank, entry))
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    mentioned_entries.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then_with(|| b.1.updated_at.cmp(&a.1.updated_at))
+            .then_with(|| a.1.name.cmp(&b.1.name))
+    });
+    mentioned_entries.truncate(6);
+
+    if !mentioned_entries.is_empty() {
+        let formatted_mentions: Vec<String> = mentioned_entries
+            .iter()
+            .map(|(_, entry)| format_story_codex_entry(entry, &location_names))
+            .collect();
+        let mentions_text = format!(
+            "### Упомянутые сущности Кодекса\n\n{}",
+            formatted_mentions.join("\n\n")
+        );
+        preview_blocks.push(ContextPreviewBlock {
+            id: "story_codex_mentions".to_string(),
+            label: format!("Авто-подхват Кодекса ({})", mentioned_entries.len()),
+            category: "lore_mentions".to_string(),
+            estimated_tokens: estimate_tokens(&mentions_text) + 4,
+            item_count: mentioned_entries.len(),
+            content: mentions_text.clone(),
+        });
+        system_sections.push(mentions_text);
+    }
+
+    // 4. Current chapter state (Location, Time, POV, Person, Tense)
+    let mut state_lines: Vec<String> = Vec::new();
+    let chapter_display_title = active_scene
+        .map(|s| {
+            let trimmed = s.title.trim();
+            if trimmed.is_empty() {
+                format!("Глава {}", s.order_index)
+            } else {
+                trimmed.to_string()
+            }
+        })
+        .unwrap_or_else(|| "Глава 1".to_string());
+
+    if let Some(scene) = active_scene {
+        state_lines.push(format!("- Текущая глава: {} ({})", scene.title.trim(), scene.order_index));
+    }
+
+    let resolved_location_name = if !world_state.current_location_name.trim().is_empty() {
+        Some(world_state.current_location_name.trim())
+    } else {
+        current_loc_id.and_then(|id| location_names.get(id).copied())
+    };
+    if let Some(loc_name) = resolved_location_name {
+        state_lines.push(format!("- Локация: {loc_name}"));
+    }
+
+    let mut time_parts: Vec<&str> = Vec::new();
+    if !world_state.date_label.trim().is_empty() {
+        time_parts.push(world_state.date_label.trim());
+    }
+    if !world_state.time_of_day.trim().is_empty() {
+        time_parts.push(world_state.time_of_day.trim());
+    }
+    if !time_parts.is_empty() {
+        state_lines.push(format!("- Время: {}", time_parts.join(", ")));
+    }
+
+    match resolved_pov_entry {
+        Some(pov_entry) => {
+            state_lines.push(format!(
+                "- Перспектива (POV): фокальный персонаж — {} (веди повествование через его восприятие, мысли и границы знаний).",
+                pov_entry.name.trim()
+            ));
+        }
+        None => {
+            state_lines.push("- Перспектива (POV): всезнающий рассказчик.".to_string());
+        }
+    }
+
+    let effective_person = active_scene
+        .and_then(|s| s.narrative_person.as_deref())
+        .map(normalize_narrative_person)
+        .unwrap_or_else(|| normalize_narrative_person(&story_config.default_person));
+    let person_label = match effective_person {
+        "first" => "1-е лицо",
+        _ => "3-е лицо",
+    };
+    state_lines.push(format!("- Лицо повествования: {person_label}."));
+
+    let effective_tense = active_scene
+        .and_then(|s| s.narrative_tense.as_deref())
+        .map(normalize_narrative_tense)
+        .unwrap_or_else(|| normalize_narrative_tense(&story_config.default_tense));
+    let tense_label = match effective_tense {
+        "present" => "настоящее время",
+        _ => "прошедшее время",
+    };
+    state_lines.push(format!("- Время повествования: {tense_label}."));
+
+    let chapter_state_text = format!("### Текущее состояние главы\n{}", state_lines.join("\n"));
+    preview_blocks.push(ContextPreviewBlock {
+        id: "story_chapter_state".to_string(),
+        label: "Состояние главы и POV".to_string(),
+        category: "world_state".to_string(),
+        estimated_tokens: estimate_tokens(&chapter_state_text) + 4,
+        item_count: state_lines.len(),
+        content: chapter_state_text.clone(),
+    });
+    system_sections.push(chapter_state_text);
+
+    // Combine all system sections into one leading system message for optimal caching and provider compatibility
+    let combined_system = system_sections.join("\n\n---\n\n");
+    let system_tokens = estimate_tokens(&combined_system) + 4;
+
+    // Determine context budget for the accumulated clean chapter text
+    let max_tokens_reserve = if settings.generation.max_tokens.enabled {
+        (settings.generation.max_tokens.value.round().max(0.0) as usize)
+            .min(settings.generation.context_length / 2)
+    } else {
+        1024usize.min(settings.generation.context_length / 2)
+    };
+
+    let chapter_start_marker = format!(
+        "[Начало главы «{chapter_display_title}». Ниже следует накопленный художественный текст главы.]"
+    );
+    let preliminary_empty = chapter_fragments.is_empty();
+    let task_text = build_story_task_instruction(turn_mode, author_draft, preliminary_empty);
+    let overhead_tokens = system_tokens
+        + estimate_tokens(&chapter_start_marker)
+        + estimate_tokens(&task_text)
+        + 12;
+
+    let chapter_budget = settings
+        .generation
+        .context_length
+        .saturating_sub(max_tokens_reserve)
+        .saturating_sub(overhead_tokens);
+
+    let mut kept_fragments_rev: Vec<&str> = Vec::new();
+    let mut used_chapter_tokens = 0usize;
+    for frag in chapter_fragments.iter().rev() {
+        let frag_tokens = estimate_tokens(frag) + 2;
+        if !kept_fragments_rev.is_empty() && used_chapter_tokens + frag_tokens > chapter_budget {
+            break;
+        }
+        used_chapter_tokens += frag_tokens;
+        kept_fragments_rev.push(*frag);
+    }
+    kept_fragments_rev.reverse();
+
+    let chapter_prose = kept_fragments_rev.join("\n\n");
+
+    let mut llm_messages: Vec<ChatCompletionMessage> = Vec::with_capacity(4);
+    llm_messages.push(ChatCompletionMessage {
+        role: "system".to_string(),
+        content: combined_system,
+    });
+
+    if chapter_prose.is_empty() {
+        // Strict role alternation [system, user] when chapter has no accumulated prose yet
+        let combined_start_user = format!(
+            "[Начало главы «{chapter_display_title}»]\n\n{task_text}"
+        );
+        llm_messages.push(ChatCompletionMessage {
+            role: "user".to_string(),
+            content: combined_start_user,
+        });
+    } else {
+        // Strict role alternation [system, user (service start), assistant (clean chapter text), user (current task)]
+        let chapter_tokens = estimate_tokens(&chapter_prose) + 4;
+        preview_blocks.push(ContextPreviewBlock {
+            id: "story_chapter_text".to_string(),
+            label: format!("Текст текущей главы ({})", kept_fragments_rev.len()),
+            category: "history".to_string(),
+            estimated_tokens: chapter_tokens,
+            item_count: kept_fragments_rev.len(),
+            content: chapter_prose.clone(),
+        });
+
+        llm_messages.push(ChatCompletionMessage {
+            role: "user".to_string(),
+            content: chapter_start_marker,
+        });
+        llm_messages.push(ChatCompletionMessage {
+            role: "assistant".to_string(),
+            content: chapter_prose,
+        });
+        llm_messages.push(ChatCompletionMessage {
+            role: "user".to_string(),
+            content: task_text,
+        });
+    }
+
+    let total_estimated_tokens = preview_blocks.iter().map(|b| b.estimated_tokens).sum();
+
+    BuiltPrompt {
+        llm_messages,
+        preview: ContextPreview {
+            total_estimated_tokens,
+            context_limit: settings.generation.context_length,
+            blocks: preview_blocks,
+        },
+    }
+}
+
 #[cfg(test)]
 pub fn build_gm_completion_messages(
     settings: &SettingsSnapshot,
@@ -1968,6 +2615,8 @@ mod tests {
             context_flag: "normal".to_string(),
             ooc_ttl: None,
             gm_hidden_notes: None,
+            author_draft: None,
+            turn_mode: None,
             created_at: String::new(),
             updated_at: String::new(),
         }];
@@ -2004,6 +2653,10 @@ mod tests {
                 context_mode: "summary".to_string(),
                 summary: "{{user}} договорился со стражей.".to_string(),
                 is_closed: true,
+                pov_mode: None,
+                pov_entry_id: None,
+                narrative_person: None,
+                narrative_tense: None,
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -2016,6 +2669,10 @@ mod tests {
                 context_mode: "muted".to_string(),
                 summary: "Это не должно попасть".to_string(),
                 is_closed: true,
+                pov_mode: None,
+                pov_entry_id: None,
+                narrative_person: None,
+                narrative_tense: None,
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -2028,6 +2685,10 @@ mod tests {
                 context_mode: "full".to_string(),
                 summary: String::new(),
                 is_closed: false,
+                pov_mode: None,
+                pov_entry_id: None,
+                narrative_person: None,
+                narrative_tense: None,
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -2045,6 +2706,8 @@ mod tests {
             context_flag: flag.to_string(),
             ooc_ttl: ttl,
             gm_hidden_notes: None,
+            author_draft: None,
+            turn_mode: None,
             created_at: String::new(),
             updated_at: String::new(),
         };
@@ -2147,6 +2810,8 @@ mod tests {
             context_flag: "normal".to_string(),
             ooc_ttl: None,
             gm_hidden_notes: None,
+            author_draft: None,
+            turn_mode: None,
             created_at: String::new(),
             updated_at: String::new(),
         }];
@@ -2426,6 +3091,8 @@ mod tests {
             context_flag: "normal".to_string(),
             ooc_ttl: None,
             gm_hidden_notes: None,
+            author_draft: None,
+            turn_mode: None,
             created_at: String::new(),
             updated_at: String::new(),
         }];
@@ -2570,6 +3237,8 @@ mod tests {
             context_flag: "normal".to_string(),
             ooc_ttl: None,
             gm_hidden_notes: None,
+            author_draft: None,
+            turn_mode: None,
             created_at: String::new(),
             updated_at: String::new(),
         }];
@@ -2650,6 +3319,8 @@ mod tests {
                 context_flag: "normal".to_string(),
                 ooc_ttl: None,
                 gm_hidden_notes: None,
+                author_draft: None,
+                turn_mode: None,
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -2665,6 +3336,8 @@ mod tests {
                 context_flag: "normal".to_string(),
                 ooc_ttl: None,
                 gm_hidden_notes: None,
+                author_draft: None,
+                turn_mode: None,
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -2680,6 +3353,8 @@ mod tests {
                 context_flag: "normal".to_string(),
                 ooc_ttl: None,
                 gm_hidden_notes: None,
+                author_draft: None,
+                turn_mode: None,
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -2705,5 +3380,228 @@ mod tests {
         assert!(gm_remark.contains("Лиам сейчас воздерживается"));
         assert!(gm_remark.contains("диалоги между NPC"));
         assert!(!gm_remark.contains("{{"));
+    }
+
+    #[test]
+    fn story_prompt_enforces_role_alternation_hides_old_drafts_and_isolates_persona() {
+        let mut settings = SettingsSnapshot::default();
+        settings.prompts.persona.name = "ИГРОК_УТЕЧКА_ИМЯ".to_string();
+        settings.prompts.persona.description = "ИГРОК_УТЕЧКА_ОПИСАНИЕ".to_string();
+        settings.prompts.global_system_prompt = "ГЛОБАЛЬНЫЙ_RP_ПРОМПТ".to_string();
+        settings.prompts.gm_global_system_prompt = "ГМ_RP_ПРОМПТ".to_string();
+        settings.generation.context_length = 32768;
+
+        let story_config = StoryConfig {
+            synopsis: "Туманный северный порт на грани бунта.".to_string(),
+            style_passport: "Сдержанный нуар, короткие фразы, без штампов.".to_string(),
+            style_sample: "Фонарь на пирсе мигнул и погас, оставив только запах мокрого железа."
+                .to_string(),
+            default_pov_entry_id: Some("hero_1".to_string()),
+            default_person: "third".to_string(),
+            default_tense: "past".to_string(),
+            last_archived_message_id: None,
+        };
+
+        let scenes = vec![
+            Scene {
+                id: "ch1".to_string(),
+                chat_id: "st1".to_string(),
+                order_index: 1,
+                title: "Прибытие".to_string(),
+                location_id: None,
+                context_mode: "summary".to_string(),
+                summary: "Марта нашла судовой журнал в старом доке.".to_string(),
+                is_closed: true,
+                pov_mode: None,
+                pov_entry_id: None,
+                narrative_person: None,
+                narrative_tense: None,
+                created_at: String::new(),
+                updated_at: String::new(),
+            },
+            Scene {
+                id: "ch2".to_string(),
+                chat_id: "st1".to_string(),
+                order_index: 2,
+                title: "Допрос на причале".to_string(),
+                location_id: None,
+                context_mode: "full".to_string(),
+                summary: String::new(),
+                is_closed: false,
+                pov_mode: None,
+                pov_entry_id: None,
+                narrative_person: Some("first".to_string()),
+                narrative_tense: Some("present".to_string()),
+                created_at: String::new(),
+                updated_at: String::new(),
+            },
+        ];
+
+        let hero = CodexEntry {
+            id: "hero_1".to_string(),
+            chat_id: "st1".to_string(),
+            entry_type: "npc".to_string(),
+            name: "Марта".to_string(),
+            aliases: vec!["Марты".to_string()],
+            static_traits: json!({ "role": "Следователь" }),
+            dynamic_state: json!({
+                "relationshipTone": "friendly",
+                "relationshipNote": "Отношение к {{user}}"
+            }),
+            secret_notes: "Скрывает письмо отца.".to_string(),
+            avatar_path: None,
+            is_active_in_scene: false,
+            always_include: false,
+            updated_by_ai: false,
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+
+        let history = vec![
+            Message {
+                id: "m1".to_string(),
+                chat_id: "st1".to_string(),
+                role: "assistant".to_string(),
+                swipes: vec!["Ветер с залива рвал полы её пальто.".to_string()],
+                active_swipe: 0,
+                model: None,
+                token_count: None,
+                scene_id: Some("ch2".to_string()),
+                context_flag: "normal".to_string(),
+                ooc_ttl: None,
+                gm_hidden_notes: None,
+                author_draft: Some("СТАРЫЙ_СЫРОЙ_НАБРОСОК_НЕ_ПЕРЕДАВАТЬ".to_string()),
+                turn_mode: Some("weave".to_string()),
+                created_at: String::new(),
+                updated_at: String::new(),
+            },
+            Message {
+                id: "m2".to_string(),
+                chat_id: "st1".to_string(),
+                role: "assistant".to_string(),
+                swipes: vec!["Вдали ударил колокол маяка.".to_string()],
+                active_swipe: 0,
+                model: None,
+                token_count: None,
+                scene_id: Some("ch2".to_string()),
+                context_flag: "normal".to_string(),
+                ooc_ttl: None,
+                gm_hidden_notes: None,
+                author_draft: Some("ВТОРОЙ_СТАРЫЙ_НАБРОСОК".to_string()),
+                turn_mode: Some("polish".to_string()),
+                created_at: String::new(),
+                updated_at: String::new(),
+            },
+        ];
+
+        let built = build_story_prompt(
+            &settings,
+            "Соль и туман",
+            &story_config,
+            &WorldState {
+                current_location_name: "Северный причал".to_string(),
+                time_of_day: "Поздний вечер".to_string(),
+                ..WorldState::default()
+            },
+            &scenes,
+            &[hero],
+            &history,
+            Some("ch2"),
+            StoryTurnMode::Weave,
+            Some("Марта шагает вперёд и говорит: «Отдай ключи, сейчас же»."),
+        );
+
+        // Strict alternation: [system, user, assistant, user]
+        let roles: Vec<&str> = built.llm_messages.iter().map(|m| m.role.as_str()).collect();
+        assert_eq!(roles, vec!["system", "user", "assistant", "user"]);
+
+        let sys = &built.llm_messages[0].content;
+        assert!(sys.contains("Стилевой паспорт"));
+        assert!(sys.contains("Образец слога"));
+        assert!(sys.contains("Марта нашла судовой журнал"));
+        assert!(sys.contains("фокальный персонаж — Марта"));
+        assert!(sys.contains("1-е лицо"));
+        assert!(sys.contains("настоящее время"));
+        assert!(sys.contains("прямую речь"));
+        // Strictly isolated from RP personas & prompts
+        assert!(!sys.contains("ИГРОК_УТЕЧКА_ИМЯ"));
+        assert!(!sys.contains("ИГРОК_УТЕЧКА_ОПИСАНИЕ"));
+        assert!(!sys.contains("ГЛОБАЛЬНЫЙ_RP_ПРОМПТ"));
+        assert!(!sys.contains("ГМ_RP_ПРОМПТ"));
+        assert!(!sys.contains("Отношение к"));
+        assert!(!sys.contains("GM SECRET"));
+
+        // Chapter prose glued cleanly without old raw drafts
+        let chapter_block = &built.llm_messages[2].content;
+        assert_eq!(
+            chapter_block,
+            "Ветер с залива рвал полы её пальто.\n\nВдали ударил колокол маяка."
+        );
+        let full_joined: String = built
+            .llm_messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!full_joined.contains("СТАРЫЙ_СЫРОЙ_НАБРОСОК_НЕ_ПЕРЕДАВАТЬ"));
+        assert!(!full_joined.contains("ВТОРОЙ_СТАРЫЙ_НАБРОСОК"));
+        assert!(built.llm_messages[3].content.contains("Отдай ключи, сейчас же"));
+    }
+
+    #[test]
+    fn story_prompt_handles_empty_chapter_empty_style_passport_and_deleted_pov() {
+        let settings = SettingsSnapshot::default();
+        let story_config = StoryConfig {
+            synopsis: String::new(),
+            style_passport: String::new(),
+            style_sample: String::new(),
+            default_pov_entry_id: Some("deleted_char_id".to_string()),
+            default_person: "third".to_string(),
+            default_tense: "past".to_string(),
+            last_archived_message_id: None,
+        };
+        let scenes = vec![Scene {
+            id: "ch1".to_string(),
+            chat_id: "st1".to_string(),
+            order_index: 1,
+            title: "Глава 1".to_string(),
+            location_id: None,
+            context_mode: "full".to_string(),
+            summary: String::new(),
+            is_closed: false,
+            pov_mode: None,
+            pov_entry_id: None,
+            narrative_person: None,
+            narrative_tense: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }];
+
+        let built = build_story_prompt(
+            &settings,
+            "Чистый лист",
+            &story_config,
+            &WorldState::default(),
+            &scenes,
+            &[], // deleted_char_id is absent -> must fallback to omniscient
+            &[], // empty chapter -> no empty assistant message
+            Some("ch1"),
+            StoryTurnMode::Polish,
+            Some("Он открыл дверь и замер."),
+        );
+
+        let roles: Vec<&str> = built.llm_messages.iter().map(|m| m.role.as_str()).collect();
+        assert_eq!(roles, vec!["system", "user"]);
+        assert!(built.llm_messages.iter().all(|m| !m.content.trim().is_empty()));
+
+        let sys = &built.llm_messages[0].content;
+        assert!(!sys.contains("### Стилевой паспорт"));
+        assert!(!sys.contains("### Образец слога"));
+        assert!(!sys.contains("### Мир и завязка"));
+        assert!(sys.contains("всезнающий рассказчик"));
+
+        let task = &built.llm_messages[1].content;
+        assert!(task.contains("Только отшлифовать"));
+        assert!(task.contains("Он открыл дверь и замер."));
     }
 }

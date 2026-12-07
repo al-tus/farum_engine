@@ -7,3 +7,4 @@ pub mod gm;
 pub mod music;
 pub mod personas;
 pub mod settings;
+pub mod story;

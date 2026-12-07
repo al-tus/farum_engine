@@ -6,6 +6,7 @@ use tauri::State;
 use uuid::Uuid;
 
 use crate::commands::gm::{parse_gm_config_str, resolve_active_scene_id};
+use crate::commands::story::parse_story_config_str;
 use crate::error::AppError;
 use crate::models::{Character, Chat, ChatSummary, DbStats, Message};
 use crate::state::AppState;
@@ -50,6 +51,8 @@ pub(crate) fn row_to_message(row: &Row<'_>) -> Result<Message, rusqlite::Error> 
         context_flag: row.get("context_flag")?,
         ooc_ttl: row.get("ooc_ttl")?,
         gm_hidden_notes: row.get("gm_hidden_notes")?,
+        author_draft: row.get("author_draft")?,
+        turn_mode: row.get("turn_mode")?,
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
     })
@@ -59,7 +62,8 @@ pub(crate) fn fetch_message_by_id(conn: &Connection, message_id: &str) -> Result
     conn.query_row(
         "
         SELECT id, chat_id, role, swipes_json, active_swipe, model, token_count,
-               scene_id, context_flag, ooc_ttl, gm_hidden_notes, created_at, updated_at
+               scene_id, context_flag, ooc_ttl, gm_hidden_notes, author_draft, turn_mode,
+               created_at, updated_at
         FROM messages
         WHERE id = ?1
         ",
@@ -74,7 +78,8 @@ pub(crate) fn fetch_chat_messages_internal(conn: &Connection, chat_id: &str) -> 
     let mut stmt = conn.prepare(
         "
         SELECT id, chat_id, role, swipes_json, active_swipe, model, token_count,
-               scene_id, context_flag, ooc_ttl, gm_hidden_notes, created_at, updated_at
+               scene_id, context_flag, ooc_ttl, gm_hidden_notes, author_draft, turn_mode,
+               created_at, updated_at
         FROM messages
         WHERE chat_id = ?1
         ORDER BY created_at ASC, rowid ASC
@@ -215,6 +220,7 @@ pub fn list_chats(
             c.title,
             c.mode,
             c.gm_config_json,
+            c.story_config_json,
             c.world_state_json,
             c.gm_scratchpad,
             c.created_at,
@@ -252,6 +258,7 @@ pub fn list_chats(
         let preview = extract_active_swipe_preview(last_swipes_json, last_active_swipe);
         let mode: String = row.get("mode")?;
         let gm_config_raw: String = row.get("gm_config_json")?;
+        let story_config_raw: String = row.get("story_config_json")?;
         let world_state_raw: String = row.get("world_state_json")?;
         let gm_scratchpad_raw: String = row.get("gm_scratchpad")?;
         let gm_config = if mode == "gm" {
@@ -259,7 +266,12 @@ pub fn list_chats(
         } else {
             None
         };
-        let world_state = if mode == "gm" {
+        let story_config = if mode == "story" {
+            parse_story_config_str(&story_config_raw)
+        } else {
+            None
+        };
+        let world_state = if mode == "gm" || mode == "story" {
             crate::commands::codex::parse_world_state_str(&world_state_raw)
         } else {
             None
@@ -269,14 +281,20 @@ pub fn list_chats(
         } else {
             None
         };
+        let persona_id: Option<String> = if mode == "story" {
+            None
+        } else {
+            row.get("persona_id")?
+        };
 
         Ok(ChatSummary {
             id: row.get("id")?,
             character_id: row.get("character_id")?,
-            persona_id: row.get("persona_id")?,
+            persona_id,
             title: row.get("title")?,
             mode,
             gm_config,
+            story_config,
             world_state,
             gm_scratchpad,
             character_name: row.get("character_name")?,
@@ -408,6 +426,8 @@ pub fn create_chat(
             context_flag: "normal".to_string(),
             ooc_ttl: None,
             gm_hidden_notes: None,
+            author_draft: None,
+            turn_mode: None,
             created_at: now.clone(),
             updated_at: now.clone(),
         });
@@ -422,6 +442,7 @@ pub fn create_chat(
         title: resolved_title,
         mode: "standard".to_string(),
         gm_config: None,
+        story_config: None,
         world_state: None,
         gm_scratchpad: None,
         scenes: Vec::new(),
@@ -527,7 +548,7 @@ pub fn add_message(
 
     let resolved_scene_id = if scene_id.is_some() {
         scene_id
-    } else if chat_mode == "gm" {
+    } else if chat_mode == "gm" || chat_mode == "story" {
         resolve_active_scene_id(&conn, &chat_id)?
     } else {
         None
@@ -576,7 +597,7 @@ pub fn add_message(
         "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
         params![now, chat_id],
     )?;
-    if role == "user" {
+    if role == "user" && chat_mode != "story" {
         crate::commands::personas::touch_chat_persona_last_used_tx(&tx, &chat_id, &now)?;
     }
     tx.commit()?;
@@ -593,6 +614,8 @@ pub fn add_message(
         context_flag: resolved_flag,
         ooc_ttl: resolved_ttl,
         gm_hidden_notes: None,
+        author_draft: None,
+        turn_mode: None,
         created_at: now.clone(),
         updated_at: now,
     })
