@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "../../context/SettingsContext";
 import { FADE_CRISP, SPRING_POP, SPRING_TACTILE } from "../../lib/motion";
 import type { MessageContextFlag } from "../../types";
+import { ComposerPersonaSwitcher } from "../personas/ComposerPersonaSwitcher";
 
 interface ComposerProps {
   containerRef?: RefObject<HTMLDivElement | null>;
@@ -224,6 +225,8 @@ export function Composer({
               : "bg-elevated border-hairline focus-within:border-white/22 focus-within:bg-[#191919]",
           ].join(" ")}
         >
+          <ComposerPersonaSwitcher />
+
           <textarea
             ref={textareaRef}
             rows={1}

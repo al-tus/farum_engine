@@ -102,7 +102,7 @@ fn format_open_tone(tone: &str, custom_label: Option<&str>) -> String {
 }
 
 pub const DEFAULT_SUGGESTIONS_STYLE_PROMPT: &str = "\
-Ты помогаешь игроку в текстовой ролевой игре придумать 3 коротких, живых варианта следующего хода от лица персонажа игрока ({{user}}).
+Ты помогаешь игроку в текстовой ролевой игре придумать 3 живых варианта следующего хода от лица персонажа игрока ({{user}}).
 
 Ключевые правила:
 1. Отвечай на ГЛАВНЫЙ АКТУАЛЬНЫЙ МОМЕНТ в самом конце последнего сообщения (прямой вопрос, пауза, действие или вызов, обращённый к {{user}}). Не реагируй на шутки из начала сообщения так, будто финальной реплики не было.
@@ -481,7 +481,7 @@ pub async fn generate_reply_suggestions(
     draft_hint: Option<String>,
 ) -> Result<Vec<ReplySuggestion>, AppError> {
     let settings_val = read_settings_from_dir(&state.app_data_dir)?;
-    let settings = SettingsSnapshot::from_json_value(settings_val);
+    let mut settings = SettingsSnapshot::from_json_value(settings_val);
     let candidates = resolve_suggestions_candidates(&settings);
 
     if candidates.is_empty() {
@@ -503,6 +503,8 @@ pub async fn generate_reply_suggestions(
 
         let (character_id, chat_title, chat_mode, world_state_raw) =
             chat_row.ok_or_else(|| AppError::NotFound(format!("Чат {chat_id} не найден")))?;
+
+        crate::commands::personas::apply_chat_persona_to_settings(&conn, &chat_id, &mut settings)?;
 
         let world_state = if chat_mode == "gm" {
             parse_world_state_str(&world_state_raw).unwrap_or_default()

@@ -455,6 +455,60 @@ fn detect_avatar_extension(file_name: &str, bytes: &[u8]) -> Result<&'static str
     }
 }
 
+pub(crate) fn cleanup_orphan_avatar_if_unused(
+    app_data_dir: &std::path::Path,
+    conn: &rusqlite::Connection,
+    rel_path: &str,
+    exclude_character_id: Option<&str>,
+) {
+    let trimmed = rel_path.trim();
+    if !trimmed.starts_with("avatars/") {
+        return;
+    }
+    let prev_rel = PathBuf::from(trimmed);
+    let is_safe = !prev_rel.is_absolute()
+        && !prev_rel
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir));
+    if !is_safe {
+        return;
+    }
+
+    let char_refs: i64 = if let Some(cid) = exclude_character_id {
+        conn.query_row(
+            "SELECT COUNT(*) FROM characters WHERE avatar_path = ?1 AND id != ?2",
+            params![trimmed, cid],
+            |row| row.get(0),
+        )
+        .unwrap_or(1)
+    } else {
+        conn.query_row(
+            "SELECT COUNT(*) FROM characters WHERE avatar_path = ?1",
+            params![trimmed],
+            |row| row.get(0),
+        )
+        .unwrap_or(1)
+    };
+    let codex_refs: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM codex_entries WHERE avatar_path = ?1",
+            params![trimmed],
+            |row| row.get(0),
+        )
+        .unwrap_or(1);
+    let persona_refs: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM personas WHERE avatar_path = ?1",
+            params![trimmed],
+            |row| row.get(0),
+        )
+        .unwrap_or(1);
+
+    if char_refs == 0 && codex_refs == 0 && persona_refs == 0 {
+        let _ = fs::remove_file(app_data_dir.join(prev_rel));
+    }
+}
+
 fn save_avatar_internal(
     state: &AppState,
     file_name: &str,
@@ -479,31 +533,13 @@ fn save_avatar_internal(
     if let Some(prev) = previous_avatar_path {
         let trimmed_prev = prev.trim();
         if trimmed_prev.starts_with("avatars/") && trimmed_prev != rel_path {
-            let prev_rel = PathBuf::from(trimmed_prev);
-            let is_safe = !prev_rel.is_absolute()
-                && !prev_rel
-                    .components()
-                    .any(|c| matches!(c, std::path::Component::ParentDir));
-            if is_safe {
-                let conn = state.lock_db()?;
-                let char_refs: i64 = conn
-                    .query_row(
-                        "SELECT COUNT(*) FROM characters WHERE avatar_path = ?1 AND id != ?2",
-                        params![trimmed_prev, target_id],
-                        |row| row.get(0),
-                    )
-                    .unwrap_or(1);
-                let codex_refs: i64 = conn
-                    .query_row(
-                        "SELECT COUNT(*) FROM codex_entries WHERE avatar_path = ?1",
-                        params![trimmed_prev],
-                        |row| row.get(0),
-                    )
-                    .unwrap_or(1);
-                if char_refs == 0 && codex_refs == 0 {
-                    let _ = fs::remove_file(state.app_data_dir.join(prev_rel));
-                }
-            }
+            let conn = state.lock_db()?;
+            cleanup_orphan_avatar_if_unused(
+                &state.app_data_dir,
+                &conn,
+                trimmed_prev,
+                Some(&target_id),
+            );
         }
     }
 
@@ -538,6 +574,22 @@ pub fn save_codex_avatar(
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| Uuid::new_v4().to_string());
     let target_id = format!("codex-{base_id}");
+    save_avatar_internal(&state, &file_name, &file_bytes, target_id, previous_avatar_path)
+}
+
+#[tauri::command]
+pub fn save_persona_avatar(
+    state: State<'_, AppState>,
+    file_name: String,
+    file_bytes: Vec<u8>,
+    persona_id: Option<String>,
+    previous_avatar_path: Option<String>,
+) -> Result<String, AppError> {
+    let base_id = persona_id
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    let target_id = format!("persona-{base_id}");
     save_avatar_internal(&state, &file_name, &file_bytes, target_id, previous_avatar_path)
 }
 

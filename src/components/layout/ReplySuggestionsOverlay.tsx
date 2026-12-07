@@ -46,12 +46,12 @@ export function ReplySuggestionsOverlay({
           animate={{ opacity: 1, transition: { duration: 0.24 } }}
           exit={{ opacity: 0, transition: DOME_EXIT_TRANSITION }}
           style={{ paddingBottom: `${bottomOffset}px` }}
-          className="absolute inset-x-0 bottom-0 z-10 pt-28 px-6 flex flex-col justify-end max-h-[calc(100%-48px)]"
+          className="absolute inset-x-0 bottom-0 z-10 pt-48 px-6 flex flex-col justify-end max-h-[calc(100%-48px)]"
         >
-          {/* Three-layer Radial Dome ("Black Sun Rise") spanning full chat width */}
+          {/* Seamless multi-stop radial dome ("Black Sun Rise") — zero backdrop-filter to avoid layer seams */}
           <motion.div
             aria-hidden="true"
-            initial={{ opacity: 0, y: "32%", scaleX: 0.84, scaleY: 0.52 }}
+            initial={{ opacity: 0, y: "28%", scaleX: 0.88, scaleY: 0.56 }}
             animate={{
               opacity: 1,
               y: 0,
@@ -61,42 +61,29 @@ export function ReplySuggestionsOverlay({
             }}
             exit={{
               opacity: 0,
-              y: "28%",
-              scaleX: 0.88,
-              scaleY: 0.6,
+              y: "24%",
+              scaleX: 0.9,
+              scaleY: 0.64,
               transition: DOME_EXIT_TRANSITION,
             }}
             style={{ transformOrigin: "50% 100%" }}
             className="absolute inset-0 pointer-events-none"
           >
-            {/* 1. Masked blur */}
-            <div
-              style={{
-                backdropFilter: "blur(8px)",
-                WebkitBackdropFilter: "blur(8px)",
-                maskImage:
-                  "radial-gradient(125% 95% at 50% 100%, #000 0%, #000 54%, transparent 100%)",
-                WebkitMaskImage:
-                  "radial-gradient(125% 95% at 50% 100%, #000 0%, #000 54%, transparent 100%)",
-              }}
-              className="absolute inset-0"
-            />
-
-            {/* 2. Solid radial darkness */}
+            {/* 1. Deep dark radial dome fading completely to transparent before ~82% height */}
             <div
               style={{
                 background:
-                  "radial-gradient(125% 95% at 50% 100%, rgba(10, 10, 10, 0.99) 0%, rgba(10, 10, 10, 0.97) 52%, rgba(10, 10, 10, 0.80) 74%, rgba(10, 10, 10, 0) 100%)",
+                  "radial-gradient(118% 82% at 50% 100%, rgba(10, 10, 10, 0.995) 0%, rgba(10, 10, 10, 0.985) 55%, rgba(10, 10, 10, 0.94) 72%, rgba(10, 10, 10, 0.72) 80%, rgba(10, 10, 10, 0.40) 87%, rgba(10, 10, 10, 0.14) 93%, rgba(10, 10, 10, 0.03) 97%, rgba(10, 10, 10, 0) 100%)",
               }}
               className="absolute inset-0"
             />
 
-            {/* 3. Subtle terracotta corona at the base */}
+            {/* 2. Subtle terracotta corona at the base */}
             <div
               style={{
                 background: isLoading
-                  ? "radial-gradient(58% 42% at 50% 100%, rgba(219, 90, 66, 0.095) 0%, rgba(219, 90, 66, 0) 100%)"
-                  : "radial-gradient(58% 42% at 50% 100%, rgba(219, 90, 66, 0.08) 0%, rgba(219, 90, 66, 0) 100%)",
+                  ? "radial-gradient(56% 40% at 50% 100%, rgba(219, 90, 66, 0.095) 0%, rgba(219, 90, 66, 0) 100%)"
+                  : "radial-gradient(56% 40% at 50% 100%, rgba(219, 90, 66, 0.08) 0%, rgba(219, 90, 66, 0) 100%)",
               }}
               className={[
                 "absolute inset-0 transition-opacity duration-300",
@@ -107,102 +94,116 @@ export function ReplySuggestionsOverlay({
 
           {/* Suggestions Content Column aligned to Composer width */}
           <div className="relative z-10 w-full max-w-[var(--reading-max-width)] mx-auto pb-3">
-            {isLoading ? (
-              <motion.div
-                key="suggestions-loading-quiet"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="min-h-[112px] flex items-center justify-center"
-              >
-                <span className="text-[11.5px] text-muted/50 tracking-wide select-none">
-                  Подбираю варианты...
-                </span>
-              </motion.div>
-            ) : error ? (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="space-y-2 py-4"
-              >
-                <div className="flex items-center justify-end gap-1 opacity-60 hover:opacity-100 transition-opacity duration-150">
-                  <button
-                    type="button"
-                    data-press="none"
-                    onClick={onRefresh}
-                    title="Повторить генерацию"
-                    aria-label="Повторить генерацию"
-                    className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  </button>
-                  <button
-                    type="button"
-                    data-press="none"
-                    onClick={onClose}
-                    title="Закрыть подсказки (Esc)"
-                    aria-label="Закрыть подсказки"
-                    className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  </button>
-                </div>
-
-                <div className="px-3 py-1.5 flex items-center justify-between gap-3 text-[12px] text-accent">
-                  <span className="[overflow-wrap:anywhere]">{error}</span>
-                  <button
-                    type="button"
-                    onClick={onRefresh}
-                    className="text-[11.5px] text-primary hover:text-accent underline underline-offset-2 shrink-0 cursor-pointer"
-                  >
-                    Повторить
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-1">
-                {/* Quiet top-right control strip directly above first option */}
+            <AnimatePresence mode="wait" initial={false}>
+              {isLoading ? (
                 <motion.div
+                  key="suggestions-loading-quiet"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="flex items-center justify-end gap-1 px-1 opacity-55 hover:opacity-100 transition-opacity duration-150"
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="min-h-[160px] flex items-center justify-center"
                 >
-                  <button
-                    type="button"
-                    data-press="none"
-                    onClick={onRefresh}
-                    title="Сгенерировать 3 новых варианта"
-                    aria-label="Перегенерировать варианты"
-                    className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  </button>
-                  <button
-                    type="button"
-                    data-press="none"
-                    onClick={onClose}
-                    title="Закрыть подсказки (Esc)"
-                    aria-label="Закрыть подсказки"
-                    className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  </button>
+                  <span className="text-[11.5px] text-muted/50 tracking-wide select-none">
+                    Подбираю варианты...
+                  </span>
                 </motion.div>
+              ) : error ? (
+                <motion.div
+                  key="suggestions-error"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="space-y-2 py-4"
+                >
+                  <div className="flex items-center justify-end gap-1 opacity-60 hover:opacity-100 transition-opacity duration-150">
+                    <button
+                      type="button"
+                      data-press="none"
+                      onClick={onRefresh}
+                      title="Повторить генерацию"
+                      aria-label="Повторить генерацию"
+                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    </button>
+                    <button
+                      type="button"
+                      data-press="none"
+                      onClick={onClose}
+                      title="Закрыть подсказки (Esc)"
+                      aria-label="Закрыть подсказки"
+                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    </button>
+                  </div>
 
-                <div key={generationId} className="space-y-1.5">
-                  {suggestions.map((item, idx) => (
-                    <SuggestionItem
-                      key={`${generationId}-${idx}`}
-                      suggestion={item}
-                      index={idx}
-                      onSelect={onSelect}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
+                  <div className="px-3 py-1.5 flex items-center justify-between gap-3 text-[12px] text-accent">
+                    <span className="[overflow-wrap:anywhere]">{error}</span>
+                    <button
+                      type="button"
+                      onClick={onRefresh}
+                      className="text-[11.5px] text-primary hover:text-accent underline underline-offset-2 shrink-0 cursor-pointer"
+                    >
+                      Повторить
+                    </button>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`suggestions-ready-${generationId}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.16 }}
+                  className="space-y-1"
+                >
+                  {/* Quiet top-right control strip directly above first option */}
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center justify-end gap-1 px-1 opacity-55 hover:opacity-100 transition-opacity duration-150"
+                  >
+                    <button
+                      type="button"
+                      data-press="none"
+                      onClick={onRefresh}
+                      title="Сгенерировать 3 новых варианта"
+                      aria-label="Перегенерировать варианты"
+                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    </button>
+                    <button
+                      type="button"
+                      data-press="none"
+                      onClick={onClose}
+                      title="Закрыть подсказки (Esc)"
+                      aria-label="Закрыть подсказки"
+                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    </button>
+                  </motion.div>
+
+                  <div key={generationId} className="space-y-1.5">
+                    {suggestions.map((item, idx) => (
+                      <SuggestionItem
+                        key={`${generationId}-${idx}`}
+                        suggestion={item}
+                        index={idx}
+                        onSelect={onSelect}
+                      />
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </motion.div>
       )}

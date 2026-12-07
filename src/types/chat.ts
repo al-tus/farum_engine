@@ -25,9 +25,31 @@ export interface Character {
   updatedAt: string;
 }
 
+export interface Persona {
+  id: string;
+  name: string;
+  description: string;
+  privateNote: string;
+  avatarPath: string | null;
+  isDefault: boolean;
+  lastUsedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PersonaInput {
+  id?: string | null;
+  name: string;
+  description: string;
+  privateNote: string;
+  avatarPath: string | null;
+  isDefault?: boolean;
+}
+
 export interface ChatSummary {
   id: string;
   characterId: string | null;
+  personaId: string | null;
   title: string;
   mode: ChatMode;
   gmConfig: GmConfig | null;
@@ -60,6 +82,7 @@ export interface Message {
 export interface Chat {
   id: string;
   characterId: string | null;
+  personaId: string | null;
   title: string;
   mode: ChatMode;
   gmConfig: GmConfig | null;

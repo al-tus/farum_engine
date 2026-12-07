@@ -119,7 +119,7 @@ export function SettingsModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
-            className="w-[860px] max-w-[92vw] h-[620px] max-h-[86vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline overflow-hidden flex"
+            className="w-[920px] max-w-[94vw] h-[630px] max-h-[86vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline overflow-hidden flex"
           >
             {/* Left IDE navigation column */}
             <aside className="w-[220px] shrink-0 bg-recessed border-r border-hairline flex flex-col">

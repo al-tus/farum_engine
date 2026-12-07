@@ -41,7 +41,8 @@ export function InspectorDrawer({
   onOpenArchivistSettings,
   onOpenGenerationSettings,
 }: InspectorDrawerProps) {
-  const { activeChat, activeCharacter, saveCharacter } = useChat();
+  const { activeChat, activeCharacter, activePersonaName, saveCharacter } =
+    useChat();
   const { settings } = useSettings();
   const { generation } = settings;
 
@@ -518,7 +519,7 @@ export function InspectorDrawer({
                           </div>
                         ) : (
                           (() => {
-                            const personaName = settings.prompts.persona.name;
+                            const personaName = activePersonaName;
                             const resolvedDescription = activeCharacter.description.trim()
                               ? applyMessageMacros(
                                   activeCharacter.description.trim(),
@@ -654,7 +655,7 @@ export function InspectorDrawer({
                             settings.prompts.globalSystemPrompt ||
                             "—",
                           activeCharacter?.name,
-                          settings.prompts.persona.name
+                          activePersonaName
                         )}
                       </div>
                     </section>

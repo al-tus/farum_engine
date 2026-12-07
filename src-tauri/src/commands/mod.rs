@@ -5,4 +5,5 @@ pub mod chats;
 pub mod codex;
 pub mod gm;
 pub mod music;
+pub mod personas;
 pub mod settings;

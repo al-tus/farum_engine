@@ -899,9 +899,10 @@ pub fn preview_context(
     chat_id: String,
 ) -> Result<ContextPreview, AppError> {
     let settings_val = read_settings_from_dir(&state.app_data_dir)?;
-    let settings = SettingsSnapshot::from_json_value(settings_val);
+    let mut settings = SettingsSnapshot::from_json_value(settings_val);
 
     let conn = state.lock_db()?;
+    crate::commands::personas::apply_chat_persona_to_settings(&conn, &chat_id, &mut settings)?;
     let chat_row: Option<(Option<String>, String, String, String, String, String)> = conn
         .query_row(
             "

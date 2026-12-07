@@ -33,6 +33,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { useBackgroundMusic } from "../../hooks/useBackgroundMusic";
 import { formatBytes } from "../../lib/format";
 import { SPRING_COLLAPSE } from "../../lib/motion";
+import { PersonaSettingsStrip } from "../personas/PersonaSettingsStrip";
 import {
   DEFAULT_SUGGESTIONS_PROMPT,
   GENERATION_PRESETS,
@@ -1444,63 +1445,20 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       id: "prompts-user-persona",
       section: "prompts",
       sectionLabel: "Prompts & Persona",
-      groupTitle: "Персона пользователя",
-      title: "Имя и описание персоны",
+      groupTitle: "Персоны пользователя",
+      title: "Персоны игрока",
       description:
-        "Передаётся персонажу в контексте, чтобы модель знала, с кем ведёт диалог.",
-      keywords: "persona user name персона имя описание",
+        "Переключайтесь между несколькими персонами. Имя и описание активной персоны подставляются в контекст модели и макрос {{user}}.",
+      keywords: "persona user name персона имя описание профиль аватар",
       render: (badge) => (
         <SettingRow
-          title="Имя и описание персоны"
-          description="Передаётся персонажу в контексте, чтобы модель знала, с кем ведёт диалог."
+          title="Персоны игрока"
+          description="Выберите персону для просмотра или создайте новую. Каждый чат запоминает свою активную персону."
           categoryBadge={badge}
           stacked
         >
-          <div className="space-y-2.5 pt-1">
-            <label className="block space-y-1">
-              <span className="block text-[11.5px] text-muted">User Name</span>
-              <TextInput
-                value={settings.prompts.persona.name}
-                placeholder="Вы"
-                onChange={(e) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    prompts: {
-                      ...prev.prompts,
-                      persona: {
-                        ...prev.prompts.persona,
-                        name: e.target.value,
-                      },
-                    },
-                  }))
-                }
-              />
-            </label>
-
-            <label className="block space-y-1">
-              <span className="block text-[11.5px] text-muted">
-                Persona Description
-              </span>
-              <TextArea
-                rows={3}
-                autoGrow
-                maxAutoHeight={160}
-                value={settings.prompts.persona.description}
-                placeholder="Краткая внешность, характер или роль вашего персонажа…"
-                onChange={(e) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    prompts: {
-                      ...prev.prompts,
-                      persona: {
-                        ...prev.prompts.persona,
-                        description: e.target.value,
-                      },
-                    },
-                  }))
-                }
-              />
-            </label>
+          <div className="pt-1">
+            <PersonaSettingsStrip />
           </div>
         </SettingRow>
       ),

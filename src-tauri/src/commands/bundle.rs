@@ -520,16 +520,18 @@ pub(crate) fn import_chat_bundle_internal(
         bundle.chat.created_at.clone()
     };
 
+    let default_persona_id = crate::commands::personas::resolve_default_persona_id(&tx)?;
     tx.execute(
         "
         INSERT INTO chats (
-            id, character_id, title, mode, gm_config_json,
+            id, character_id, persona_id, title, mode, gm_config_json,
             world_state_json, gm_scratchpad, created_at, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
         ",
         params![
             new_chat_id,
             new_char_id,
+            default_persona_id,
             imported_title,
             bundle.mode,
             gm_config_json,

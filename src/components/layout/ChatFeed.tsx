@@ -397,6 +397,7 @@ export function ChatFeed() {
     mergeSceneWithPrevious,
     summarizeSceneAction,
     summarizingSceneIds,
+    activePersonaName,
     setMessageContextFlag,
   } = useChat();
 
@@ -409,7 +410,7 @@ export function ChatFeed() {
   >({});
 
   const isGmMode = activeChat?.mode === "gm";
-  const personaName = settings.prompts.persona.name;
+  const personaName = activePersonaName;
   const effectiveCharName = isGmMode
     ? activeChat?.title || "ГМ"
     : activeCharacter?.name;

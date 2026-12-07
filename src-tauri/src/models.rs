@@ -119,9 +119,24 @@ pub struct Scene {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct Persona {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub private_note: String,
+    pub avatar_path: Option<String>,
+    pub is_default: bool,
+    pub last_used_at: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ChatSummary {
     pub id: String,
     pub character_id: Option<String>,
+    pub persona_id: Option<String>,
     pub title: String,
     pub mode: String,
     pub gm_config: Option<GmConfig>,
@@ -159,6 +174,7 @@ pub struct Message {
 pub struct Chat {
     pub id: String,
     pub character_id: Option<String>,
+    pub persona_id: Option<String>,
     pub title: String,
     pub mode: String,
     pub gm_config: Option<GmConfig>,

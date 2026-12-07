@@ -2,12 +2,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
-use rusqlite::{params, Connection, Transaction};
+use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use uuid::Uuid;
 
+use crate::commands::settings::read_settings_from_dir;
 use crate::error::AppError;
 
-const LATEST_SCHEMA_VERSION: i32 = 5;
+const LATEST_SCHEMA_VERSION: i32 = 6;
 
 pub fn init_db(app_data_dir: &Path) -> Result<(Connection, PathBuf), AppError> {
     fs::create_dir_all(app_data_dir)?;
@@ -24,6 +25,7 @@ pub fn init_db(app_data_dir: &Path) -> Result<(Connection, PathBuf), AppError> {
 
     apply_migrations(&mut conn)?;
     seed_initial_data(&mut conn)?;
+    seed_initial_persona_from_settings(&mut conn, app_data_dir)?;
 
     Ok((conn, db_path))
 }
@@ -141,6 +143,10 @@ pub(crate) fn apply_migrations(conn: &mut Connection) -> Result<(), AppError> {
         apply_v5_codex_avatar_schema(conn)?;
     }
 
+    if current_version < 6 {
+        apply_v6_personas_schema(conn)?;
+    }
+
     Ok(())
 }
 
@@ -155,6 +161,37 @@ pub(crate) fn apply_v4_secrets_schema(conn: &mut Connection) -> Result<(), AppEr
 pub(crate) fn apply_v5_codex_avatar_schema(conn: &mut Connection) -> Result<(), AppError> {
     let tx = conn.transaction()?;
     ensure_column(&tx, "codex_entries", "avatar_path", "TEXT")?;
+    tx.pragma_update(None, "user_version", 5)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub(crate) fn apply_v6_personas_schema(conn: &mut Connection) -> Result<(), AppError> {
+    let tx = conn.transaction()?;
+    tx.execute_batch(
+        "
+        CREATE TABLE IF NOT EXISTS personas (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            private_note TEXT NOT NULL DEFAULT '',
+            avatar_path TEXT,
+            is_default INTEGER NOT NULL DEFAULT 0,
+            last_used_at TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_personas_last_used
+            ON personas(last_used_at DESC);
+        ",
+    )?;
+    ensure_column(
+        &tx,
+        "chats",
+        "persona_id",
+        "TEXT REFERENCES personas(id) ON DELETE SET NULL",
+    )?;
     tx.pragma_update(None, "user_version", LATEST_SCHEMA_VERSION)?;
     tx.commit()?;
     Ok(())
@@ -275,9 +312,85 @@ pub(crate) fn apply_v3_gm_schema(conn: &mut Connection) -> Result<(), AppError> 
         ",
     )?;
 
-    tx.pragma_update(None, "user_version", LATEST_SCHEMA_VERSION)?;
+    tx.pragma_update(None, "user_version", 3)?;
     tx.commit()?;
     Ok(())
+}
+
+pub(crate) fn seed_initial_persona_from_values(
+    conn: &mut Connection,
+    legacy_name: Option<&str>,
+    legacy_description: Option<&str>,
+) -> Result<(), AppError> {
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM personas", [], |row| row.get(0))?;
+    if count > 0 {
+        let has_default: bool = conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM personas WHERE is_default = 1)",
+            [],
+            |row| row.get(0),
+        )?;
+        if !has_default {
+            if let Some(first_id) = conn
+                .query_row(
+                    "SELECT id FROM personas ORDER BY last_used_at DESC, rowid DESC LIMIT 1",
+                    [],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional()?
+            {
+                conn.execute(
+                    "UPDATE personas SET is_default = 1 WHERE id = ?1",
+                    params![first_id],
+                )?;
+            }
+        }
+        return Ok(());
+    }
+
+    let resolved_name = legacy_name
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("Вы")
+        .to_string();
+    let resolved_desc = legacy_description.map(str::trim).unwrap_or("").to_string();
+
+    let now = Utc::now().to_rfc3339();
+    let persona_id = Uuid::new_v4().to_string();
+
+    let tx = conn.transaction()?;
+    tx.execute(
+        "
+        INSERT INTO personas (
+            id, name, description, private_note, avatar_path,
+            is_default, last_used_at, created_at, updated_at
+        ) VALUES (?1, ?2, ?3, '', NULL, 1, ?4, ?4, ?4)
+        ",
+        params![persona_id, resolved_name, resolved_desc, now],
+    )?;
+    tx.execute(
+        "UPDATE chats SET persona_id = ?1 WHERE persona_id IS NULL",
+        params![persona_id],
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
+fn seed_initial_persona_from_settings(
+    conn: &mut Connection,
+    app_data_dir: &Path,
+) -> Result<(), AppError> {
+    let settings_val = read_settings_from_dir(app_data_dir).unwrap_or(serde_json::Value::Null);
+    let legacy_persona = settings_val
+        .get("prompts")
+        .and_then(|p| p.get("persona"));
+    let legacy_name = legacy_persona
+        .and_then(|p| p.get("name"))
+        .and_then(|v| v.as_str());
+    let legacy_desc = legacy_persona
+        .and_then(|p| p.get("description"))
+        .and_then(|v| v.as_str());
+
+    seed_initial_persona_from_values(conn, legacy_name, legacy_desc)
 }
 
 fn seed_initial_data(conn: &mut Connection) -> Result<(), AppError> {

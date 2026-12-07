@@ -56,7 +56,7 @@ pub async fn run_archivist(
     chat_id: String,
     scope: ArchivistScope,
 ) -> Result<ArchivistPatchRecord, AppError> {
-    let settings = SettingsSnapshot::from_json_value(read_settings_from_dir(&state.app_data_dir)?);
+    let mut settings = SettingsSnapshot::from_json_value(read_settings_from_dir(&state.app_data_dir)?);
 
     let (
         chat_title,
@@ -68,6 +68,7 @@ pub async fn run_archivist(
         last_analyzed_msg_id,
     ) = {
         let conn = state.lock_db()?;
+        crate::commands::personas::apply_chat_persona_to_settings(&conn, &chat_id, &mut settings)?;
         let row: Option<(String, String, String, String)> = conn
             .query_row(
                 "SELECT title, mode, gm_config_json, world_state_json FROM chats WHERE id = ?1",
@@ -170,10 +171,11 @@ pub async fn summarize_scene(
     chat_id: String,
     scene_id: String,
 ) -> Result<Scene, AppError> {
-    let settings = SettingsSnapshot::from_json_value(read_settings_from_dir(&state.app_data_dir)?);
+    let mut settings = SettingsSnapshot::from_json_value(read_settings_from_dir(&state.app_data_dir)?);
 
     let (sys_prompt, user_prompt) = {
         let conn = state.lock_db()?;
+        crate::commands::personas::apply_chat_persona_to_settings(&conn, &chat_id, &mut settings)?;
         let chat_title: String = conn
             .query_row(
                 "SELECT title FROM chats WHERE id = ?1",

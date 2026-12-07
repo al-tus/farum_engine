@@ -18,7 +18,7 @@ import {
   Target,
   X,
 } from "lucide-react";
-import { useSettings } from "../../context/SettingsContext";
+import { useChat } from "../../context/ChatContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
@@ -61,8 +61,8 @@ export function NpcPassportView({
   onToggleStatusPersistence,
   onError,
 }: NpcPassportViewProps) {
-  const { settings } = useSettings();
-  const displayUserName = settings.prompts.persona.name.trim() || "Вы";
+  const { activePersonaName } = useChat();
+  const displayUserName = activePersonaName;
   const resolveMacro = (text: string) =>
     applyMessageMacros(text, entry.name, displayUserName);
 

@@ -1,6 +1,20 @@
-import type { Character, ChatSummary, Message } from "../types";
+import type { Character, ChatSummary, Message, Persona } from "../types";
 
 const NOW_ISO = new Date().toISOString();
+
+export const FALLBACK_PERSONAS: Persona[] = [
+  {
+    id: "fallback-persona-default",
+    name: "Вы",
+    description: "",
+    privateNote: "",
+    avatarPath: null,
+    isDefault: true,
+    lastUsedAt: NOW_ISO,
+    createdAt: NOW_ISO,
+    updatedAt: NOW_ISO,
+  },
+];
 
 export const FALLBACK_CHARACTERS: Character[] = [
   {
@@ -47,6 +61,7 @@ export const FALLBACK_CHATS: ChatSummary[] = [
   {
     id: "fallback-chat-nora",
     characterId: "nora-koren",
+    personaId: "fallback-persona-default",
     title: "Нора Корен",
     mode: "standard",
     gmConfig: null,

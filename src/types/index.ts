@@ -9,6 +9,8 @@ export type {
   ImportBundleResult,
   Message,
   MessageRole,
+  Persona,
+  PersonaInput,
   ReplySuggestion,
   StreamEvent,
 } from "./chat";

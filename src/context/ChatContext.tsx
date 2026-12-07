@@ -17,6 +17,7 @@ import {
   FALLBACK_CHARACTERS,
   FALLBACK_CHATS,
   FALLBACK_MESSAGES,
+  FALLBACK_PERSONAS,
 } from "../data/mock";
 import {
   acknowledgeAiUpdate as ipcAcknowledgeAiUpdate,
@@ -35,6 +36,7 @@ import {
   deleteCodexLink as ipcDeleteCodexLink,
   deleteEncounterLog as ipcDeleteEncounterLog,
   deleteMessage as ipcDeleteMessage,
+  deletePersona as ipcDeletePersona,
   deleteScene as ipcDeleteScene,
   exportChatBundle as ipcExportChatBundle,
   generateReply as ipcGenerateReply,
@@ -50,12 +52,15 @@ import {
   listCodexEntries as ipcListCodexEntries,
   listEncounterLogs as ipcListEncounterLogs,
   listEntryLinks as ipcListEntryLinks,
+  listPersonas as ipcListPersonas,
   listScenes as ipcListScenes,
   mergeSceneWithPrevious as ipcMergeSceneWithPrevious,
   previewContext as ipcPreviewContext,
   rejectArchivistPatch as ipcRejectArchivistPatch,
   renameChat as ipcRenameChat,
   runArchivist as ipcRunArchivist,
+  setChatPersona as ipcSetChatPersona,
+  setDefaultPersona as ipcSetDefaultPersona,
   setMessageContextFlag as ipcSetMessageContextFlag,
   summarizeScene as ipcSummarizeScene,
   switchMessageSwipe as ipcSwitchMessageSwipe,
@@ -67,6 +72,7 @@ import {
   updateWorldState as ipcUpdateWorldState,
   upsertCharacter as ipcUpsertCharacter,
   upsertCodexEntry as ipcUpsertCodexEntry,
+  upsertPersona as ipcUpsertPersona,
 } from "../lib/tauriApi";
 import {
   createDefaultWorldState,
@@ -86,6 +92,8 @@ import {
   type LocationDossier,
   type Message,
   type MessageContextFlag,
+  type Persona,
+  type PersonaInput,
   type RelationshipTone,
   type ReplySuggestion,
   type Scene,
@@ -101,6 +109,11 @@ interface SendMessageOptions {
 
 interface ChatContextValue {
   characters: Character[];
+  personas: Persona[];
+  defaultPersona: Persona | null;
+  activePersona: Persona | null;
+  activePersonaName: string;
+  resolveChatPersonaName: (chat: ChatSummary | null | undefined) => string;
   chats: ChatSummary[];
   activeChatId: string | null;
   recentlyCreatedChatId: string | null;
@@ -184,6 +197,11 @@ interface ChatContextValue {
   saveCharacter: (character: Character) => Promise<Character>;
   removeCharacter: (id: string) => Promise<void>;
   importCard: (file: File) => Promise<Character>;
+  refreshPersonas: () => Promise<Persona[]>;
+  savePersona: (persona: PersonaInput) => Promise<Persona>;
+  removePersona: (id: string) => Promise<void>;
+  setDefaultPersona: (id: string) => Promise<void>;
+  setChatPersona: (chatId: string, personaId: string) => Promise<void>;
   refreshChats: () => Promise<void>;
   refreshContextPreview: () => Promise<ContextPreview | null>;
   updateWorldState: (next: WorldState) => Promise<void>;
@@ -252,6 +270,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const [characters, setCharacters] = useState<Character[]>(() =>
     isTauri ? [] : FALLBACK_CHARACTERS
+  );
+  const [personas, setPersonas] = useState<Persona[]>(() =>
+    isTauri ? [] : FALLBACK_PERSONAS
   );
   const [chats, setChats] = useState<ChatSummary[]>(() =>
     isTauri ? [] : FALLBACK_CHATS
@@ -423,13 +444,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setIsLoading(true);
       setError(null);
       try {
-        const [loadedChars, loadedChats] = await Promise.all([
+        const [loadedChars, loadedChats, loadedPersonas] = await Promise.all([
           ipcListCharacters(),
           ipcListChats(),
+          ipcListPersonas(),
         ]);
         if (!mounted) return;
         setCharacters(loadedChars);
         setChats(loadedChats);
+        setPersonas(loadedPersonas);
 
         const initialChat = loadedChats[0] ?? null;
         activeChatIdRef.current = initialChat?.id ?? null;
@@ -545,6 +568,182 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const activeChat = useMemo(
     () => chats.find((c) => c.id === activeChatId) ?? null,
     [chats, activeChatId]
+  );
+
+  const defaultPersona = useMemo(
+    () => personas.find((p) => p.isDefault) ?? personas[0] ?? null,
+    [personas]
+  );
+
+  const activePersona = useMemo(() => {
+    if (activeChat?.personaId) {
+      const bound = personas.find((p) => p.id === activeChat.personaId);
+      if (bound) return bound;
+    }
+    return defaultPersona;
+  }, [activeChat?.personaId, personas, defaultPersona]);
+
+  const activePersonaName = useMemo(() => {
+    const candidate = activePersona?.name?.trim();
+    if (candidate) return candidate;
+    const legacy = settings.prompts.persona.name?.trim();
+    return legacy || "Вы";
+  }, [activePersona?.name, settings.prompts.persona.name]);
+
+  const resolveChatPersonaName = useCallback(
+    (chat: ChatSummary | null | undefined): string => {
+      if (chat?.personaId) {
+        const bound = personas.find((p) => p.id === chat.personaId);
+        if (bound?.name?.trim()) return bound.name.trim();
+      }
+      if (defaultPersona?.name?.trim()) return defaultPersona.name.trim();
+      const legacy = settings.prompts.persona.name?.trim();
+      return legacy || "Вы";
+    },
+    [personas, defaultPersona, settings.prompts.persona.name]
+  );
+
+  const refreshPersonas = useCallback(async (): Promise<Persona[]> => {
+    if (!isTauri) {
+      return personas;
+    }
+    const loaded = await ipcListPersonas();
+    setPersonas(loaded);
+    return loaded;
+  }, [isTauri, personas]);
+
+  const savePersona = useCallback(
+    async (input: PersonaInput): Promise<Persona> => {
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        const existing = input.id
+          ? personas.find((p) => p.id === input.id) ?? null
+          : null;
+        const id =
+          existing?.id ??
+          `persona-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const nextDefault =
+          personas.length === 0
+            ? true
+            : (input.isDefault ?? existing?.isDefault ?? false);
+        const saved: Persona = {
+          id,
+          name: input.name.trim(),
+          description: input.description.trim(),
+          privateNote: input.privateNote.trim(),
+          avatarPath: input.avatarPath ?? null,
+          isDefault: nextDefault,
+          lastUsedAt: existing?.lastUsedAt ?? now,
+          createdAt: existing?.createdAt ?? now,
+          updatedAt: now,
+        };
+        setPersonas((prev) => {
+          const base = existing
+            ? prev.map((p) => (p.id === id ? saved : p))
+            : [saved, ...prev];
+          const normalized = nextDefault
+            ? base.map((p) => ({ ...p, isDefault: p.id === id }))
+            : base;
+          if (!normalized.some((p) => p.isDefault) && normalized.length > 0) {
+            normalized[0] = { ...normalized[0], isDefault: true };
+          }
+          return [...normalized].sort((a, b) =>
+            b.lastUsedAt.localeCompare(a.lastUsedAt)
+          );
+        });
+        return saved;
+      }
+
+      const saved = await ipcUpsertPersona(input);
+      const refreshed = await ipcListPersonas();
+      setPersonas(refreshed);
+      return saved;
+    },
+    [isTauri, personas]
+  );
+
+  const removePersona = useCallback(
+    async (id: string) => {
+      if (!isTauri) {
+        if (personas.length <= 1) {
+          throw new Error(
+            "Нельзя удалить единственную персону — в приложении должна оставаться хотя бы одна."
+          );
+        }
+        const target = personas.find((p) => p.id === id);
+        const remaining = personas.filter((p) => p.id !== id);
+        if (target?.isDefault && remaining.length > 0) {
+          remaining[0] = { ...remaining[0], isDefault: true };
+        }
+        const fallbackId =
+          remaining.find((p) => p.isDefault)?.id ?? remaining[0]?.id ?? null;
+        setPersonas(remaining);
+        fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+          c.personaId === id ? { ...c, personaId: fallbackId } : c
+        );
+        setChats((prev) =>
+          prev.map((c) =>
+            c.personaId === id ? { ...c, personaId: fallbackId } : c
+          )
+        );
+        return;
+      }
+
+      const remaining = await ipcDeletePersona(id);
+      setPersonas(remaining);
+      const nextChats = await ipcListChats(searchQuery);
+      setChats(nextChats);
+    },
+    [isTauri, personas, searchQuery]
+  );
+
+  const setDefaultPersona = useCallback(
+    async (id: string) => {
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        setPersonas((prev) =>
+          prev
+            .map((p) =>
+              p.id === id
+                ? { ...p, isDefault: true, lastUsedAt: now, updatedAt: now }
+                : { ...p, isDefault: false }
+            )
+            .sort((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt))
+        );
+        return;
+      }
+
+      const updated = await ipcSetDefaultPersona(id);
+      setPersonas(updated);
+    },
+    [isTauri]
+  );
+
+  const setChatPersona = useCallback(
+    async (chatId: string, personaId: string) => {
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+          c.id === chatId ? { ...c, personaId } : c
+        );
+        setChats((prev) =>
+          prev.map((c) => (c.id === chatId ? { ...c, personaId } : c))
+        );
+        setPersonas((prev) =>
+          prev
+            .map((p) => (p.id === personaId ? { ...p, lastUsedAt: now } : p))
+            .sort((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt))
+        );
+        return;
+      }
+
+      const updatedPersonas = await ipcSetChatPersona(chatId, personaId);
+      setPersonas(updatedPersonas);
+      setChats((prev) =>
+        prev.map((c) => (c.id === chatId ? { ...c, personaId } : c))
+      );
+    },
+    [isTauri]
   );
 
   const activeStream = useMemo(
@@ -887,6 +1086,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const summary: ChatSummary = {
           id: newChatId,
           characterId: null,
+          personaId: defaultPersona?.id ?? null,
           title: parsed.chat?.title || "Импортированный чат",
           mode,
           gmConfig: mode === "gm" ? (parsed.chat?.gmConfig ?? null) : null,
@@ -985,6 +1185,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const newSummary: ChatSummary = {
           id: newId,
           characterId: ch?.id ?? null,
+          personaId: defaultPersona?.id ?? null,
           title: title?.trim() || ch?.name || "Новый чат",
           mode: "standard",
           gmConfig: null,
@@ -1083,6 +1284,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const summary: ChatSummary = {
           id: chatId,
           characterId: null,
+          personaId: defaultPersona?.id ?? null,
           title: title.trim() || "Новая кампания",
           mode: "gm",
           gmConfig,
@@ -2015,6 +2217,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         }
         updateRawMessagesForChat(targetChatId, (prev) => [...prev, saved]);
         await refreshChats();
+        void ipcListPersonas()
+          .then((fresh) => setPersonas(fresh))
+          .catch(() => {});
         await runGeneration(targetChatId, { mode: "newReply" });
       } catch (err) {
         setGenerationErrorByChat((prev) => ({
@@ -2417,6 +2622,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [
     activeChatId,
     activeChat?.gmConfig,
+    activeChat?.personaId,
+    activePersona?.name,
+    activePersona?.description,
     worldState,
     gmScratchpad,
     scenes,
@@ -2788,6 +2996,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     <ChatContext.Provider
       value={{
         characters,
+        personas,
+        defaultPersona,
+        activePersona,
+        activePersonaName,
+        resolveChatPersonaName,
         chats,
         activeChatId,
         recentlyCreatedChatId,
@@ -2848,6 +3061,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         saveCharacter,
         removeCharacter,
         importCard,
+        refreshPersonas,
+        savePersona,
+        removePersona,
+        setDefaultPersona,
+        setChatPersona,
         refreshChats,
         refreshContextPreview,
         updateWorldState,

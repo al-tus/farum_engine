@@ -312,7 +312,7 @@ pub async fn generate_reply(
 
     // 2. Load settings snapshot
     let settings_val = read_settings_from_dir(&state.app_data_dir)?;
-    let settings = SettingsSnapshot::from_json_value(settings_val);
+    let mut settings = SettingsSnapshot::from_json_value(settings_val);
     let profile = settings.active_profile();
 
     let base_url = profile.base_url.trim().trim_end_matches('/').to_string();
@@ -376,6 +376,8 @@ pub async fn generate_reply(
 
         let (character_id, chat_title, chat_mode, gm_config_raw, world_state_raw, gm_scratchpad) =
             chat_row.ok_or_else(|| AppError::NotFound(format!("Чат {chat_id} не найден")))?;
+
+        crate::commands::personas::apply_chat_persona_to_settings(&conn, &chat_id, &mut settings)?;
 
         let gm_config: Option<GmConfig> = if chat_mode == "gm" {
             parse_gm_config_str(&gm_config_raw)

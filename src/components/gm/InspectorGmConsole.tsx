@@ -136,10 +136,11 @@ export function InspectorGmConsole({
     toggleEntryActiveInScene,
     createCodexLink,
     refreshContextPreview,
+    activePersonaName,
   } = useChat();
   const { settings } = useSettings();
   const { generation } = settings;
-  const displayUserName = settings.prompts.persona.name.trim() || "Вы";
+  const displayUserName = activePersonaName;
 
   const activeProfile =
     settings.connections.profiles.find(

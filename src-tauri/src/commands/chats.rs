@@ -211,6 +211,7 @@ pub fn list_chats(
         SELECT
             c.id,
             c.character_id,
+            c.persona_id,
             c.title,
             c.mode,
             c.gm_config_json,
@@ -272,6 +273,7 @@ pub fn list_chats(
         Ok(ChatSummary {
             id: row.get("id")?,
             character_id: row.get("character_id")?,
+            persona_id: row.get("persona_id")?,
             title: row.get("title")?,
             mode,
             gm_config,
@@ -370,11 +372,13 @@ pub fn create_chat(
         .or(char_name)
         .unwrap_or_else(|| "Новый чат".to_string());
 
+    let default_persona_id = crate::commands::personas::resolve_default_persona_id(&conn)?;
+
     let tx = conn.transaction()?;
 
     tx.execute(
-        "INSERT INTO chats (id, character_id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)",
-        params![chat_id, resolved_char_id, resolved_title, now],
+        "INSERT INTO chats (id, character_id, persona_id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)",
+        params![chat_id, resolved_char_id, default_persona_id, resolved_title, now],
     )?;
 
     let mut initial_messages = Vec::new();
@@ -414,6 +418,7 @@ pub fn create_chat(
     Ok(Chat {
         id: chat_id,
         character_id: resolved_char_id,
+        persona_id: default_persona_id,
         title: resolved_title,
         mode: "standard".to_string(),
         gm_config: None,
@@ -571,6 +576,9 @@ pub fn add_message(
         "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
         params![now, chat_id],
     )?;
+    if role == "user" {
+        crate::commands::personas::touch_chat_persona_last_used_tx(&tx, &chat_id, &now)?;
+    }
     tx.commit()?;
 
     Ok(Message {

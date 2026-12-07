@@ -23,6 +23,8 @@ import type {
   MessageContextFlag,
   MessageRole,
   ModelCapabilities,
+  Persona,
+  PersonaInput,
   ReplySuggestion,
   Scene,
   SceneContextMode,
@@ -114,6 +116,44 @@ export function saveCodexAvatar(
     entryId: entryId ?? null,
     previousAvatarPath: previousAvatarPath ?? null,
   });
+}
+
+export function savePersonaAvatar(
+  fileName: string,
+  fileBytes: number[],
+  personaId?: string | null,
+  previousAvatarPath?: string | null
+): Promise<string> {
+  return callIpc<string>("save_persona_avatar", {
+    fileName,
+    fileBytes,
+    personaId: personaId ?? null,
+    previousAvatarPath: previousAvatarPath ?? null,
+  });
+}
+
+// Personas
+export function listPersonas(): Promise<Persona[]> {
+  return callIpc<Persona[]>("list_personas");
+}
+
+export function upsertPersona(persona: PersonaInput): Promise<Persona> {
+  return callIpc<Persona>("upsert_persona", { persona });
+}
+
+export function deletePersona(id: string): Promise<Persona[]> {
+  return callIpc<Persona[]>("delete_persona", { id });
+}
+
+export function setDefaultPersona(id: string): Promise<Persona[]> {
+  return callIpc<Persona[]>("set_default_persona", { id });
+}
+
+export function setChatPersona(
+  chatId: string,
+  personaId: string
+): Promise<Persona[]> {
+  return callIpc<Persona[]>("set_chat_persona", { chatId, personaId });
 }
 
 // Chats

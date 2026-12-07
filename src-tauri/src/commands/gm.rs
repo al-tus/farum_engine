@@ -116,15 +116,16 @@ pub fn create_gm_campaign(
     let scene_id = Uuid::new_v4().to_string();
     let gm_config_json = serde_json::to_string(&gm_config)?;
 
+    let default_persona_id = crate::commands::personas::resolve_default_persona_id(&conn)?;
     let tx = conn.transaction()?;
 
     tx.execute(
         "
         INSERT INTO chats (
-            id, character_id, title, mode, gm_config_json, created_at, updated_at
-        ) VALUES (?1, NULL, ?2, 'gm', ?3, ?4, ?4)
+            id, character_id, persona_id, title, mode, gm_config_json, created_at, updated_at
+        ) VALUES (?1, NULL, ?2, ?3, 'gm', ?4, ?5, ?5)
         ",
-        params![chat_id, resolved_title, gm_config_json, now],
+        params![chat_id, default_persona_id, resolved_title, gm_config_json, now],
     )?;
 
     tx.execute(
@@ -196,6 +197,7 @@ pub fn create_gm_campaign(
     Ok(Chat {
         id: chat_id,
         character_id: None,
+        persona_id: default_persona_id,
         title: resolved_title,
         mode: "gm".to_string(),
         gm_config: Some(gm_config),

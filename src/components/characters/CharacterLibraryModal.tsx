@@ -18,7 +18,6 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
-import { useSettings } from "../../context/SettingsContext";
 import {
   invalidateAvatarCache,
   setAvatarCacheEntry,
@@ -61,9 +60,9 @@ export function CharacterLibraryModal({
   initialEditCharacterId = null,
   onClose,
 }: CharacterLibraryModalProps) {
-  const { settings } = useSettings();
   const {
     characters,
+    activePersonaName,
     createChat,
     saveCharacter,
     removeCharacter,
@@ -741,7 +740,7 @@ export function CharacterLibraryModal({
                             {applyMessageMacros(
                               ch.description,
                               ch.name,
-                              settings.prompts.persona.name
+                              activePersonaName
                             )}
                           </p>
                         )}

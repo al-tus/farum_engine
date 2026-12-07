@@ -110,6 +110,7 @@ export function Sidebar({
     deleteChat,
     exportChat,
     importChatFromFile,
+    resolveChatPersonaName,
   } = useChat();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -396,7 +397,7 @@ export function Sidebar({
                   ? applyMessageMacros(
                       chat.lastMessagePreview,
                       isGm ? chat.title : displayName,
-                      settings.prompts.persona.name
+                      resolveChatPersonaName(chat)
                     )
                   : "Нет сообщений";
 
@@ -541,33 +542,14 @@ export function Sidebar({
           </nav>
         </div>
 
-        {/* Bottom footer */}
-        <div className="p-3 border-t border-hairline flex items-center justify-between gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onOpenSettings("prompts")}
-            title="Настройки персоны и промптов"
-            className="group flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
-          >
-            <div className="w-8 h-8 rounded-full border border-hairline group-hover:border-primary/25 flex items-center justify-center text-[12.5px] font-medium text-muted group-hover:text-primary transition-colors duration-150 shrink-0">
-              P
-            </div>
-            <div className="min-w-0 leading-tight">
-              <div className="text-[13px] font-medium text-primary truncate">
-                {settings.prompts.persona.name.trim() || "Persona"}
-              </div>
-              <div className="text-[11px] text-accent truncate mt-0.5">
-                Settings
-              </div>
-            </div>
-          </button>
-
+        {/* Bottom footer — slim minimal settings trigger */}
+        <div className="px-2.5 py-1.5 border-t border-hairline flex items-center justify-end shrink-0">
           <button
             type="button"
             onClick={() => onOpenSettings("general")}
             aria-label="Настройки"
             title="Настройки (Ctrl+,)"
-            className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center text-muted hover:text-accent hover:bg-white/[0.04] transition-colors duration-150 cursor-pointer shrink-0"
           >
             <Settings className="w-4 h-4" strokeWidth={1.6} />
           </button>
@@ -657,25 +639,15 @@ export function Sidebar({
           </button>
         </div>
 
-        <div className="mt-auto pb-3 pt-2 flex flex-col items-center gap-2.5">
+        <div className="mt-auto pb-2.5 pt-2 flex flex-col items-center">
           <button
             type="button"
             onClick={() => onOpenSettings("general")}
             aria-label="Настройки"
             title="Настройки (Ctrl+,)"
-            className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer"
+            className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center text-muted hover:text-accent hover:bg-white/[0.04] transition-colors duration-150 cursor-pointer"
           >
             <Settings className="w-4 h-4" strokeWidth={1.6} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenSettings("prompts")}
-            aria-label="Prompts & Persona"
-            title="Настройки персоны и промптов"
-            className="w-8 h-8 rounded-full border border-hairline hover:border-primary/25 flex items-center justify-center text-[12px] font-medium text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
-          >
-            P
           </button>
         </div>
       </div>

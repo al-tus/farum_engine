@@ -26,7 +26,6 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
-import { useSettings } from "../../context/SettingsContext";
 import {
   invalidateAvatarCache,
   setAvatarCacheEntry,
@@ -305,10 +304,10 @@ export function CodexModal({
     listEncounterLogs,
     removeEncounterLog,
     applyAiImport,
+    activePersonaName,
   } = useChat();
 
-  const { settings } = useSettings();
-  const displayUserName = settings.prompts.persona.name.trim() || "Вы";
+  const displayUserName = activePersonaName;
 
   const [categoryFilter, setCategoryFilter] = useState<FilterCategory>("all");
   const [search, setSearch] = useState("");
