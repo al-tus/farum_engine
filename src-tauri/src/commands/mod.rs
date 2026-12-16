@@ -8,3 +8,4 @@ pub mod music;
 pub mod personas;
 pub mod settings;
 pub mod story;
+pub mod tts;

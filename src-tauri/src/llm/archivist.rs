@@ -154,18 +154,13 @@ pub fn parse_archivist_patch_json(raw: &str) -> Result<ArchivistPatchPayload, Ap
 }
 
 pub async fn call_archivist_completion(
+    http_client: &reqwest::Client,
     settings: &SettingsSnapshot,
     system_prompt: String,
     user_prompt: String,
 ) -> Result<String, AppError> {
     let (base_url, api_key, model_id) = resolve_archivist_endpoint(settings)?;
     let url = format!("{base_url}/chat/completions");
-
-    let client = reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(90))
-        .build()
-        .map_err(|e| AppError::Network(format!("Не удалось создать HTTP-клиент: {e}")))?;
 
     let mut include_response_format = true;
     for attempt in 0..2 {
@@ -176,7 +171,10 @@ pub async fn call_archivist_completion(
             include_response_format,
         );
 
-        let mut req = client.post(&url).json(&payload);
+        let mut req = http_client
+            .post(&url)
+            .timeout(Duration::from_secs(90))
+            .json(&payload);
         if !api_key.is_empty() {
             req = req.bearer_auth(&api_key);
         }

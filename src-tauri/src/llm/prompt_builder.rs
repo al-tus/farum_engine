@@ -2033,49 +2033,82 @@ fn resolve_story_pov_entry<'a>(
     codex_entries.iter().find(|e| e.id == entry_id)
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StoryInfillContext<'a> {
+    pub prefix_text: &'a str,
+    pub suffix_text: &'a str,
+}
+
 fn build_story_task_instruction(
     turn_mode: StoryTurnMode,
     author_draft: Option<&str>,
     chapter_is_empty: bool,
+    suffix_text: Option<&str>,
 ) -> String {
     let cleaned_draft = author_draft.map(str::trim).filter(|s| !s.is_empty());
+    let cleaned_suffix = suffix_text.map(str::trim).filter(|s| !s.is_empty());
+
+    let suffix_block = cleaned_suffix
+        .map(|suf| {
+            let truncated: String = suf.chars().take(3200).collect();
+            format!(
+                "\n\n[Ориентир: текст главы ПОСЛЕ этого места — НЕ повторяй его, лишь обеспечь плавный смысловой и стилистический переход к нему]:\n{truncated}"
+            )
+        })
+        .unwrap_or_default();
+
+    let infill_hint = if cleaned_suffix.is_some() {
+        " Ты редактируешь фрагмент в середине главы: напиши ТОЛЬКО заменяющий отрывок, который плавно свяжет текст ДО с текстом ПОСЛЕ, не повторяя ни предыдущие, ни последующие абзацы."
+    } else {
+        ""
+    };
 
     match (turn_mode, cleaned_draft) {
         (StoryTurnMode::Polish, Some(draft)) => format!(
             "[Задание: Только отшлифовать]\n\
             Литературно перепиши следующий набросок соавтора в стиле книги: выстрой ритм, выразительные детали, пластику и язык тела, бережно сохраняя смысл, интонацию и удачные формулировки прямой речи.\n\
-            Строго остановись ровно там, где заканчивается набросок — не додумывай новых событий, не добавляй следующих реплик и не продвигай сцену дальше.\n\
+            Работай строго в пределах событий этого наброска — не додумывай новых сюжетных поворотов за его границами. Если в Стилевом паспорте или наброске заданы требования к детализации и объёму, следуй им.{infill_hint}\n\
             Начинай ответ сразу с художественного текста, без комментариев и повторения уже написанного.\n\n\
-            Набросок соавтора:\n{draft}"
+            Набросок соавтора:\n{draft}{suffix_block}"
         ),
         (StoryTurnMode::Weave, Some(draft)) => {
-            if chapter_is_empty {
+            if chapter_is_empty && cleaned_suffix.is_none() {
                 format!(
-                    "[Задание: Вплести и продолжить — открытие главы]\n\
-                    Открой главу, превратив следующий набросок соавтора в выразительную художественную прозу в стиле книги. Бережно сохрани смысл, интонацию и удачные формулировки прямой речи из наброска. Отработав набросок, органично продвинь сцену на 1–3 абзаца вперёд до естественной паузы.\n\
+                    "[Задание: Вплести и написать — открытие главы]\n\
+                    Открой главу, превратив следующий набросок/план соавтора в цельную, выразительную художественную прозу в стиле книги. Бережно сохрани смысл, интонацию и удачные формулировки прямой речи.\n\
+                    Полностью раскрой все события, сцены и требования по объёму, темпу и детализации, заданные в Стилевом паспорте и самом наброске — не сокращай и не обрывай сцену раньше времени.\n\
                     Начинай ответ сразу с художественного текста, без заголовков, комментариев и вступлений.\n\n\
                     Набросок соавтора:\n{draft}"
+                )
+            } else if cleaned_suffix.is_some() {
+                format!(
+                    "[Задание: Вплести в середину главы]\n\
+                    Преврати следующий набросок/план соавтора в выразительную художественную прозу в стиле книги. Бережно сохрани смысл, интонацию и удачные формулировки прямой речи. Полностью отработай все события и требования по объёму из Стилевого паспорта и наброска.{infill_hint}\n\
+                    Начинай ответ сразу с художественного текста, без комментариев и повторения соседних абзацев.\n\n\
+                    Набросок соавтора:\n{draft}{suffix_block}"
                 )
             } else {
                 format!(
                     "[Задание: Вплести и продолжить]\n\
-                    Органично продолжи главу с места остановки, превратив следующий набросок соавтора в выразительную художественную прозу в стиле книги. Бережно сохрани смысл, интонацию и удачные формулировки прямой речи из наброска. После отработки наброска плавно продвинь сцену на 1–3 абзаца вперёд до естественной смысловой паузы.\n\
+                    Органично продолжи главу с места остановки, превратив следующий набросок/план соавтора в цельную, выразительную художественную прозу в стиле книги. Бережно сохрани смысл, интонацию и удачные формулировки прямой речи.\n\
+                    Полностью раскрой все события, сцены и требования по объёму, темпу и детализации, заданные в Стилевом паспорте и самом наброске — не сокращай и не обрывай сцену раньше времени.\n\
                     Начинай ответ сразу с художественного текста, без комментариев и повторения уже написанного.\n\n\
                     Набросок соавтора:\n{draft}"
                 )
             }
         }
         _ => {
-            if chapter_is_empty {
+            if chapter_is_empty && cleaned_suffix.is_none() {
                 "[Задание: Начать главу]\n\
-                Открой главу выразительным художественным фрагментом (2–3 абзаца) в стиле книги, опираясь на синопсис, активные сущности Кодекса, сводки прошлых глав и заданные параметры повествования (POV, лицо и время). Остановись на естественной паузе.\n\
+                Открой главу цельной, выразительной художественной прозой в стиле книги, опираясь на синопсис, Стилевой паспорт, активные сущности Кодекса, сводки прошлых глав и заданные параметры повествования (POV, лицо и время). Следуй требованиям по объёму, темпу и структуре из Стилевого паспорта и синопсиса.\n\
                 Начинай ответ сразу с художественного текста, без заголовков, комментариев и вступлений."
                     .to_string()
             } else {
-                "[Задание: Продолжить сцену]\n\
-                Самостоятельно и органично продолжи художественный текст главы на 2–3 абзаца вперёд в стиле книги, опираясь на уже написанный текст, активных персонажей Кодекса и текущее состояние главы. Остановись на естественной паузе.\n\
-                Начинай ответ сразу с художественного текста, без комментариев и повторения уже написанного."
-                    .to_string()
+                format!(
+                    "[Задание: Продолжить главу]\n\
+                    Самостоятельно и органично продолжи художественный текст главы в стиле книги, опираясь на уже написанный текст, Стилевой паспорт, активных персонажей Кодекса и текущее состояние главы.{infill_hint} Следуй требованиям по объёму, темпу и структуре из Стилевого паспорта.\n\
+                    Начинай ответ сразу с художественного текста, без комментариев и повторения уже написанного.{suffix_block}"
+                )
             }
         }
     }
@@ -2093,6 +2126,35 @@ pub fn build_story_prompt(
     active_scene_id: Option<&str>,
     turn_mode: StoryTurnMode,
     author_draft: Option<&str>,
+) -> BuiltPrompt {
+    build_story_prompt_with_infill(
+        settings,
+        chat_title,
+        story_config,
+        world_state,
+        scenes,
+        codex_entries,
+        history,
+        active_scene_id,
+        turn_mode,
+        author_draft,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn build_story_prompt_with_infill(
+    settings: &SettingsSnapshot,
+    chat_title: &str,
+    story_config: &StoryConfig,
+    world_state: &WorldState,
+    scenes: &[Scene],
+    codex_entries: &[CodexEntry],
+    history: &[Message],
+    active_scene_id: Option<&str>,
+    turn_mode: StoryTurnMode,
+    author_draft: Option<&str>,
+    infill: Option<StoryInfillContext<'_>>,
 ) -> BuiltPrompt {
     let mut sorted_scenes: Vec<&Scene> = scenes.iter().collect();
     sorted_scenes.sort_by_key(|s| s.order_index);
@@ -2154,13 +2216,24 @@ pub fn build_story_prompt(
     });
     system_sections.push(role_and_style_text);
 
-    // 2. Past chapter summaries (context_mode == "summary" and non-empty)
+    // 2. Past chapter summaries (context_mode == "summary" and non-empty, strictly before active chapter)
+    let active_order_index = active_scene.map(|s| s.order_index);
+    let is_past_scene = |s: &Scene| -> bool {
+        if Some(s.id.as_str()) == resolved_active_scene_id {
+            return false;
+        }
+        match active_order_index {
+            Some(active_idx) => s.order_index < active_idx,
+            None => true,
+        }
+    };
+
     let summary_lines: Vec<String> = sorted_scenes
         .iter()
         .filter(|s| {
-            s.context_mode == "summary"
+            is_past_scene(s)
+                && s.context_mode == "summary"
                 && !s.summary.trim().is_empty()
-                && Some(s.id.as_str()) != resolved_active_scene_id
         })
         .map(|s| {
             format!(
@@ -2230,34 +2303,126 @@ pub fn build_story_prompt(
         system_sections.push(codex_text);
     }
 
-    // Collect clean prose fragments belonging to the current chapter (excluding raw drafts / muted / ooc)
-    let chapter_fragments: Vec<&str> = history
-        .iter()
-        .filter(|m| {
-            if m.role != "assistant" || m.context_flag == "muted" || m.context_flag == "ooc" {
-                return false;
-            }
-            match resolved_active_scene_id {
-                Some(active_id) => m.scene_id.as_deref() == Some(active_id),
-                None => true,
-            }
-        })
-        .filter_map(|m| {
-            m.swipes
-                .get(m.active_swipe)
-                .or_else(|| m.swipes.first())
-                .map(|s| s.trim())
-                .filter(|s| !s.is_empty())
-        })
-        .collect();
+    // Collect clean prose fragments belonging to previous chapters with context_mode == "full"
+    // so creating a new chapter never drops prior Full chapters from context.
+    let mut past_full_entries: Vec<(String, Vec<String>)> = Vec::new();
+    for s in sorted_scenes.iter().filter(|s| is_past_scene(s) && s.context_mode == "full") {
+        let mut frags: Vec<String> = if !s.document_text.trim().is_empty() {
+            s.document_text
+                .trim()
+                .split("\n\n")
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .map(ToString::to_string)
+                .collect()
+        } else {
+            history
+                .iter()
+                .filter(|m| {
+                    m.role == "assistant"
+                        && m.context_flag != "muted"
+                        && m.context_flag != "ooc"
+                        && m.scene_id.as_deref() == Some(s.id.as_str())
+                })
+                .filter_map(|m| {
+                    m.swipes
+                        .get(m.active_swipe)
+                        .or_else(|| m.swipes.first())
+                        .map(|t| t.trim())
+                        .filter(|t| !t.is_empty())
+                        .map(ToString::to_string)
+                })
+                .collect()
+        };
+        if !frags.is_empty() {
+            let trimmed_title = s.title.trim();
+            let heading = if trimmed_title.is_empty() {
+                format!("Глава {}", s.order_index)
+            } else {
+                trimmed_title.to_string()
+            };
+            // Prepend a clean chapter divider before the first paragraph of each past Full chapter
+            frags.insert(0, format!("### {heading}"));
+            past_full_entries.push((heading, frags));
+        }
+    }
 
-    // Auto-mention Codex entries from the current draft + last 3 prose fragments
+    // Collect clean prose fragments belonging to the current chapter:
+    // 1) Explicit infill prefix (when transforming a span inside the continuous editor)
+    // 2) Persisted chapter document_text (Story v2 continuous document)
+    // 3) Legacy assistant messages in `history`
+    let chapter_fragments: Vec<String> = if let Some(ctx) = infill {
+        ctx.prefix_text
+            .split("\n\n")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .collect()
+    } else if let Some(doc_text) = active_scene
+        .map(|s| s.document_text.trim())
+        .filter(|s| !s.is_empty())
+    {
+        doc_text
+            .split("\n\n")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .collect()
+    } else {
+        history
+            .iter()
+            .filter(|m| {
+                if m.role != "assistant" || m.context_flag == "muted" || m.context_flag == "ooc" {
+                    return false;
+                }
+                match resolved_active_scene_id {
+                    Some(active_id) => m.scene_id.as_deref() == Some(active_id),
+                    None => true,
+                }
+            })
+            .filter_map(|m| {
+                m.swipes
+                    .get(m.active_swipe)
+                    .or_else(|| m.swipes.first())
+                    .map(|s| s.trim())
+                    .filter(|s| !s.is_empty())
+                    .map(ToString::to_string)
+            })
+            .collect()
+    };
+
+    // Auto-mention Codex entries from the current draft + last 3 prose fragments (falling back into past Full chapters) + nearby suffix
     let mut mention_sources: Vec<String> = Vec::new();
     if let Some(d) = author_draft.map(str::trim).filter(|s| !s.is_empty()) {
         mention_sources.push(d.to_string());
     }
-    for frag in chapter_fragments.iter().rev().take(3) {
-        mention_sources.push((*frag).to_string());
+    if let Some(suf) = infill
+        .map(|c| c.suffix_text.trim())
+        .filter(|s| !s.is_empty())
+    {
+        mention_sources.push(suf.chars().take(800).collect());
+    }
+    let mut mention_prose_count = 0usize;
+    for frag in chapter_fragments.iter().rev() {
+        mention_sources.push(frag.clone());
+        mention_prose_count += 1;
+        if mention_prose_count >= 3 {
+            break;
+        }
+    }
+    if mention_prose_count < 3 {
+        'past_mentions: for (_, frags) in past_full_entries.iter().rev() {
+            for frag in frags.iter().rev() {
+                if frag.starts_with("### ") {
+                    continue;
+                }
+                mention_sources.push(frag.clone());
+                mention_prose_count += 1;
+                if mention_prose_count >= 3 {
+                    break 'past_mentions;
+                }
+            }
+        }
     }
 
     let mut mentioned_entries: Vec<(usize, &CodexEntry)> = if !mention_sources.is_empty() {
@@ -2391,11 +2556,23 @@ pub fn build_story_prompt(
         1024usize.min(settings.generation.context_length / 2)
     };
 
-    let chapter_start_marker = format!(
-        "[Начало главы «{chapter_display_title}». Ниже следует накопленный художественный текст главы.]"
-    );
+    let has_past_full = !past_full_entries.is_empty();
+    let chapter_start_marker = if has_past_full {
+        format!(
+            "[Накопленный художественный текст предыдущих глав (режим Full) и текущей главы «{chapter_display_title}».]"
+        )
+    } else {
+        format!(
+            "[Начало главы «{chapter_display_title}». Ниже следует накопленный художественный текст главы.]"
+        )
+    };
     let preliminary_empty = chapter_fragments.is_empty();
-    let task_text = build_story_task_instruction(turn_mode, author_draft, preliminary_empty);
+    let task_text = build_story_task_instruction(
+        turn_mode,
+        author_draft,
+        preliminary_empty,
+        infill.map(|c| c.suffix_text),
+    );
     let overhead_tokens = system_tokens
         + estimate_tokens(&chapter_start_marker)
         + estimate_tokens(&task_text)
@@ -2407,19 +2584,61 @@ pub fn build_story_prompt(
         .saturating_sub(max_tokens_reserve)
         .saturating_sub(overhead_tokens);
 
-    let mut kept_fragments_rev: Vec<&str> = Vec::new();
-    let mut used_chapter_tokens = 0usize;
+    // Budget allocation: prioritize current chapter text first, then pull as much of previous Full chapters as fits (newest first)
+    let mut kept_current_rev: Vec<String> = Vec::new();
+    let mut used_prose_tokens = 0usize;
     for frag in chapter_fragments.iter().rev() {
         let frag_tokens = estimate_tokens(frag) + 2;
-        if !kept_fragments_rev.is_empty() && used_chapter_tokens + frag_tokens > chapter_budget {
+        if !kept_current_rev.is_empty() && used_prose_tokens + frag_tokens > chapter_budget {
             break;
         }
-        used_chapter_tokens += frag_tokens;
-        kept_fragments_rev.push(*frag);
+        used_prose_tokens += frag_tokens;
+        kept_current_rev.push(frag.clone());
     }
-    kept_fragments_rev.reverse();
+    kept_current_rev.reverse();
 
-    let chapter_prose = kept_fragments_rev.join("\n\n");
+    let mut kept_past_rev: Vec<String> = Vec::new();
+    let mut kept_past_chapters_count = 0usize;
+    if has_past_full {
+        let current_header_tokens = if !kept_current_rev.is_empty() {
+            estimate_tokens(&format!("### {chapter_display_title}")) + 2
+        } else {
+            0
+        };
+        let mut past_budget_used = used_prose_tokens + current_header_tokens;
+
+        'past_chapters: for (_, frags) in past_full_entries.iter().rev() {
+            let mut added_from_this_chapter = false;
+            for frag in frags.iter().rev() {
+                let frag_tokens = estimate_tokens(frag) + 2;
+                if (!kept_current_rev.is_empty() || !kept_past_rev.is_empty())
+                    && past_budget_used + frag_tokens > chapter_budget
+                {
+                    if added_from_this_chapter {
+                        kept_past_chapters_count += 1;
+                    }
+                    break 'past_chapters;
+                }
+                past_budget_used += frag_tokens;
+                kept_past_rev.push(frag.clone());
+                added_from_this_chapter = true;
+            }
+            if added_from_this_chapter {
+                kept_past_chapters_count += 1;
+            }
+        }
+        kept_past_rev.reverse();
+    }
+
+    let past_prose = kept_past_rev.join("\n\n");
+    let current_prose = kept_current_rev.join("\n\n");
+
+    let combined_prose = match (past_prose.is_empty(), current_prose.is_empty()) {
+        (true, true) => String::new(),
+        (true, false) => current_prose.clone(),
+        (false, true) => past_prose.clone(),
+        (false, false) => format!("{past_prose}\n\n### {chapter_display_title}\n\n{current_prose}"),
+    };
 
     let mut llm_messages: Vec<ChatCompletionMessage> = Vec::with_capacity(4);
     llm_messages.push(ChatCompletionMessage {
@@ -2427,8 +2646,32 @@ pub fn build_story_prompt(
         content: combined_system,
     });
 
-    if chapter_prose.is_empty() {
-        // Strict role alternation [system, user] when chapter has no accumulated prose yet
+    if !past_prose.is_empty() {
+        let past_tokens = estimate_tokens(&past_prose) + 4;
+        preview_blocks.push(ContextPreviewBlock {
+            id: "story_past_full_chapters".to_string(),
+            label: format!("Прошлые главы (Full: {})", kept_past_chapters_count),
+            category: "history".to_string(),
+            estimated_tokens: past_tokens,
+            item_count: kept_past_chapters_count,
+            content: past_prose.clone(),
+        });
+    }
+
+    if !current_prose.is_empty() {
+        let chapter_tokens = estimate_tokens(&current_prose) + 4;
+        preview_blocks.push(ContextPreviewBlock {
+            id: "story_chapter_text".to_string(),
+            label: format!("Текст текущей главы ({})", kept_current_rev.len()),
+            category: "history".to_string(),
+            estimated_tokens: chapter_tokens,
+            item_count: kept_current_rev.len(),
+            content: current_prose.clone(),
+        });
+    }
+
+    if combined_prose.is_empty() {
+        // Strict role alternation [system, user] when neither past Full chapters nor current chapter have prose yet
         let combined_start_user = format!(
             "[Начало главы «{chapter_display_title}»]\n\n{task_text}"
         );
@@ -2437,16 +2680,12 @@ pub fn build_story_prompt(
             content: combined_start_user,
         });
     } else {
-        // Strict role alternation [system, user (service start), assistant (clean chapter text), user (current task)]
-        let chapter_tokens = estimate_tokens(&chapter_prose) + 4;
-        preview_blocks.push(ContextPreviewBlock {
-            id: "story_chapter_text".to_string(),
-            label: format!("Текст текущей главы ({})", kept_fragments_rev.len()),
-            category: "history".to_string(),
-            estimated_tokens: chapter_tokens,
-            item_count: kept_fragments_rev.len(),
-            content: chapter_prose.clone(),
-        });
+        // Strict role alternation [system, user (service start), assistant (clean manuscript text), user (current task)]
+        let final_task_user = if current_prose.is_empty() {
+            format!("[Начало новой главы «{chapter_display_title}»]\n\n{task_text}")
+        } else {
+            task_text
+        };
 
         llm_messages.push(ChatCompletionMessage {
             role: "user".to_string(),
@@ -2454,11 +2693,11 @@ pub fn build_story_prompt(
         });
         llm_messages.push(ChatCompletionMessage {
             role: "assistant".to_string(),
-            content: chapter_prose,
+            content: combined_prose,
         });
         llm_messages.push(ChatCompletionMessage {
             role: "user".to_string(),
-            content: task_text,
+            content: final_task_user,
         });
     }
 
@@ -2657,6 +2896,8 @@ mod tests {
                 pov_entry_id: None,
                 narrative_person: None,
                 narrative_tense: None,
+                document_json: None,
+                document_text: String::new(),
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -2673,6 +2914,8 @@ mod tests {
                 pov_entry_id: None,
                 narrative_person: None,
                 narrative_tense: None,
+                document_json: None,
+                document_text: String::new(),
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -2689,6 +2932,8 @@ mod tests {
                 pov_entry_id: None,
                 narrative_person: None,
                 narrative_tense: None,
+                document_json: None,
+                document_text: String::new(),
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -3416,6 +3661,8 @@ mod tests {
                 pov_entry_id: None,
                 narrative_person: None,
                 narrative_tense: None,
+                document_json: None,
+                document_text: String::new(),
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -3432,6 +3679,8 @@ mod tests {
                 pov_entry_id: None,
                 narrative_person: Some("first".to_string()),
                 narrative_tense: Some("present".to_string()),
+                document_json: None,
+                document_text: String::new(),
                 created_at: String::new(),
                 updated_at: String::new(),
             },
@@ -3573,6 +3822,8 @@ mod tests {
             pov_entry_id: None,
             narrative_person: None,
             narrative_tense: None,
+            document_json: None,
+            document_text: String::new(),
             created_at: String::new(),
             updated_at: String::new(),
         }];
@@ -3603,5 +3854,119 @@ mod tests {
         let task = &built.llm_messages[1].content;
         assert!(task.contains("Только отшлифовать"));
         assert!(task.contains("Он открыл дверь и замер."));
+    }
+
+    #[test]
+    fn story_task_instructions_have_no_hidden_paragraph_caps() {
+        let cases = [
+            build_story_task_instruction(StoryTurnMode::Weave, Some("План главы на 6000 слов"), true, None),
+            build_story_task_instruction(StoryTurnMode::Weave, Some("План сцены"), false, None),
+            build_story_task_instruction(StoryTurnMode::Weave, Some("Вставка"), false, Some("Текст дальше")),
+            build_story_task_instruction(StoryTurnMode::Continue, None, true, None),
+            build_story_task_instruction(StoryTurnMode::Continue, None, false, None),
+        ];
+        for text in cases {
+            assert!(!text.contains("1–3 абзаца"), "hidden cap leaked: {text}");
+            assert!(!text.contains("2–3 абзаца"), "hidden cap leaked: {text}");
+            assert!(!text.contains("естественной паузе"), "hidden stop leaked: {text}");
+        }
+    }
+
+    #[test]
+    fn story_prompt_includes_previous_full_chapters_and_respects_summary_and_muted() {
+        let mut settings = SettingsSnapshot::default();
+        settings.generation.context_length = 32768;
+
+        let story_config = StoryConfig::default();
+        let make_scene = |id: &str, order: i64, title: &str, mode: &str, summary: &str, doc_text: &str| Scene {
+            id: id.to_string(),
+            chat_id: "st_full".to_string(),
+            order_index: order,
+            title: title.to_string(),
+            location_id: None,
+            context_mode: mode.to_string(),
+            summary: summary.to_string(),
+            is_closed: order < 4,
+            pov_mode: None,
+            pov_entry_id: None,
+            narrative_person: None,
+            narrative_tense: None,
+            document_json: None,
+            document_text: doc_text.to_string(),
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+
+        let scenes = vec![
+            make_scene("ch1", 1, "Заглушенная", "muted", "Секрет мутеда", "ТЕКСТ_MUTED_НЕ_ПЕРЕДАВАТЬ"),
+            make_scene("ch2", 2, "Свёрнутая", "summary", "Артём нашёл старый ключ.", "ТЕКСТ_SUMMARY_НЕ_ПЕРЕДАВАТЬ"),
+            make_scene("ch3", 3, "Полная глава", "full", "", "Дождь бил по окнам старого вокзала.\n\nАртём сжал билет в кармане."),
+            make_scene("ch4", 4, "Новая глава", "full", "", ""),
+        ];
+
+        // Case 1: Opening empty Chapter 4 with Chapter 3 in Full mode
+        let built = build_story_prompt_with_infill(
+            &settings,
+            "Тест глав",
+            &story_config,
+            &WorldState::default(),
+            &scenes,
+            &[],
+            &[],
+            Some("ch4"),
+            StoryTurnMode::Weave,
+            Some("Артём выходит на перрон."),
+            Some(StoryInfillContext {
+                prefix_text: "",
+                suffix_text: "",
+            }),
+        );
+
+        let roles: Vec<&str> = built.llm_messages.iter().map(|m| m.role.as_str()).collect();
+        assert_eq!(roles, vec!["system", "user", "assistant", "user"]);
+
+        let sys = &built.llm_messages[0].content;
+        assert!(sys.contains("Артём нашёл старый ключ."));
+        assert!(!sys.contains("ТЕКСТ_MUTED_НЕ_ПЕРЕДАВАТЬ"));
+        assert!(!sys.contains("Секрет мутеда"));
+
+        let manuscript = &built.llm_messages[2].content;
+        assert!(manuscript.contains("### Полная глава"));
+        assert!(manuscript.contains("Дождь бил по окнам старого вокзала."));
+        assert!(manuscript.contains("Артём сжал билет в кармане."));
+        assert!(!manuscript.contains("ТЕКСТ_MUTED_НЕ_ПЕРЕДАВАТЬ"));
+        assert!(!manuscript.contains("ТЕКСТ_SUMMARY_НЕ_ПЕРЕДАВАТЬ"));
+
+        let task = &built.llm_messages[3].content;
+        assert!(task.contains("Начало новой главы «Новая глава»"));
+        assert!(task.contains("Артём выходит на перрон."));
+
+        assert!(built
+            .preview
+            .blocks
+            .iter()
+            .any(|b| b.id == "story_past_full_chapters"));
+
+        // Case 2: Continuing Chapter 4 once it already has text
+        let built_nonempty = build_story_prompt_with_infill(
+            &settings,
+            "Тест глав",
+            &story_config,
+            &WorldState::default(),
+            &scenes,
+            &[],
+            &[],
+            Some("ch4"),
+            StoryTurnMode::Continue,
+            None,
+            Some(StoryInfillContext {
+                prefix_text: "Перрон встретил его запахом мокрого угля.",
+                suffix_text: "",
+            }),
+        );
+        let manuscript2 = &built_nonempty.llm_messages[2].content;
+        assert!(manuscript2.contains("Дождь бил по окнам старого вокзала."));
+        assert!(manuscript2.contains("### Новая глава"));
+        assert!(manuscript2.contains("Перрон встретил его запахом мокрого угля."));
     }
 }

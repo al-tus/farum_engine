@@ -229,7 +229,7 @@ export function InspectorStoryConsole({
     contextLimit > 0 ? Math.min(100, (totalTokens / contextLimit) * 100) : 0;
 
   return (
-    <div className="w-[340px] h-full flex flex-col bg-recessed overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-recessed overflow-hidden">
       {/* Top Tabs */}
       <div className="h-12 px-2.5 border-b border-hairline flex items-center gap-1 shrink-0">
         {TABS.map((tab) => {

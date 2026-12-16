@@ -3,6 +3,7 @@ import { ChevronRight, Compass, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
+import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import { createDefaultGmConfig, type GmConfig } from "../../types/gm";
 import { TextArea, TextInput, Toggle } from "../ui";
@@ -117,6 +118,8 @@ export function CreateCampaignModal({
     }
   };
 
+  useBackHandler(isOpen && !isAiImportOpen, onClose, 60);
+
   return (
     <>
       <AnimatePresence>
@@ -130,7 +133,7 @@ export function CreateCampaignModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-0 md:p-4"
         >
           <motion.div
             onClick={(e) => e.stopPropagation()}
@@ -138,25 +141,35 @@ export function CreateCampaignModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
-            className="w-[680px] max-w-[92vw] max-h-[86vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline overflow-hidden flex flex-col"
+            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[680px] md:h-auto md:max-w-[92vw] md:max-h-[86vh] md:rounded-[var(--radius-lg)] md:border md:border-hairline bg-canvas overflow-hidden flex flex-col"
           >
-            <header className="px-5 py-3.5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <Compass className="w-4 h-4 text-accent" strokeWidth={1.6} />
-                <div>
-                  <h2
-                    id="create-campaign-title"
-                    className="text-[14.5px] font-medium text-primary"
-                  >
-                    Новая GM-кампания
-                  </h2>
-                  <p className="text-[11.5px] text-muted">
-                    Сцены, скрытые режиссёрские правила и контроль контекста
-                  </p>
+            <header className="px-4 sm:px-5 py-3.5 border-b border-hairline bg-recessed flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 shrink-0">
+              <div className="flex items-start justify-between gap-2 min-w-0">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <Compass className="w-4 h-4 text-accent shrink-0 mt-0.5" strokeWidth={1.6} />
+                  <div className="min-w-0">
+                    <h2
+                      id="create-campaign-title"
+                      className="text-[14.5px] font-medium text-primary truncate"
+                    >
+                      Новая GM-кампания
+                    </h2>
+                    <p className="text-[11.5px] text-muted leading-snug">
+                      Сцены, скрытые режиссёрские правила и контроль контекста
+                    </p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Закрыть"
+                  className="sm:hidden w-8 h-8 -mr-1 -mt-0.5 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.6} />
+                </button>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
                 <AiImportTriggerButton
                   compact
                   onClick={() => setIsAiImportOpen(true)}
@@ -165,15 +178,15 @@ export function CreateCampaignModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                  className="hidden sm:flex w-7 h-7 rounded-[var(--radius-sm)] items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
                 >
                   <X className="w-4 h-4" strokeWidth={1.6} />
                 </button>
               </div>
             </header>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="space-y-1">
                   <span className="block text-[11.5px] text-muted">
                     Название кампании *

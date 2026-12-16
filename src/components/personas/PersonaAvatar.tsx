@@ -167,7 +167,7 @@ export function PersonaPortraitCardVisual({
           className={[
             "relative z-10 max-w-full font-medium text-primary/90 leading-[1.3] line-clamp-3 break-normal [overflow-wrap:normal] text-ellipsis overflow-hidden",
             hideLabelOnGroupHover
-              ? "transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+              ? "transition-opacity duration-150 can-hover:group-hover:opacity-0 group-focus-visible:opacity-0"
               : "",
             compactLabel ? "text-[11.5px]" : "text-[13.5px]",
           ].join(" ")}

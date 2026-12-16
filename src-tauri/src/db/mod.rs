@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::commands::settings::read_settings_from_dir;
 use crate::error::AppError;
 
-const LATEST_SCHEMA_VERSION: i32 = 7;
+const LATEST_SCHEMA_VERSION: i32 = 8;
 
 pub fn init_db(app_data_dir: &Path) -> Result<(Connection, PathBuf), AppError> {
     fs::create_dir_all(app_data_dir)?;
@@ -151,6 +151,10 @@ pub(crate) fn apply_migrations(conn: &mut Connection) -> Result<(), AppError> {
         apply_v7_story_schema(conn)?;
     }
 
+    if current_version < 8 {
+        apply_v8_story_editor_schema(conn)?;
+    }
+
     Ok(())
 }
 
@@ -226,6 +230,39 @@ pub(crate) fn apply_v7_story_schema(conn: &mut Connection) -> Result<(), AppErro
     // 3. Co-author raw draft and turn processing mode on messages
     ensure_column(&tx, "messages", "author_draft", "TEXT")?;
     ensure_column(&tx, "messages", "turn_mode", "TEXT")?;
+
+    tx.pragma_update(None, "user_version", 7)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub(crate) fn apply_v8_story_editor_schema(conn: &mut Connection) -> Result<(), AppError> {
+    let tx = conn.transaction()?;
+
+    // 1. Rich-text chapter document (ProseMirror JSON) + plain-text cache on scenes
+    ensure_column(&tx, "scenes", "document_json", "TEXT")?;
+    ensure_column(&tx, "scenes", "document_text", "TEXT NOT NULL DEFAULT ''")?;
+
+    // 2. Independent AI span vault (Beat + Swipes) decoupled from ProseMirror undo history
+    tx.execute_batch(
+        "
+        CREATE TABLE IF NOT EXISTS story_ai_spans (
+            id TEXT PRIMARY KEY,
+            chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+            scene_id TEXT NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+            beat_text TEXT NOT NULL DEFAULT '',
+            turn_mode TEXT NOT NULL DEFAULT 'weave',
+            swipes_json TEXT NOT NULL DEFAULT '[]',
+            active_swipe INTEGER NOT NULL DEFAULT 0,
+            model TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_story_ai_spans_chat_scene
+            ON story_ai_spans(chat_id, scene_id);
+        ",
+    )?;
 
     tx.pragma_update(None, "user_version", LATEST_SCHEMA_VERSION)?;
     tx.commit()?;

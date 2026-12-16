@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, MoreHorizontal, Pencil, Plus } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
+import { useBackHandler } from "../../lib/backHandler";
 import { SPRING_POP } from "../../lib/motion";
 import type { Persona, PersonaInput } from "../../types";
 import { PersonaAvatarCircle } from "./PersonaAvatar";
@@ -23,6 +24,7 @@ export function ComposerPersonaSwitcher() {
   } = useChat();
 
   const [isOpen, setIsOpen] = useState(false);
+  useBackHandler(isOpen, () => setIsOpen(false), 95);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [editorState, setEditorState] = useState<{
     open: boolean;
@@ -203,7 +205,7 @@ export function ComposerPersonaSwitcher() {
                         }}
                         title="Редактировать персону"
                         aria-label={`Редактировать ${persona.name}`}
-                        className="w-6 h-6 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-white/[0.08] flex items-center justify-center text-muted hover:text-primary transition-all cursor-pointer"
+                        className="w-6 h-6 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 touch-ui:opacity-100 hover:bg-white/[0.08] flex items-center justify-center text-muted hover:text-primary transition-all cursor-pointer"
                       >
                         <Pencil className="w-3 h-3" strokeWidth={1.6} />
                       </button>

@@ -1,12 +1,12 @@
 [package]
-name = "farum"
+name = "fatum"
 version = "0.1.0"
-description = "Minimalist local LLM and RP desktop client"
-authors = ["farum"]
+description = "Minimalist local LLM and RP client"
+authors = ["fatum"]
 edition = "2021"
 
 [lib]
-name = "farum_lib"
+name = "fatum_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -26,4 +26,6 @@ tokio = { version = "1", features = ["macros", "sync", "time"] }
 tokio-util = "0.7"
 base64 = "0.22"
 flate2 = "1"
+sha2 = "0.10"
 tauri-plugin-dialog = "2.8.4"
+tauri-plugin-clipboard-manager = "2"

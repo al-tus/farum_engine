@@ -21,6 +21,8 @@ import {
 import { useChat } from "../../context/ChatContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
+import { useBackHandler } from "../../lib/backHandler";
+import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
@@ -76,6 +78,8 @@ export function NpcPassportView({
   useEffect(() => {
     setIsLightboxOpen(false);
   }, [entry.id]);
+
+  useBackHandler(isLightboxOpen, () => setIsLightboxOpen(false), 100);
 
   useEffect(() => {
     if (!isLightboxOpen) return;
@@ -239,7 +243,7 @@ export function NpcPassportView({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                accept={ACCEPT_AVATAR_IMAGE}
                 onChange={handleInputChange}
                 className="hidden"
               />
@@ -275,14 +279,14 @@ export function NpcPassportView({
                     />
                     <span
                       aria-hidden="true"
-                      className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
+                      className="absolute inset-0 bg-black/45 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
                     >
                       <SplitMaximizeIcon />
                     </span>
                   </button>
 
-                  {/* Bottom-right quick actions on hover */}
-                  <div className="absolute bottom-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 z-10">
+                  {/* Bottom-right quick actions on hover (always visible on touch devices) */}
+                  <div className="absolute bottom-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-ui:opacity-100 transition-opacity duration-150 z-10">
                     <button
                       type="button"
                       disabled={isUploadingAvatar}

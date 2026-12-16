@@ -31,8 +31,12 @@ import type {
   Scene,
   SceneContextMode,
   ScenePovMode,
+  StoryAiSpan,
   StoryConfig,
+  StoryDocumentPayload,
+  StoryTurnMode,
   StreamEvent,
+  TtsVoiceOption,
   WorldState,
 } from "../types";
 
@@ -83,11 +87,25 @@ export function deleteCharacter(id: string): Promise<void> {
   return callIpc<void>("delete_character", { id });
 }
 
+function encodeBytesToBase64(bytes: Uint8Array | number[]): string {
+  const arr = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < arr.length; i += chunkSize) {
+    const slice = arr.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...slice);
+  }
+  return btoa(binary);
+}
+
 export function importCharacterCard(
   fileName: string,
-  fileBytes: number[]
+  fileBytes: number[] | Uint8Array
 ): Promise<Character> {
-  return callIpc<Character>("import_character_card", { fileName, fileBytes });
+  return callIpc<Character>("import_character_card", {
+    fileName,
+    fileBytes: encodeBytesToBase64(fileBytes),
+  });
 }
 
 export function getAvatarDataUrl(avatarPath: string): Promise<string> {
@@ -96,13 +114,13 @@ export function getAvatarDataUrl(avatarPath: string): Promise<string> {
 
 export function saveCharacterAvatar(
   fileName: string,
-  fileBytes: number[],
+  fileBytes: number[] | Uint8Array,
   characterId?: string | null,
   previousAvatarPath?: string | null
 ): Promise<string> {
   return callIpc<string>("save_character_avatar", {
     fileName,
-    fileBytes,
+    fileBytes: encodeBytesToBase64(fileBytes),
     characterId: characterId ?? null,
     previousAvatarPath: previousAvatarPath ?? null,
   });
@@ -110,13 +128,13 @@ export function saveCharacterAvatar(
 
 export function saveCodexAvatar(
   fileName: string,
-  fileBytes: number[],
+  fileBytes: number[] | Uint8Array,
   entryId?: string | null,
   previousAvatarPath?: string | null
 ): Promise<string> {
   return callIpc<string>("save_codex_avatar", {
     fileName,
-    fileBytes,
+    fileBytes: encodeBytesToBase64(fileBytes),
     entryId: entryId ?? null,
     previousAvatarPath: previousAvatarPath ?? null,
   });
@@ -124,13 +142,13 @@ export function saveCodexAvatar(
 
 export function savePersonaAvatar(
   fileName: string,
-  fileBytes: number[],
+  fileBytes: number[] | Uint8Array,
   personaId?: string | null,
   previousAvatarPath?: string | null
 ): Promise<string> {
   return callIpc<string>("save_persona_avatar", {
     fileName,
-    fileBytes,
+    fileBytes: encodeBytesToBase64(fileBytes),
     personaId: personaId ?? null,
     previousAvatarPath: previousAvatarPath ?? null,
   });
@@ -317,6 +335,88 @@ export function addStoryManualFragment(
     chatId,
     content,
     sceneId: sceneId ?? null,
+  });
+}
+
+export function getStoryDocument(
+  chatId: string
+): Promise<StoryDocumentPayload> {
+  return callIpc<StoryDocumentPayload>("get_story_document", { chatId });
+}
+
+export function saveStoryChapterDoc(
+  chatId: string,
+  sceneId: string,
+  documentJson: string,
+  documentText: string
+): Promise<Scene> {
+  return callIpc<Scene>("save_story_chapter_doc", {
+    chatId,
+    sceneId,
+    documentJson,
+    documentText,
+  });
+}
+
+export function upsertStorySpan(params: {
+  chatId: string;
+  sceneId: string;
+  spanId?: string | null;
+  beatText: string;
+  turnMode?: StoryTurnMode | string | null;
+  swipes: string[];
+  activeSwipe?: number | null;
+  model?: string | null;
+}): Promise<StoryAiSpan> {
+  return callIpc<StoryAiSpan>("upsert_story_span", {
+    chatId: params.chatId,
+    sceneId: params.sceneId,
+    spanId: params.spanId ?? null,
+    beatText: params.beatText,
+    turnMode: params.turnMode ?? "weave",
+    swipes: params.swipes,
+    activeSwipe: params.activeSwipe ?? 0,
+    model: params.model ?? null,
+  });
+}
+
+export function switchStorySpanSwipe(
+  spanId: string,
+  swipeIndex: number
+): Promise<StoryAiSpan> {
+  return callIpc<StoryAiSpan>("switch_story_span_swipe", {
+    spanId,
+    swipeIndex,
+  });
+}
+
+export function deleteStorySpan(spanId: string): Promise<void> {
+  return callIpc<void>("delete_story_span", { spanId });
+}
+
+export function transformStorySpan(
+  params: {
+    chatId: string;
+    sceneId: string;
+    spanId?: string | null;
+    turnMode: StoryTurnMode | string;
+    beatText: string;
+    prefixText: string;
+    suffixText: string;
+  },
+  onEvent: (event: StreamEvent) => void
+): Promise<StoryAiSpan> {
+  const channel = new Channel<StreamEvent>();
+  channel.onmessage = onEvent;
+  return callIpc<StoryAiSpan>("transform_story_span", {
+    chatId: params.chatId,
+    sceneId: params.sceneId,
+    spanId: params.spanId ?? null,
+    turnMode: params.turnMode,
+    beatText: params.beatText,
+    prefixText: params.prefixText,
+    suffixText: params.suffixText,
+    onEvent: channel,
   });
 }
 
@@ -571,4 +671,84 @@ export function getDbStats(): Promise<DbStats> {
 // Background Music
 export function scanMusicFolder(folderPath: string): Promise<string[]> {
   return callIpc<string[]>("scan_music_folder", { folderPath });
+}
+
+// Text-to-Speech (TTS)
+export interface TtsSynthesizeResult {
+  dataUrl: string;
+  cached: boolean;
+  bytes: number;
+}
+
+export interface TtsCacheStats {
+  fileCount: number;
+  totalBytes: number;
+}
+
+export function ttsSynthesizeHttp(params: {
+  text: string;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  voice: string;
+  speed: number;
+  format: string;
+}): Promise<TtsSynthesizeResult> {
+  return callIpc<TtsSynthesizeResult>("tts_synthesize_http", {
+    text: params.text,
+    baseUrl: params.baseUrl,
+    apiKey: params.apiKey,
+    model: params.model,
+    voice: params.voice,
+    speed: params.speed,
+    format: params.format,
+  });
+}
+
+export function ttsListHttpVoices(
+  baseUrl: string,
+  apiKey: string
+): Promise<TtsVoiceOption[]> {
+  return callIpc<TtsVoiceOption[]>("tts_list_http_voices", {
+    baseUrl,
+    apiKey,
+  });
+}
+
+export function ttsGetCacheStats(): Promise<TtsCacheStats> {
+  return callIpc<TtsCacheStats>("tts_get_cache_stats");
+}
+
+export function ttsClearCache(): Promise<TtsCacheStats> {
+  return callIpc<TtsCacheStats>("tts_clear_cache");
+}
+
+export interface TtsLocalServerStatus {
+  running: boolean;
+  reachable: boolean;
+  managed: boolean;
+  pid: number | null;
+  message: string;
+}
+
+export function ttsStartLocalServer(
+  commandPath: string,
+  baseUrl: string
+): Promise<TtsLocalServerStatus> {
+  return callIpc<TtsLocalServerStatus>("tts_start_local_server", {
+    commandPath,
+    baseUrl,
+  });
+}
+
+export function ttsStopLocalServer(): Promise<TtsLocalServerStatus> {
+  return callIpc<TtsLocalServerStatus>("tts_stop_local_server");
+}
+
+export function ttsGetLocalServerStatus(
+  baseUrl: string
+): Promise<TtsLocalServerStatus> {
+  return callIpc<TtsLocalServerStatus>("tts_get_local_server_status", {
+    baseUrl,
+  });
 }

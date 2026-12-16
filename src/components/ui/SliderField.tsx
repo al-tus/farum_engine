@@ -46,7 +46,7 @@ export function SliderField({
   };
 
   return (
-    <div className="flex items-center gap-3 w-[240px] shrink-0">
+    <div className="flex items-center gap-3 w-full sm:w-[240px] shrink-0">
       <div className="relative flex-1 h-5 flex items-center">
         <div className="w-full h-[3px] rounded-[2px] bg-elevated border border-hairline overflow-hidden">
           <div

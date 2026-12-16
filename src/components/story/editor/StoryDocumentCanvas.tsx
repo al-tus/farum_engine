@@ -1,0 +1,1286 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Editor, JSONContent } from "@tiptap/core";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  ChevronDown,
+  Eye,
+  EyeOff,
+  FileDown,
+  FileText,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  Plus,
+  Sparkles,
+  Undo2,
+} from "lucide-react";
+import { useChat } from "../../../context/ChatContext";
+import { useSettings } from "../../../context/SettingsContext";
+import { useTts } from "../../../context/TtsContext";
+import { useCanHover } from "../../../hooks/useCanHover";
+import { useCompactLayout } from "../../../hooks/useCompactLayout";
+import { useBackHandler } from "../../../lib/backHandler";
+import { SPRING_COLLAPSE, SPRING_POP } from "../../../lib/motion";
+import { isAndroidPlatform } from "../../../lib/platform";
+import type {
+  Scene,
+  SceneContextMode,
+  StoryAiSpan,
+  StoryTurnMode,
+} from "../../../types";
+import { SegmentedControl, TextArea } from "../../ui";
+import { getAiSpanBounds } from "./AiSpanMark";
+import { STREAMING_OVERLAY_KEY } from "./StreamingOverlayPlugin";
+import {
+  commitProseReplacement,
+  extractDocPlainText,
+  extractInfillContext,
+  flattenAiSpanMark,
+  parseDocumentJson,
+  replaceAiSpanContent,
+} from "./markdownToProseMirror";
+import {
+  StoryChapterEditor,
+  type ChapterSelectionState,
+} from "./StoryChapterEditor";
+import { StoryBeatDock } from "./StoryBeatDock";
+import { StorySelectionBar } from "./StorySelectionBar";
+import { StoryDocumentIoModal } from "../StoryDocumentIoModal";
+
+interface LastTransformAttempt {
+  sceneId: string;
+  from: number;
+  to: number;
+  spanId: string | null;
+  turnMode: StoryTurnMode;
+  beatText: string;
+}
+
+function ChapterHeadingBar({
+  scene,
+  sceneIndex,
+  prevSceneTitle,
+  isLocallyExpanded,
+  isSummarizing,
+  isTouchUi,
+  onToggleLocalExpand,
+  onSummarizeScene,
+  onMergeWithPrevious,
+  onUpdateScene,
+}: {
+  scene: Scene;
+  sceneIndex: number;
+  prevSceneTitle?: string;
+  isLocallyExpanded: boolean;
+  isSummarizing: boolean;
+  isTouchUi: boolean;
+  onToggleLocalExpand: () => void;
+  onSummarizeScene: () => void;
+  onMergeWithPrevious: () => Promise<void>;
+  onUpdateScene: (
+    sceneId: string,
+    patch: {
+      title?: string;
+      contextMode?: SceneContextMode;
+      summary?: string;
+    }
+  ) => Promise<void>;
+}) {
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(scene.title);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  const [isEditingSummary, setIsEditingSummary] = useState(
+    () => !scene.summary.trim()
+  );
+  const [isSavingSummary, setIsSavingSummary] = useState(false);
+  const [summaryDraft, setSummaryDraft] = useState(scene.summary);
+  const [confirmMergeOpen, setConfirmMergeOpen] = useState(false);
+  const [isMerging, setIsMerging] = useState(false);
+
+  const hasSavedSummary = scene.summary.trim().length > 0;
+  const isSummaryMode = scene.contextMode === "summary";
+  const isMutedMode = scene.contextMode === "muted";
+  const showSummaryCard = isSummaryMode || isSummaryOpen;
+
+  useEffect(() => {
+    setTitleDraft(scene.title);
+  }, [scene.title]);
+
+  useEffect(() => {
+    setSummaryDraft(scene.summary);
+    if (!showSummaryCard) {
+      setIsEditingSummary(!scene.summary.trim());
+    }
+  }, [scene.summary, showSummaryCard]);
+
+  const commitTitle = () => {
+    setIsRenaming(false);
+    const trimmed = titleDraft.trim();
+    if (trimmed && trimmed !== scene.title) {
+      void onUpdateScene(scene.id, { title: trimmed });
+    } else {
+      setTitleDraft(scene.title);
+    }
+  };
+
+  const handleSaveSummary = async () => {
+    if (isSavingSummary) return;
+    const trimmed = summaryDraft.trim();
+    setIsSavingSummary(true);
+    try {
+      if (trimmed !== scene.summary.trim()) {
+        await onUpdateScene(scene.id, { summary: trimmed });
+      }
+      setSummaryDraft(trimmed);
+      if (trimmed.length > 0) {
+        setIsEditingSummary(false);
+      }
+    } finally {
+      setIsSavingSummary(false);
+    }
+  };
+
+  const handleToggleSummaryButton = () => {
+    if (isSummaryMode) {
+      // In Summary mode the single card is always shown — button toggles edit mode cleanly
+      if (isEditingSummary && hasSavedSummary) {
+        setSummaryDraft(scene.summary);
+        setIsEditingSummary(false);
+      } else {
+        setSummaryDraft(scene.summary);
+        setIsEditingSummary(true);
+      }
+      return;
+    }
+
+    setIsSummaryOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setSummaryDraft(scene.summary);
+        setIsEditingSummary(!scene.summary.trim());
+      }
+      return next;
+    });
+  };
+
+  const handleMerge = async () => {
+    if (isMerging) return;
+    setIsMerging(true);
+    try {
+      await onMergeWithPrevious();
+      setConfirmMergeOpen(false);
+    } finally {
+      setIsMerging(false);
+    }
+  };
+
+  return (
+    <div
+      className="mb-5 space-y-2.5"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="pb-2.5 border-b border-hairline flex items-end justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-muted mb-0.5">
+            Глава {scene.orderIndex}
+          </div>
+          {isRenaming ? (
+            <input
+              type="text"
+              value={titleDraft}
+              autoFocus
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitTitle();
+                } else if (e.key === "Escape") {
+                  setTitleDraft(scene.title);
+                  setIsRenaming(false);
+                }
+              }}
+              className="h-8 px-2 rounded-[4px] bg-elevated border border-accent text-[18px] font-semibold text-primary focus:outline-none"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsRenaming(true)}
+              title="Нажмите, чтобы переименовать главу"
+              className="text-[19px] sm:text-[21px] font-semibold tracking-tight text-primary hover:text-accent transition-colors text-left truncate max-w-full cursor-pointer"
+            >
+              {scene.title}
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <button
+            type="button"
+            onClick={handleToggleSummaryButton}
+            aria-expanded={showSummaryCard}
+            className={[
+              isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+              "rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+              showSummaryCard
+                ? "bg-accent-subtle border-accent/40 text-accent"
+                : hasSavedSummary
+                  ? "bg-elevated border-hairline text-primary hover:border-white/20"
+                  : "bg-transparent border-hairline text-muted hover:text-primary",
+            ].join(" ")}
+          >
+            <FileText className="w-3 h-3" strokeWidth={1.6} />
+            <span>Сводка</span>
+            {!showSummaryCard && hasSavedSummary && (
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
+              />
+            )}
+            {!isSummaryMode && (
+              <ChevronDown
+                className={[
+                  "w-3 h-3 transition-transform duration-150",
+                  showSummaryCard ? "rotate-180" : "",
+                ].join(" ")}
+                strokeWidth={1.7}
+              />
+            )}
+          </button>
+
+          <SegmentedControl<SceneContextMode>
+            ariaLabel={`Режим контекста главы ${scene.title}`}
+            value={scene.contextMode as SceneContextMode}
+            options={[
+              { value: "full", label: "Full" },
+              { value: "summary", label: "Summary" },
+              { value: "muted", label: "Muted" },
+            ]}
+            onChange={(mode) =>
+              void onUpdateScene(scene.id, { contextMode: mode })
+            }
+          />
+
+          {sceneIndex > 0 && (
+            <button
+              type="button"
+              disabled={isMerging}
+              onClick={() => {
+                if (!scene.documentText?.trim()) {
+                  void handleMerge();
+                } else {
+                  setConfirmMergeOpen((v) => !v);
+                }
+              }}
+              title="Объединить с предыдущей главой (текст сохранится)"
+              aria-label="Объединить с предыдущей главой"
+              className={[
+                "w-7 h-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45",
+                confirmMergeOpen
+                  ? "bg-accent-subtle border-accent/50 text-accent"
+                  : "bg-transparent border-transparent hover:border-hairline text-muted hover:text-accent",
+              ].join(" ")}
+            >
+              {isMerging ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
+              ) : (
+                <Undo2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {confirmMergeOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING_COLLAPSE}
+            className="overflow-hidden"
+          >
+            <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 flex items-center justify-between gap-3 flex-wrap">
+              <span className="text-[12px] text-primary/90">
+                Объединить «{scene.title}» с «{prevSceneTitle ?? "предыдущей главой"}»? Весь текст сохранится.
+              </span>
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  disabled={isMerging}
+                  onClick={() => setConfirmMergeOpen(false)}
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-muted hover:text-primary cursor-pointer"
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  disabled={isMerging}
+                  onClick={() => void handleMerge()}
+                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-medium text-primary cursor-pointer"
+                >
+                  {isMerging ? "Объединение…" : "Объединить"}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Single unified Summary card (replaces duplicate folded block in Summary mode) */}
+      <AnimatePresence initial={false}>
+        {showSummaryCard && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING_COLLAPSE}
+            className="overflow-hidden"
+          >
+            <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-[11.5px] font-mono text-muted">
+                  {isSummaryMode
+                    ? "Глава свёрнута в сводку"
+                    : "Сводка главы"}
+                </span>
+
+                <div className="flex items-center gap-2 flex-wrap shrink-0">
+                  {isEditingSummary ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isSummarizing || isSavingSummary}
+                        onClick={onSummarizeScene}
+                        className={[
+                          isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                          "rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
+                        ].join(" ")}
+                      >
+                        {isSummarizing ? (
+                          <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                        ) : (
+                          <Sparkles className="w-3 h-3 text-accent" />
+                        )}
+                        <span>
+                          {isSummarizing ? "Генерация…" : "Сгенерировать сводку"}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={
+                          isSavingSummary ||
+                          (!summaryDraft.trim() && !hasSavedSummary)
+                        }
+                        onClick={() => void handleSaveSummary()}
+                        className={[
+                          isTouchUi ? "h-8 px-3 text-[12px]" : "h-7 px-3 text-[11.5px]",
+                          "rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 font-medium text-primary cursor-pointer",
+                        ].join(" ")}
+                      >
+                        {isSavingSummary ? "Сохранение…" : "Сохранить"}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSummaryDraft(scene.summary);
+                        setIsEditingSummary(true);
+                      }}
+                      className={[
+                        isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                        "rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                      ].join(" ")}
+                    >
+                      <Pencil className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                      <span>Изменить</span>
+                    </button>
+                  )}
+
+                  {isSummaryMode && (
+                    <button
+                      type="button"
+                      onClick={onToggleLocalExpand}
+                      className={[
+                        isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                        "rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-primary inline-flex items-center gap-1.5 shrink-0 cursor-pointer",
+                      ].join(" ")}
+                    >
+                      <Eye className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                      <span>
+                        {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {isEditingSummary ? (
+                <TextArea
+                  rows={3}
+                  autoGrow
+                  maxAutoHeight={220}
+                  value={summaryDraft}
+                  onChange={(e) => setSummaryDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (
+                      (e.ctrlKey || e.metaKey) &&
+                      e.key === "Enter" &&
+                      summaryDraft.trim()
+                    ) {
+                      e.preventDefault();
+                      void handleSaveSummary();
+                    }
+                  }}
+                  placeholder="Кратко опишите ключевые события и итоги главы…"
+                  className="text-[16px] sm:text-[13px] leading-[1.55]"
+                />
+              ) : (
+                <p className="text-[13px] leading-[1.6] text-primary/90 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {scene.summary}
+                </p>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Muted chapter notice (only when Muted — never duplicates Summary card) */}
+      <AnimatePresence initial={false}>
+        {isMutedMode && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING_COLLAPSE}
+            className="overflow-hidden"
+          >
+            <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <span className="text-[11.5px] font-mono text-muted">
+                Глава заглушена (Muted) — не передаётся в контекст LLM
+              </span>
+              <button
+                type="button"
+                onClick={onToggleLocalExpand}
+                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-[11.5px] text-primary inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Eye className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                <span>
+                  {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
+                </span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export function StoryDocumentCanvas() {
+  const { settings } = useSettings();
+  const tts = useTts();
+  const isCompact = useCompactLayout();
+  const canHover = useCanHover();
+  const isTouchUi = !canHover || isAndroidPlatform();
+  const {
+    activeChatId,
+    activeChat,
+    scenes,
+    storySpans,
+    isLoading,
+    isGenerating,
+    generationError,
+    clearGenerationError,
+    stopGeneration,
+    createScene,
+    updateScene,
+    mergeSceneWithPrevious,
+    summarizeSceneAction,
+    summarizingSceneIds,
+    saveStoryChapterDoc,
+    upsertStorySpan,
+    switchStorySpanSwipe,
+    deleteStorySpan,
+    transformStorySpan,
+  } = useChat();
+
+  const editorsRef = useRef<Map<string, Editor>>(new Map());
+  const allowEditSpanIdRef = useRef<string | null>(null);
+  const lastValidSelectionRef = useRef<ChapterSelectionState | null>(null);
+  const [activeSpanId, setActiveSpanId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<ChapterSelectionState | null>(null);
+  const [showAllHints, setShowAllHints] = useState(false);
+  const [isWidePage, setIsWidePage] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("fatum:story-wide-page") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleWidePage = useCallback(() => {
+    setIsWidePage((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("fatum:story-wide-page", next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+  const [expandedFoldedScenes, setExpandedFoldedScenes] = useState<
+    Record<string, boolean>
+  >({});
+  const [isNewChapterOpen, setIsNewChapterOpen] = useState(false);
+  const [newChapterTitle, setNewChapterTitle] = useState("");
+  const [isDocumentIoOpen, setIsDocumentIoOpen] = useState(false);
+  const lastAttemptRef = useRef<LastTransformAttempt | null>(null);
+
+  const sortedScenes = useMemo(
+    () => [...scenes].sort((a, b) => a.orderIndex - b.orderIndex),
+    [scenes]
+  );
+
+  const activeSpan: StoryAiSpan | null = useMemo(
+    () => (activeSpanId ? storySpans.find((s) => s.id === activeSpanId) ?? null : null),
+    [activeSpanId, storySpans]
+  );
+
+  // Reset local editor focus state when switching chats
+  useEffect(() => {
+    setActiveSpanId(null);
+    setSelection(null);
+    setExpandedFoldedScenes({});
+    setIsNewChapterOpen(false);
+    setNewChapterTitle("");
+    setIsDocumentIoOpen(false);
+    lastAttemptRef.current = null;
+    lastValidSelectionRef.current = null;
+    allowEditSpanIdRef.current = null;
+    tts.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChatId]);
+
+  // Android hardware/gesture Back navigation hierarchy
+  useBackHandler(isNewChapterOpen, () => setIsNewChapterOpen(false), 95);
+  useBackHandler(Boolean(activeSpanId), () => setActiveSpanId(null), 85);
+
+  // Global Esc closes active Beat Dock on desktop
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && activeSpanId) {
+        setActiveSpanId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeSpanId]);
+
+  // Only scroll the highlighted AI span into view on mobile if it would actually be covered by the Bottom Sheet
+  useEffect(() => {
+    if (!activeSpanId || !isCompact) return;
+    const raf = window.requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(
+        `[data-span-id="${CSS.escape(activeSpanId)}"]`
+      );
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const safeBottom = window.innerHeight - 230;
+      if (rect.bottom > safeBottom || rect.top < 64) {
+        el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeSpanId, isCompact]);
+
+  const registerEditor = useCallback((sceneId: string, editor: Editor | null) => {
+    if (editor) {
+      editorsRef.current.set(sceneId, editor);
+    } else {
+      editorsRef.current.delete(sceneId);
+    }
+  }, []);
+
+  const persistEditorImmediately = useCallback(
+    (sceneId: string, editor: Editor) => {
+      const json = JSON.stringify(editor.getJSON());
+      const text = extractDocPlainText(editor.state.doc);
+      void saveStoryChapterDoc(sceneId, json, text);
+    },
+    [saveStoryChapterDoc]
+  );
+
+  const handleTouchTapAiSpan = useCallback(
+    (_sceneId: string, spanId: string) => {
+      setActiveSpanId((prev) => (prev === spanId ? null : spanId));
+    },
+    []
+  );
+
+  const handleSelectionChange = useCallback((sel: ChapterSelectionState) => {
+    setSelection(sel);
+    if (!sel.isEmpty || sel.paragraphText.length > 0 || sel.activeSpanId) {
+      lastValidSelectionRef.current = sel;
+    }
+    setActiveSpanId(sel.activeSpanId);
+  }, []);
+
+  const runTransformOnRange = useCallback(
+    async (attempt: LastTransformAttempt) => {
+      const editor = editorsRef.current.get(attempt.sceneId);
+      if (!editor || editor.isDestroyed) return;
+
+      lastAttemptRef.current = attempt;
+      const { prefixText, suffixText } = extractInfillContext(
+        editor.state.doc,
+        attempt.from,
+        attempt.to
+      );
+
+      // Show non-destructive streaming overlay over [from, to]
+      editor.view.dispatch(
+        editor.state.tr.setMeta(STREAMING_OVERLAY_KEY, {
+          from: attempt.from,
+          to: attempt.to,
+          text: "",
+          isThinking: true,
+        })
+      );
+
+      const savedSpan = await transformStorySpan(
+        {
+          sceneId: attempt.sceneId,
+          spanId: attempt.spanId,
+          turnMode: attempt.turnMode,
+          beatText: attempt.beatText,
+          prefixText,
+          suffixText,
+        },
+        {
+          onDelta: (accumulatedText, isThinking) => {
+            if (editor.isDestroyed) return;
+            editor.view.dispatch(
+              editor.state.tr.setMeta(STREAMING_OVERLAY_KEY, {
+                from: attempt.from,
+                to: attempt.to,
+                text: accumulatedText,
+                isThinking,
+              })
+            );
+          },
+        }
+      );
+
+      if (editor.isDestroyed) return;
+
+      // Always clear streaming overlay first
+      editor.view.dispatch(
+        editor.state.tr.setMeta(STREAMING_OVERLAY_KEY, null)
+      );
+
+      if (!savedSpan) {
+        // Error or empty output -> original text/Beat stays untouched!
+        return;
+      }
+
+      const generatedProse =
+        savedSpan.swipes[savedSpan.activeSwipe] ?? savedSpan.swipes[0] ?? "";
+      if (!generatedProse.trim()) return;
+
+      // Single atomic replacement transaction -> 1 Ctrl+Z undoes cleanly
+      commitProseReplacement(
+        editor,
+        attempt.from,
+        attempt.to,
+        generatedProse,
+        savedSpan.id
+      );
+      persistEditorImmediately(attempt.sceneId, editor);
+      setActiveSpanId(savedSpan.id);
+    },
+    [transformStorySpan, persistEditorImmediately]
+  );
+
+  const handleTransformFromSelection = useCallback(
+    (mode: StoryTurnMode, selOverride?: ChapterSelectionState | null) => {
+      const targetSel =
+        selOverride ??
+        (selection && (!selection.isEmpty || selection.paragraphText.length > 0)
+          ? selection
+          : lastValidSelectionRef.current ?? selection);
+      if (!targetSel) return;
+
+      // If cursor is inside an existing AI span, rewrite that span
+      if (targetSel.activeSpanId) {
+        const span = storySpans.find((s) => s.id === targetSel.activeSpanId);
+        const editor = editorsRef.current.get(targetSel.sceneId);
+        if (span && editor) {
+          const bounds = getAiSpanBounds(editor.state.doc, span.id);
+          if (bounds) {
+            void runTransformOnRange({
+              sceneId: targetSel.sceneId,
+              from: bounds.from,
+              to: bounds.to,
+              spanId: span.id,
+              turnMode: mode,
+              beatText: span.beatText,
+            });
+            return;
+          }
+        }
+      }
+
+      const hasExplicit = !targetSel.isEmpty && targetSel.selectedText.length > 0;
+      const from = hasExplicit ? targetSel.from : targetSel.paragraphFrom;
+      const to = hasExplicit ? targetSel.to : targetSel.paragraphTo;
+      const beatText = hasExplicit
+        ? targetSel.selectedText
+        : targetSel.paragraphText;
+
+      if (!beatText.trim()) {
+        // Empty paragraph -> continue chapter at cursor
+        void runTransformOnRange({
+          sceneId: targetSel.sceneId,
+          from: targetSel.from,
+          to: targetSel.from,
+          spanId: null,
+          turnMode: "continue",
+          beatText: "",
+        });
+        return;
+      }
+
+      void runTransformOnRange({
+        sceneId: targetSel.sceneId,
+        from,
+        to,
+        spanId: null,
+        turnMode: mode,
+        beatText,
+      });
+    },
+    [selection, storySpans, runTransformOnRange]
+  );
+
+  const handleContinueFromCursor = useCallback(() => {
+    const targetSceneId =
+      selection?.sceneId ?? sortedScenes[sortedScenes.length - 1]?.id;
+    if (!targetSceneId) return;
+    const editor = editorsRef.current.get(targetSceneId);
+    if (!editor || editor.isDestroyed) return;
+
+    const insertPos =
+      selection?.sceneId === targetSceneId
+        ? selection.to
+        : editor.state.doc.content.size;
+
+    void runTransformOnRange({
+      sceneId: targetSceneId,
+      from: insertPos,
+      to: insertPos,
+      spanId: null,
+      turnMode: "continue",
+      beatText: "",
+    });
+  }, [selection, sortedScenes, runTransformOnRange]);
+
+  const handleRewriteSpan = useCallback(
+    (spanId: string, beatText: string, mode: StoryTurnMode) => {
+      const span = storySpans.find((s) => s.id === spanId);
+      if (!span) return;
+      const editor = editorsRef.current.get(span.sceneId);
+      if (!editor || editor.isDestroyed) return;
+      const bounds = getAiSpanBounds(editor.state.doc, span.id);
+      if (!bounds) return;
+
+      void runTransformOnRange({
+        sceneId: span.sceneId,
+        from: bounds.from,
+        to: bounds.to,
+        spanId: span.id,
+        turnMode: mode,
+        beatText,
+      });
+    },
+    [storySpans, runTransformOnRange]
+  );
+
+  const handleSwitchSwipe = useCallback(
+    async (spanId: string, nextIndex: number) => {
+      const updated = await switchStorySpanSwipe(spanId, nextIndex);
+      if (!updated) return;
+      const editor = editorsRef.current.get(updated.sceneId);
+      if (!editor || editor.isDestroyed) return;
+      const nextText =
+        updated.swipes[updated.activeSwipe] ?? updated.swipes[0] ?? "";
+      if (nextText && replaceAiSpanContent(editor, updated.id, nextText, true)) {
+        persistEditorImmediately(updated.sceneId, editor);
+      }
+    },
+    [switchStorySpanSwipe, persistEditorImmediately]
+  );
+
+  const handleRevertToBeat = useCallback(
+    async (spanId: string, beatText: string) => {
+      const span = storySpans.find((s) => s.id === spanId);
+      if (!span) return;
+      const editor = editorsRef.current.get(span.sceneId);
+      const rawBeat = beatText.trim() || span.beatText.trim();
+      if (!rawBeat) return;
+
+      if (editor && !editor.isDestroyed) {
+        if (replaceAiSpanContent(editor, span.id, rawBeat, false)) {
+          persistEditorImmediately(span.sceneId, editor);
+        }
+      }
+      await deleteStorySpan(span.id);
+      setActiveSpanId(null);
+    },
+    [storySpans, deleteStorySpan, persistEditorImmediately]
+  );
+
+  const handleFlattenSpan = useCallback(
+    async (spanId: string) => {
+      const span = storySpans.find((s) => s.id === spanId);
+      if (!span) return;
+      const editor = editorsRef.current.get(span.sceneId);
+      if (editor && !editor.isDestroyed) {
+        if (flattenAiSpanMark(editor, span.id)) {
+          persistEditorImmediately(span.sceneId, editor);
+        }
+      }
+      await deleteStorySpan(span.id);
+      setActiveSpanId(null);
+    },
+    [storySpans, deleteStorySpan, persistEditorImmediately]
+  );
+
+  const handleCommitBeatBlur = useCallback(
+    (spanId: string, beatText: string) => {
+      const span = storySpans.find((s) => s.id === spanId);
+      if (!span || span.beatText === beatText) return;
+      void upsertStorySpan({
+        sceneId: span.sceneId,
+        spanId: span.id,
+        beatText,
+        turnMode: span.turnMode,
+        swipes: span.swipes,
+        activeSwipe: span.activeSwipe,
+        model: span.model,
+      });
+    },
+    [storySpans, upsertStorySpan]
+  );
+
+  const handleEditSpanProse = useCallback(
+    (spanId: string) => {
+      const span = storySpans.find((s) => s.id === spanId);
+      if (!span) return;
+      const editor = editorsRef.current.get(span.sceneId);
+      if (!editor || editor.isDestroyed) return;
+      const bounds = getAiSpanBounds(editor.state.doc, span.id);
+      allowEditSpanIdRef.current = span.id;
+      setActiveSpanId(null);
+      if (bounds) {
+        editor.chain().focus().setTextSelection(bounds.to).run();
+      } else {
+        editor.commands.focus();
+      }
+    },
+    [storySpans]
+  );
+
+  const handleCreateChapter = async () => {
+    const trimmed = newChapterTitle.trim();
+    if (!trimmed) return;
+    await createScene(trimmed, true);
+    setNewChapterTitle("");
+    setIsNewChapterOpen(false);
+  };
+
+  const handleInsertIntoChapter = useCallback(
+    async (
+      sceneId: string,
+      paragraphs: string[],
+      contentNodes: JSONContent[]
+    ) => {
+      const editor = editorsRef.current.get(sceneId);
+      if (editor && !editor.isDestroyed) {
+        const existingText = extractDocPlainText(editor.state.doc);
+        if (!existingText) {
+          editor.commands.setContent(
+            { type: "doc", content: contentNodes },
+            { emitUpdate: false }
+          );
+        } else {
+          editor
+            .chain()
+            .focus("end")
+            .insertContentAt(editor.state.doc.content.size, contentNodes)
+            .run();
+        }
+        persistEditorImmediately(sceneId, editor);
+        return;
+      }
+
+      // Chapter is currently folded (editor not mounted) -> merge JSON directly & persist
+      const targetScene = sortedScenes.find((s) => s.id === sceneId);
+      if (!targetScene) return;
+      const existingDoc = parseDocumentJson(targetScene.documentJson);
+      const existingNodes = Array.isArray(existingDoc.content)
+        ? existingDoc.content
+        : [];
+      const hasExistingText = Boolean(targetScene.documentText?.trim());
+      const mergedNodes = hasExistingText
+        ? [...existingNodes, ...contentNodes]
+        : contentNodes;
+      const mergedJson = JSON.stringify({ type: "doc", content: mergedNodes });
+      const appendedPlain = paragraphs
+        .map((p) => p.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*(.+?)\*/g, "$1"))
+        .join("\n\n")
+        .trim();
+      const mergedText = hasExistingText
+        ? `${targetScene.documentText?.trim() ?? ""}\n\n${appendedPlain}`.trim()
+        : appendedPlain;
+      await saveStoryChapterDoc(sceneId, mergedJson, mergedText);
+    },
+    [persistEditorImmediately, saveStoryChapterDoc, sortedScenes]
+  );
+
+  const handleSpeakSpan = useCallback(
+    (span: StoryAiSpan) => {
+      const text = span.swipes[span.activeSwipe] ?? span.swipes[0] ?? "";
+      if (!text.trim()) return;
+      void tts.speakMessage({
+        messageId: span.id,
+        swipeIndex: span.activeSwipe,
+        speakerName: activeChat?.title || "История",
+        rawText: text,
+      });
+    },
+    [tts, activeChat?.title]
+  );
+
+  const handleSpeakSelection = useCallback(
+    (text: string) => {
+      if (!text.trim()) return;
+      void tts.speakMessage({
+        messageId: `story-selection-${Date.now()}`,
+        swipeIndex: 0,
+        speakerName: activeChat?.title || "История",
+        rawText: text,
+      });
+    },
+    [tts, activeChat?.title]
+  );
+
+  const isTtsActiveForSpan = Boolean(
+    activeSpan &&
+      tts.activeMessageId === activeSpan.id &&
+      tts.status !== "idle"
+  );
+  const isTtsLoadingForSpan = isTtsActiveForSpan && tts.status === "loading";
+
+  return (
+    <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div
+        className={[
+          "flex-1 overflow-y-auto overflow-x-hidden px-3.5 sm:px-8 pt-4",
+          isCompact
+            ? "pb-[calc(13rem+env(safe-area-inset-bottom,0px))]"
+            : "pb-44",
+        ].join(" ")}
+        onClick={() => {
+          if (activeSpanId) {
+            setActiveSpanId(null);
+            return;
+          }
+          // Clicking the empty sheet below the last chapter focuses the trailing manual paragraph
+          const lastScene = sortedScenes[sortedScenes.length - 1];
+          if (!lastScene || lastScene.contextMode !== "full") return;
+          const ed = editorsRef.current.get(lastScene.id);
+          if (ed && !ed.isDestroyed && !isGenerating) {
+            ed.chain().focus("end").run();
+          }
+        }}
+      >
+      <div
+        className={[
+          "mx-auto min-w-0 transition-[max-width] duration-200 ease-out",
+          !isCompact && isWidePage
+            ? "max-w-[1120px]"
+            : "max-w-[var(--reading-max-width)]",
+        ].join(" ")}
+      >
+        {/* Quiet manuscript utility strip (no chat chrome) */}
+        <div
+          className="mb-5 sm:mb-6 flex items-center justify-between gap-2 flex-wrap"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {(!isCompact || activeChat?.storyConfig?.synopsis?.trim()) && (
+            <div className="text-[11.5px] text-muted min-w-0 flex-1">
+              {activeChat?.storyConfig?.synopsis?.trim() ? (
+                <span className="line-clamp-1 max-w-[540px]">
+                  {activeChat.storyConfig.synopsis.trim()}
+                </span>
+              ) : (
+                <span>Пишите прямо на листе · Ctrl+Enter — преобразовать бит</span>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+            {!isCompact && (
+              <button
+                type="button"
+                onClick={toggleWidePage}
+                title={
+                  isWidePage
+                    ? "Вернуть стандартную ширину страницы"
+                    : "Расширить область текста на всю ширину"
+                }
+                aria-pressed={isWidePage}
+                className={[
+                  "h-7 px-2.5 rounded-[var(--radius-sm)] border text-[11.5px] inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                  isWidePage
+                    ? "bg-accent-subtle border-accent/40 text-accent"
+                    : "bg-transparent border-hairline text-muted hover:text-primary",
+                ].join(" ")}
+              >
+                {isWidePage ? (
+                  <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                ) : (
+                  <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                )}
+                <span>{isWidePage ? "Обычно" : "Шире"}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowAllHints((v) => !v)}
+              title="Подсветить границы всех сгенерированных областей"
+              className={[
+                isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                "rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                showAllHints
+                  ? "bg-accent-subtle border-accent/40 text-accent"
+                  : "bg-transparent border-hairline text-muted hover:text-primary",
+              ].join(" ")}
+            >
+              {showAllHints ? (
+                <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
+              ) : (
+                <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
+              )}
+              <span>ИИ-границы</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsDocumentIoOpen(true)}
+              title="Экспорт и импорт документа (TXT, Markdown, Word, PDF)"
+              className={[
+                isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                "rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-elevated text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+              ].join(" ")}
+            >
+              <FileDown className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span>Файл</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsNewChapterOpen((v) => !v)}
+              className={[
+                isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                "rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-elevated text-muted hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer",
+              ].join(" ")}
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.7} />
+              <span>Новая глава</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Inline new chapter form */}
+        <AnimatePresence>
+          {isNewChapterOpen && (
+            <motion.div
+              key="new-chapter-inline"
+              initial={{ opacity: 0, y: -6, height: 0 }}
+              animate={{ opacity: 1, y: 0, height: "auto" }}
+              exit={{ opacity: 0, y: -6, height: 0 }}
+              transition={SPRING_POP}
+              className="overflow-hidden mb-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline p-2.5 flex items-center gap-2 flex-wrap">
+                <input
+                  type="text"
+                  autoFocus={!isCompact}
+                  value={newChapterTitle}
+                  onChange={(e) => setNewChapterTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleCreateChapter();
+                    } else if (e.key === "Escape") {
+                      setIsNewChapterOpen(false);
+                    }
+                  }}
+                  placeholder="Название новой главы (текущая закроется)…"
+                  className="flex-1 min-w-[180px] h-8 sm:h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[16px] sm:text-[12.5px] text-primary placeholder:text-muted focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={!newChapterTitle.trim()}
+                  onClick={() => void handleCreateChapter()}
+                  className="h-8 sm:h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-medium text-primary cursor-pointer"
+                >
+                  Создать
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsNewChapterOpen(false)}
+                  className="h-8 sm:h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline text-[12px] text-muted hover:text-primary cursor-pointer"
+                >
+                  Отмена
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Chapters Document Flow */}
+        {isLoading ? (
+          <div className="py-16 text-[13px] text-muted">
+            Загрузка документа…
+          </div>
+        ) : (
+          <div className="space-y-12">
+            {sortedScenes.map((scene, idx) => {
+              const isFolded = scene.contextMode !== "full";
+              const isLocallyExpanded = Boolean(expandedFoldedScenes[scene.id]);
+              const showEditor = !isFolded || isLocallyExpanded;
+              const prevScene = idx > 0 ? sortedScenes[idx - 1] : undefined;
+
+              return (
+                <section key={scene.id} className="min-w-0">
+                  <ChapterHeadingBar
+                    scene={scene}
+                    sceneIndex={idx}
+                    prevSceneTitle={prevScene?.title}
+                    isLocallyExpanded={isLocallyExpanded}
+                    isSummarizing={Boolean(summarizingSceneIds[scene.id])}
+                    isTouchUi={isTouchUi}
+                    onToggleLocalExpand={() =>
+                      setExpandedFoldedScenes((prev) => ({
+                        ...prev,
+                        [scene.id]: !prev[scene.id],
+                      }))
+                    }
+                    onSummarizeScene={() => void summarizeSceneAction(scene.id)}
+                    onMergeWithPrevious={() => mergeSceneWithPrevious(scene.id)}
+                    onUpdateScene={updateScene}
+                  />
+
+                  <AnimatePresence initial={false}>
+                    {showEditor && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={SPRING_COLLAPSE}
+                        className="overflow-hidden"
+                      >
+                        <StoryChapterEditor
+                          scene={scene}
+                          isFirstChapter={idx === 0}
+                          synopsisHint={activeChat?.storyConfig?.synopsis}
+                          activeSpanId={activeSpanId}
+                          showAllHints={showAllHints}
+                          isGenerating={isGenerating}
+                          isTouchUi={isTouchUi}
+                          allowEditSpanIdRef={allowEditSpanIdRef}
+                          onRegisterEditor={registerEditor}
+                          onSelectionChange={handleSelectionChange}
+                          onTouchTapAiSpan={handleTouchTapAiSpan}
+                          onSaveDoc={(sid, json, text) =>
+                            void saveStoryChapterDoc(sid, json, text)
+                          }
+                          onQuickTransformShortcut={(sel) =>
+                            handleTransformFromSelection("weave", sel)
+                          }
+                        />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      </div>
+
+      {/* Contextual Bottom Beat Dock (floating on desktop, Bottom Sheet on mobile) */}
+      <StoryBeatDock
+        span={activeSpan}
+        isWidePage={isWidePage}
+        isCompact={isCompact}
+        isTouchUi={isTouchUi}
+        isGenerating={isGenerating}
+        generationError={activeSpan ? generationError : null}
+        ttsEnabled={settings.tts.enabled}
+        isTtsActive={isTtsActiveForSpan}
+        isTtsLoading={isTtsLoadingForSpan}
+        onBeatChange={() => {}}
+        onCommitBeatBlur={handleCommitBeatBlur}
+        onSwitchSwipe={(sid, idx) => void handleSwitchSwipe(sid, idx)}
+        onRewrite={handleRewriteSpan}
+        onRevertToBeat={(sid, beat) => void handleRevertToBeat(sid, beat)}
+        onFlattenToPlainText={(sid) => void handleFlattenSpan(sid)}
+        onEditSpanProse={handleEditSpanProse}
+        onSpeakSpan={handleSpeakSpan}
+        onStopGeneration={() => void stopGeneration()}
+        onClearError={clearGenerationError}
+        onClose={() => setActiveSpanId(null)}
+      />
+
+      {/* Contextual Selection / Transform Bar (shown when no AI Beat Dock is open) */}
+      <StorySelectionBar
+        visible={!activeSpan}
+        isCompact={isCompact}
+        isTouchUi={isTouchUi}
+        selection={selection}
+        isGenerating={isGenerating}
+        generationError={!activeSpan ? generationError : null}
+        ttsEnabled={settings.tts.enabled}
+        onTransformSelection={(mode) => handleTransformFromSelection(mode)}
+        onContinueFromCursor={handleContinueFromCursor}
+        onSpeakSelection={handleSpeakSelection}
+        onStopGeneration={() => void stopGeneration()}
+        onRetryError={() => {
+          if (lastAttemptRef.current) {
+            void runTransformOnRange(lastAttemptRef.current);
+          }
+        }}
+        onClearError={clearGenerationError}
+      />
+      <StoryDocumentIoModal
+        isOpen={isDocumentIoOpen}
+        onClose={() => setIsDocumentIoOpen(false)}
+        initialTab="export"
+        activeSceneId={
+          selection?.sceneId ?? sortedScenes[sortedScenes.length - 1]?.id ?? null
+        }
+        onInsertIntoChapter={handleInsertIntoChapter}
+      />
+    </div>
+  );
+}

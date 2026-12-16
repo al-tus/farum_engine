@@ -7,7 +7,10 @@ import {
   setAvatarCacheEntry,
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
+import { useBackHandler } from "../../lib/backHandler";
+import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import { FADE_CRISP, SPRING_PANEL } from "../../lib/motion";
+import { isAndroidPlatform } from "../../lib/platform";
 import { isTauriRuntime, savePersonaAvatar } from "../../lib/tauriApi";
 import type { Persona, PersonaInput } from "../../types";
 import { PersonaPortraitCardVisual } from "./PersonaAvatar";
@@ -68,11 +71,14 @@ export function PersonaEditorModal({
     setIsUploadingAvatar(false);
     setError(null);
 
+    if (isAndroidPlatform()) return;
     const timer = window.setTimeout(() => {
       nameInputRef.current?.focus();
     }, 60);
     return () => window.clearTimeout(timer);
   }, [isOpen, persona]);
+
+  useBackHandler(isOpen, onClose, 85);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -188,7 +194,7 @@ export function PersonaEditorModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 6 }}
             transition={SPRING_PANEL}
-            className="w-full max-w-[540px] rounded-xl border border-hairline bg-surface bg-canvas overflow-hidden flex flex-col"
+            className="w-full max-w-[540px] max-h-[92dvh] rounded-xl border border-hairline bg-surface bg-canvas overflow-hidden flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-hairline">
@@ -206,7 +212,7 @@ export function PersonaEditorModal({
             </div>
 
             {/* Body */}
-            <div className="p-5 space-y-4">
+            <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
               {error && (
                 <div className="px-3 py-2 rounded-md border border-accent/40 bg-accent-subtle/40 text-[12px] text-accent">
                   {error}
@@ -254,7 +260,7 @@ export function PersonaEditorModal({
                       showLabel={!effectivePreview}
                       hideLabelOnGroupHover
                     />
-                    <div className="absolute inset-0 bg-[#080808]/80 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1.5 text-primary">
+                    <div className="absolute inset-0 bg-[#080808]/80 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1.5 text-primary">
                       <ImagePlus className="w-4 h-4 text-secondary group-hover:text-primary transition-colors" strokeWidth={1.6} />
                       <span className="text-[11px] font-medium text-primary/95">
                         {isUploadingAvatar
@@ -264,11 +270,21 @@ export function PersonaEditorModal({
                             : "Аватар 3:4"}
                       </span>
                     </div>
+                    <div className="hidden touch-ui:flex absolute inset-x-1.5 bottom-1.5 px-2 py-1 rounded-md bg-black/75 border border-white/10 items-center justify-center gap-1 text-[10.5px] font-medium text-primary/95 pointer-events-none">
+                      <ImagePlus className="w-3 h-3 text-secondary shrink-0" strokeWidth={1.6} />
+                      <span className="truncate">
+                        {isUploadingAvatar
+                          ? "Загрузка…"
+                          : effectivePreview
+                            ? "Заменить"
+                            : "Фото"}
+                      </span>
+                    </div>
                   </div>
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/png,image/jpeg,image/webp"
+                    accept={ACCEPT_AVATAR_IMAGE}
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];

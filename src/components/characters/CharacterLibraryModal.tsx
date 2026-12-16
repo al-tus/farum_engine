@@ -23,6 +23,11 @@ import {
   setAvatarCacheEntry,
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
+import { useBackHandler } from "../../lib/backHandler";
+import {
+  ACCEPT_AVATAR_IMAGE,
+  ACCEPT_CHARACTER_CARD,
+} from "../../lib/fileAccept";
 import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { isTauriRuntime, saveCharacterAvatar } from "../../lib/tauriApi";
@@ -317,6 +322,21 @@ export function CharacterLibraryModal({
     }
   };
 
+  useBackHandler(
+    isOpen,
+    () => {
+      if (editingDraft && !isDirectEdit) {
+        setEditingDraft(null);
+        setPendingAvatar(null);
+        setOriginalAvatarPath(null);
+        return true;
+      }
+      onClose();
+      return true;
+    },
+    60
+  );
+
   const handleStartChat = async (characterId: string) => {
     await createChat(characterId);
     onClose();
@@ -334,7 +354,7 @@ export function CharacterLibraryModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-0 md:p-4"
         >
           <motion.div
             onClick={(e) => e.stopPropagation()}
@@ -342,26 +362,37 @@ export function CharacterLibraryModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
-            className="w-[880px] max-w-[92vw] h-[640px] max-h-[86vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline overflow-hidden flex flex-col"
+            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[880px] md:max-w-[92vw] md:h-[640px] md:max-h-[86vh] md:rounded-[var(--radius-lg)] md:border md:border-hairline bg-canvas overflow-hidden flex flex-col"
           >
         {/* Top bar */}
-        <header className="px-5 py-3.5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <h2
-              id="library-modal-title"
-              className="text-[15px] font-medium text-primary"
+        <header className="px-4 sm:px-5 py-3 sm:py-3.5 border-b border-hairline bg-recessed flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-start justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <h2
+                id="library-modal-title"
+                className="text-[15px] font-medium text-primary truncate"
+              >
+                {editingDraft
+                  ? editingDraft.id
+                    ? `Редактирование: ${editingDraft.name}`
+                    : "Новый персонаж"
+                  : "Библиотека персонажей"}
+              </h2>
+              <p className="text-[12px] text-muted mt-0.5 truncate">
+                {editingDraft
+                  ? "Изменения сохраняются в локальной базе SQLite."
+                  : `Карточек в библиотеке: ${characters.length}`}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Закрыть библиотеку"
+              className="sm:hidden w-8 h-8 -mr-1 -mt-0.5 rounded-[var(--radius-sm)] flex items-center justify-center text-muted active:text-primary active:bg-elevated transition-colors duration-150 cursor-pointer shrink-0"
             >
-              {editingDraft
-                ? editingDraft.id
-                  ? `Редактирование: ${editingDraft.name}`
-                  : "Новый персонаж"
-                : "Библиотека персонажей"}
-            </h2>
-            <p className="text-[12px] text-muted mt-0.5">
-              {editingDraft
-                ? "Изменения сохраняются в локальной базе SQLite."
-                : `Карточек в библиотеке: ${characters.length}`}
-            </p>
+              <X className="w-4 h-4" strokeWidth={1.6} />
+            </button>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -371,25 +402,30 @@ export function CharacterLibraryModal({
                   type="button"
                   disabled={isBusy}
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-60"
+                  className="flex-1 sm:flex-none justify-center h-9 sm:h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-60 min-w-0"
                 >
-                  <Upload className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
-                  <span>Импортировать (.png / .json)</span>
+                  <Upload className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />
+                  <span className="truncate">
+                    <span className="sm:hidden">Импорт</span>
+                    <span className="hidden sm:inline">
+                      Импортировать (.png / .json)
+                    </span>
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => openEditor(emptyCharacterDraft())}
-                  className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12.5px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                  className="flex-1 sm:flex-none justify-center h-9 sm:h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12.5px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer min-w-0"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
-                  <span>Создать вручную</span>
+                  <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
+                  <span className="truncate">Создать вручную</span>
                 </button>
 
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".png,.json,image/png,application/json"
+                  accept={ACCEPT_CHARACTER_CARD}
                   onChange={handleImportFile}
                   className="hidden"
                 />
@@ -400,7 +436,7 @@ export function CharacterLibraryModal({
               type="button"
               onClick={onClose}
               aria-label="Закрыть библиотеку"
-              className="w-8 h-8 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+              className="hidden sm:flex w-8 h-8 rounded-[var(--radius-sm)] items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" strokeWidth={1.6} />
             </button>
@@ -428,7 +464,7 @@ export function CharacterLibraryModal({
                 <input
                   ref={avatarInputRef}
                   type="file"
-                  accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                  accept={ACCEPT_AVATAR_IMAGE}
                   onChange={handleAvatarInputChange}
                   className="hidden"
                 />
@@ -464,12 +500,18 @@ export function CharacterLibraryModal({
                       />
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
+                        className="absolute inset-0 bg-black/50 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
                       >
                         <Pencil
                           className="w-5 h-5 text-primary"
                           strokeWidth={1.7}
                         />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="hidden touch-ui:flex absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-primary items-center justify-center pointer-events-none"
+                      >
+                        <Pencil className="w-3 h-3" strokeWidth={1.7} />
                       </span>
                     </button>
 
@@ -481,7 +523,7 @@ export function CharacterLibraryModal({
                       }}
                       title="Убрать фото"
                       aria-label="Убрать фото"
-                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-accent hover:border-accent/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
+                      className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-accent hover:border-accent/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
                     >
                       <X className="w-3.5 h-3.5" strokeWidth={1.7} />
                     </button>

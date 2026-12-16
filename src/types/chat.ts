@@ -131,6 +131,7 @@ export type GenerateMode =
       mode: "storyTurn";
       turnMode?: StoryTurnMode;
       draft?: string | null;
+      beatMessageId?: string | null;
     }
   | { mode: "regenerate"; messageId: string }
   | { mode: "continue"; messageId: string };

@@ -28,6 +28,9 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { useBackHandler } from "../../lib/backHandler";
+import { copyTextToClipboard } from "../../lib/clipboard";
+import { ACCEPT_AI_IMPORT } from "../../lib/fileAccept";
 import {
   parseAiImportInput,
   type AiImportPlan,
@@ -242,6 +245,19 @@ export function AiImportModal({
     setIsPromptEdited(false);
   };
 
+  useBackHandler(
+    isOpen,
+    () => {
+      if (isFullscreenPrompt) {
+        setIsFullscreenPrompt(false);
+        return true;
+      }
+      onClose();
+      return true;
+    },
+    95
+  );
+
   const handlePromptReset = () => {
     setPromptText(generateAiImportPrompt(mode));
     setIsPromptEdited(false);
@@ -249,8 +265,8 @@ export function AiImportModal({
 
   const handleCopyPrompt = async () => {
     if (!promptText) return;
-    try {
-      await navigator.clipboard.writeText(promptText);
+    const ok = await copyTextToClipboard(promptText);
+    if (ok) {
       setCopiedPrompt(true);
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
@@ -259,8 +275,6 @@ export function AiImportModal({
         setCopiedPrompt(false);
         copyTimerRef.current = null;
       }, 1500);
-    } catch {
-      // Clipboard might be restricted; leave silent without breaking state.
     }
   };
 
@@ -483,7 +497,7 @@ export function AiImportModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-[60] bg-[rgba(0,0,0,0.74)] flex items-center justify-center p-4"
+            className="fixed inset-0 z-[60] bg-[rgba(0,0,0,0.74)] flex items-center justify-center p-0 md:p-4"
           >
             <motion.div
               onClick={(e) => e.stopPropagation()}
@@ -491,7 +505,7 @@ export function AiImportModal({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.975, y: 4 }}
               transition={SPRING_POP}
-              className="max-w-2xl w-full max-h-[90vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline overflow-hidden flex flex-col"
+              className="w-full h-full max-w-none max-h-none rounded-none border-0 md:max-w-2xl md:h-auto md:max-h-[90vh] md:rounded-[var(--radius-lg)] md:border md:border-hairline bg-canvas overflow-hidden flex flex-col"
             >
               {/* Modal Header */}
               <header className="px-5 py-3 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
@@ -631,7 +645,7 @@ export function AiImportModal({
                         <input
                           ref={fileInputRef}
                           type="file"
-                          accept=".json,.txt,application/json,text/plain"
+                          accept={ACCEPT_AI_IMPORT}
                           className="hidden"
                           onChange={(e) => {
                             const file = e.target.files?.[0];

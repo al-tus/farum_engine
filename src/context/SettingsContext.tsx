@@ -26,6 +26,7 @@ type SettingsUpdater =
 
 interface SettingsContextValue {
   settings: AppSettings;
+  isLoaded: boolean;
   updateSettings: (updater: SettingsUpdater) => void;
   updateSettingsImmediate: (updater: SettingsUpdater) => Promise<void>;
   resetSettings: () => void;
@@ -39,6 +40,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(() =>
     isTauriRuntime() ? DEFAULT_SETTINGS : loadSettingsLocal()
   );
+  const [isLoaded, setIsLoaded] = useState<boolean>(() => !isTauriRuntime());
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -55,6 +57,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       skipNextSaveRef.current = true;
       isHydratedRef.current = true;
       setSettings(loaded);
+      setIsLoaded(true);
     });
 
     return () => {
@@ -133,6 +136,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     <SettingsContext.Provider
       value={{
         settings,
+        isLoaded,
         updateSettings,
         updateSettingsImmediate,
         resetSettings,

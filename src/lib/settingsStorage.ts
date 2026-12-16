@@ -10,6 +10,10 @@ import type {
   SamplerKey,
   SamplerParam,
   SuggestionsSettings,
+  TtsAudioFormat,
+  TtsFilterMode,
+  TtsProvider,
+  TtsSettings,
 } from "../types";
 import {
   isTauriRuntime,
@@ -151,6 +155,23 @@ export const DEFAULT_SETTINGS: AppSettings = {
     profileId: null,
     modelOverride: null,
     customPrompt: null,
+  },
+  tts: {
+    enabled: true,
+    provider: "system",
+    autoPlay: false,
+    filterMode: "all",
+    speed: 1.0,
+    volume: 100,
+    duckBackgroundMusic: true,
+    systemVoiceId: null,
+    baseUrl: "https://api.openai.com/v1",
+    apiKey: "",
+    model: "gpt-4o-mini-tts",
+    voice: "alloy",
+    format: "mp3",
+    localServerAutoStart: false,
+    localServerCommand: "",
   },
 };
 
@@ -428,6 +449,66 @@ function mergePrompts(rawPrompts: unknown): PromptsSettings {
   };
 }
 
+function mergeTts(rawTts: unknown): TtsSettings {
+  const def = DEFAULT_SETTINGS.tts;
+  if (!rawTts || typeof rawTts !== "object" || Array.isArray(rawTts)) {
+    return { ...def };
+  }
+
+  const obj = rawTts as Record<string, unknown>;
+  const provider: TtsProvider =
+    obj.provider === "system" || obj.provider === "openai_compatible"
+      ? obj.provider
+      : def.provider;
+  const filterMode: TtsFilterMode =
+    obj.filterMode === "all" || obj.filterMode === "dialogue_only"
+      ? obj.filterMode
+      : def.filterMode;
+  const format: TtsAudioFormat =
+    obj.format === "mp3" || obj.format === "opus" || obj.format === "wav"
+      ? obj.format
+      : def.format;
+
+  const rawSpeed =
+    typeof obj.speed === "number" && Number.isFinite(obj.speed)
+      ? obj.speed
+      : def.speed;
+  const rawVolume =
+    typeof obj.volume === "number" && Number.isFinite(obj.volume)
+      ? Math.round(obj.volume)
+      : def.volume;
+
+  return {
+    enabled: typeof obj.enabled === "boolean" ? obj.enabled : def.enabled,
+    provider,
+    autoPlay: typeof obj.autoPlay === "boolean" ? obj.autoPlay : def.autoPlay,
+    filterMode,
+    speed: Math.max(0.5, Math.min(2.0, Number(rawSpeed.toFixed(2)))),
+    volume: Math.max(0, Math.min(100, rawVolume)),
+    duckBackgroundMusic:
+      typeof obj.duckBackgroundMusic === "boolean"
+        ? obj.duckBackgroundMusic
+        : def.duckBackgroundMusic,
+    systemVoiceId:
+      typeof obj.systemVoiceId === "string" && obj.systemVoiceId.trim()
+        ? obj.systemVoiceId.trim()
+        : null,
+    baseUrl: typeof obj.baseUrl === "string" ? obj.baseUrl : def.baseUrl,
+    apiKey: typeof obj.apiKey === "string" ? obj.apiKey : def.apiKey,
+    model: typeof obj.model === "string" ? obj.model : def.model,
+    voice: typeof obj.voice === "string" ? obj.voice : def.voice,
+    format,
+    localServerAutoStart:
+      typeof obj.localServerAutoStart === "boolean"
+        ? obj.localServerAutoStart
+        : def.localServerAutoStart,
+    localServerCommand:
+      typeof obj.localServerCommand === "string"
+        ? obj.localServerCommand
+        : def.localServerCommand,
+  };
+}
+
 export function mergeSettings(raw: Partial<AppSettings>): AppSettings {
   const profiles =
     Array.isArray(raw.connections?.profiles) &&
@@ -453,6 +534,7 @@ export function mergeSettings(raw: Partial<AppSettings>): AppSettings {
     prompts: mergePrompts(raw.prompts),
     archivist: mergeArchivist(raw.archivist, profiles),
     suggestions: mergeSuggestions(raw.suggestions, profiles),
+    tts: mergeTts(raw.tts),
   };
 }
 

@@ -31,6 +31,9 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useBackgroundMusic } from "../../hooks/useBackgroundMusic";
+import { ACCEPT_CHAT_BUNDLE, ACCEPT_JSON_SETTINGS } from "../../lib/fileAccept";
+import { exportTextFile } from "../../lib/fileExport";
+import { isAndroidPlatform } from "../../lib/platform";
 import { formatBytes } from "../../lib/format";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import { PersonaSettingsStrip } from "../personas/PersonaSettingsStrip";
@@ -54,6 +57,8 @@ import type {
   SamplerKey,
   SamplerParam,
   SendShortcut,
+  TtsFilterMode,
+  TtsProvider,
 } from "../../types";
 import {
   SecretInput,
@@ -65,6 +70,10 @@ import {
 } from "../ui";
 import { SettingGroup, SettingRow } from "./SettingRow";
 import { AssistantConnectionPicker } from "./AssistantConnectionPicker";
+import {
+  VoiceProviderPanel,
+  VoiceTestAndCachePanel,
+} from "./VoiceSettingsControls";
 
 export type SettingsSectionId =
   | "general"
@@ -73,6 +82,7 @@ export type SettingsSectionId =
   | "generation"
   | "prompts"
   | "assistants"
+  | "voice"
   | "keybindings"
   | "data";
 
@@ -88,8 +98,9 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
     id: "general",
     label: "General",
     subtitle: "Основные",
-    description:
-      "Поведение ввода, автопрокрутки, подтверждений и фоновой музыки.",
+    description: isAndroidPlatform()
+      ? "Поведение ввода, автопрокрутки и подтверждений."
+      : "Поведение ввода, автопрокрутки, подтверждений и фоновой музыки.",
   },
   {
     id: "appearance",
@@ -125,6 +136,13 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
       "Вспомогательные модели, подключения и правила для фонового Архивариуса и быстрых подсказок ответов.",
   },
   {
+    id: "voice",
+    label: "Voice",
+    subtitle: "Озвучка (TTS)",
+    description:
+      "Озвучка сообщений в чате через системный синтезатор или OpenAI-совместимый TTS API.",
+  },
+  {
     id: "keybindings",
     label: "Keybindings",
     subtitle: "Горячие клавиши",
@@ -158,6 +176,7 @@ interface SamplerFieldMeta {
   keywords: string;
   min: number;
   max: number;
+  inputMax?: number;
   step: number;
   precision: number;
 }
@@ -167,11 +186,13 @@ const SAMPLER_CONFIGS: SamplerFieldMeta[] = [
     key: "max_tokens",
     title: "Max Tokens",
     groupTitle: "Базовые параметры",
-    description: "Максимальная длина одного ответа модели (128–8192).",
+    description:
+      "Максимальная длина одного ответа модели (ползунок до 32768, вручную до 131072; отключите тумблер, чтобы не ограничивать).",
     keywords: "max tokens max_tokens длина ответа лимит",
     min: 128,
-    max: 8192,
-    step: 64,
+    max: 32768,
+    inputMax: 131072,
+    step: 128,
     precision: 0,
   },
   {
@@ -581,15 +602,29 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
   };
 
   const handleExportJson = () => {
-    const json = exportSettings();
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "farum-settings.json";
-    link.click();
-    URL.revokeObjectURL(url);
-    setDataFeedback({ type: "success", text: "Файл farum-settings.json сохранён" });
+    try {
+      const json = exportSettings();
+      const outcome = exportTextFile(
+        "fatum-settings.json",
+        json,
+        "application/json"
+      );
+      setDataFeedback({
+        type: "success",
+        text:
+          outcome === "shared"
+            ? "Открыто меню «Поделиться» для fatum-settings.json"
+            : "Файл fatum-settings.json сохранён",
+      });
+    } catch (err) {
+      setDataFeedback({
+        type: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Не удалось экспортировать настройки",
+      });
+    }
   };
 
   const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -772,172 +807,179 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
         </SettingRow>
       ),
     },
-    {
-      id: "general-music-enabled",
-      section: "general",
-      sectionLabel: "General",
-      groupTitle: "Фоновая музыка",
-      title: "Включить фоновую музыку",
-      description:
-        "Автоматическое воспроизведение локальных треков в случайном порядке.",
-      keywords: "музыка фоновая музыка аудио shuffle плеер music",
-      render: (badge) => (
-        <SettingRow
-          title="Включить фоновую музыку"
-          description="Автоматическое воспроизведение локальных треков в случайном порядке."
-          categoryBadge={badge}
-        >
-          <Toggle
-            ariaLabel="Включить фоновую музыку"
-            checked={settings.general.musicEnabled}
-            onChange={(checked) =>
-              updateSettings((prev) => ({
-                ...prev,
-                general: { ...prev.general, musicEnabled: checked },
-              }))
-            }
-          />
-        </SettingRow>
-      ),
-    },
-    {
-      id: "general-music-folder",
-      section: "general",
-      sectionLabel: "General",
-      groupTitle: "Фоновая музыка",
-      title: "Папка с музыкой",
-      description:
-        "Директория с аудиофайлами (.mp3, .wav, .ogg, .flac, .m4a, .opus).",
-      keywords: "папка музыка директория треки mp3 flac ogg wav m4a opus",
-      render: (badge) => (
-        <SettingRow
-          title="Папка с музыкой"
-          description="Директория с аудиофайлами (.mp3, .wav, .ogg, .flac, .m4a, .opus)."
-          categoryBadge={badge}
-          stacked
-        >
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => void handlePickMusicFolder()}
-                className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer shrink-0"
+    ...(isAndroidPlatform()
+      ? []
+      : [
+          {
+            id: "general-music-enabled",
+            section: "general" as const,
+            sectionLabel: "General",
+            groupTitle: "Фоновая музыка",
+            title: "Включить фоновую музыку",
+            description:
+              "Автоматическое воспроизведение локальных треков в случайном порядке.",
+            keywords: "музыка фоновая музыка аудио shuffle плеер music",
+            render: (badge?: string) => (
+              <SettingRow
+                title="Включить фоновую музыку"
+                description="Автоматическое воспроизведение локальных треков в случайном порядке."
+                categoryBadge={badge}
               >
-                <FolderOpen
-                  className="w-3.5 h-3.5 text-accent"
-                  strokeWidth={1.6}
+                <Toggle
+                  ariaLabel="Включить фоновую музыку"
+                  checked={settings.general.musicEnabled}
+                  onChange={(checked) =>
+                    updateSettings((prev) => ({
+                      ...prev,
+                      general: { ...prev.general, musicEnabled: checked },
+                    }))
+                  }
                 />
-                <span>Выбрать папку</span>
-              </button>
-
-              {musicFolderDisplay && (
-                <div className="min-w-0 max-w-full flex-1 h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex items-center gap-2">
-                    <span
-                      title={musicFolderDisplay.fullPath}
-                      className="text-[12px] font-mono text-primary truncate"
-                    >
-                      {musicFolderDisplay.folderName}
-                    </span>
-                    <span
-                      title={musicFolderDisplay.fullPath}
-                      className="hidden sm:inline text-[11px] font-mono text-muted truncate"
-                    >
-                      {musicFolderDisplay.fullPath}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11.5px] text-muted whitespace-nowrap">
-                      {isScanningMusic
-                        ? "Сканирование…"
-                        : `Найдено треков: ${musicTrackCount}`}
-                    </span>
+              </SettingRow>
+            ),
+          },
+          {
+            id: "general-music-folder",
+            section: "general" as const,
+            sectionLabel: "General",
+            groupTitle: "Фоновая музыка",
+            title: "Папка с музыкой",
+            description:
+              "Директория с аудиофайлами (.mp3, .wav, .ogg, .flac, .m4a, .opus).",
+            keywords: "папка музыка директория треки mp3 flac ogg wav m4a opus",
+            render: (badge?: string) => (
+              <SettingRow
+                title="Папка с музыкой"
+                description="Директория с аудиофайлами (.mp3, .wav, .ogg, .flac, .m4a, .opus)."
+                categoryBadge={badge}
+                stacked
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
-                      onClick={() => {
-                        setMusicFolderError(null);
+                      onClick={() => void handlePickMusicFolder()}
+                      className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer shrink-0"
+                    >
+                      <FolderOpen
+                        className="w-3.5 h-3.5 text-accent"
+                        strokeWidth={1.6}
+                      />
+                      <span>Выбрать папку</span>
+                    </button>
+
+                    {musicFolderDisplay && (
+                      <div className="min-w-0 max-w-full flex-1 h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span
+                            title={musicFolderDisplay.fullPath}
+                            className="text-[12px] font-mono text-primary truncate"
+                          >
+                            {musicFolderDisplay.folderName}
+                          </span>
+                          <span
+                            title={musicFolderDisplay.fullPath}
+                            className="hidden sm:inline text-[11px] font-mono text-muted truncate"
+                          >
+                            {musicFolderDisplay.fullPath}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[11.5px] text-muted whitespace-nowrap">
+                            {isScanningMusic
+                              ? "Сканирование…"
+                              : `Найдено треков: ${musicTrackCount}`}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMusicFolderError(null);
+                              updateSettings((prev) => ({
+                                ...prev,
+                                general: {
+                                  ...prev.general,
+                                  musicFolderPath: null,
+                                },
+                              }));
+                            }}
+                            title="Очистить папку с музыкой"
+                            aria-label="Очистить папку с музыкой"
+                            className="w-5 h-5 rounded-[4px] flex items-center justify-center text-muted hover:text-accent hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" strokeWidth={1.6} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {(musicFolderError || musicScanError) && (
+                    <p className="text-[12px] text-accent">
+                      {musicFolderError ?? musicScanError}
+                    </p>
+                  )}
+                </div>
+              </SettingRow>
+            ),
+          },
+          {
+            id: "general-music-volume",
+            section: "general" as const,
+            sectionLabel: "General",
+            groupTitle: "Фоновая музыка",
+            title: "Громкость",
+            description:
+              "Уровень громкости фоновой музыки (0%–100%).",
+            keywords: "громкость звук volume музыка тише громче без звука mute",
+            render: (badge?: string) => (
+              <SettingRow
+                title="Громкость"
+                description={
+                  settings.general.musicVolume === 0
+                    ? "Без звука · воспроизведение на паузе."
+                    : "Уровень громкости фоновой музыки (0%–100%)."
+                }
+                categoryBadge={badge}
+              >
+                <div className="flex items-center gap-3">
+                  {settings.general.musicVolume === 0 && (
+                    <span className="text-[11px] font-medium text-accent whitespace-nowrap">
+                      Без звука
+                    </span>
+                  )}
+                  <div
+                    className={[
+                      "shrink-0 transition-opacity duration-150",
+                      isVolumeDimmed ? "opacity-50" : "opacity-100",
+                    ].join(" ")}
+                  >
+                    <SliderField
+                      ariaLabel="Громкость фоновой музыки"
+                      value={settings.general.musicVolume}
+                      min={0}
+                      max={100}
+                      step={1}
+                      unit="%"
+                      onChange={(val) =>
                         updateSettings((prev) => ({
                           ...prev,
                           general: {
                             ...prev.general,
-                            musicFolderPath: null,
+                            musicVolume: Math.max(
+                              0,
+                              Math.min(100, Math.round(val))
+                            ),
                           },
-                        }));
-                      }}
-                      title="Очистить папку с музыкой"
-                      aria-label="Очистить папку с музыкой"
-                      className="w-5 h-5 rounded-[4px] flex items-center justify-center text-muted hover:text-accent hover:bg-elevated transition-colors duration-150 cursor-pointer"
-                    >
-                      <X className="w-3 h-3" strokeWidth={1.6} />
-                    </button>
+                        }))
+                      }
+                    />
                   </div>
                 </div>
-              )}
-            </div>
-
-            {(musicFolderError || musicScanError) && (
-              <p className="text-[12px] text-accent">
-                {musicFolderError ?? musicScanError}
-              </p>
-            )}
-          </div>
-        </SettingRow>
-      ),
-    },
-    {
-      id: "general-music-volume",
-      section: "general",
-      sectionLabel: "General",
-      groupTitle: "Фоновая музыка",
-      title: "Громкость",
-      description:
-        "Уровень громкости фоновой музыки (0%–100%).",
-      keywords: "громкость звук volume музыка тише громче без звука mute",
-      render: (badge) => (
-        <SettingRow
-          title="Громкость"
-          description={
-            settings.general.musicVolume === 0
-              ? "Без звука · воспроизведение на паузе."
-              : "Уровень громкости фоновой музыки (0%–100%)."
-          }
-          categoryBadge={badge}
-        >
-          <div className="flex items-center gap-3">
-            {settings.general.musicVolume === 0 && (
-              <span className="text-[11px] font-medium text-accent whitespace-nowrap">
-                Без звука
-              </span>
-            )}
-            <div
-              className={[
-                "shrink-0 transition-opacity duration-150",
-                isVolumeDimmed ? "opacity-50" : "opacity-100",
-              ].join(" ")}
-            >
-              <SliderField
-                ariaLabel="Громкость фоновой музыки"
-                value={settings.general.musicVolume}
-                min={0}
-                max={100}
-                step={1}
-                unit="%"
-                onChange={(val) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    general: {
-                      ...prev.general,
-                      musicVolume: Math.max(0, Math.min(100, Math.round(val))),
-                    },
-                  }))
-                }
-              />
-            </div>
-          </div>
-        </SettingRow>
-      ),
-    },
+              </SettingRow>
+            ),
+          },
+        ]),
 
     // 2. Appearance
     {
@@ -1257,12 +1299,35 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <span className="block text-[11.5px] text-muted">Base URL</span>
               <TextInput
                 value={activeProfile.baseUrl}
-                placeholder="http://localhost:11434/v1"
+                placeholder={
+                  isAndroidPlatform()
+                    ? "http://192.168.1.10:11434/v1"
+                    : "http://localhost:11434/v1"
+                }
                 className="font-mono text-[12.5px]"
                 onChange={(e) =>
                   updateActiveProfile({ baseUrl: e.target.value })
                 }
               />
+              {isAndroidPlatform() &&
+                /\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(
+                  activeProfile.baseUrl.trim()
+                ) && (
+                  <p className="text-[11.5px] leading-[1.45] text-muted pt-1">
+                    На смартфоне{" "}
+                    <span className="font-mono text-primary">localhost</span>{" "}
+                    указывает на сам телефон. Для подключения к Ollama / LM
+                    Studio на ПК в домашней Wi-Fi сети укажите локальный IP ПК
+                    (например,{" "}
+                    <span className="font-mono text-primary">
+                      http://192.168.1.10:11434/v1
+                    </span>
+                    ) и разрешите внешние подключения (
+                    <span className="font-mono">OLLAMA_HOST=0.0.0.0</span> /
+                    «Serve on Local Network»), либо пробросьте порт через{" "}
+                    <span className="font-mono">adb reverse</span>.
+                  </p>
+                )}
             </label>
 
             <label className="block space-y-1">
@@ -1429,6 +1494,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               param={param}
               min={meta.min}
               max={meta.max}
+              inputMax={meta.inputMax}
               step={meta.step}
               precision={meta.precision}
               categoryBadge={badge}
@@ -1978,6 +2044,225 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       },
     },
 
+    // 5.7 Voice (TTS)
+    {
+      id: "voice-enabled",
+      section: "voice",
+      sectionLabel: "Voice",
+      groupTitle: "Озвучка сообщений (TTS)",
+      title: "Кнопка озвучки на сообщениях",
+      description:
+        "Отображать кнопку воспроизведения на сообщениях в чате (Desktop и Android).",
+      keywords: "voice tts озвучка голос речь синтез включить",
+      render: (badge) => (
+        <SettingRow
+          title="Кнопка озвучки на сообщениях"
+          description="Отображать кнопку воспроизведения на сообщениях в чате (Desktop и Android)."
+          categoryBadge={badge}
+        >
+          <Toggle
+            ariaLabel="Показывать кнопку озвучки на сообщениях"
+            checked={settings.tts.enabled}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                tts: { ...prev.tts, enabled: checked },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "voice-provider",
+      section: "voice",
+      sectionLabel: "Voice",
+      groupTitle: "Провайдер и голос",
+      title: "Движок синтеза речи",
+      description:
+        "Системный офлайн TTS работает без API-ключей. OpenAI-совместимый API подходит для OpenAI, Kokoro, AllTalk/XTTS, Silero и Piper.",
+      keywords:
+        "voice tts provider провайдер голос системный openai kokoro piper alltalk silero api url автозапуск autostart start.bat локальный сервер",
+      render: (badge) => (
+        <SettingRow
+          title="Движок синтеза речи"
+          description="Системный офлайн TTS работает без API-ключей. OpenAI-совместимый API подходит для OpenAI, Kokoro, AllTalk/XTTS, Silero и Piper."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="space-y-3 pt-0.5">
+            <SegmentedControl<TtsProvider>
+              ariaLabel="Провайдер озвучки TTS"
+              value={settings.tts.provider}
+              options={[
+                { value: "system", label: "Системный (офлайн)" },
+                { value: "openai_compatible", label: "OpenAI-совместимый API" },
+              ]}
+              onChange={(provider) =>
+                updateSettings((prev) => ({
+                  ...prev,
+                  tts: { ...prev.tts, provider },
+                }))
+              }
+            />
+
+            <VoiceProviderPanel />
+          </div>
+        </SettingRow>
+      ),
+    },
+    {
+      id: "voice-speed",
+      section: "voice",
+      sectionLabel: "Voice",
+      groupTitle: "Воспроизведение и RP-фильтр",
+      title: "Скорость речи",
+      description: "Темп произношения от 0.75× до 1.50×.",
+      keywords: "voice tts speed скорость темп речи",
+      render: (badge) => (
+        <SettingRow
+          title="Скорость речи"
+          description="Темп произношения от 0.75× до 1.50×."
+          categoryBadge={badge}
+        >
+          <SliderField
+            ariaLabel="Скорость речи TTS"
+            value={settings.tts.speed}
+            min={0.75}
+            max={1.5}
+            step={0.05}
+            precision={2}
+            unit="×"
+            onChange={(speed) =>
+              updateSettings((prev) => ({
+                ...prev,
+                tts: { ...prev.tts, speed },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "voice-volume",
+      section: "voice",
+      sectionLabel: "Voice",
+      groupTitle: "Воспроизведение и RP-фильтр",
+      title: "Громкость озвучки",
+      description: "Уровень громкости голоса при воспроизведении сообщений.",
+      keywords: "voice tts volume громкость звук",
+      render: (badge) => (
+        <SettingRow
+          title="Громкость озвучки"
+          description="Уровень громкости голоса при воспроизведении сообщений."
+          categoryBadge={badge}
+        >
+          <SliderField
+            ariaLabel="Громкость озвучки TTS"
+            value={settings.tts.volume}
+            min={0}
+            max={100}
+            step={5}
+            precision={0}
+            unit="%"
+            onChange={(volume) =>
+              updateSettings((prev) => ({
+                ...prev,
+                tts: { ...prev.tts, volume },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
+    },
+    {
+      id: "voice-filter-mode",
+      section: "voice",
+      sectionLabel: "Voice",
+      groupTitle: "Воспроизведение и RP-фильтр",
+      title: "Режим фильтрации RP-текста",
+      description:
+        "«Всё сообщение» читает нарратив и реплики без символов Markdown. «Только реплики» пропускает действия в *курсиве* и озвучивает прямую речь.",
+      keywords: "voice tts filter rp реплики курсив диалоги действия фильтр",
+      render: (badge) => (
+        <SettingRow
+          title="Режим фильтрации RP-текста"
+          description="«Всё сообщение» читает нарратив и реплики без символов Markdown. «Только реплики» пропускает действия в *курсиве* и озвучивает прямую речь."
+          categoryBadge={badge}
+          stacked
+        >
+          <div className="pt-0.5">
+            <SegmentedControl<TtsFilterMode>
+              ariaLabel="Режим фильтрации текста для озвучки"
+              value={settings.tts.filterMode}
+              options={[
+                { value: "all", label: "Всё сообщение" },
+                { value: "dialogue_only", label: "Только реплики" },
+              ]}
+              onChange={(filterMode) =>
+                updateSettings((prev) => ({
+                  ...prev,
+                  tts: { ...prev.tts, filterMode },
+                }))
+              }
+            />
+          </div>
+        </SettingRow>
+      ),
+    },
+    ...(!isAndroidPlatform()
+      ? [
+          {
+            id: "voice-duck-music",
+            section: "voice" as const,
+            sectionLabel: "Voice",
+            groupTitle: "Воспроизведение и RP-фильтр",
+            title: "Приглушать фоновую музыку",
+            description:
+              "Плавно снижает громкость фоновой музыки на ПК во время озвучки и возвращает её после окончания фразы.",
+            keywords: "voice tts ducking музыка приглушать фоновая",
+            render: (badge?: string) => (
+              <SettingRow
+                title="Приглушать фоновую музыку"
+                description="Плавно снижает громкость фоновой музыки на ПК во время озвучки и возвращает её после окончания фразы."
+                categoryBadge={badge}
+              >
+                <Toggle
+                  ariaLabel="Приглушать фоновую музыку во время озвучки"
+                  checked={settings.tts.duckBackgroundMusic}
+                  onChange={(checked) =>
+                    updateSettings((prev) => ({
+                      ...prev,
+                      tts: { ...prev.tts, duckBackgroundMusic: checked },
+                    }))
+                  }
+                />
+              </SettingRow>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "voice-preview-cache",
+      section: "voice",
+      sectionLabel: "Voice",
+      groupTitle: "Проверка и кеш",
+      title: "Тест голоса и локальный кеш",
+      description:
+        "Прослушайте тестовую RP-фразу с текущими параметрами и управляйте дисковым кешем HTTP-озвучки.",
+      keywords: "voice tts test preview проверить голос кеш очистить",
+      render: (badge) => (
+        <SettingRow
+          title="Тест голоса и локальный кеш"
+          description="Прослушайте тестовую RP-фразу с текущими параметрами и управляйте дисковым кешем HTTP-озвучки."
+          categoryBadge={badge}
+          stacked
+        >
+          <VoiceTestAndCachePanel />
+        </SettingRow>
+      ),
+    },
+
     // 6. Keybindings
     {
       id: "keybindings-table",
@@ -1985,12 +2270,12 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       sectionLabel: "Keybindings",
       groupTitle: "Сочетания клавиш",
       title: "Горячие клавиши приложения",
-      description: "Быстрые команды навигации по интерфейсу farum.",
+      description: "Быстрые команды навигации по интерфейсу fatum.",
       keywords: "keybindings shortcuts горячие клавиши ctrl cmd esc",
       render: (badge) => (
         <SettingRow
           title="Горячие клавиши приложения"
-          description="Быстрые команды навигации по интерфейсу farum."
+          description="Быстрые команды навигации по интерфейсу fatum."
           categoryBadge={badge}
           stacked
         >
@@ -2063,7 +2348,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".json,application/json"
+                accept={ACCEPT_JSON_SETTINGS}
                 onChange={handleImportFile}
                 className="hidden"
               />
@@ -2114,7 +2399,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <input
                 ref={chatBundleInputRef}
                 type="file"
-                accept=".fatum.json,.json,application/json"
+                accept={ACCEPT_CHAT_BUNDLE}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
@@ -2400,6 +2685,7 @@ function SamplerRow({
   param,
   min,
   max,
+  inputMax,
   step,
   precision,
   categoryBadge,
@@ -2412,6 +2698,7 @@ function SamplerRow({
   param: SamplerParam;
   min: number;
   max: number;
+  inputMax?: number;
   step: number;
   precision: number;
   categoryBadge?: string;
@@ -2458,6 +2745,7 @@ function SamplerRow({
           value={param.value}
           min={min}
           max={max}
+          inputMax={inputMax}
           step={step}
           precision={precision}
           onChange={onChange}

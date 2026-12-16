@@ -1,12 +1,19 @@
+#[cfg(not(target_os = "android"))]
 use std::collections::HashSet;
+#[cfg(not(target_os = "android"))]
 use std::fs;
+#[cfg(not(target_os = "android"))]
 use std::path::{Path, PathBuf};
 
+#[cfg(not(target_os = "android"))]
 use tauri::{AppHandle, Manager};
 
+#[cfg(not(target_os = "android"))]
 const AUDIO_EXTENSIONS: [&str; 6] = ["mp3", "wav", "ogg", "flac", "m4a", "opus"];
+#[cfg(not(target_os = "android"))]
 const MAX_SCAN_DEPTH: usize = 16;
 
+#[cfg(not(target_os = "android"))]
 fn is_supported_audio_file(path: &Path) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
@@ -14,6 +21,7 @@ fn is_supported_audio_file(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+#[cfg(not(target_os = "android"))]
 fn collect_audio_files(
     dir: &Path,
     depth: usize,
@@ -58,6 +66,7 @@ fn collect_audio_files(
     Ok(())
 }
 
+#[cfg(not(target_os = "android"))]
 fn scan_directory_tracks(root: &Path) -> Result<Vec<String>, String> {
     if !root.exists() {
         return Err("Выбранная папка с музыкой не найдена".to_string());
@@ -73,6 +82,7 @@ fn scan_directory_tracks(root: &Path) -> Result<Vec<String>, String> {
     Ok(tracks)
 }
 
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub fn scan_music_folder(app: AppHandle, folder_path: String) -> Result<Vec<String>, String> {
     let trimmed = folder_path.trim();
@@ -93,7 +103,14 @@ pub fn scan_music_folder(app: AppHandle, folder_path: String) -> Result<Vec<Stri
     Ok(tracks)
 }
 
-#[cfg(test)]
+/// Background music folder scanning is disabled on Android (Scoped Storage / not used on mobile).
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub fn scan_music_folder(_folder_path: String) -> Result<Vec<String>, String> {
+    Ok(Vec::new())
+}
+
+#[cfg(all(test, not(target_os = "android")))]
 mod tests {
     use super::*;
     use uuid::Uuid;

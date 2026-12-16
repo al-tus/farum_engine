@@ -141,7 +141,9 @@ export function PersonaSettingsStrip() {
               maxWidth: `calc(100% - ${rightControlsWidthPx}px)`,
               gap: `${CARD_GAP_PX}px`,
             }}
-            onMouseLeave={() => setHoveredId(null)}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setHoveredId(null);
+            }}
           >
             {visiblePersonas.map((persona) => {
               const isSelected = persona.id === selectedPersona?.id;
@@ -162,7 +164,9 @@ export function PersonaSettingsStrip() {
                     setActionError(null);
                     setSelectedId(persona.id);
                   }}
-                  onMouseEnter={() => setHoveredId(persona.id)}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") setHoveredId(persona.id);
+                  }}
                   onFocus={(e) => {
                     if (e.currentTarget.matches(":focus-visible")) {
                       setFocusedId(persona.id);

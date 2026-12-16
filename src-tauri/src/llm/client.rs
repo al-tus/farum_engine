@@ -15,17 +15,18 @@ use crate::commands::chats::{
 use crate::commands::codex::{fetch_codex_entries_internal, parse_world_state_str};
 use crate::commands::gm::{fetch_scenes_internal, parse_gm_config_str, resolve_active_scene_id};
 use crate::commands::settings::read_settings_from_dir;
-use crate::commands::story::parse_story_config_str;
+use crate::commands::story::{fetch_story_span_by_id, parse_story_config_str};
 use crate::error::AppError;
 use crate::llm::gm_secrets::GmSecretsStreamFilter;
 use crate::llm::prompt_builder::{
     append_continue_scene_remark, build_completion_messages, build_completions_request,
-    build_gm_prompt, build_story_prompt, estimate_tokens, SettingsSnapshot,
+    build_gm_prompt, build_story_prompt, build_story_prompt_with_infill, estimate_tokens,
+    SettingsSnapshot, StoryInfillContext,
 };
 use crate::llm::think_filter::ThinkTagStreamFilter;
 use crate::models::{
-    Character, CodexEntry, GmConfig, Message, ModelCapabilities, Scene, StoryConfig, StoryTurnMode,
-    WorldState,
+    Character, CodexEntry, GmConfig, Message, ModelCapabilities, Scene, StoryAiSpan, StoryConfig,
+    StoryTurnMode, WorldState,
 };
 use crate::state::AppState;
 
@@ -39,6 +40,8 @@ pub enum GenerateMode {
         turn_mode: Option<String>,
         #[serde(default)]
         draft: Option<String>,
+        #[serde(rename = "beatMessageId", default)]
+        beat_message_id: Option<String>,
     },
     Regenerate {
         #[serde(rename = "messageId")]
@@ -244,6 +247,34 @@ fn parse_models_response(body_text: &str) -> Vec<ModelCapabilities> {
     Vec::new()
 }
 
+fn is_loopback_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.contains("://localhost")
+        || lower.contains("://127.0.0.1")
+        || lower.contains("://[::1]")
+}
+
+fn format_reqwest_error(err: &reqwest::Error, url: &str) -> String {
+    if err.is_timeout() {
+        return format!(
+            "Таймаут соединения с {url}. Проверьте интернет/Wi-Fi и доступность сервера."
+        );
+    }
+
+    if err.is_connect() {
+        #[cfg(target_os = "android")]
+        if is_loopback_url(url) {
+            return "Не удалось подключиться к localhost на смартфоне. Для доступа к Ollama / LM Studio на ПК укажите локальный IP компьютера в Wi-Fi (например, http://192.168.1.10:11434/v1) или пробросьте порт через adb reverse.".to_string();
+        }
+        return format!(
+            "Не удалось подключиться к серверу ({url}). Проверьте адрес, доступность сервера и сеть."
+        );
+    }
+
+    let _ = is_loopback_url;
+    format!("Ошибка сети при обращении к API: {err}")
+}
+
 #[tauri::command]
 pub async fn test_connection(
     state: State<'_, AppState>,
@@ -266,7 +297,10 @@ pub async fn test_connection(
         req = req.bearer_auth(trimmed_key);
     }
 
-    let response = req.send().await?;
+    let response = req
+        .send()
+        .await
+        .map_err(|err| AppError::Network(format_reqwest_error(&err, &trimmed_url)))?;
     let status = response.status();
     if !status.is_success() {
         let body = response.text().await.unwrap_or_default();
@@ -326,6 +360,7 @@ pub async fn generate_reply(
     if let GenerateMode::StoryTurn {
         ref turn_mode,
         ref draft,
+        ..
     } = mode
     {
         if StoryTurnMode::from_opt(turn_mode.as_deref()) == StoryTurnMode::Manual {
@@ -559,22 +594,46 @@ pub async fn generate_reply(
             prefix_text,
             backup_swipes,
         ) = match &mode {
-            GenerateMode::StoryTurn { turn_mode, draft } => {
+            GenerateMode::StoryTurn {
+                turn_mode,
+                draft,
+                beat_message_id,
+            } => {
                 let resolved_turn = StoryTurnMode::from_opt(turn_mode.as_deref());
+                let draft_from_beat = beat_message_id.as_deref().and_then(|bid| {
+                    all_messages
+                        .iter()
+                        .find(|m| m.id == bid)
+                        .and_then(|m| m.swipes.get(m.active_swipe).or_else(|| m.swipes.first()))
+                        .map(|s| s.trim())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string())
+                });
                 let cleaned_draft = if resolved_turn == StoryTurnMode::Continue {
                     None
                 } else {
-                    draft
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .map(|s| s.to_string())
+                    draft_from_beat.or_else(|| {
+                        draft
+                            .as_deref()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(|s| s.to_string())
+                    })
                 };
                 if resolved_turn == StoryTurnMode::Polish && cleaned_draft.is_none() {
                     return Err(AppError::Validation(
                         "Для режима шлифовки требуется набросок соавтора".to_string(),
                     ));
                 }
+
+                // When the Beat is already stored as an independent `user` message (`beat_message_id`),
+                // do not duplicate it into `author_draft` on the `assistant` response so their lifecycles
+                // remain strictly decoupled.
+                let stored_author_draft = if beat_message_id.is_some() {
+                    None
+                } else {
+                    cleaned_draft.clone()
+                };
 
                 let new_msg_id = Uuid::new_v4().to_string();
                 let swipes = vec![String::new()];
@@ -595,7 +654,7 @@ pub async fn generate_reply(
                         swipes_json,
                         model_id,
                         active_scene_id,
-                        cleaned_draft,
+                        stored_author_draft,
                         turn_mode_str,
                         now
                     ],
@@ -619,7 +678,29 @@ pub async fn generate_reply(
             }
             GenerateMode::NewReply | GenerateMode::ContinueScene => {
                 let is_story = chat_mode == "story";
-                let resolved_turn = StoryTurnMode::Continue;
+                // If a Story chapter ends with an unanswered Beat (`role == "user"`),
+                // e.g. after a failed generation or deleted LLM reply, weave that Beat automatically.
+                let trailing_story_beat = if is_story {
+                    all_messages
+                        .iter()
+                        .rev()
+                        .find(|m| {
+                            m.context_flag != "muted"
+                                && (active_scene_id.is_none() || m.scene_id == active_scene_id)
+                        })
+                        .filter(|m| m.role == "user")
+                        .and_then(|m| m.swipes.get(m.active_swipe).or_else(|| m.swipes.first()))
+                        .map(|s| s.trim())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string())
+                } else {
+                    None
+                };
+                let resolved_turn = if trailing_story_beat.is_some() {
+                    StoryTurnMode::Weave
+                } else {
+                    StoryTurnMode::Continue
+                };
                 let turn_mode_col: Option<&str> = if is_story {
                     Some(resolved_turn.as_str())
                 } else {
@@ -657,7 +738,7 @@ pub async fn generate_reply(
                     all_messages,
                     active_scene_id,
                     resolved_turn,
-                    None,
+                    trailing_story_beat,
                     new_msg_id,
                     0usize,
                     String::new(),
@@ -686,12 +767,25 @@ pub async fn generate_reply(
                     .unwrap_or(all_messages.len());
                 let history = all_messages[..pos].to_vec();
 
-                let stored_draft = existing
-                    .author_draft
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(|s| s.to_string());
+                let preceding_beat_draft = if chat_mode == "story" {
+                    history
+                        .last()
+                        .filter(|m| m.role == "user" && m.scene_id == existing.scene_id)
+                        .and_then(|m| m.swipes.get(m.active_swipe).or_else(|| m.swipes.first()))
+                        .map(|s| s.trim())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string())
+                } else {
+                    None
+                };
+                let stored_draft = preceding_beat_draft.or_else(|| {
+                    existing
+                        .author_draft
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string())
+                });
                 let regen_turn_mode = match existing.turn_mode.as_deref() {
                     Some("polish") if stored_draft.is_some() => StoryTurnMode::Polish,
                     Some("continue") => StoryTurnMode::Continue,
@@ -876,18 +970,18 @@ pub async fn generate_reply(
         supported_params.as_deref(),
     );
 
-    let mut req = state
-        .http_client
-        .post(&endpoint)
-        .timeout(Duration::from_secs(180))
-        .json(&payload);
+    let mut req = state.http_client.post(&endpoint).json(&payload);
+    if !use_stream {
+        req = req.timeout(Duration::from_secs(600));
+    }
 
     let trimmed_key = profile.api_key.trim();
     if !trimmed_key.is_empty() {
         req = req.bearer_auth(trimmed_key);
     }
 
-    // 5. Execute request with cancellation support
+    // 5. Execute request with cancellation support (timeout covers waiting for response headers;
+    // active streams use an idle-chunk timeout so long chapters never cut off mid-generation)
     let send_result = tokio::select! {
         _ = cancel_token.cancelled() => {
             return handle_cancelled(
@@ -903,13 +997,26 @@ pub async fn generate_reply(
                 &on_event,
             );
         }
-        res = req.send() => res,
+        res = tokio::time::timeout(Duration::from_secs(if use_stream { 180 } else { 600 }), req.send()) => res,
     };
 
     let response = match send_result {
-        Ok(resp) => resp,
-        Err(err) => {
-            let err_msg = format!("Ошибка запроса к API: {err}");
+        Ok(Ok(resp)) => resp,
+        Ok(Err(err)) => {
+            let err_msg = format_reqwest_error(&err, &base_url);
+            rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
+            let _ = on_event.send(StreamEvent::Error {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: Some(target_msg_id.clone()),
+                message: err_msg.clone(),
+            });
+            return Err(AppError::Validation(err_msg));
+        }
+        Err(_) => {
+            let err_msg = format!(
+                "Таймаут ожидания ответа от {base_url} (сервер не начал ответ за 180 сек)."
+            );
             rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
             let _ = on_event.send(StreamEvent::Error {
                 chat_id: chat_id.clone(),
@@ -961,7 +1068,22 @@ pub async fn generate_reply(
                     was_cancelled = true;
                     break;
                 }
-                item = byte_stream.next() => item,
+                item = tokio::time::timeout(Duration::from_secs(180), byte_stream.next()) => {
+                    match item {
+                        Ok(chunk) => chunk,
+                        Err(_) => {
+                            let err_msg = "Поток генерации прерван: сервер не присылал данные более 180 сек.".to_string();
+                            rollback_if_empty(&state, &target_msg_id, &mode, backup_swipes);
+                            let _ = on_event.send(StreamEvent::Error {
+                                chat_id: chat_id.clone(),
+                                request_id: request_id.clone(),
+                                message_id: Some(target_msg_id.clone()),
+                                message: err_msg.clone(),
+                            });
+                            return Err(AppError::Validation(err_msg));
+                        }
+                    }
+                }
             };
 
             match next_chunk {
@@ -1265,6 +1387,479 @@ pub async fn continue_scene_generation(
     on_event: Channel<StreamEvent>,
 ) -> Result<Message, AppError> {
     generate_reply(state, chat_id, GenerateMode::ContinueScene, on_event).await
+}
+
+/// Crash-safe in-place Story span transformation / rewrite for the continuous document editor.
+/// Streams tokens via `StreamEvent` (using `message_id = resolved_span_id`) and persists the new
+/// swipe into `story_ai_spans` ONLY when non-empty prose is produced. Existing Beat & prior swipes
+/// are never lost on LLM error, empty output, or cancellation.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn transform_story_span(
+    state: State<'_, AppState>,
+    chat_id: String,
+    scene_id: String,
+    span_id: Option<String>,
+    turn_mode: String,
+    beat_text: String,
+    prefix_text: String,
+    suffix_text: String,
+    on_event: Channel<StreamEvent>,
+) -> Result<StoryAiSpan, AppError> {
+    let settings = SettingsSnapshot::from_json_value(read_settings_from_dir(&state.app_data_dir)?);
+
+    let profile = settings.active_profile();
+
+    let base_url = profile.base_url.trim().trim_end_matches('/').to_string();
+    let model_id = profile.model_id.trim().to_string();
+    if base_url.is_empty() || model_id.is_empty() {
+        return Err(AppError::Validation(
+            "Укажите Base URL и Model ID в настройках подключения".to_string(),
+        ));
+    }
+
+    let resolved_turn = StoryTurnMode::from_opt(Some(&turn_mode));
+    let trimmed_beat = beat_text.trim().to_string();
+    if resolved_turn == StoryTurnMode::Polish && trimmed_beat.is_empty() {
+        return Err(AppError::Validation(
+            "Для режима шлифовки требуется выделенный текст или набросок".to_string(),
+        ));
+    }
+
+    let request_id = Uuid::new_v4().to_string();
+    let cancel_token = CancellationToken::new();
+    {
+        let mut streams = state.active_streams.lock().map_err(|_| {
+            AppError::Validation("Не удалось получить доступ к активным потокам".to_string())
+        })?;
+        if let Some(prev) = streams.insert(chat_id.clone(), cancel_token.clone()) {
+            prev.cancel();
+        }
+    }
+    let _guard = StreamGuard {
+        state: &state,
+        chat_id: chat_id.clone(),
+    };
+
+    let (
+        chat_title,
+        story_config,
+        world_state,
+        scenes,
+        codex_entries,
+        resolved_span_id,
+        existing_span,
+    ) = {
+        let conn = state.lock_db()?;
+        let row: Option<(String, String, String, String)> = conn
+            .query_row(
+                "SELECT title, mode, story_config_json, world_state_json FROM chats WHERE id = ?1",
+                params![chat_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .optional()?;
+        let (chat_title, chat_mode, story_config_raw, world_state_raw) =
+            row.ok_or_else(|| AppError::NotFound(format!("История {chat_id} не найдена")))?;
+        if chat_mode != "story" {
+            return Err(AppError::Validation(
+                "transform_story_span доступен только для режима Истории".to_string(),
+            ));
+        }
+
+        let story_config = parse_story_config_str(&story_config_raw).unwrap_or_default();
+        let world_state = parse_world_state_str(&world_state_raw).unwrap_or_default();
+        let scenes = fetch_scenes_internal(&conn, &chat_id)?;
+        let codex_entries = fetch_codex_entries_internal(&conn, &chat_id)?;
+
+        let clean_span_id = span_id
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let existing_span = if let Some(ref sid) = clean_span_id {
+            fetch_story_span_by_id(&conn, sid).ok()
+        } else {
+            None
+        };
+        let resolved_span_id = clean_span_id.unwrap_or_else(|| Uuid::new_v4().to_string());
+
+        // Persist updated Beat text immediately if this span already exists so an LLM failure never loses edits
+        if let Some(ref existing) = existing_span {
+            let now = Utc::now().to_rfc3339();
+            let _ = conn.execute(
+                "UPDATE story_ai_spans SET beat_text = ?1, turn_mode = ?2, updated_at = ?3 WHERE id = ?4",
+                params![trimmed_beat, resolved_turn.as_str(), now, existing.id],
+            );
+        }
+
+        (
+            chat_title,
+            story_config,
+            world_state,
+            scenes,
+            codex_entries,
+            resolved_span_id,
+            existing_span,
+        )
+    };
+
+    let target_swipe_idx = existing_span
+        .as_ref()
+        .map(|s| s.swipes.len())
+        .unwrap_or(0);
+
+    let _ = on_event.send(StreamEvent::Started {
+        chat_id: chat_id.clone(),
+        request_id: request_id.clone(),
+        message_id: resolved_span_id.clone(),
+        swipe_index: target_swipe_idx,
+        model: Some(model_id.clone()),
+        prefix_content: String::new(),
+    });
+
+    let prompt_messages = build_story_prompt_with_infill(
+        &settings,
+        &chat_title,
+        &story_config,
+        &world_state,
+        &scenes,
+        &codex_entries,
+        &[],
+        Some(scene_id.as_str()),
+        resolved_turn,
+        if trimmed_beat.is_empty() {
+            None
+        } else {
+            Some(trimmed_beat.as_str())
+        },
+        Some(StoryInfillContext {
+            prefix_text: prefix_text.as_str(),
+            suffix_text: suffix_text.as_str(),
+        }),
+    )
+    .llm_messages;
+
+    let supported_from_profile = profile
+        .cached_models
+        .iter()
+        .find(|m| m.id == model_id)
+        .and_then(|m| m.supported_parameters.clone());
+    let supported_from_cache = if supported_from_profile.is_some() {
+        None
+    } else if let Ok(cache) = state.model_capabilities.lock() {
+        cache
+            .get(&base_url)
+            .and_then(|list| list.iter().find(|m| m.id == model_id))
+            .and_then(|m| m.supported_parameters.clone())
+    } else {
+        None
+    };
+    let supported_params = supported_from_profile.or(supported_from_cache);
+
+    let endpoint = format!("{base_url}/chat/completions");
+    let use_stream = settings.general.streaming;
+    let payload = build_completions_request(
+        model_id.clone(),
+        prompt_messages,
+        use_stream,
+        &settings.generation,
+        supported_params.as_deref(),
+    );
+
+    let mut req = state.http_client.post(&endpoint).json(&payload);
+    if !use_stream {
+        req = req.timeout(Duration::from_secs(600));
+    }
+    let trimmed_key = profile.api_key.trim();
+    if !trimmed_key.is_empty() {
+        req = req.bearer_auth(trimmed_key);
+    }
+
+    let send_result = tokio::select! {
+        _ = cancel_token.cancelled() => {
+            let _ = on_event.send(StreamEvent::Cancelled {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: resolved_span_id.clone(),
+                partial_content: String::new(),
+            });
+            return Err(AppError::Validation("Генерация отменена".to_string()));
+        }
+        res = tokio::time::timeout(Duration::from_secs(if use_stream { 180 } else { 600 }), req.send()) => res,
+    };
+
+    let response = match send_result {
+        Ok(Ok(resp)) => resp,
+        Ok(Err(err)) => {
+            let err_msg = format_reqwest_error(&err, &base_url);
+            let _ = on_event.send(StreamEvent::Error {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: Some(resolved_span_id.clone()),
+                message: err_msg.clone(),
+            });
+            return Err(AppError::Validation(err_msg));
+        }
+        Err(_) => {
+            let err_msg = format!(
+                "Таймаут ожидания ответа от {base_url} (сервер не начал ответ за 180 сек)."
+            );
+            let _ = on_event.send(StreamEvent::Error {
+                chat_id: chat_id.clone(),
+                request_id: request_id.clone(),
+                message_id: Some(resolved_span_id.clone()),
+                message: err_msg.clone(),
+            });
+            return Err(AppError::Validation(err_msg));
+        }
+    };
+
+    let status = response.status();
+    if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
+        let detail = body.chars().take(320).collect::<String>();
+        let err_msg = if detail.is_empty() {
+            format!("API вернул ошибку HTTP {status}")
+        } else {
+            format!("HTTP {status}: {detail}")
+        };
+        let _ = on_event.send(StreamEvent::Error {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: Some(resolved_span_id.clone()),
+            message: err_msg.clone(),
+        });
+        return Err(AppError::Validation(err_msg));
+    }
+
+    let mut generated = String::new();
+    let mut was_cancelled = false;
+    let mut think_filter = ThinkTagStreamFilter::new();
+
+    if use_stream {
+        let mut byte_stream = response.bytes_stream();
+        let mut raw_buffer: Vec<u8> = Vec::new();
+        let mut sse_done = false;
+
+        loop {
+            let next_chunk = tokio::select! {
+                _ = cancel_token.cancelled() => {
+                    was_cancelled = true;
+                    break;
+                }
+                item = tokio::time::timeout(Duration::from_secs(180), byte_stream.next()) => {
+                    match item {
+                        Ok(chunk) => chunk,
+                        Err(_) => {
+                            let err_msg = "Поток генерации прерван: сервер не присылал данные более 180 сек.".to_string();
+                            let _ = on_event.send(StreamEvent::Error {
+                                chat_id: chat_id.clone(),
+                                request_id: request_id.clone(),
+                                message_id: Some(resolved_span_id.clone()),
+                                message: err_msg.clone(),
+                            });
+                            return Err(AppError::Validation(err_msg));
+                        }
+                    }
+                }
+            };
+
+            match next_chunk {
+                Some(Ok(bytes)) => {
+                    raw_buffer.extend_from_slice(&bytes);
+                    while let Some(newline_pos) = raw_buffer.iter().position(|&b| b == b'\n') {
+                        let line_bytes: Vec<u8> = raw_buffer.drain(..=newline_pos).collect();
+                        let line = String::from_utf8_lossy(&line_bytes);
+                        let trimmed = line.trim_end_matches(['\r', '\n']).trim();
+                        if trimmed.is_empty() || trimmed.starts_with(':') {
+                            continue;
+                        }
+                        if let Some(data_payload) = trimmed.strip_prefix("data:") {
+                            let data = data_payload.trim();
+                            if data == "[DONE]" {
+                                sse_done = true;
+                                break;
+                            }
+                            if let Ok(parsed) = serde_json::from_str::<SseChunk>(data) {
+                                if let Some(choices) = parsed.choices {
+                                    if let Some(first) = choices.into_iter().next() {
+                                        if let Some(delta) = first.delta {
+                                            let content_piece = delta.content.unwrap_or_default();
+                                            let think_out = think_filter.push(&content_piece);
+                                            let reasoning_piece = match (
+                                                delta.reasoning_content.or(delta.reasoning),
+                                                think_out.reasoning_chunk,
+                                            ) {
+                                                (Some(a), Some(b)) => Some(format!("{a}{b}")),
+                                                (Some(a), None) => Some(a),
+                                                (None, Some(b)) => Some(b),
+                                                (None, None) => None,
+                                            };
+                                            if !think_out.visible_chunk.is_empty() {
+                                                generated.push_str(&think_out.visible_chunk);
+                                            }
+                                            if !think_out.visible_chunk.is_empty()
+                                                || reasoning_piece.is_some()
+                                            {
+                                                let _ = on_event.send(StreamEvent::Delta {
+                                                    chat_id: chat_id.clone(),
+                                                    request_id: request_id.clone(),
+                                                    message_id: resolved_span_id.clone(),
+                                                    chunk: think_out.visible_chunk,
+                                                    reasoning_chunk: reasoning_piece,
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if sse_done {
+                        break;
+                    }
+                }
+                Some(Err(err)) => {
+                    let err_msg = format!("Ошибка чтения потока SSE: {err}");
+                    let _ = on_event.send(StreamEvent::Error {
+                        chat_id: chat_id.clone(),
+                        request_id: request_id.clone(),
+                        message_id: Some(resolved_span_id.clone()),
+                        message: err_msg.clone(),
+                    });
+                    return Err(AppError::Validation(err_msg));
+                }
+                None => break,
+            }
+        }
+    } else {
+        let body_text = response.text().await?;
+        if let Ok(parsed) = serde_json::from_str::<SseChunk>(&body_text) {
+            if let Some(choices) = parsed.choices {
+                if let Some(first) = choices.into_iter().next() {
+                    if let Some(msg) = first.message {
+                        if let Some(content) = msg.content {
+                            let think_out = think_filter.push(&content);
+                            if !think_out.visible_chunk.is_empty() {
+                                generated.push_str(&think_out.visible_chunk);
+                                let _ = on_event.send(StreamEvent::Delta {
+                                    chat_id: chat_id.clone(),
+                                    request_id: request_id.clone(),
+                                    message_id: resolved_span_id.clone(),
+                                    chunk: think_out.visible_chunk,
+                                    reasoning_chunk: think_out.reasoning_chunk,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let think_tail = think_filter.finish();
+    if !think_tail.visible_tail.is_empty() {
+        generated.push_str(&think_tail.visible_tail);
+        let _ = on_event.send(StreamEvent::Delta {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: resolved_span_id.clone(),
+            chunk: think_tail.visible_tail,
+            reasoning_chunk: None,
+        });
+    }
+
+    let full_content = generated.trim().to_string();
+    if was_cancelled && full_content.is_empty() {
+        let _ = on_event.send(StreamEvent::Cancelled {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: resolved_span_id.clone(),
+            partial_content: String::new(),
+        });
+        return Err(AppError::Validation("Генерация отменена".to_string()));
+    }
+
+    if full_content.is_empty() {
+        let err_msg = "Модель вернула пустой ответ".to_string();
+        let _ = on_event.send(StreamEvent::Error {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: Some(resolved_span_id.clone()),
+            message: err_msg.clone(),
+        });
+        return Err(AppError::Validation(err_msg));
+    }
+
+    let saved_span = {
+        let conn = state.lock_db()?;
+        let now = Utc::now().to_rfc3339();
+        let mut swipes = existing_span
+            .as_ref()
+            .map(|s| s.swipes.clone())
+            .unwrap_or_default();
+        swipes.push(full_content.clone());
+        let active_idx = swipes.len() - 1;
+        let active_i64 = i64::try_from(active_idx).unwrap_or(0);
+        let swipes_json = serde_json::to_string(&swipes)?;
+        let created_at = existing_span
+            .as_ref()
+            .map(|s| s.created_at.clone())
+            .unwrap_or_else(|| now.clone());
+
+        conn.execute(
+            "
+            INSERT INTO story_ai_spans (
+                id, chat_id, scene_id, beat_text, turn_mode, swipes_json,
+                active_swipe, model, created_at, updated_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+            ON CONFLICT(id) DO UPDATE SET
+                scene_id = excluded.scene_id,
+                beat_text = excluded.beat_text,
+                turn_mode = excluded.turn_mode,
+                swipes_json = excluded.swipes_json,
+                active_swipe = excluded.active_swipe,
+                model = excluded.model,
+                updated_at = excluded.updated_at
+            ",
+            params![
+                resolved_span_id,
+                chat_id,
+                scene_id,
+                trimmed_beat,
+                resolved_turn.as_str(),
+                swipes_json,
+                active_i64,
+                model_id,
+                created_at,
+                now
+            ],
+        )?;
+        let _ = conn.execute(
+            "UPDATE chats SET updated_at = ?1 WHERE id = ?2",
+            params![now, chat_id],
+        );
+
+        fetch_story_span_by_id(&conn, &resolved_span_id)?
+    };
+
+    let estimated = i64::try_from(estimate_tokens(&full_content)).ok();
+    if was_cancelled {
+        let _ = on_event.send(StreamEvent::Cancelled {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: saved_span.id.clone(),
+            partial_content: full_content,
+        });
+    } else {
+        let _ = on_event.send(StreamEvent::Finished {
+            chat_id: chat_id.clone(),
+            request_id: request_id.clone(),
+            message_id: saved_span.id.clone(),
+            full_content,
+            token_count: estimated,
+        });
+    }
+
+    Ok(saved_span)
 }
 
 #[allow(clippy::too_many_arguments)]

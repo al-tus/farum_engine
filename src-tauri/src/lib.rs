@@ -9,12 +9,68 @@ use tauri::Manager;
 
 use crate::state::AppState;
 
+/// One-time non-destructive migration from legacy `com.farum.app` desktop data dir
+/// to the renamed `com.fatum.client` directory so existing chats/settings/avatars are preserved.
+#[cfg(not(target_os = "android"))]
+fn migrate_legacy_farum_data_dir(new_dir: &std::path::Path) {
+    if new_dir.join("fatum.db").exists() {
+        return;
+    }
+    let Some(parent) = new_dir.parent() else {
+        return;
+    };
+    let legacy_dir = parent.join("com.farum.app");
+    if !legacy_dir.exists() || legacy_dir == new_dir {
+        return;
+    }
+    let has_legacy_data =
+        legacy_dir.join("fatum.db").exists() || legacy_dir.join("settings.json").exists();
+    if !has_legacy_data {
+        return;
+    }
+
+    if std::fs::create_dir_all(new_dir).is_err() {
+        return;
+    }
+
+    for file_name in ["fatum.db", "fatum.db-wal", "fatum.db-shm", "settings.json"] {
+        let src = legacy_dir.join(file_name);
+        let dst = new_dir.join(file_name);
+        if src.is_file() && !dst.exists() {
+            let _ = std::fs::copy(&src, &dst);
+        }
+    }
+
+    let legacy_avatars = legacy_dir.join("avatars");
+    if legacy_avatars.is_dir() {
+        let target_avatars = new_dir.join("avatars");
+        if std::fs::create_dir_all(&target_avatars).is_ok() {
+            if let Ok(entries) = std::fs::read_dir(&legacy_avatars) {
+                for entry in entries.flatten() {
+                    let src = entry.path();
+                    if src.is_file() {
+                        if let Some(name) = src.file_name() {
+                            let dst = target_avatars.join(name);
+                            if !dst.exists() {
+                                let _ = std::fs::copy(&src, &dst);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
+            #[cfg(not(target_os = "android"))]
+            migrate_legacy_farum_data_dir(&app_data_dir);
             let (conn, db_path) = db::init_db(&app_data_dir)?;
             app.manage(AppState::new(conn, app_data_dir, db_path));
             Ok(())
@@ -46,6 +102,11 @@ pub fn run() {
             commands::story::create_story,
             commands::story::update_story_config,
             commands::story::add_story_manual_fragment,
+            commands::story::get_story_document,
+            commands::story::save_story_chapter_doc,
+            commands::story::upsert_story_span,
+            commands::story::switch_story_span_swipe,
+            commands::story::delete_story_span,
             commands::codex::update_world_state,
             commands::codex::update_gm_scratchpad,
             commands::codex::list_codex_entries,
@@ -80,12 +141,25 @@ pub fn run() {
             commands::personas::set_default_persona,
             commands::personas::set_chat_persona,
             commands::music::scan_music_folder,
+            commands::tts::tts_synthesize_http,
+            commands::tts::tts_list_http_voices,
+            commands::tts::tts_get_cache_stats,
+            commands::tts::tts_clear_cache,
+            commands::tts::tts_start_local_server,
+            commands::tts::tts_stop_local_server,
+            commands::tts::tts_get_local_server_status,
             llm::client::test_connection,
             llm::client::generate_reply,
             llm::client::continue_scene_generation,
+            llm::client::transform_story_span,
             llm::client::cancel_generation,
             llm::suggestions::generate_reply_suggestions,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running farum");
+        .build(tauri::generate_context!())
+        .expect("error while building fatum")
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Exit = event {
+                commands::tts::stop_local_tts_on_exit(app_handle);
+            }
+        });
 }

@@ -12,16 +12,20 @@ import {
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
+import { useBackHandler } from "../../lib/backHandler";
 import { estimateTokens, getInitials } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_PANEL, SPRING_POP } from "../../lib/motion";
 import type { CodexEntryType } from "../../types";
 import { InspectorGmConsole, type GmInspectorTab } from "../gm";
+import { MobileCharacterInspectorSheet } from "../mobile";
 import { InspectorStoryConsole, type StoryInspectorTab } from "../story";
 import { SplitMaximizeIcon, TextArea } from "../ui";
 
 interface InspectorDrawerProps {
   isOpen: boolean;
+  isCompact?: boolean;
+  onClose?: () => void;
   activeGmTab?: GmInspectorTab;
   onChangeGmTab?: (tab: GmInspectorTab) => void;
   activeStoryTab?: StoryInspectorTab;
@@ -32,11 +36,15 @@ interface InspectorDrawerProps {
   ) => void;
   onOpenArchivistReview?: () => void;
   onOpenArchivistSettings?: () => void;
+  onEditCharacter?: (characterId: string) => void;
+  onOpenConnectionsSettings?: () => void;
   onOpenGenerationSettings: () => void;
 }
 
 export function InspectorDrawer({
   isOpen,
+  isCompact = false,
+  onClose,
   activeGmTab = "scene",
   onChangeGmTab,
   activeStoryTab = "style",
@@ -44,6 +52,8 @@ export function InspectorDrawer({
   onOpenCodex,
   onOpenArchivistReview,
   onOpenArchivistSettings,
+  onEditCharacter,
+  onOpenConnectionsSettings,
   onOpenGenerationSettings,
 }: InspectorDrawerProps) {
   const { activeChat, activeCharacter, activePersonaName, saveCharacter } =
@@ -211,6 +221,8 @@ export function InspectorDrawer({
     avatarUrl,
   ]);
 
+  useBackHandler(isLightboxOpen, () => setIsLightboxOpen(false), 100);
+
   useEffect(() => {
     if (!isLightboxOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -250,51 +262,24 @@ export function InspectorDrawer({
 
   const targetWidth = isWideConsole ? 340 : 296;
 
-  return (
-    <>
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.aside
-            aria-label="Инспектор персонажа и параметров"
-            initial={{ width: 0, opacity: 0 }}
-            animate={{ width: targetWidth, opacity: 1 }}
-            exit={{ width: 0, opacity: 0 }}
-            transition={SPRING_PANEL}
-            className="shrink-0 bg-recessed border-l border-hairline flex flex-col overflow-hidden"
-          >
-            <motion.div
-              initial={{ x: 16, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 12, opacity: 0 }}
-              transition={SPRING_PANEL}
-              className={
-                isWideConsole
-                  ? "w-[340px] shrink-0 h-full flex flex-col"
-                  : "w-[296px] shrink-0 h-full flex flex-col"
-              }
-            >
-              {isGmMode ? (
-                <InspectorGmConsole
-                  activeTab={activeGmTab}
-                  onChangeTab={(tab) => onChangeGmTab?.(tab)}
-                  onOpenCodex={(entryId, createType) =>
-                    onOpenCodex?.(entryId, createType)
-                  }
-                  onOpenArchivistReview={onOpenArchivistReview}
-                  onOpenArchivistSettings={onOpenArchivistSettings}
-                  onOpenGenerationSettings={onOpenGenerationSettings}
-                />
-              ) : isStoryMode ? (
-                <InspectorStoryConsole
-                  activeTab={activeStoryTab}
-                  onChangeTab={(tab) => onChangeStoryTab?.(tab)}
-                  onOpenCodex={(entryId, createType) =>
-                    onOpenCodex?.(entryId, createType)
-                  }
-                  onOpenGenerationSettings={onOpenGenerationSettings}
-                />
-              ) : (
-                <div className="w-[296px] h-full overflow-y-auto overflow-x-hidden flex flex-col">
+  const inspectorInnerContent = isGmMode ? (
+    <InspectorGmConsole
+      activeTab={activeGmTab}
+      onChangeTab={(tab) => onChangeGmTab?.(tab)}
+      onOpenCodex={(entryId, createType) => onOpenCodex?.(entryId, createType)}
+      onOpenArchivistReview={onOpenArchivistReview}
+      onOpenArchivistSettings={onOpenArchivistSettings}
+      onOpenGenerationSettings={onOpenGenerationSettings}
+    />
+  ) : isStoryMode ? (
+    <InspectorStoryConsole
+      activeTab={activeStoryTab}
+      onChangeTab={(tab) => onChangeStoryTab?.(tab)}
+      onOpenCodex={(entryId, createType) => onOpenCodex?.(entryId, createType)}
+      onOpenGenerationSettings={onOpenGenerationSettings}
+    />
+  ) : (
+    <div className="w-full h-full overflow-y-auto overflow-x-hidden flex flex-col">
                   {/* Character summary */}
                   <section className="p-4 border-b border-hairline space-y-3.5 min-w-0">
                     <div className="flex items-center justify-between gap-2">
@@ -360,7 +345,7 @@ export function InspectorDrawer({
                                   />
                                   <span
                                     aria-hidden="true"
-                                    className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
+                                    className="absolute inset-0 bg-black/45 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
                                   >
                                     <SplitMaximizeIcon />
                                   </span>
@@ -722,11 +707,84 @@ export function InspectorDrawer({
                     </button>
                   </section>
                 </div>
-              )}
-            </motion.div>
-          </motion.aside>
-        )}
-      </AnimatePresence>
+  );
+
+  return (
+    <>
+      {isCompact && !isWideConsole ? (
+        <MobileCharacterInspectorSheet
+          isOpen={isOpen}
+          onClose={() => onClose?.()}
+          onOpenLightbox={() => setIsLightboxOpen(true)}
+          onEditCharacter={onEditCharacter}
+          onOpenConnectionsSettings={onOpenConnectionsSettings}
+          onOpenGenerationSettings={onOpenGenerationSettings}
+        />
+      ) : isCompact ? (
+        <AnimatePresence>
+          {isOpen && (
+            <motion.aside
+              key="mobile-inspector-fullscreen"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Инспектор персонажа и параметров"
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.985 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed inset-0 z-40 w-full h-full bg-recessed flex flex-col overflow-hidden"
+            >
+              <div className="h-12 px-4 border-b border-hairline flex items-center justify-between shrink-0 bg-canvas/80">
+                <span className="text-[14px] font-medium text-primary">
+                  {isGmMode
+                    ? "Консоль Мастера"
+                    : isStoryMode
+                      ? "Паспорт и главы"
+                      : "Инспектор"}
+                </span>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Закрыть инспектор"
+                  className="w-9 h-9 -mr-1.5 rounded-md flex items-center justify-center text-muted active:text-primary active:bg-elevated transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.6} />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-hidden">
+                {inspectorInnerContent}
+              </div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
+      ) : (
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.aside
+              aria-label="Инспектор персонажа и параметров"
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: targetWidth, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={SPRING_PANEL}
+              className="shrink-0 bg-recessed border-l border-hairline flex flex-col overflow-hidden"
+            >
+              <motion.div
+                initial={{ x: 16, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: 12, opacity: 0 }}
+                transition={SPRING_PANEL}
+                className={
+                  isWideConsole
+                    ? "w-[340px] shrink-0 h-full flex flex-col"
+                    : "w-[296px] shrink-0 h-full flex flex-col"
+                }
+              >
+                {inspectorInnerContent}
+              </motion.div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
+      )}
 
       {createPortal(
         <AnimatePresence>

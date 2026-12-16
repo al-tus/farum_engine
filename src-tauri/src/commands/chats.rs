@@ -241,7 +241,14 @@ pub fn list_chats(
                 WHERE m.chat_id = c.id
                 ORDER BY m.created_at DESC, m.rowid DESC
                 LIMIT 1
-            ) AS last_active_swipe
+            ) AS last_active_swipe,
+            (
+                SELECT s.document_text
+                FROM scenes s
+                WHERE s.chat_id = c.id AND trim(s.document_text) != ''
+                ORDER BY s.order_index DESC, s.rowid DESC
+                LIMIT 1
+            ) AS last_story_doc_text
         FROM chats c
         LEFT JOIN characters ch ON ch.id = c.character_id
         ORDER BY c.updated_at DESC, c.rowid DESC
@@ -255,8 +262,28 @@ pub fn list_chats(
     let rows = stmt.query_map([], |row| {
         let last_swipes_json: Option<String> = row.get("last_swipes_json")?;
         let last_active_swipe: Option<i64> = row.get("last_active_swipe")?;
-        let preview = extract_active_swipe_preview(last_swipes_json, last_active_swipe);
+        let last_story_doc_text: Option<String> = row.get("last_story_doc_text")?;
         let mode: String = row.get("mode")?;
+        let preview = if mode == "story" {
+            last_story_doc_text
+                .as_deref()
+                .map(|raw| {
+                    let cleaned = raw
+                        .replace('*', "")
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    let mut out: String = cleaned.chars().take(120).collect();
+                    if cleaned.chars().count() > 120 {
+                        out.push('…');
+                    }
+                    out
+                })
+                .filter(|s| !s.is_empty())
+                .or_else(|| extract_active_swipe_preview(last_swipes_json, last_active_swipe))
+        } else {
+            extract_active_swipe_preview(last_swipes_json, last_active_swipe)
+        };
         let gm_config_raw: String = row.get("gm_config_json")?;
         let story_config_raw: String = row.get("story_config_json")?;
         let world_state_raw: String = row.get("world_state_json")?;
@@ -335,6 +362,9 @@ pub fn list_chats(
                     SELECT EXISTS(
                         SELECT 1 FROM messages
                         WHERE chat_id = ?1 AND lower(swipes_json) LIKE ?2
+                    ) OR EXISTS(
+                        SELECT 1 FROM scenes
+                        WHERE chat_id = ?1 AND lower(document_text) LIKE ?2
                     )
                     ",
                     params![summary.id, format!("%{needle}%")],

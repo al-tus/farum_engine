@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, Feather, X } from "lucide-react";
+import { ChevronRight, Feather, Upload, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
+import { useBackHandler } from "../../lib/backHandler";
 import {
   FADE_CRISP,
   SPRING_COLLAPSE,
@@ -17,6 +18,7 @@ import {
 } from "../../types";
 import { AiImportModal, AiImportTriggerButton } from "../gm";
 import { SegmentedControl, TextArea, TextInput } from "../ui";
+import { StoryDocumentIoModal } from "./StoryDocumentIoModal";
 
 interface CreateStoryModalProps {
   isOpen: boolean;
@@ -36,6 +38,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isAiImportOpen, setIsAiImportOpen] = useState(false);
+  const [isFileImportOpen, setIsFileImportOpen] = useState(false);
   const [pendingAiImportPlan, setPendingAiImportPlan] =
     useState<AiImportPlan | null>(null);
   const [pendingPovName, setPendingPovName] = useState<string | null>(null);
@@ -49,13 +52,14 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
       setShowOpeningPassage(false);
       setErrorMsg(null);
       setIsAiImportOpen(false);
+      setIsFileImportOpen(false);
       setPendingAiImportPlan(null);
       setPendingPovName(null);
       return;
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isAiImportOpen) return;
+      if (isAiImportOpen || isFileImportOpen) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
@@ -63,7 +67,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, isAiImportOpen, onClose]);
+  }, [isOpen, isAiImportOpen, isFileImportOpen, onClose]);
 
   const handleAiPlanConfirm = useCallback((plan: AiImportPlan) => {
     if (plan.story) {
@@ -147,6 +151,8 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
     }
   };
 
+  useBackHandler(isOpen && !isAiImportOpen && !isFileImportOpen, onClose, 60);
+
   return (
     <>
       <AnimatePresence>
@@ -160,7 +166,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-0 md:p-4"
           >
             <motion.div
               onClick={(e) => e.stopPropagation()}
@@ -168,25 +174,44 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.975, y: 4 }}
               transition={SPRING_POP}
-              className="w-[700px] max-w-[92vw] max-h-[88vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline overflow-hidden flex flex-col"
+              className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[700px] md:h-auto md:max-w-[92vw] md:max-h-[88vh] md:rounded-[var(--radius-lg)] md:border md:border-hairline bg-canvas overflow-hidden flex flex-col"
             >
-              <header className="px-5 py-3.5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <Feather className="w-4 h-4 text-accent" strokeWidth={1.6} />
-                  <div>
-                    <h2
-                      id="create-story-title"
-                      className="text-[14.5px] font-medium text-primary"
-                    >
-                      Новая История
-                    </h2>
-                    <p className="text-[11.5px] text-muted">
-                      Соавторство прозы со Стилевым паспортом, главами и Кодексом
-                    </p>
+              <header className="px-4 sm:px-5 py-3.5 border-b border-hairline bg-recessed flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 shrink-0">
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Feather className="w-4 h-4 text-accent shrink-0 mt-0.5" strokeWidth={1.6} />
+                    <div className="min-w-0">
+                      <h2
+                        id="create-story-title"
+                        className="text-[14.5px] font-medium text-primary truncate"
+                      >
+                        Новая История
+                      </h2>
+                      <p className="text-[11.5px] text-muted leading-snug">
+                        Соавторство прозы со Стилевым паспортом, главами и Кодексом
+                      </p>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Закрыть"
+                    className="sm:hidden w-8 h-8 -mr-1 -mt-0.5 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" strokeWidth={1.6} />
+                  </button>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setIsFileImportOpen(true)}
+                    title="Создать Историю из файла TXT, Markdown, Word (.docx) или PDF"
+                    className="h-8 sm:h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                    <span>Из файла</span>
+                  </button>
                   <AiImportTriggerButton
                     compact
                     onClick={() => setIsAiImportOpen(true)}
@@ -195,15 +220,15 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                     type="button"
                     onClick={onClose}
                     aria-label="Закрыть"
-                    className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                    className="hidden sm:flex w-7 h-7 rounded-[var(--radius-sm)] items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
                   >
                     <X className="w-4 h-4" strokeWidth={1.6} />
                   </button>
                 </div>
               </header>
 
-              <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="space-y-1">
                     <span className="block text-[11.5px] text-muted">
                       Название Истории *
@@ -454,6 +479,17 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
         context="story_creation"
         existingEntries={[]}
         onConfirmPlan={handleAiPlanConfirm}
+      />
+
+      <StoryDocumentIoModal
+        isOpen={isFileImportOpen}
+        onClose={() => setIsFileImportOpen(false)}
+        initialTab="import"
+        newStoryOnly
+        onImportedNewStory={() => {
+          setIsFileImportOpen(false);
+          onClose();
+        }}
       />
     </>
   );

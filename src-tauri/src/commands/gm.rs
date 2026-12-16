@@ -23,6 +23,8 @@ pub(crate) fn row_to_scene(row: &Row<'_>) -> Result<Scene, rusqlite::Error> {
         pov_entry_id: row.get("pov_entry_id")?,
         narrative_person: row.get("narrative_person")?,
         narrative_tense: row.get("narrative_tense")?,
+        document_json: row.get("document_json").unwrap_or(None),
+        document_text: row.get("document_text").unwrap_or_default(),
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
     })
@@ -36,7 +38,7 @@ pub(crate) fn fetch_scenes_internal(
         "
         SELECT id, chat_id, order_index, title, location_id, context_mode,
                summary, is_closed, pov_mode, pov_entry_id, narrative_person,
-               narrative_tense, created_at, updated_at
+               narrative_tense, document_json, document_text, created_at, updated_at
         FROM scenes
         WHERE chat_id = ?1
         ORDER BY order_index ASC, created_at ASC, rowid ASC
@@ -156,6 +158,8 @@ pub fn create_gm_campaign(
         pov_entry_id: None,
         narrative_person: None,
         narrative_tense: None,
+        document_json: None,
+        document_text: String::new(),
         created_at: now.clone(),
         updated_at: now.clone(),
     };
@@ -322,6 +326,8 @@ pub fn create_scene(
         pov_entry_id: None,
         narrative_person: None,
         narrative_tense: None,
+        document_json: None,
+        document_text: String::new(),
         created_at: now.clone(),
         updated_at: now,
     })
@@ -354,7 +360,7 @@ pub fn update_scene(
             "
             SELECT id, chat_id, order_index, title, location_id, context_mode,
                    summary, is_closed, pov_mode, pov_entry_id, narrative_person,
-                   narrative_tense, created_at, updated_at
+                   narrative_tense, document_json, document_text, created_at, updated_at
             FROM scenes
             WHERE id = ?1
             ",
@@ -532,6 +538,41 @@ pub fn delete_scene(state: State<'_, AppState>, scene_id: String) -> Result<(), 
     Ok(())
 }
 
+pub(crate) fn merge_prosemirror_docs(
+    prev_json: Option<&str>,
+    next_json: Option<&str>,
+) -> Option<String> {
+    let parse_content = |raw: Option<&str>| -> Vec<serde_json::Value> {
+        let Some(s) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+            return Vec::new();
+        };
+        serde_json::from_str::<serde_json::Value>(s)
+            .ok()
+            .and_then(|v| v.get("content").and_then(|c| c.as_array()).cloned())
+            .unwrap_or_default()
+    };
+
+    let mut combined = parse_content(prev_json);
+    let next_nodes = parse_content(next_json);
+    // Drop single trailing empty paragraph before appending non-empty content
+    if !next_nodes.is_empty() && combined.len() == 1 {
+        let is_empty_para = combined[0].get("type").and_then(|t| t.as_str()) == Some("paragraph")
+            && combined[0].get("content").is_none();
+        if is_empty_para {
+            combined.clear();
+        }
+    }
+    combined.extend(next_nodes);
+    if combined.is_empty() {
+        combined.push(serde_json::json!({ "type": "paragraph" }));
+    }
+    serde_json::to_string(&serde_json::json!({
+        "type": "doc",
+        "content": combined,
+    }))
+    .ok()
+}
+
 pub(crate) fn merge_scene_with_previous_internal(
     conn: &mut Connection,
     chat_id: &str,
@@ -555,7 +596,7 @@ pub(crate) fn merge_scene_with_previous_internal(
     let prev_scene_id = scenes[target_idx - 1].id.clone();
     let was_last_scene = target_idx + 1 == scenes.len();
 
-    // 1. Move all messages and encounter logs from target_scene into prev_scene
+    // 1. Move all messages, encounter logs, and Story AI spans from target_scene into prev_scene
     tx.execute(
         "UPDATE messages SET scene_id = ?1 WHERE chat_id = ?2 AND scene_id = ?3",
         params![prev_scene_id, chat_id, scene_id],
@@ -564,6 +605,37 @@ pub(crate) fn merge_scene_with_previous_internal(
         "UPDATE encounter_logs SET scene_id = ?1 WHERE chat_id = ?2 AND scene_id = ?3",
         params![prev_scene_id, chat_id, scene_id],
     )?;
+    tx.execute(
+        "UPDATE story_ai_spans SET scene_id = ?1 WHERE chat_id = ?2 AND scene_id = ?3",
+        params![prev_scene_id, chat_id, scene_id],
+    )?;
+
+    // Merge Story document_json / document_text if both scenes have rich-text documents
+    let prev_scene = &scenes[target_idx - 1];
+    let target_scene = &scenes[target_idx];
+    if prev_scene.document_json.is_some() || target_scene.document_json.is_some() {
+        let merged_text = match (
+            prev_scene.document_text.trim().is_empty(),
+            target_scene.document_text.trim().is_empty(),
+        ) {
+            (true, true) => String::new(),
+            (true, false) => target_scene.document_text.clone(),
+            (false, true) => prev_scene.document_text.clone(),
+            (false, false) => format!(
+                "{}\n\n{}",
+                prev_scene.document_text.trim_end(),
+                target_scene.document_text.trim_start()
+            ),
+        };
+        let merged_json = merge_prosemirror_docs(
+            prev_scene.document_json.as_deref(),
+            target_scene.document_json.as_deref(),
+        );
+        tx.execute(
+            "UPDATE scenes SET document_json = ?1, document_text = ?2, updated_at = ?3 WHERE id = ?4",
+            params![merged_json, merged_text, now, prev_scene_id],
+        )?;
+    }
 
     // 2. Dismiss any pending Archivist patches from the canceled scene split
     tx.execute(

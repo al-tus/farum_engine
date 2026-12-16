@@ -201,8 +201,34 @@ pub struct Scene {
     pub narrative_person: Option<String>,
     #[serde(default)]
     pub narrative_tense: Option<String>,
+    #[serde(default)]
+    pub document_json: Option<String>,
+    #[serde(default)]
+    pub document_text: String,
     pub created_at: String,
     pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StoryAiSpan {
+    pub id: String,
+    pub chat_id: String,
+    pub scene_id: String,
+    pub beat_text: String,
+    pub turn_mode: String,
+    pub swipes: Vec<String>,
+    pub active_swipe: usize,
+    pub model: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoryDocumentPayload {
+    pub scenes: Vec<Scene>,
+    pub spans: Vec<StoryAiSpan>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

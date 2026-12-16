@@ -556,12 +556,6 @@ pub async fn generate_reply_suggestions(
         draft_hint.as_deref(),
     );
 
-    let client = reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(12))
-        .timeout(Duration::from_secs(60))
-        .build()
-        .map_err(|e| AppError::Network(format!("Не удалось создать HTTP-клиент: {e}")))?;
-
     let mut last_err: Option<AppError> = None;
 
     for (base_url, api_key, model_id) in candidates {
@@ -574,7 +568,11 @@ pub async fn generate_reply_suggestions(
             max_tokens: 1500,
         };
 
-        let mut req = client.post(&url).json(&payload);
+        let mut req = state
+            .http_client
+            .post(&url)
+            .timeout(Duration::from_secs(60))
+            .json(&payload);
         if !api_key.is_empty() {
             req = req.bearer_auth(&api_key);
         }

@@ -13,10 +13,11 @@ use uuid::Uuid;
 use crate::commands::chats::{fetch_chat_messages_internal, row_to_character};
 use crate::commands::codex::{fetch_codex_entries_internal, parse_world_state_str};
 use crate::commands::gm::{fetch_scenes_internal, parse_gm_config_str};
-use crate::commands::story::parse_story_config_str;
+use crate::commands::story::{fetch_story_spans_internal, parse_story_config_str};
 use crate::error::AppError;
 use crate::models::{
-    CodexEntry, CodexLink, EncounterLog, GmConfig, Message, Scene, StoryConfig, WorldState,
+    CodexEntry, CodexLink, EncounterLog, GmConfig, Message, Scene, StoryAiSpan, StoryConfig,
+    WorldState,
 };
 use crate::state::AppState;
 
@@ -98,6 +99,8 @@ pub struct ChatBundle {
     pub character: Option<BundleCharacter>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenes: Vec<Scene>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub story_spans: Vec<StoryAiSpan>,
     #[serde(default)]
     pub messages: Vec<Message>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -383,6 +386,12 @@ pub(crate) fn export_chat_bundle_internal(
             (None, None, None, Vec::new(), None, None)
         };
 
+    let story_spans = if mode == "story" {
+        fetch_story_spans_internal(conn, chat_id)?
+    } else {
+        Vec::new()
+    };
+
     let safe_name = sanitize_filename(&title);
     let bundle = ChatBundle {
         format: BUNDLE_FORMAT.to_string(),
@@ -400,6 +409,7 @@ pub(crate) fn export_chat_bundle_internal(
         },
         character,
         scenes,
+        story_spans,
         messages,
         codex,
         world_state,
@@ -656,6 +666,12 @@ pub(crate) fn import_chat_bundle_internal(
     }
 
     // 4. Insert scenes
+    // Pre-generate new IDs for Story AI spans so document_json marks can be remapped cleanly
+    let mut span_id_map: HashMap<String, String> = HashMap::new();
+    for sp in &bundle.story_spans {
+        span_id_map.insert(sp.id.clone(), Uuid::new_v4().to_string());
+    }
+
     for s in &bundle.scenes {
         let new_sid = scene_id_map
             .get(&s.id)
@@ -673,13 +689,20 @@ pub(crate) fn import_chat_bundle_internal(
             "full" | "summary" | "muted" => s.context_mode.as_str(),
             _ => "full",
         };
+        let remapped_doc_json = s.document_json.as_ref().map(|raw| {
+            let mut updated = raw.clone();
+            for (old_id, new_id) in &span_id_map {
+                updated = updated.replace(old_id, new_id);
+            }
+            updated
+        });
         tx.execute(
             "
             INSERT INTO scenes (
                 id, chat_id, order_index, title, location_id, context_mode,
                 summary, is_closed, pov_mode, pov_entry_id, narrative_person,
-                narrative_tense, created_at, updated_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                narrative_tense, document_json, document_text, created_at, updated_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
             ",
             params![
                 new_sid,
@@ -694,8 +717,42 @@ pub(crate) fn import_chat_bundle_internal(
                 remapped_pov_entry,
                 s.narrative_person,
                 s.narrative_tense,
+                remapped_doc_json,
+                s.document_text,
                 if s.created_at.is_empty() { &now } else { &s.created_at },
                 if s.updated_at.is_empty() { &now } else { &s.updated_at },
+            ],
+        )?;
+    }
+
+    // 4b. Insert Story AI spans
+    for sp in &bundle.story_spans {
+        let Some(new_sid) = scene_id_map.get(&sp.scene_id) else {
+            continue;
+        };
+        let new_span_id = span_id_map
+            .get(&sp.id)
+            .cloned()
+            .unwrap_or_else(|| Uuid::new_v4().to_string());
+        let active_i64 = i64::try_from(sp.active_swipe).unwrap_or(0);
+        tx.execute(
+            "
+            INSERT INTO story_ai_spans (
+                id, chat_id, scene_id, beat_text, turn_mode, swipes_json,
+                active_swipe, model, created_at, updated_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+            ",
+            params![
+                new_span_id,
+                new_chat_id,
+                new_sid,
+                sp.beat_text,
+                sp.turn_mode,
+                serde_json::to_string(&sp.swipes)?,
+                active_i64,
+                sp.model,
+                if sp.created_at.is_empty() { &now } else { &sp.created_at },
+                if sp.updated_at.is_empty() { &now } else { &sp.updated_at },
             ],
         )?;
     }

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  ArrowLeft,
   BookOpen,
   Check,
   Eye,
@@ -31,8 +32,11 @@ import {
   setAvatarCacheEntry,
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
+import { useCompactLayout } from "../../hooks/useCompactLayout";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
+import { useBackHandler } from "../../lib/backHandler";
+import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
@@ -477,10 +481,17 @@ export function CodexModal({
     }
   }, [codexEntries, isOpen, selectedId, npcMode, loadEntryDetails]);
 
+  const isCompact = useCompactLayout();
+  const [mobileShowDetail, setMobileShowDetail] = useState(false);
+
   useEffect(() => {
     if (!isOpen) {
       setIsAiImportOpen(false);
+      setMobileShowDetail(false);
       return;
+    }
+    if (initialEntryId || initialCreateType) {
+      setMobileShowDetail(true);
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (isAiImportOpen) return;
@@ -491,7 +502,20 @@ export function CodexModal({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, isAiImportOpen, onClose]);
+  }, [isOpen, isAiImportOpen, initialEntryId, initialCreateType, onClose]);
+
+  useBackHandler(
+    isOpen && !isAiImportOpen,
+    () => {
+      if (isCompact && mobileShowDetail) {
+        setMobileShowDetail(false);
+        return true;
+      }
+      onClose();
+      return true;
+    },
+    60
+  );
 
   const handleCodexAiImport = useCallback(
     async (plan: AiImportPlan) => {
@@ -855,7 +879,7 @@ export function CodexModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-0 md:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -868,18 +892,35 @@ export function CodexModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
-            className="w-[920px] max-w-[94vw] h-[660px] max-h-[88vh] bg-canvas border border-hairline rounded-[10px] flex overflow-hidden"
+            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[920px] md:max-w-[94vw] md:h-[660px] md:max-h-[88vh] md:rounded-[10px] md:border md:border-hairline bg-canvas flex overflow-hidden"
           >
             {/* Left Navigation Column */}
-            <aside className="w-[240px] shrink-0 bg-recessed border-r border-hairline flex flex-col">
+            <aside
+              className={[
+                "w-full md:w-[240px] shrink-0 bg-recessed md:border-r border-hairline flex flex-col",
+                isCompact && mobileShowDetail ? "hidden" : "",
+              ].join(" ")}
+            >
               <div className="h-12 px-3.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 text-[13px] font-medium text-primary">
                   <BookOpen className="w-4 h-4 text-accent" strokeWidth={1.6} />
                   <span>Живой Кодекс</span>
                 </div>
-                <span className="text-[11px] font-mono text-muted">
-                  {codexEntries.length}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-mono text-muted">
+                    {codexEntries.length}
+                  </span>
+                  {isCompact && (
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      aria-label="Закрыть Кодекс"
+                      className="w-8 h-8 -mr-1.5 rounded-md flex items-center justify-center text-muted active:text-primary active:bg-elevated cursor-pointer"
+                    >
+                      <X className="w-4 h-4" strokeWidth={1.6} />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="p-2.5 border-b border-hairline space-y-2 shrink-0">
@@ -938,7 +979,10 @@ export function CodexModal({
                   key={entry.id}
                   entry={entry}
                   isSelected={selectedId === entry.id}
-                  onClick={() => selectExistingEntry(entry, true)}
+                  onClick={() => {
+                    selectExistingEntry(entry, true);
+                    if (isCompact) setMobileShowDetail(true);
+                  }}
                 />
               ))
             )}
@@ -952,11 +996,12 @@ export function CodexModal({
             />
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
                 startNewEntry(
                   categoryFilter === "all" ? "npc" : categoryFilter
-                )
-              }
+                );
+                if (isCompact) setMobileShowDetail(true);
+              }}
               className="flex-1 h-9 rounded-lg bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
@@ -966,9 +1011,24 @@ export function CodexModal({
         </aside>
 
         {/* Right Detail / Dossier / Editor Pane */}
-        <section className="flex-1 min-w-0 flex flex-col bg-canvas overflow-hidden">
-          <header className="h-12 px-5 border-b border-hairline flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2.5 min-w-0">
+        <section
+          className={[
+            "flex-1 min-w-0 flex flex-col bg-canvas overflow-hidden",
+            isCompact && !mobileShowDetail ? "hidden" : "",
+          ].join(" ")}
+        >
+          <header className="h-12 px-3.5 md:px-5 border-b border-hairline flex items-center justify-between gap-2 md:gap-3 shrink-0">
+            <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
+              {isCompact && (
+                <button
+                  type="button"
+                  onClick={() => setMobileShowDetail(false)}
+                  aria-label="Назад к списку Кодекса"
+                  className="w-8 h-8 -ml-1.5 rounded-md flex items-center justify-center text-muted active:text-primary active:bg-elevated cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
+                </button>
+              )}
               <span className="text-[15px] font-semibold text-primary truncate">
                 {draft?.name.trim() || "Новая запись Кодекса"}
               </span>
@@ -1448,7 +1508,7 @@ export function CodexModal({
                       <input
                         ref={editAvatarInputRef}
                         type="file"
-                        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                        accept={ACCEPT_AVATAR_IMAGE}
                         onChange={handleEditAvatarInputChange}
                         className="hidden"
                       />
@@ -1483,12 +1543,18 @@ export function CodexModal({
                             />
                             <span
                               aria-hidden="true"
-                              className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
+                              className="absolute inset-0 bg-black/50 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
                             >
                               <Pencil
                                 className="w-5 h-5 text-primary"
                                 strokeWidth={1.7}
                               />
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="hidden touch-ui:flex absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-primary items-center justify-center pointer-events-none"
+                            >
+                              <Pencil className="w-3 h-3" strokeWidth={1.7} />
                             </span>
                           </button>
                           <button
@@ -1499,7 +1565,7 @@ export function CodexModal({
                             }}
                             title="Убрать фото"
                             aria-label="Убрать фото"
-                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-accent hover:border-accent/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
+                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-accent hover:border-accent/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
                           >
                             <X className="w-3.5 h-3.5" strokeWidth={1.7} />
                           </button>

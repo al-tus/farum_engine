@@ -1,0 +1,381 @@
+import { useEffect, useState } from "react";
+import { ChevronRight, X } from "lucide-react";
+import { useChat } from "../../context/ChatContext";
+import { useSettings } from "../../context/SettingsContext";
+import { useAvatarUrl } from "../../hooks/useAvatarUrl";
+import { estimateTokens, getInitials } from "../../lib/format";
+import { applyMessageMacros } from "../../lib/macros";
+import { MobileBottomSheet } from "./MobileBottomSheet";
+
+interface MobileCharacterInspectorSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onOpenLightbox: () => void;
+  onEditCharacter?: (characterId: string) => void;
+  onOpenConnectionsSettings?: () => void;
+  onOpenGenerationSettings: () => void;
+}
+
+function formatRussianTokens(n: number): string {
+  const mod100 = n % 100;
+  const mod10 = n % 10;
+  let word = "токенов";
+  if (mod100 < 11 || mod100 > 19) {
+    if (mod10 === 1) word = "токен";
+    else if (mod10 >= 2 && mod10 <= 4) word = "токена";
+  }
+  return `${n.toLocaleString("ru-RU")} ${word}`;
+}
+
+export function MobileCharacterInspectorSheet({
+  isOpen,
+  onClose,
+  onOpenLightbox,
+  onEditCharacter,
+  onOpenConnectionsSettings,
+  onOpenGenerationSettings,
+}: MobileCharacterInspectorSheetProps) {
+  const { activeCharacter, activePersonaName } = useChat();
+  const { settings, updateSettings } = useSettings();
+
+  const [tab, setTab] = useState<"persona" | "model">("persona");
+  const [promptOpen, setPromptOpen] = useState(false);
+
+  const avatarUrl = useAvatarUrl(activeCharacter?.avatarPath);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setPromptOpen(false);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    setPromptOpen(false);
+    setTab("persona");
+  }, [activeCharacter?.id]);
+
+  const activeProfile =
+    settings.connections.profiles.find(
+      (p) => p.id === settings.connections.activeProfileId
+    ) ?? settings.connections.profiles[0];
+
+  const modelTitle =
+    activeProfile?.modelId?.trim() || activeProfile?.name || "Модель не выбрана";
+  const providerTitle = activeProfile?.name || "Локальное подключение";
+
+  const tempValue = settings.generation.temperature.enabled
+    ? settings.generation.temperature.value
+    : 0;
+  const tempText = tempValue.toFixed(2).replace(".", ",");
+
+  const cardTokens = activeCharacter
+    ? estimateTokens(
+        [
+          activeCharacter.description,
+          activeCharacter.personality,
+          activeCharacter.scenario,
+          activeCharacter.systemPrompt,
+        ]
+          .filter(Boolean)
+          .join("\n")
+      )
+    : 0;
+
+  const macro = (raw: string) =>
+    applyMessageMacros(raw, activeCharacter?.name, activePersonaName);
+
+  const descriptionText = activeCharacter?.description?.trim()
+    ? macro(activeCharacter.description.trim())
+    : "";
+  const scenarioText = activeCharacter?.scenario?.trim()
+    ? macro(activeCharacter.scenario.trim())
+    : "";
+  const systemPromptText = activeCharacter?.systemPrompt?.trim()
+    ? macro(activeCharacter.systemPrompt.trim())
+    : "";
+
+  const displayName = activeCharacter?.name || "Персонаж";
+  const tagline = activeCharacter?.tagline?.trim() || "";
+  const tags = activeCharacter?.tags ?? [];
+
+  return (
+    <MobileBottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="tall"
+      ariaLabel={`Инспектор: ${displayName}`}
+      backPriority={50}
+      zIndexClass="z-40"
+    >
+      {/* Header */}
+      <header className="shrink-0 pl-5 pr-2 flex items-center gap-4">
+        {avatarUrl ? (
+          <button
+            type="button"
+            onClick={onOpenLightbox}
+            aria-label={`Открыть портрет: ${displayName}`}
+            className="w-[72px] h-[72px] rounded-[20px] overflow-hidden shrink-0 bg-[#2A1512] cursor-pointer"
+          >
+            <img
+              src={avatarUrl}
+              alt={displayName}
+              draggable={false}
+              className="w-full h-full object-cover select-none"
+            />
+          </button>
+        ) : (
+          <span className="w-[72px] h-[72px] rounded-[20px] bg-[#2A1512] text-[#F07A62] text-[24px] font-semibold flex items-center justify-center shrink-0">
+            {getInitials(displayName)}
+          </span>
+        )}
+
+        <div className="flex-1 min-w-0 flex flex-col gap-1">
+          <h1 className="text-[22px] leading-[28px] font-semibold text-[#F2F2F2] truncate">
+            {displayName}
+          </h1>
+          {tagline && (
+            <p className="text-[14px] leading-[20px] text-[#9A9AA0] line-clamp-2">
+              {tagline}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Закрыть инспектор"
+          className="w-12 h-12 shrink-0 self-start flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+        >
+          <X className="w-6 h-6" strokeWidth={1.8} />
+        </button>
+      </header>
+
+      {/* Tags */}
+      {tags.length > 0 && (
+        <div className="shrink-0 flex flex-wrap gap-2 px-5 pt-4">
+          {tags.slice(0, 8).map((tag) => (
+            <span
+              key={tag}
+              className="px-3 py-1.5 rounded-[14px] bg-[#2A1512] text-[#F07A62] text-[13px] leading-[16px]"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Segmented tabs: Персонаж | Модель */}
+      <div className="shrink-0 mx-5 mt-4 p-1 rounded-[16px] bg-[#1A1A1A] flex gap-1">
+        <button
+          type="button"
+          aria-pressed={tab === "persona"}
+          onClick={() => setTab("persona")}
+          className={[
+            "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
+            tab === "persona"
+              ? "bg-[#2E2E2E] text-[#F2F2F2]"
+              : "bg-transparent text-[#9A9AA0]",
+          ].join(" ")}
+        >
+          Персонаж
+        </button>
+        <button
+          type="button"
+          aria-pressed={tab === "model"}
+          onClick={() => setTab("model")}
+          className={[
+            "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
+            tab === "model"
+              ? "bg-[#2E2E2E] text-[#F2F2F2]"
+              : "bg-transparent text-[#9A9AA0]",
+          ].join(" ")}
+        >
+          Модель
+        </button>
+      </div>
+
+      {/* Tab content */}
+      {tab === "persona" ? (
+        <>
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-5 pb-4 flex flex-col gap-5">
+            {descriptionText && (
+              <section className="flex flex-col gap-2">
+                <h2 className="text-[13px] leading-[16px] font-medium text-[#9A9AA0]">
+                  О персонаже
+                </h2>
+                <p className="text-[16px] leading-[24px] text-[#F2F2F2] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {descriptionText}
+                </p>
+              </section>
+            )}
+
+            {scenarioText && (
+              <section className="flex flex-col gap-2">
+                <h2 className="text-[13px] leading-[16px] font-medium text-[#9A9AA0]">
+                  Сценарий
+                </h2>
+                <p className="text-[16px] leading-[24px] text-[#F2F2F2] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {scenarioText}
+                </p>
+              </section>
+            )}
+
+            {!descriptionText && !scenarioText && (
+              <p className="text-[15px] leading-[22px] text-[#9A9AA0]">
+                Описание и сценарий персонажа пока не заполнены.
+              </p>
+            )}
+
+            {systemPromptText && (
+              <section className="rounded-[16px] bg-[#1A1A1A] flex flex-col overflow-hidden">
+                <button
+                  type="button"
+                  aria-expanded={promptOpen}
+                  onClick={() => setPromptOpen((v) => !v)}
+                  className="h-[56px] px-4 flex items-center justify-between text-[16px] text-[#F2F2F2] cursor-pointer"
+                >
+                  <span>Системный промпт</span>
+                  <span className="text-[13px] text-[#F07A62]">
+                    {promptOpen ? "Скрыть" : "Показать"}
+                  </span>
+                </button>
+                {promptOpen && (
+                  <p className="px-4 pb-4 text-[14px] leading-[22px] text-[#B8B8BE] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {systemPromptText}
+                  </p>
+                )}
+              </section>
+            )}
+          </div>
+
+          {activeCharacter && onEditCharacter && (
+            <div className="shrink-0 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#222222]">
+              <button
+                type="button"
+                onClick={() => {
+                  const charId = activeCharacter.id;
+                  onClose();
+                  onEditCharacter(charId);
+                }}
+                className="w-full h-[52px] rounded-[26px] bg-[#DB5A42] active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
+              >
+                Редактировать персонажа
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-5 pb-4 flex flex-col gap-3">
+            {/* Active model card */}
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (onOpenConnectionsSettings) {
+                  onOpenConnectionsSettings();
+                } else {
+                  onOpenGenerationSettings();
+                }
+              }}
+              className="min-h-[72px] px-4 py-3 rounded-[16px] bg-[#1A1A1A] active:bg-[#222222] text-[#F2F2F2] flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <span className="min-w-0 flex flex-col gap-1">
+                <span className="text-[16px] leading-[22px] font-medium truncate">
+                  {modelTitle}
+                </span>
+                <span className="text-[13px] leading-[16px] text-[#9A9AA0] truncate">
+                  {providerTitle}
+                </span>
+              </span>
+              <ChevronRight
+                className="w-5 h-5 text-[#9A9AA0] shrink-0"
+                strokeWidth={1.8}
+              />
+            </button>
+
+            {/* Temperature slider card */}
+            <div className="p-4 rounded-[16px] bg-[#1A1A1A] flex flex-col gap-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <label
+                  htmlFor="mobile-inspector-temp"
+                  className="text-[16px] font-medium text-[#F2F2F2]"
+                >
+                  Разнообразие ответов
+                </label>
+                <span className="text-[16px] font-mono text-[#F07A62]">
+                  {tempText}
+                </span>
+              </div>
+              <input
+                id="mobile-inspector-temp"
+                type="range"
+                min={0}
+                max={2}
+                step={0.05}
+                value={tempValue}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  updateSettings((prev) => ({
+                    ...prev,
+                    generation: {
+                      ...prev.generation,
+                      activePresetId: "custom",
+                      temperature: {
+                        enabled: true,
+                        value: Number(next.toFixed(2)),
+                      },
+                    },
+                  }));
+                }}
+                className="w-full h-[44px] m-0 accent-[#DB5A42] cursor-pointer"
+              />
+              <div className="flex justify-between text-[12px] text-[#9A9AA0]">
+                <span>Точнее</span>
+                <span>Смелее</span>
+              </div>
+              {tempValue === 0 && (
+                <p className="mt-2 text-[13px] leading-[18px] text-[#B8B8BE]">
+                  При нуле повторная генерация почти не меняет ответ.
+                </p>
+              )}
+            </div>
+
+            {/* Context & card token metrics */}
+            <div className="px-4 rounded-[16px] bg-[#1A1A1A] flex flex-col">
+              <div className="min-h-[56px] flex items-center justify-between gap-3 border-b border-[#2A2A2A]">
+                <span className="text-[15px] text-[#F2F2F2]">
+                  Память (контекст)
+                </span>
+                <span className="text-[15px] text-[#9A9AA0]">
+                  {formatRussianTokens(settings.generation.contextLength)}
+                </span>
+              </div>
+              <div className="min-h-[56px] flex items-center justify-between gap-3">
+                <span className="text-[15px] text-[#F2F2F2]">
+                  Карточка персонажа
+                </span>
+                <span className="text-[15px] text-[#9A9AA0]">
+                  ~{formatRussianTokens(cardTokens)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#222222]">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenGenerationSettings();
+              }}
+              className="w-full h-[52px] rounded-[26px] border border-[#2A2A2A] bg-[#1A1A1A] active:bg-[#222222] text-[#F2F2F2] text-[16px] font-medium cursor-pointer"
+            >
+              Все параметры генерации
+            </button>
+          </div>
+        </>
+      )}
+    </MobileBottomSheet>
+  );
+}

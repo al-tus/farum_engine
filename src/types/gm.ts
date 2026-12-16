@@ -63,8 +63,28 @@ export interface Scene {
   povEntryId?: string | null;
   narrativePerson?: NarrativePerson | null;
   narrativeTense?: NarrativeTense | null;
+  documentJson?: string | null;
+  documentText?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface StoryAiSpan {
+  id: string;
+  chatId: string;
+  sceneId: string;
+  beatText: string;
+  turnMode: StoryTurnMode | string;
+  swipes: string[];
+  activeSwipe: number;
+  model: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoryDocumentPayload {
+  scenes: Scene[];
+  spans: StoryAiSpan[];
 }
 
 export const DEFAULT_HIDDEN_RULES: HiddenRule[] = [

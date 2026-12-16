@@ -6,7 +6,11 @@ import {
   CreateCampaignModal,
   type GmInspectorTab,
 } from "./components/gm";
-import { CreateStoryModal, type StoryInspectorTab } from "./components/story";
+import {
+  CreateStoryModal,
+  StoryDocumentCanvas,
+  type StoryInspectorTab,
+} from "./components/story";
 import {
   ChatFeed,
   ChatHeader,
@@ -15,11 +19,14 @@ import {
   InspectorDrawer,
   ReplySuggestionsOverlay,
   Sidebar,
+  TtsMiniPlayer,
 } from "./components/layout";
 import { SettingsModal } from "./components/settings";
 import type { SettingsSectionId } from "./components/settings/SettingsSections";
 import { useChat } from "./context/ChatContext";
+import { useCompactLayout } from "./hooks/useCompactLayout";
 import { useReplySuggestions } from "./hooks/useReplySuggestions";
+import { useBackHandler } from "./lib/backHandler";
 import type { ChatMode, CodexEntryType, MessageContextFlag } from "./types";
 
 export function App() {
@@ -28,6 +35,7 @@ export function App() {
     activeCharacter,
     isGenerating,
     selectChat,
+    clearActiveChat,
     createChat,
     createScene,
     sendMessage,
@@ -36,11 +44,14 @@ export function App() {
     stopGeneration,
   } = useChat();
 
+  const isCompact = useCompactLayout();
+  const prevCompactRef = useRef(isCompact);
+
   const [draft, setDraft] = useState("");
   const [composerFocusSignal, setComposerFocusSignal] = useState(0);
   const [composerHeight, setComposerHeight] = useState(96);
   const composerWrapperRef = useRef<HTMLDivElement>(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => !isCompact);
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const [libraryModalState, setLibraryModalState] = useState<{
     isOpen: boolean;
@@ -122,6 +133,16 @@ export function App() {
     }
   }, [activeChat]);
 
+  useEffect(() => {
+    if (prevCompactRef.current !== isCompact) {
+      prevCompactRef.current = isCompact;
+      setIsSidebarOpen(!isCompact);
+      if (isCompact) {
+        setIsInspectorOpen(false);
+      }
+    }
+  }, [isCompact]);
+
   // Global keyboard shortcuts (Ctrl/Cmd + , | N | B)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -161,6 +182,24 @@ export function App() {
     requestReplySuggestions
   );
 
+  // Android Back button / gesture navigation hierarchy
+  useBackHandler(!isCompact && replySuggestions.isOpen, replySuggestions.close, 90);
+  useBackHandler(
+    isCompact && isInspectorOpen,
+    () => setIsInspectorOpen(false),
+    45
+  );
+  useBackHandler(
+    isCompact && isSidebarOpen,
+    () => setIsSidebarOpen(false),
+    40
+  );
+  useBackHandler(
+    isCompact && Boolean(activeChat),
+    () => clearActiveChat(),
+    20
+  );
+
   useLayoutEffect(() => {
     const el = composerWrapperRef.current;
     if (!el) return;
@@ -181,9 +220,10 @@ export function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex bg-canvas text-primary overflow-hidden select-text">
+    <div className="h-dvh w-full flex bg-canvas text-primary overflow-hidden select-text">
       <Sidebar
         isOpen={isSidebarOpen}
+        isCompact={isCompact}
         onToggleCollapse={() => setIsSidebarOpen((v) => !v)}
         onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
         onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
@@ -196,67 +236,86 @@ export function App() {
         {activeChat ? (
           <>
             <ChatHeader
+              isCompact={isCompact}
+              onOpenSidebar={() => setIsSidebarOpen(true)}
               isInspectorOpen={isInspectorOpen}
               onToggleInspector={() => setIsInspectorOpen((v) => !v)}
               onOpenXRay={openXRay}
               onOpenCodex={() => openCodex()}
               onOpenStylePassport={openStylePassport}
               onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
+              onOpenSettings={() => openSettings("general")}
             />
 
-            <ChatFeed />
+            {isStoryMode ? (
+              <StoryDocumentCanvas />
+            ) : (
+              <>
+                <ChatFeed />
 
-            {!isStoryMode && (
-              <ReplySuggestionsOverlay
-                isOpen={replySuggestions.isOpen}
-                isLoading={replySuggestions.isLoading}
-                suggestions={replySuggestions.suggestions}
-                error={replySuggestions.error}
-                generationId={replySuggestions.generationId}
-                bottomOffset={composerHeight}
-                onRefresh={() => void replySuggestions.refresh(draft)}
-                onSelect={handleSelectSuggestion}
-                onClose={replySuggestions.close}
-              />
+                {!isCompact && (
+                  <ReplySuggestionsOverlay
+                    isOpen={replySuggestions.isOpen}
+                    isLoading={replySuggestions.isLoading}
+                    suggestions={replySuggestions.suggestions}
+                    error={replySuggestions.error}
+                    generationId={replySuggestions.generationId}
+                    bottomOffset={composerHeight}
+                    onRefresh={() => void replySuggestions.refresh(draft)}
+                    onSelect={handleSelectSuggestion}
+                    onClose={replySuggestions.close}
+                  />
+                )}
+              </>
             )}
 
-            <Composer
-              containerRef={composerWrapperRef}
-              value={draft}
-              isGenerating={isGenerating}
-              isGmMode={isGmMode}
-              isStoryMode={isStoryMode}
-              defaultOocTtl={activeChat.gmConfig?.defaultOocTtl ?? 2}
-              isSuggestionsOpen={replySuggestions.isOpen}
-              isLoadingSuggestions={replySuggestions.isLoading}
-              hasSuggestionsFeature={!isStoryMode}
-              focusSignal={composerFocusSignal}
-              placeholder={
-                isStoryMode
-                  ? "Набросок или бит сцены (вплетёт и продолжит главу)…"
-                  : isGmMode
+            <TtsMiniPlayer
+              onOpenVoiceSettings={() => openSettings("voice")}
+            />
+
+            {!isStoryMode && (
+              <Composer
+                containerRef={composerWrapperRef}
+                isCompact={isCompact}
+                value={draft}
+                isGenerating={isGenerating}
+                isGmMode={isGmMode}
+                isStoryMode={false}
+                defaultOocTtl={activeChat.gmConfig?.defaultOocTtl ?? 2}
+                isSuggestionsOpen={replySuggestions.isOpen}
+                isLoadingSuggestions={replySuggestions.isLoading}
+                suggestions={replySuggestions.suggestions}
+                suggestionsError={replySuggestions.error}
+                hasSuggestionsFeature={true}
+                focusSignal={composerFocusSignal}
+                placeholder={
+                  isGmMode
                     ? "Опишите действие или реплику…"
                     : activeCharacter
                       ? `Написать ${activeCharacter.name}…`
                       : "Написать сообщение…"
-              }
-              onChange={setDraft}
-              onSend={handleSend}
-              onContinueScene={() =>
-                void generateReply({ mode: "continueScene" })
-              }
-              onToggleSuggestions={() => replySuggestions.toggle(draft)}
-              onCloseSuggestions={replySuggestions.close}
-              onStop={() => void stopGeneration()}
-              onCreateScene={
-                isGmMode || isStoryMode
-                  ? (title) => createScene(title, true)
-                  : undefined
-              }
-            />
+                }
+                onChange={setDraft}
+                onSend={handleSend}
+                onContinueScene={() =>
+                  void generateReply({ mode: "continueScene" })
+                }
+                onToggleSuggestions={() => replySuggestions.toggle(draft)}
+                onRefreshSuggestions={() => void replySuggestions.refresh(draft)}
+                onSelectSuggestion={handleSelectSuggestion}
+                onCloseSuggestions={replySuggestions.close}
+                onStop={() => void stopGeneration()}
+                onCreateScene={
+                  isGmMode ? (title) => createScene(title, true) : undefined
+                }
+              />
+            )}
           </>
         ) : (
           <HomeScreen
+            isCompact={isCompact}
+            onOpenSidebar={() => setIsSidebarOpen(true)}
+            onOpenSettings={() => openSettings("general")}
             onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
             onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
             onOpenCreateStory={() => setIsStoryModalOpen(true)}
@@ -267,6 +326,8 @@ export function App() {
       {activeChat && (
         <InspectorDrawer
           isOpen={isInspectorOpen}
+          isCompact={isCompact}
+          onClose={() => setIsInspectorOpen(false)}
           activeGmTab={gmInspectorTab}
           onChangeGmTab={setGmInspectorTab}
           activeStoryTab={storyInspectorTab}
@@ -274,6 +335,10 @@ export function App() {
           onOpenCodex={openCodex}
           onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
           onOpenArchivistSettings={() => openSettings("assistants")}
+          onEditCharacter={(characterId) =>
+            setLibraryModalState({ isOpen: true, editCharacterId: characterId })
+          }
+          onOpenConnectionsSettings={() => openSettings("connections")}
           onOpenGenerationSettings={() => openSettings("generation")}
         />
       )}

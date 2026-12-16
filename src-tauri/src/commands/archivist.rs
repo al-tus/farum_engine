@@ -32,6 +32,7 @@ pub async fn test_archivist_connection(state: State<'_, AppState>) -> Result<Str
     let (_, _, model_id) = resolve_archivist_endpoint(&settings)?;
 
     let raw = call_archivist_completion(
+        &state.http_client,
         &settings,
         "Ответь строго валидным JSON-объектом вида {\"ok\": true} без пояснений.".to_string(),
         "Тест соединения Архивариуса. Верни строго {\"ok\": true}.".to_string(),
@@ -125,7 +126,8 @@ pub async fn run_archivist(
     };
     let _ = (&chat_title, &world_state, &codex_entries);
 
-    let raw_response = call_archivist_completion(&settings, sys_prompt, user_prompt).await?;
+    let raw_response =
+        call_archivist_completion(&state.http_client, &settings, sys_prompt, user_prompt).await?;
     let patch = parse_archivist_patch_json(&raw_response)?;
 
     let mut conn = state.lock_db()?;
@@ -176,11 +178,11 @@ pub async fn summarize_scene(
     let (sys_prompt, user_prompt) = {
         let conn = state.lock_db()?;
         crate::commands::personas::apply_chat_persona_to_settings(&conn, &chat_id, &mut settings)?;
-        let chat_title: String = conn
+        let (chat_title, chat_mode): (String, String) = conn
             .query_row(
-                "SELECT title FROM chats WHERE id = ?1",
+                "SELECT title, mode FROM chats WHERE id = ?1",
                 params![chat_id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?
             .ok_or_else(|| AppError::NotFound(format!("Чат {chat_id} не найден")))?;
@@ -190,7 +192,7 @@ pub async fn summarize_scene(
                 "
                 SELECT id, chat_id, order_index, title, location_id, context_mode,
                        summary, is_closed, pov_mode, pov_entry_id, narrative_person,
-                       narrative_tense, created_at, updated_at
+                       narrative_tense, document_json, document_text, created_at, updated_at
                 FROM scenes
                 WHERE id = ?1 AND chat_id = ?2
                 ",
@@ -200,22 +202,47 @@ pub async fn summarize_scene(
             .optional()?
             .ok_or_else(|| AppError::NotFound(format!("Сцена {scene_id} не найдена")))?;
 
-        let all_messages = fetch_chat_messages_internal(&conn, &chat_id)?;
-        let gm_config = parse_gm_config_str("{}").unwrap_or_default();
-        let scope = ArchivistScope::Scene {
-            scene_id: scene_id.clone(),
-        };
-        let selected = select_messages_for_scope(&all_messages, &gm_config, &scope);
-        if selected.is_empty() {
-            return Err(AppError::Validation(
-                "В этой сцене нет каноничных сообщений для сводки.".to_string(),
-            ));
-        }
+        if chat_mode == "story" && !scene.document_text.trim().is_empty() {
+            let synthetic = crate::models::Message {
+                id: format!("doc-{}", scene.id),
+                chat_id: chat_id.clone(),
+                role: "assistant".to_string(),
+                swipes: vec![scene.document_text.trim().to_string()],
+                active_swipe: 0,
+                model: None,
+                token_count: None,
+                scene_id: Some(scene.id.clone()),
+                context_flag: "normal".to_string(),
+                ooc_ttl: None,
+                gm_hidden_notes: None,
+                author_draft: None,
+                turn_mode: None,
+                created_at: scene.created_at.clone(),
+                updated_at: scene.updated_at.clone(),
+            };
+            build_summarize_scene_prompts(&settings, &chat_title, &scene.title, &[&synthetic])
+        } else {
+            let all_messages = fetch_chat_messages_internal(&conn, &chat_id)?;
+            let gm_config = parse_gm_config_str("{}").unwrap_or_default();
+            let scope = ArchivistScope::Scene {
+                scene_id: scene_id.clone(),
+            };
+            let mut selected = select_messages_for_scope(&all_messages, &gm_config, &scope);
+            if chat_mode == "story" {
+                selected.retain(|m| m.role == "assistant");
+            }
+            if selected.is_empty() {
+                return Err(AppError::Validation(
+                    "В этой сцене нет каноничных сообщений для сводки.".to_string(),
+                ));
+            }
 
-        build_summarize_scene_prompts(&settings, &chat_title, &scene.title, &selected)
+            build_summarize_scene_prompts(&settings, &chat_title, &scene.title, &selected)
+        }
     };
 
-    let raw_response = call_archivist_completion(&settings, sys_prompt, user_prompt).await?;
+    let raw_response =
+        call_archivist_completion(&state.http_client, &settings, sys_prompt, user_prompt).await?;
     let summary_text = if let Some(slice) = extract_json_slice(&raw_response) {
         if let Ok(parsed) = serde_json::from_str::<SummaryResponseJson>(slice) {
             parsed
@@ -247,7 +274,7 @@ pub async fn summarize_scene(
             "
             SELECT id, chat_id, order_index, title, location_id, context_mode,
                    summary, is_closed, pov_mode, pov_entry_id, narrative_person,
-                   narrative_tense, created_at, updated_at
+                   narrative_tense, document_json, document_text, created_at, updated_at
             FROM scenes
             WHERE id = ?1
             ",

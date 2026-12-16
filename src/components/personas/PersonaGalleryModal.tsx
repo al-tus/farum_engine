@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
+import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_PANEL } from "../../lib/motion";
 import type { Persona } from "../../types";
 import { PersonaPortraitCardVisual } from "./PersonaAvatar";
@@ -127,6 +128,8 @@ export function PersonaGalleryModal({
 
   if (typeof document === "undefined") return null;
 
+  useBackHandler(isOpen, onClose, 70);
+
   return createPortal(
     <AnimatePresence>
       {isOpen && (
@@ -139,14 +142,14 @@ export function PersonaGalleryModal({
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-0 md:p-4"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.965, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 8 }}
             transition={SPRING_PANEL}
-            className="w-full max-w-[760px] max-h-[82vh] rounded-xl border border-hairline bg-surface shadow-2xl flex flex-col overflow-hidden"
+            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:h-auto md:max-w-[760px] md:max-h-[82vh] md:rounded-xl md:border md:border-hairline bg-surface bg-canvas shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-hairline shrink-0">
@@ -267,8 +270,8 @@ export function PersonaGalleryModal({
                             )}
                           </div>
 
-                          {/* Top-right hover actions */}
-                          <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
+                          {/* Top-right hover actions (always visible on touch devices) */}
+                          <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-ui:opacity-100 transition-opacity duration-150">
                             {!persona.isDefault && (
                               <button
                                 type="button"

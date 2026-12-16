@@ -7,7 +7,7 @@ use base64::Engine;
 use chrono::Utc;
 use flate2::read::ZlibDecoder;
 use rusqlite::params;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use tauri::State;
 use uuid::Uuid;
 
@@ -16,6 +16,40 @@ use crate::models::Character;
 use crate::state::AppState;
 
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+
+/// Accepts binary payloads either as a Base64 string (compact, fast on mobile WebView IPC)
+/// or as a raw byte array (`Vec<u8>`) for full backwards compatibility.
+#[derive(Debug, Clone)]
+pub struct BinaryPayload(pub Vec<u8>);
+
+impl<'de> Deserialize<'de> for BinaryPayload {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum RawPayload {
+            Base64(String),
+            Bytes(Vec<u8>),
+        }
+
+        match RawPayload::deserialize(deserializer)? {
+            RawPayload::Bytes(bytes) => Ok(BinaryPayload(bytes)),
+            RawPayload::Base64(b64) => {
+                let trimmed = b64.trim();
+                let payload = trimmed
+                    .split_once(";base64,")
+                    .map(|(_, rest)| rest)
+                    .unwrap_or(trimmed);
+                let decoded = STANDARD
+                    .decode(payload)
+                    .map_err(serde::de::Error::custom)?;
+                Ok(BinaryPayload(decoded))
+            }
+        }
+    }
+}
 
 #[derive(Debug, Default, Deserialize)]
 struct CardV1Fields {
@@ -304,8 +338,9 @@ fn parse_card_fields(json_str: &str) -> Result<CardV1Fields, AppError> {
 pub fn import_character_card(
     state: State<'_, AppState>,
     file_name: String,
-    file_bytes: Vec<u8>,
+    file_bytes: BinaryPayload,
 ) -> Result<Character, AppError> {
+    let file_bytes = file_bytes.0;
     let is_png = is_png_bytes(&file_name, &file_bytes);
 
     let json_str = if is_png {
@@ -550,7 +585,7 @@ fn save_avatar_internal(
 pub fn save_character_avatar(
     state: State<'_, AppState>,
     file_name: String,
-    file_bytes: Vec<u8>,
+    file_bytes: BinaryPayload,
     character_id: Option<String>,
     previous_avatar_path: Option<String>,
 ) -> Result<String, AppError> {
@@ -558,14 +593,20 @@ pub fn save_character_avatar(
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| Uuid::new_v4().to_string());
-    save_avatar_internal(&state, &file_name, &file_bytes, target_id, previous_avatar_path)
+    save_avatar_internal(
+        &state,
+        &file_name,
+        &file_bytes.0,
+        target_id,
+        previous_avatar_path,
+    )
 }
 
 #[tauri::command]
 pub fn save_codex_avatar(
     state: State<'_, AppState>,
     file_name: String,
-    file_bytes: Vec<u8>,
+    file_bytes: BinaryPayload,
     entry_id: Option<String>,
     previous_avatar_path: Option<String>,
 ) -> Result<String, AppError> {
@@ -574,14 +615,20 @@ pub fn save_codex_avatar(
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| Uuid::new_v4().to_string());
     let target_id = format!("codex-{base_id}");
-    save_avatar_internal(&state, &file_name, &file_bytes, target_id, previous_avatar_path)
+    save_avatar_internal(
+        &state,
+        &file_name,
+        &file_bytes.0,
+        target_id,
+        previous_avatar_path,
+    )
 }
 
 #[tauri::command]
 pub fn save_persona_avatar(
     state: State<'_, AppState>,
     file_name: String,
-    file_bytes: Vec<u8>,
+    file_bytes: BinaryPayload,
     persona_id: Option<String>,
     previous_avatar_path: Option<String>,
 ) -> Result<String, AppError> {
@@ -590,7 +637,13 @@ pub fn save_persona_avatar(
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| Uuid::new_v4().to_string());
     let target_id = format!("persona-{base_id}");
-    save_avatar_internal(&state, &file_name, &file_bytes, target_id, previous_avatar_path)
+    save_avatar_internal(
+        &state,
+        &file_name,
+        &file_bytes.0,
+        target_id,
+        previous_avatar_path,
+    )
 }
 
 #[cfg(test)]
@@ -711,5 +764,15 @@ mod tests {
         assert!(msg.contains("IHDR"));
         assert!(msg.contains("IDAT"));
         assert!(msg.contains("tEXt:Software"));
+    }
+
+    #[test]
+    fn binary_payload_deserializes_base64_and_byte_arrays() {
+        let from_b64: BinaryPayload =
+            serde_json::from_str(&format!("\"{}\"", STANDARD.encode(b"fatum-png"))).unwrap();
+        assert_eq!(from_b64.0, b"fatum-png");
+
+        let from_arr: BinaryPayload = serde_json::from_str("[137, 80, 78, 71]").unwrap();
+        assert_eq!(from_arr.0, vec![137, 80, 78, 71]);
     }
 }

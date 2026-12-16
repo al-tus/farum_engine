@@ -1,0 +1,277 @@
+import { AnimatePresence, motion } from "motion/react";
+import {
+  AlertCircle,
+  FastForward,
+  Feather,
+  Loader2,
+  Sparkles,
+  Square,
+  Volume2,
+  X,
+} from "lucide-react";
+import { SPRING_POP } from "../../../lib/motion";
+import type { StoryTurnMode } from "../../../types";
+import type { ChapterSelectionState } from "./StoryChapterEditor";
+
+interface StorySelectionBarProps {
+  visible: boolean;
+  isCompact?: boolean;
+  isTouchUi?: boolean;
+  selection: ChapterSelectionState | null;
+  isGenerating: boolean;
+  generationError: string | null;
+  ttsEnabled: boolean;
+  onTransformSelection: (mode: StoryTurnMode) => void;
+  onContinueFromCursor: () => void;
+  onSpeakSelection: (text: string) => void;
+  onStopGeneration: () => void;
+  onRetryError: () => void;
+  onClearError: () => void;
+}
+
+export function StorySelectionBar({
+  visible,
+  isCompact = false,
+  isTouchUi = false,
+  selection,
+  isGenerating,
+  generationError,
+  ttsEnabled,
+  onTransformSelection,
+  onContinueFromCursor,
+  onSpeakSelection,
+  onStopGeneration,
+  onRetryError,
+  onClearError,
+}: StorySelectionBarProps) {
+  const hasExplicitSelection = Boolean(
+    selection && !selection.isEmpty && selection.selectedText.length > 0
+  );
+  const hasParagraphText = Boolean(
+    selection && selection.isEmpty && selection.paragraphText.length > 0
+  );
+
+  const shouldShow =
+    visible &&
+    (isGenerating ||
+      Boolean(generationError) ||
+      hasExplicitSelection ||
+      hasParagraphText ||
+      Boolean(selection));
+
+  // Prevent Android WebView / touch tap from stealing focus and clearing the editor selection before onClick fires
+  const preserveSelection = (e: React.SyntheticEvent) => {
+    e.preventDefault();
+  };
+
+  const pillBtnHeight = isTouchUi ? "h-9" : "h-7";
+  const iconBtnSize = isTouchUi ? "w-9 h-9" : "w-7 h-7";
+
+  return (
+    <AnimatePresence>
+      {shouldShow && (
+        <motion.div
+          key="story-selection-bar"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 10 }}
+          transition={SPRING_POP}
+          onClick={(e) => e.stopPropagation()}
+          className={[
+            "absolute left-0 right-0 z-30 pointer-events-none px-3 sm:px-6",
+            isCompact
+              ? "bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
+              : "bottom-4",
+          ].join(" ")}
+        >
+          <div className="pointer-events-auto max-w-[var(--reading-max-width)] mx-auto flex flex-col items-center gap-2">
+            {/* Inline error toast (never erases author text on the canvas) */}
+            {generationError && !isGenerating && (
+              <div className="w-full rounded-[var(--radius-md)] bg-elevated/95 backdrop-blur-md border border-accent/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertCircle
+                    className="w-4 h-4 text-accent shrink-0 mt-0.5"
+                    strokeWidth={1.7}
+                  />
+                  <span className="text-[12.5px] leading-[1.45] text-primary [overflow-wrap:anywhere]">
+                    {generationError}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onPointerDown={preserveSelection}
+                    onMouseDown={preserveSelection}
+                    onClick={onRetryError}
+                    className={[
+                      pillBtnHeight,
+                      "px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary cursor-pointer",
+                    ].join(" ")}
+                  >
+                    Повторить
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClearError}
+                    aria-label="Скрыть ошибку"
+                    className={[
+                      iconBtnSize,
+                      "rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary cursor-pointer",
+                    ].join(" ")}
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Compact floating action pill */}
+            <div className="rounded-full bg-elevated/95 backdrop-blur-md border border-hairline shadow-[0_10px_30px_rgba(0,0,0,0.45)] px-2 py-1.5 flex items-center gap-1.5 flex-wrap justify-center">
+              {isGenerating ? (
+                <>
+                  <span className="pl-2 pr-1 text-[12px] font-mono text-muted inline-flex items-center gap-1.5">
+                    <Loader2
+                      className="w-3.5 h-3.5 animate-spin text-accent"
+                      strokeWidth={1.8}
+                    />
+                    <span>Соавтор пишет…</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onStopGeneration}
+                    className={[
+                      pillBtnHeight,
+                      "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                    ].join(" ")}
+                  >
+                    <Square className="w-3 h-3 fill-current" strokeWidth={1.7} />
+                    <span>Остановить</span>
+                  </button>
+                </>
+              ) : hasExplicitSelection ? (
+                <>
+                  <button
+                    type="button"
+                    onPointerDown={preserveSelection}
+                    onMouseDown={preserveSelection}
+                    onClick={() => onTransformSelection("weave")}
+                    title={
+                      isTouchUi
+                        ? "Преобразовать выделенный текст в прозу"
+                        : "Преобразовать выделенный текст/бит в прозу (Ctrl+Enter)"
+                    }
+                    className={[
+                      pillBtnHeight,
+                      "px-3.5 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                    ].join(" ")}
+                  >
+                    <Feather className="w-3.5 h-3.5" strokeWidth={1.8} />
+                    <span>Преобразовать</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onPointerDown={preserveSelection}
+                    onMouseDown={preserveSelection}
+                    onClick={() => onTransformSelection("polish")}
+                    title="Отшлифовать слог выделенного фрагмента без новых событий"
+                    className={[
+                      pillBtnHeight,
+                      "px-3 rounded-full border border-hairline bg-recessed hover:bg-canvas text-[12.5px] sm:text-[12px] text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                    ].join(" ")}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                    <span>Шлифовать</span>
+                  </button>
+
+                  {ttsEnabled && selection && (
+                    <button
+                      type="button"
+                      onPointerDown={preserveSelection}
+                      onMouseDown={preserveSelection}
+                      onClick={() => onSpeakSelection(selection.selectedText)}
+                      title="Озвучить выделенный текст"
+                      aria-label="Озвучить выделенный текст"
+                      className={[
+                        iconBtnSize,
+                        "rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-recessed cursor-pointer",
+                      ].join(" ")}
+                    >
+                      <Volume2 className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    </button>
+                  )}
+                </>
+              ) : hasParagraphText ? (
+                <>
+                  <button
+                    type="button"
+                    onPointerDown={preserveSelection}
+                    onMouseDown={preserveSelection}
+                    onClick={() => onTransformSelection("weave")}
+                    title={
+                      isTouchUi
+                        ? "Преобразовать текущий абзац как бит сцены"
+                        : "Преобразовать текущий абзац как бит сцены (Ctrl+Enter)"
+                    }
+                    className={[
+                      pillBtnHeight,
+                      "px-3.5 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                    ].join(" ")}
+                  >
+                    <Feather className="w-3.5 h-3.5" strokeWidth={1.8} />
+                    <span>{isCompact ? "Преобразовать" : "Преобразовать абзац"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onPointerDown={preserveSelection}
+                    onMouseDown={preserveSelection}
+                    onClick={() => onTransformSelection("polish")}
+                    title="Отшлифовать текущий абзац"
+                    className={[
+                      pillBtnHeight,
+                      "px-3 rounded-full border border-hairline bg-recessed hover:bg-canvas text-[12.5px] sm:text-[12px] text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                    ].join(" ")}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                    <span>Шлифовать</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onPointerDown={preserveSelection}
+                    onMouseDown={preserveSelection}
+                    onClick={onContinueFromCursor}
+                    title="Продолжить главу с позиции курсора"
+                    className={[
+                      pillBtnHeight,
+                      "px-2.5 rounded-full text-[12.5px] sm:text-[12px] text-muted hover:text-primary hover:bg-recessed inline-flex items-center gap-1.5 cursor-pointer",
+                    ].join(" ")}
+                  >
+                    <FastForward className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    {!isCompact && <span>Продолжить</span>}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onPointerDown={preserveSelection}
+                  onMouseDown={preserveSelection}
+                  onClick={onContinueFromCursor}
+                  title="Попросить соавтора продолжить главу"
+                  className={[
+                    pillBtnHeight,
+                    "px-3.5 rounded-full text-[12.5px] sm:text-[12px] text-muted hover:text-primary hover:bg-recessed inline-flex items-center gap-1.5 cursor-pointer",
+                  ].join(" ")}
+                >
+                  <FastForward className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                  <span>Продолжить главу</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

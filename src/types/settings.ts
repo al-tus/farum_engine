@@ -126,6 +126,37 @@ export interface SuggestionsSettings {
   customPrompt: string | null;
 }
 
+export type TtsProvider = "system" | "openai_compatible";
+
+export type TtsFilterMode = "all" | "dialogue_only";
+
+export type TtsAudioFormat = "mp3" | "opus" | "wav";
+
+export interface TtsVoiceOption {
+  id: string;
+  name: string;
+  lang?: string;
+  local?: boolean;
+}
+
+export interface TtsSettings {
+  enabled: boolean;
+  provider: TtsProvider;
+  autoPlay: boolean;
+  filterMode: TtsFilterMode;
+  speed: number;
+  volume: number;
+  duckBackgroundMusic: boolean;
+  systemVoiceId: string | null;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  voice: string;
+  format: TtsAudioFormat;
+  localServerAutoStart: boolean;
+  localServerCommand: string;
+}
+
 export interface AppSettings {
   version: number;
   general: GeneralSettings;
@@ -135,4 +166,5 @@ export interface AppSettings {
   prompts: PromptsSettings;
   archivist: ArchivistSettings;
   suggestions: SuggestionsSettings;
+  tts: TtsSettings;
 }

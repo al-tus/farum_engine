@@ -9,6 +9,8 @@ import {
 } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useSettings } from "../context/SettingsContext";
+import { useTts } from "../context/TtsContext";
+import { isAndroidPlatform } from "../lib/platform";
 import { isTauriRuntime, scanMusicFolder } from "../lib/tauriApi";
 
 export interface BackgroundMusicState {
@@ -39,8 +41,11 @@ function shuffleTracks(items: string[], avoidFirst: string | null): string[] {
 }
 
 function useBackgroundMusicEngine(): BackgroundMusicState {
+  const isAndroid = isAndroidPlatform();
   const { settings } = useSettings();
+  const { isSpeaking } = useTts();
   const { musicEnabled, musicFolderPath, musicVolume } = settings.general;
+  const shouldDuck = isSpeaking && settings.tts.duckBackgroundMusic;
 
   const [tracks, setTracks] = useState<string[]>([]);
   const [isScanning, setIsScanning] = useState(false);
@@ -53,8 +58,10 @@ function useBackgroundMusicEngine(): BackgroundMusicState {
   const consecutiveErrorsRef = useRef(0);
   const ignoreErrorRef = useRef(false);
   const shouldPlayRef = useRef(false);
-  const volumeRef = useRef(Math.max(0, Math.min(1, musicVolume / 100)));
-  volumeRef.current = Math.max(0, Math.min(1, musicVolume / 100));
+  const duckFactor = shouldDuck ? 0.22 : 1;
+  const targetVolume = Math.max(0, Math.min(1, (musicVolume / 100) * duckFactor));
+  const volumeRef = useRef(targetVolume);
+  volumeRef.current = targetVolume;
 
   const clearUnlockListenersRef = useRef<(() => void) | null>(null);
 
@@ -128,8 +135,9 @@ function useBackgroundMusicEngine(): BackgroundMusicState {
     }
   };
 
-  // Initialize single background Audio element once
+  // Initialize single background Audio element once (desktop only)
   useEffect(() => {
+    if (isAndroid) return;
     const audio = new Audio();
     audio.preload = "auto";
     audioRef.current = audio;
@@ -177,6 +185,7 @@ function useBackgroundMusicEngine(): BackgroundMusicState {
 
   // Scan music folder whenever musicFolderPath changes (and on initial load)
   useEffect(() => {
+    if (isAndroid) return;
     let cancelled = false;
     const audio = audioRef.current;
 
@@ -240,15 +249,39 @@ function useBackgroundMusicEngine(): BackgroundMusicState {
     };
   }, [musicFolderPath]);
 
-  // Apply volume updates instantaneously without interrupting current playback
+  // Smoothly apply volume updates and TTS audio ducking without interrupting playback
   useEffect(() => {
+    if (isAndroid) return;
     const audio = audioRef.current;
     if (!audio) return;
-    audio.volume = Math.max(0, Math.min(1, musicVolume / 100));
-  }, [musicVolume]);
+
+    const startVol = audio.volume;
+    const endVol = targetVolume;
+    if (Math.abs(endVol - startVol) < 0.005) {
+      audio.volume = endVol;
+      return;
+    }
+
+    const durationMs = shouldDuck ? 220 : 420;
+    const startedAt = performance.now();
+    let rafId = 0;
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startedAt) / durationMs);
+      const eased = 1 - (1 - t) * (1 - t);
+      audio.volume = Math.max(0, Math.min(1, startVol + (endVol - startVol) * eased));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isAndroid, targetVolume, shouldDuck]);
 
   // Coordinate play / pause state
   useEffect(() => {
+    if (isAndroid) return;
     const shouldPlay =
       musicEnabled && musicVolume > 0 && tracks.length > 0 && !isScanning;
     shouldPlayRef.current = shouldPlay;

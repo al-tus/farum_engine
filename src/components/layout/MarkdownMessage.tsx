@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { copyTextToClipboard } from "../../lib/clipboard";
 
 interface MarkdownMessageProps {
   content: string;
@@ -18,12 +19,10 @@ function CodeBlock({
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
+    const ok = await copyTextToClipboard(code);
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Ignore clipboard restriction
     }
   };
 

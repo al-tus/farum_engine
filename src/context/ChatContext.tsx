@@ -19,6 +19,7 @@ import {
   FALLBACK_MESSAGES,
   FALLBACK_PERSONAS,
 } from "../data/mock";
+import { exportTextFile } from "../lib/fileExport";
 import {
   acknowledgeAiUpdate as ipcAcknowledgeAiUpdate,
   addEncounterLog as ipcAddEncounterLog,
@@ -40,11 +41,13 @@ import {
   deleteMessage as ipcDeleteMessage,
   deletePersona as ipcDeletePersona,
   deleteScene as ipcDeleteScene,
+  deleteStorySpan as ipcDeleteStorySpan,
   exportChatBundle as ipcExportChatBundle,
   generateReply as ipcGenerateReply,
   generateReplySuggestions as ipcGenerateReplySuggestions,
   getChatMessages as ipcGetChatMessages,
   getLocationDossier as ipcGetLocationDossier,
+  getStoryDocument as ipcGetStoryDocument,
   importCharacterCard as ipcImportCharacterCard,
   importChatBundle as ipcImportChatBundle,
   isTauriRuntime,
@@ -61,12 +64,15 @@ import {
   rejectArchivistPatch as ipcRejectArchivistPatch,
   renameChat as ipcRenameChat,
   runArchivist as ipcRunArchivist,
+  saveStoryChapterDoc as ipcSaveStoryChapterDoc,
   setChatPersona as ipcSetChatPersona,
   setDefaultPersona as ipcSetDefaultPersona,
   setMessageContextFlag as ipcSetMessageContextFlag,
   summarizeScene as ipcSummarizeScene,
   switchMessageSwipe as ipcSwitchMessageSwipe,
+  switchStorySpanSwipe as ipcSwitchStorySpanSwipe,
   toggleEntryActiveInScene as ipcToggleEntryActiveInScene,
+  transformStorySpan as ipcTransformStorySpan,
   updateGmConfig as ipcUpdateGmConfig,
   updateGmScratchpad as ipcUpdateGmScratchpad,
   updateMessageContent as ipcUpdateMessageContent,
@@ -76,8 +82,10 @@ import {
   upsertCharacter as ipcUpsertCharacter,
   upsertCodexEntry as ipcUpsertCodexEntry,
   upsertPersona as ipcUpsertPersona,
+  upsertStorySpan as ipcUpsertStorySpan,
 } from "../lib/tauriApi";
 import {
+  createDefaultStoryConfig,
   createDefaultWorldState,
   type ActiveStreamState,
   type ApplyPatchResult,
@@ -105,6 +113,7 @@ import {
   type Scene,
   type SceneContextMode,
   type ScenePovMode,
+  type StoryAiSpan,
   type StoryConfig,
   type StoryTurnMode,
   type WorldState,
@@ -130,6 +139,7 @@ interface ChatContextValue {
   activeChat: ChatSummary | null;
   activeCharacter: Character | null;
   scenes: Scene[];
+  storySpans: StoryAiSpan[];
   codexEntries: CodexEntry[];
   worldState: WorldState;
   gmScratchpad: string;
@@ -157,6 +167,7 @@ interface ChatContextValue {
   clearGenerationError: () => void;
   retryLastGeneration: () => Promise<void>;
   selectChat: (chatId: string) => Promise<void>;
+  clearActiveChat: () => void;
   createChat: (
     characterId?: string | null,
     title?: string | null
@@ -173,11 +184,59 @@ interface ChatContextValue {
     openingPassage?: string | null,
     firstChapterTitle?: string | null
   ) => Promise<string>;
+  importStoryAsNew: (
+    title: string,
+    chapters: Array<{
+      title: string;
+      documentJson: string;
+      documentText: string;
+    }>,
+    storyConfig?: StoryConfig
+  ) => Promise<string>;
+  appendChaptersToActiveStory: (
+    chapters: Array<{
+      title: string;
+      documentJson: string;
+      documentText: string;
+    }>
+  ) => Promise<Scene[]>;
   updateStoryConfig: (chatId: string, storyConfig: StoryConfig) => Promise<void>;
   addStoryManualFragment: (
     content: string,
     sceneId?: string | null
   ) => Promise<void>;
+  saveStoryChapterDoc: (
+    sceneId: string,
+    documentJson: string,
+    documentText: string
+  ) => Promise<Scene | null>;
+  upsertStorySpan: (params: {
+    sceneId: string;
+    spanId?: string | null;
+    beatText: string;
+    turnMode?: StoryTurnMode | string | null;
+    swipes: string[];
+    activeSwipe?: number | null;
+    model?: string | null;
+  }) => Promise<StoryAiSpan | null>;
+  switchStorySpanSwipe: (
+    spanId: string,
+    swipeIndex: number
+  ) => Promise<StoryAiSpan | null>;
+  deleteStorySpan: (spanId: string) => Promise<void>;
+  transformStorySpan: (
+    params: {
+      sceneId: string;
+      spanId?: string | null;
+      turnMode: StoryTurnMode;
+      beatText: string;
+      prefixText: string;
+      suffixText: string;
+    },
+    callbacks?: {
+      onDelta?: (accumulatedText: string, isThinking: boolean) => void;
+    }
+  ) => Promise<StoryAiSpan | null>;
   applyAiImport: (
     chatId: string,
     plan: AiImportPlan,
@@ -324,6 +383,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }, 350);
   }, []);
   const [scenes, setScenes] = useState<Scene[]>([]);
+  const [storySpans, setStorySpans] = useState<StoryAiSpan[]>([]);
   const [codexEntries, setCodexEntries] = useState<CodexEntry[]>([]);
   const [contextPreviewByChat, setContextPreviewByChat] = useState<
     Record<string, ContextPreview | undefined>
@@ -390,6 +450,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   });
   const fallbackChatsRef = useRef<ChatSummary[]>([...FALLBACK_CHATS]);
   const fallbackScenesRef = useRef<Record<string, Scene[]>>({});
+  const fallbackStorySpansRef = useRef<Record<string, StoryAiSpan[]>>({});
   const fallbackCodexRef = useRef<Record<string, CodexEntry[]>>({});
   const fallbackLinksRef = useRef<Record<string, CodexLink[]>>({});
   const fallbackEncountersRef = useRef<Record<string, EncounterLog[]>>({});
@@ -418,6 +479,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       if (!chatId) {
         setRawMessages([]);
         setScenes([]);
+        setStorySpans([]);
         setCodexEntries([]);
         setPendingPatches([]);
         return;
@@ -429,18 +491,21 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         if (activeChatIdRef.current !== chatId) return;
         setRawMessages(list);
         setScenes(fallbackScenesRef.current[chatId] ?? []);
+        setStorySpans(fallbackStorySpansRef.current[chatId] ?? []);
         setCodexEntries(fallbackCodexRef.current[chatId] ?? []);
         setPendingPatches([]);
         return;
       }
 
       try {
-        const hasCodexAndScenes = modeHint === "gm" || modeHint === "story";
+        const isStory = modeHint === "story";
+        const hasCodexAndScenes = modeHint === "gm" || isStory;
         const shouldLoadPatches = modeHint === "gm";
-        const [loadedMsgs, loadedScenes, loadedCodex, loadedPatches] =
+        const [loadedMsgs, loadedStoryDoc, loadedGmScenes, loadedCodex, loadedPatches] =
           await Promise.all([
-            ipcGetChatMessages(chatId),
-            hasCodexAndScenes ? ipcListScenes(chatId) : Promise.resolve([]),
+            isStory ? Promise.resolve([]) : ipcGetChatMessages(chatId),
+            isStory ? ipcGetStoryDocument(chatId) : Promise.resolve(null),
+            modeHint === "gm" ? ipcListScenes(chatId) : Promise.resolve([]),
             hasCodexAndScenes
               ? ipcListCodexEntries(chatId)
               : Promise.resolve([]),
@@ -451,7 +516,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         messagesCacheRef.current[chatId] = loadedMsgs;
         if (activeChatIdRef.current !== chatId) return;
         setRawMessages(loadedMsgs);
-        setScenes(loadedScenes);
+        setScenes(isStory ? (loadedStoryDoc?.scenes ?? []) : loadedGmScenes);
+        setStorySpans(isStory ? (loadedStoryDoc?.spans ?? []) : []);
         setCodexEntries(loadedCodex);
         setPendingPatches(loadedPatches);
       } catch (err) {
@@ -486,33 +552,41 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         activeChatIdRef.current = initialChat?.id ?? null;
         setActiveChatId(initialChat?.id ?? null);
         if (initialChat) {
-          const hasCodexAndScenes =
-            initialChat.mode === "gm" || initialChat.mode === "story";
+          const isStory = initialChat.mode === "story";
+          const hasCodexAndScenes = initialChat.mode === "gm" || isStory;
           const isGm = initialChat.mode === "gm";
-          const [initialMessages, initialScenes, initialCodex, initialPatches] =
-            await Promise.all([
-              ipcGetChatMessages(initialChat.id),
-              hasCodexAndScenes
-                ? ipcListScenes(initialChat.id)
-                : Promise.resolve([]),
-              hasCodexAndScenes
-                ? ipcListCodexEntries(initialChat.id)
-                : Promise.resolve([]),
-              isGm
-                ? ipcListArchivistPatches(initialChat.id, "pending")
-                : Promise.resolve([]),
-            ]);
+          const [
+            initialMessages,
+            initialStoryDoc,
+            initialGmScenes,
+            initialCodex,
+            initialPatches,
+          ] = await Promise.all([
+            isStory ? Promise.resolve([]) : ipcGetChatMessages(initialChat.id),
+            isStory ? ipcGetStoryDocument(initialChat.id) : Promise.resolve(null),
+            isGm ? ipcListScenes(initialChat.id) : Promise.resolve([]),
+            hasCodexAndScenes
+              ? ipcListCodexEntries(initialChat.id)
+              : Promise.resolve([]),
+            isGm
+              ? ipcListArchivistPatches(initialChat.id, "pending")
+              : Promise.resolve([]),
+          ]);
           if (!mounted) return;
           messagesCacheRef.current[initialChat.id] = initialMessages;
           if (activeChatIdRef.current === initialChat.id) {
             setRawMessages(initialMessages);
-            setScenes(initialScenes);
+            setScenes(
+              isStory ? (initialStoryDoc?.scenes ?? []) : initialGmScenes
+            );
+            setStorySpans(isStory ? (initialStoryDoc?.spans ?? []) : []);
             setCodexEntries(initialCodex);
             setPendingPatches(initialPatches);
           }
         } else {
           setRawMessages([]);
           setScenes([]);
+          setStorySpans([]);
           setCodexEntries([]);
           setPendingPatches([]);
         }
@@ -589,6 +663,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       );
       setRawMessages(messagesCacheRef.current[chatId] ?? []);
       setScenes([]);
+      setStorySpans([]);
       setCodexEntries([]);
       setPendingPatches([]);
       const target = chats.find((c) => c.id === chatId);
@@ -596,6 +671,17 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     },
     [chats, loadChatDetails]
   );
+
+  const clearActiveChat = useCallback(() => {
+    activeChatIdRef.current = null;
+    setActiveChatId(null);
+    setNewlyAddedMessageId(null);
+    setRawMessages([]);
+    setScenes([]);
+    setStorySpans([]);
+    setCodexEntries([]);
+    setPendingPatches([]);
+  }, []);
 
   const activeChat = useMemo(
     () => chats.find((c) => c.id === activeChatId) ?? null,
@@ -1076,15 +1162,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         json = res.json;
       }
 
-      const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      exportTextFile(fileName, json, "application/json");
     },
     [isTauri, characters]
   );
@@ -1411,26 +1489,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           updatedAt: now,
         };
         const opening = openingPassage?.trim() || "";
-        const initialMsgs: Message[] = opening
-          ? [
-              {
-                id: `fallback-story-msg-${Date.now()}`,
-                chatId,
-                role: "assistant",
-                swipes: [opening],
-                activeSwipe: 0,
-                model: null,
-                tokenCount: null,
-                sceneId,
-                contextFlag: "normal",
-                oocTtl: null,
-                authorDraft: null,
-                turnMode: "manual",
-                createdAt: now,
-                updatedAt: now,
-              },
-            ]
-          : [];
+        const initialDocJson = JSON.stringify({
+          type: "doc",
+          content: opening
+            ? opening
+                .split(/\n{2,}/)
+                .map((p) => p.trim())
+                .filter(Boolean)
+                .map((p) => ({
+                  type: "paragraph",
+                  content: [{ type: "text", text: p }],
+                }))
+            : [{ type: "paragraph" }],
+        });
+        firstChapter.documentJson = initialDocJson;
+        firstChapter.documentText = opening;
+        const initialMsgs: Message[] = [];
         const summary: ChatSummary = {
           id: chatId,
           characterId: null,
@@ -1443,14 +1517,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           gmScratchpad: null,
           characterName: null,
           characterAvatarPath: null,
-          lastMessagePreview: initialMsgs[0]
-            ? stripPreview(initialMsgs[0].swipes[0])
-            : null,
-          messageCount: initialMsgs.length,
+          lastMessagePreview: opening ? stripPreview(opening).slice(0, 120) : null,
+          messageCount: 0,
           createdAt: now,
           updatedAt: now,
         };
         fallbackScenesRef.current[chatId] = [firstChapter];
+        fallbackStorySpansRef.current[chatId] = [];
         fallbackMessagesRef.current[chatId] = initialMsgs;
         fallbackChatsRef.current = [summary, ...fallbackChatsRef.current];
         messagesCacheRef.current[chatId] = initialMsgs;
@@ -1458,6 +1531,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         activeChatIdRef.current = chatId;
         setActiveChatId(chatId);
         setScenes([firstChapter]);
+        setStorySpans([]);
         setCodexEntries([]);
         setPendingPatches([]);
         setRawMessages(initialMsgs);
@@ -1476,6 +1550,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       activeChatIdRef.current = created.id;
       setActiveChatId(created.id);
       setScenes(created.scenes);
+      setStorySpans([]);
       setCodexEntries([]);
       setPendingPatches([]);
       setRawMessages(created.messages);
@@ -1483,6 +1558,231 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       return created.id;
     },
     [isTauri, refreshChats, markChatRecentlyCreated]
+  );
+
+  const importStoryAsNew = useCallback(
+    async (
+      title: string,
+      chapters: Array<{
+        title: string;
+        documentJson: string;
+        documentText: string;
+      }>,
+      storyConfigOverride?: StoryConfig
+    ): Promise<string> => {
+      const safeChapters =
+        chapters.length > 0
+          ? chapters
+          : [
+              {
+                title: "Глава 1",
+                documentJson: JSON.stringify({
+                  type: "doc",
+                  content: [{ type: "paragraph" }],
+                }),
+                documentText: "",
+              },
+            ];
+      const storyConfig = storyConfigOverride ?? createDefaultStoryConfig();
+      const firstTitle = safeChapters[0].title.trim() || "Глава 1";
+      const safeStoryTitle = title.trim() || "Импортированная история";
+
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        const chatId = `fallback-story-${Date.now()}`;
+        const builtScenes: Scene[] = safeChapters.map((ch, idx) => ({
+          id: `fallback-chapter-${Date.now()}-${idx}`,
+          chatId,
+          orderIndex: idx + 1,
+          title: ch.title.trim() || `Глава ${idx + 1}`,
+          locationId: null,
+          contextMode: "full",
+          summary: "",
+          isClosed: idx < safeChapters.length - 1,
+          povMode: null,
+          povEntryId: null,
+          narrativePerson: null,
+          narrativeTense: null,
+          documentJson: ch.documentJson,
+          documentText: ch.documentText,
+          createdAt: now,
+          updatedAt: now,
+        }));
+        const previewSource =
+          safeChapters[safeChapters.length - 1]?.documentText ||
+          safeChapters[0]?.documentText ||
+          "";
+        const summary: ChatSummary = {
+          id: chatId,
+          characterId: null,
+          personaId: null,
+          title: safeStoryTitle,
+          mode: "story",
+          gmConfig: null,
+          storyConfig,
+          worldState: createDefaultWorldState(),
+          gmScratchpad: null,
+          characterName: null,
+          characterAvatarPath: null,
+          lastMessagePreview: previewSource
+            ? stripPreview(previewSource).slice(0, 120)
+            : null,
+          messageCount: 0,
+          createdAt: now,
+          updatedAt: now,
+        };
+        fallbackScenesRef.current[chatId] = builtScenes;
+        fallbackStorySpansRef.current[chatId] = [];
+        fallbackMessagesRef.current[chatId] = [];
+        fallbackChatsRef.current = [summary, ...fallbackChatsRef.current];
+        messagesCacheRef.current[chatId] = [];
+        markChatRecentlyCreated(chatId);
+        activeChatIdRef.current = chatId;
+        setActiveChatId(chatId);
+        setScenes(builtScenes);
+        setStorySpans([]);
+        setCodexEntries([]);
+        setPendingPatches([]);
+        setRawMessages([]);
+        await refreshChats();
+        return chatId;
+      }
+
+      const created = await ipcCreateStory(
+        safeStoryTitle,
+        storyConfig,
+        null,
+        firstTitle
+      );
+      const savedScenes: Scene[] = [];
+
+      const firstScene = created.scenes[0];
+      if (firstScene) {
+        const savedFirst = await ipcSaveStoryChapterDoc(
+          created.id,
+          firstScene.id,
+          safeChapters[0].documentJson,
+          safeChapters[0].documentText
+        );
+        savedScenes.push(savedFirst);
+      }
+
+      for (let i = 1; i < safeChapters.length; i++) {
+        const ch = safeChapters[i];
+        const createdScene = await ipcCreateScene(
+          created.id,
+          ch.title.trim() || `Глава ${i + 1}`,
+          true
+        );
+        const savedScene = await ipcSaveStoryChapterDoc(
+          created.id,
+          createdScene.id,
+          ch.documentJson,
+          ch.documentText
+        );
+        savedScenes.push(savedScene);
+      }
+
+      const finalScenes =
+        savedScenes.length > 0 ? savedScenes : created.scenes;
+      messagesCacheRef.current[created.id] = created.messages;
+      markChatRecentlyCreated(created.id);
+      activeChatIdRef.current = created.id;
+      setActiveChatId(created.id);
+      setScenes(finalScenes);
+      setStorySpans([]);
+      setCodexEntries([]);
+      setPendingPatches([]);
+      setRawMessages(created.messages);
+      await refreshChats();
+      return created.id;
+    },
+    [isTauri, refreshChats, markChatRecentlyCreated]
+  );
+
+  const appendChaptersToActiveStory = useCallback(
+    async (
+      chapters: Array<{
+        title: string;
+        documentJson: string;
+        documentText: string;
+      }>
+    ): Promise<Scene[]> => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId || chapters.length === 0) return [];
+
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        const existing = fallbackScenesRef.current[targetChatId] ?? [];
+        const closedPrev = existing.map((s) => ({ ...s, isClosed: true }));
+        let nextOrder =
+          closedPrev.reduce((acc, s) => Math.max(acc, s.orderIndex), 0) + 1;
+
+        const createdList: Scene[] = chapters.map((ch, idx) => ({
+          id: `fallback-chapter-${Date.now()}-${idx}`,
+          chatId: targetChatId,
+          orderIndex: nextOrder++,
+          title: ch.title.trim() || `Глава ${nextOrder - 1}`,
+          locationId: null,
+          contextMode: "full",
+          summary: "",
+          isClosed: idx < chapters.length - 1,
+          povMode: null,
+          povEntryId: null,
+          narrativePerson: null,
+          narrativeTense: null,
+          documentJson: ch.documentJson,
+          documentText: ch.documentText,
+          createdAt: now,
+          updatedAt: now,
+        }));
+
+        const nextScenes = [...closedPrev, ...createdList];
+        fallbackScenesRef.current[targetChatId] = nextScenes;
+        if (activeChatIdRef.current === targetChatId) {
+          setScenes(nextScenes);
+        }
+        const previewSource =
+          createdList[createdList.length - 1]?.documentText ?? "";
+        fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+          c.id === targetChatId
+            ? {
+                ...c,
+                lastMessagePreview: previewSource
+                  ? stripPreview(previewSource).slice(0, 120)
+                  : c.lastMessagePreview,
+                updatedAt: now,
+              }
+            : c
+        );
+        await refreshChats();
+        return createdList;
+      }
+
+      const added: Scene[] = [];
+      for (const ch of chapters) {
+        const createdScene = await ipcCreateScene(
+          targetChatId,
+          ch.title.trim() || "Новая глава",
+          true
+        );
+        const savedScene = await ipcSaveStoryChapterDoc(
+          targetChatId,
+          createdScene.id,
+          ch.documentJson,
+          ch.documentText
+        );
+        added.push(savedScene);
+      }
+
+      const refreshedScenes = await ipcListScenes(targetChatId);
+      if (activeChatIdRef.current === targetChatId) {
+        setScenes(refreshedScenes);
+      }
+      await refreshChats();
+      return added;
+    },
+    [isTauri, refreshChats]
   );
 
   const updateStoryConfig = useCallback(
@@ -1563,6 +1863,322 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       await refreshChats();
     },
     [isTauri, scenes, updateRawMessagesForChat, markMessageNewlyAdded, refreshChats]
+  );
+
+  const saveStoryChapterDoc = useCallback(
+    async (
+      sceneId: string,
+      documentJson: string,
+      documentText: string
+    ): Promise<Scene | null> => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return null;
+
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        const currentScenes = fallbackScenesRef.current[targetChatId] ?? [];
+        let updatedScene: Scene | null = null;
+        const nextScenes = currentScenes.map((s) => {
+          if (s.id !== sceneId) return s;
+          updatedScene = {
+            ...s,
+            documentJson,
+            documentText,
+            updatedAt: now,
+          };
+          return updatedScene;
+        });
+        fallbackScenesRef.current[targetChatId] = nextScenes;
+        if (activeChatIdRef.current === targetChatId) {
+          setScenes(nextScenes);
+        }
+        const preview = stripPreview(documentText).slice(0, 120) || null;
+        fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+          c.id === targetChatId
+            ? { ...c, lastMessagePreview: preview, updatedAt: now }
+            : c
+        );
+        void refreshChats();
+        return updatedScene;
+      }
+
+      const saved = await ipcSaveStoryChapterDoc(
+        targetChatId,
+        sceneId,
+        documentJson,
+        documentText
+      );
+      if (activeChatIdRef.current === targetChatId) {
+        setScenes((prev) =>
+          prev.map((s) => (s.id === saved.id ? saved : s))
+        );
+      }
+      const preview = stripPreview(documentText).slice(0, 120) || null;
+      setChats((prev) =>
+        prev.map((c) =>
+          c.id === targetChatId
+            ? { ...c, lastMessagePreview: preview, updatedAt: saved.updatedAt }
+            : c
+        )
+      );
+      return saved;
+    },
+    [isTauri, refreshChats]
+  );
+
+  const upsertStorySpanAction = useCallback(
+    async (params: {
+      sceneId: string;
+      spanId?: string | null;
+      beatText: string;
+      turnMode?: StoryTurnMode | string | null;
+      swipes: string[];
+      activeSwipe?: number | null;
+      model?: string | null;
+    }): Promise<StoryAiSpan | null> => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return null;
+
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        const existingList = fallbackStorySpansRef.current[targetChatId] ?? [];
+        const id =
+          params.spanId?.trim() ||
+          `fallback-span-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const prev = existingList.find((s) => s.id === id);
+        const saved: StoryAiSpan = {
+          id,
+          chatId: targetChatId,
+          sceneId: params.sceneId,
+          beatText: params.beatText,
+          turnMode: params.turnMode ?? prev?.turnMode ?? "weave",
+          swipes: params.swipes,
+          activeSwipe: Math.min(
+            params.activeSwipe ?? prev?.activeSwipe ?? 0,
+            Math.max(0, params.swipes.length - 1)
+          ),
+          model: params.model ?? prev?.model ?? null,
+          createdAt: prev?.createdAt ?? now,
+          updatedAt: now,
+        };
+        const nextList = prev
+          ? existingList.map((s) => (s.id === id ? saved : s))
+          : [...existingList, saved];
+        fallbackStorySpansRef.current[targetChatId] = nextList;
+        if (activeChatIdRef.current === targetChatId) {
+          setStorySpans(nextList);
+        }
+        return saved;
+      }
+
+      const saved = await ipcUpsertStorySpan({
+        chatId: targetChatId,
+        ...params,
+      });
+      if (activeChatIdRef.current === targetChatId) {
+        setStorySpans((prev) =>
+          prev.some((s) => s.id === saved.id)
+            ? prev.map((s) => (s.id === saved.id ? saved : s))
+            : [...prev, saved]
+        );
+      }
+      return saved;
+    },
+    [isTauri]
+  );
+
+  const switchStorySpanSwipeAction = useCallback(
+    async (spanId: string, swipeIndex: number): Promise<StoryAiSpan | null> => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return null;
+
+      if (!isTauri) {
+        const now = new Date().toISOString();
+        const existingList = fallbackStorySpansRef.current[targetChatId] ?? [];
+        let updated: StoryAiSpan | null = null;
+        const nextList = existingList.map((s) => {
+          if (s.id !== spanId) return s;
+          const clamped = Math.max(
+            0,
+            Math.min(swipeIndex, Math.max(0, s.swipes.length - 1))
+          );
+          updated = { ...s, activeSwipe: clamped, updatedAt: now };
+          return updated;
+        });
+        fallbackStorySpansRef.current[targetChatId] = nextList;
+        if (activeChatIdRef.current === targetChatId) {
+          setStorySpans(nextList);
+        }
+        return updated;
+      }
+
+      const saved = await ipcSwitchStorySpanSwipe(spanId, swipeIndex);
+      if (activeChatIdRef.current === targetChatId) {
+        setStorySpans((prev) =>
+          prev.map((s) => (s.id === saved.id ? saved : s))
+        );
+      }
+      return saved;
+    },
+    [isTauri]
+  );
+
+  const deleteStorySpanAction = useCallback(
+    async (spanId: string): Promise<void> => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return;
+
+      if (!isTauri) {
+        const nextList = (
+          fallbackStorySpansRef.current[targetChatId] ?? []
+        ).filter((s) => s.id !== spanId);
+        fallbackStorySpansRef.current[targetChatId] = nextList;
+        if (activeChatIdRef.current === targetChatId) {
+          setStorySpans(nextList);
+        }
+        return;
+      }
+
+      await ipcDeleteStorySpan(spanId);
+      if (activeChatIdRef.current === targetChatId) {
+        setStorySpans((prev) => prev.filter((s) => s.id !== spanId));
+      }
+    },
+    [isTauri]
+  );
+
+  const transformStorySpanAction = useCallback(
+    async (
+      params: {
+        sceneId: string;
+        spanId?: string | null;
+        turnMode: StoryTurnMode;
+        beatText: string;
+        prefixText: string;
+        suffixText: string;
+      },
+      callbacks?: {
+        onDelta?: (accumulatedText: string, isThinking: boolean) => void;
+      }
+    ): Promise<StoryAiSpan | null> => {
+      const targetChatId = activeChatIdRef.current;
+      if (!targetChatId) return null;
+      if (streamsByChatRef.current[targetChatId]?.isGenerating) return null;
+
+      setGenerationErrorByChat((prev) => ({ ...prev, [targetChatId]: null }));
+
+      if (!isTauri) {
+        setGenerationErrorByChat((prev) => ({
+          ...prev,
+          [targetChatId]:
+            "Стриминг через LLM API работает в десктопном окне Tauri (через Rust-бэкенд).",
+        }));
+        return null;
+      }
+
+      const requestId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `story-req-${Date.now()}`;
+
+      setStreamsByChat((prev) => ({
+        ...prev,
+        [targetChatId]: {
+          chatId: targetChatId,
+          requestId,
+          messageId: params.spanId ?? null,
+          swipeIndex: 0,
+          isGenerating: true,
+          isThinking: true,
+          content: "",
+          gmSecretActive: false,
+          model: null,
+        },
+      }));
+
+      let accumulated = "";
+      try {
+        const savedSpan = await ipcTransformStorySpan(
+          {
+            chatId: targetChatId,
+            sceneId: params.sceneId,
+            spanId: params.spanId ?? null,
+            turnMode: params.turnMode,
+            beatText: params.beatText,
+            prefixText: params.prefixText,
+            suffixText: params.suffixText,
+          },
+          (event) => {
+            if (event.event === "started") {
+              callbacks?.onDelta?.("", true);
+              setStreamsByChat((prev) => ({
+                ...prev,
+                [targetChatId]: {
+                  chatId: targetChatId,
+                  requestId: event.data.requestId,
+                  messageId: event.data.messageId,
+                  swipeIndex: event.data.swipeIndex,
+                  isGenerating: true,
+                  isThinking: true,
+                  content: "",
+                  gmSecretActive: false,
+                  model: event.data.model ?? null,
+                },
+              }));
+            } else if (event.event === "delta") {
+              if (event.data.chunk) {
+                accumulated += event.data.chunk;
+              }
+              const thinking =
+                !accumulated.trim() && Boolean(event.data.reasoningChunk);
+              callbacks?.onDelta?.(accumulated, thinking);
+              setStreamsByChat((prev) => {
+                const cur = prev[targetChatId];
+                if (!cur) return prev;
+                return {
+                  ...prev,
+                  [targetChatId]: {
+                    ...cur,
+                    content: accumulated,
+                    isThinking: thinking,
+                  },
+                };
+              });
+            } else if (event.event === "error") {
+              setGenerationErrorByChat((prev) => ({
+                ...prev,
+                [targetChatId]: event.data.message,
+              }));
+            }
+          }
+        );
+
+        if (activeChatIdRef.current === targetChatId) {
+          setStorySpans((prev) =>
+            prev.some((s) => s.id === savedSpan.id)
+              ? prev.map((s) => (s.id === savedSpan.id ? savedSpan : s))
+              : [...prev, savedSpan]
+          );
+        }
+        return savedSpan;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg !== "Генерация отменена") {
+          setGenerationErrorByChat((prev) => ({
+            ...prev,
+            [targetChatId]: msg,
+          }));
+        }
+        return null;
+      } finally {
+        setStreamsByChat((prev) => {
+          const next = { ...prev };
+          delete next[targetChatId];
+          return next;
+        });
+      }
+    },
+    [isTauri]
   );
 
   const applyAiImport = useCallback(
@@ -2446,17 +3062,85 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const currentChatObj =
         chats.find((c) => c.id === targetChatId) ?? activeChat;
 
-      // Story (Co-Author) Mode: send draft as a literary turn (default: weave) without creating a player user message
+      // Story (Co-Author) Mode: persist the author's Beat (`role: "user"`) as its own independent
+      // message BEFORE triggering LLM generation, so deleting the LLM response or an LLM crash/empty
+      // reply never destroys the Beat.
       if (currentChatObj?.mode === "story") {
         const storyTurnMode: StoryTurnMode = options?.storyTurnMode ?? "weave";
         if (storyTurnMode === "manual") {
           await addStoryManualFragment(text);
           return;
         }
+        if (storyTurnMode === "continue") {
+          await runGeneration(targetChatId, {
+            mode: "storyTurn",
+            turnMode: "continue",
+            draft: null,
+          });
+          return;
+        }
+
+        let beatMsg: Message;
+        if (!isTauri) {
+          const now = new Date().toISOString();
+          const activeSceneId = getActiveSceneId(
+            fallbackScenesRef.current[targetChatId] ?? scenes
+          );
+          beatMsg = {
+            id: `fallback-beat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            chatId: targetChatId,
+            role: "user",
+            swipes: [text],
+            activeSwipe: 0,
+            model: null,
+            tokenCount: null,
+            sceneId: activeSceneId,
+            contextFlag: "normal",
+            oocTtl: null,
+            authorDraft: null,
+            turnMode: storyTurnMode,
+            createdAt: now,
+            updatedAt: now,
+          };
+          const existing = fallbackMessagesRef.current[targetChatId] ?? [];
+          const nextList = [...existing, beatMsg];
+          fallbackMessagesRef.current[targetChatId] = nextList;
+          fallbackChatsRef.current = fallbackChatsRef.current.map((c) =>
+            c.id === targetChatId
+              ? {
+                  ...c,
+                  lastMessagePreview: stripPreview(text).slice(0, 120),
+                  messageCount: nextList.length,
+                  updatedAt: now,
+                }
+              : c
+          );
+          updateRawMessagesForChat(targetChatId, nextList);
+          markMessageNewlyAdded(beatMsg.id);
+          await refreshChats();
+        } else {
+          const activeSceneId = getActiveSceneId(scenes);
+          beatMsg = await ipcAddMessage(
+            targetChatId,
+            "user",
+            text,
+            null,
+            {
+              sceneId: activeSceneId,
+              contextFlag: "normal",
+              oocTtl: null,
+            }
+          );
+          updateRawMessagesForChat(targetChatId, (prev) => [...prev, beatMsg]);
+          markMessageNewlyAdded(beatMsg.id);
+          await refreshChats();
+        }
+
         await runGeneration(targetChatId, {
           mode: "storyTurn",
           turnMode: storyTurnMode,
-          draft: storyTurnMode === "continue" ? null : text,
+          draft: text,
+          beatMessageId: beatMsg.id,
         });
         return;
       }
@@ -3312,6 +3996,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         activeChat,
         activeCharacter,
         scenes,
+        storySpans,
         codexEntries,
         worldState,
         gmScratchpad,
@@ -3345,11 +4030,19 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         },
         retryLastGeneration,
         selectChat,
+        clearActiveChat,
         createChat,
         createGmCampaign,
         createStory,
+        importStoryAsNew,
+        appendChaptersToActiveStory,
         updateStoryConfig,
         addStoryManualFragment,
+        saveStoryChapterDoc,
+        upsertStorySpan: upsertStorySpanAction,
+        switchStorySpanSwipe: switchStorySpanSwipeAction,
+        deleteStorySpan: deleteStorySpanAction,
+        transformStorySpan: transformStorySpanAction,
         applyAiImport,
         updateGmConfig,
         createScene,

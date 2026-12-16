@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
+@custom-variant can-hover {
+  @media (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
+
+@custom-variant touch-ui {
+  @media (hover: none), (pointer: coarse) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-recessed: var(--bg-recessed);
@@ -33,6 +45,12 @@
   ::selection {
     background-color: var(--accent-subtle);
     color: var(--text-primary);
+  }
+
+  button,
+  a,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
   }
 
   button:not(:disabled):not([role="switch"]):not([data-press="card"]):not([data-press="none"]) {
@@ -71,8 +89,10 @@
   border-radius: 6px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.18);
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
 }
 
 @keyframes chatSlideIn {
@@ -154,12 +174,14 @@
   transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.portrait-trigger:hover .portrait-arrow-tr {
-  transform: translate(1.5px, -1.5px);
-}
+@media (hover: hover) and (pointer: fine) {
+  .portrait-trigger:hover .portrait-arrow-tr {
+    transform: translate(1.5px, -1.5px);
+  }
 
-.portrait-trigger:hover .portrait-arrow-bl {
-  transform: translate(-1.5px, 1.5px);
+  .portrait-trigger:hover .portrait-arrow-bl {
+    transform: translate(-1.5px, 1.5px);
+  }
 }
 
 .portrait-trigger:active .portrait-arrow-tr {
@@ -242,4 +264,114 @@
   .portrait-arrow-bl {
     transition: none;
   }
+}
+
+/* Story v2 Continuous Document Editor (TipTap / ProseMirror) */
+.story-editor-prose {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  color: var(--text-primary);
+  outline: none;
+  min-height: 14rem;
+  cursor: text;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .story-editor-prose {
+    font-size: max(16px, var(--text-body-size));
+  }
+}
+
+.story-editor-prose p {
+  margin: 0 0 1em 0;
+}
+
+.story-editor-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.story-editor-prose em {
+  color: color-mix(in srgb, var(--text-primary) 86%, var(--text-secondary));
+}
+
+.story-editor-prose blockquote {
+  border-left: 2px solid var(--border-hairline);
+  padding-left: 0.9rem;
+  margin: 0.75em 0;
+  color: var(--text-secondary);
+}
+
+.story-editor-prose p.is-editor-empty:first-child {
+  position: relative;
+}
+
+.story-editor-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  color: var(--text-secondary);
+  opacity: 0.52;
+  pointer-events: none;
+  white-space: normal;
+}
+
+/* Invisible by default while reading; highlights smoothly when cursor lands inside */
+.story-ai-span {
+  border-radius: 3px;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.story-ai-span-active {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 3px;
+}
+
+.story-ai-span-hint {
+  background-color: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+/* Streaming overlay (keeps original Beat untouched until atomic commit) */
+.story-streaming-replaced {
+  opacity: 0.25;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--text-secondary) 55%, transparent);
+}
+
+.story-streaming-ghost {
+  display: inline;
+  color: var(--text-primary);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.story-streaming-thinking {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-left: 4px;
+}
+
+@keyframes storyCaretBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.story-streaming-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+  background-color: var(--accent);
+  animation: storyCaretBlink 0.9s steps(1) infinite;
 }

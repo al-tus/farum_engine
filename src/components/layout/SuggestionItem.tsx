@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { useCanHover } from "../../hooks/useCanHover";
 import type { ReplySuggestion } from "../../types";
 
 const COLLAPSED_HEIGHT = 40;
@@ -14,6 +15,7 @@ export function SuggestionItem({
   index,
   onSelect,
 }: SuggestionItemProps) {
+  const canHover = useCanHover();
   const textRef = useRef<HTMLParagraphElement>(null);
   const [fullHeight, setFullHeight] = useState<number>(COLLAPSED_HEIGHT);
   const [isHovered, setIsHovered] = useState(false);
@@ -33,7 +35,7 @@ export function SuggestionItem({
     return () => observer.disconnect();
   }, [suggestion.text]);
 
-  const isOverflowing = fullHeight > COLLAPSED_HEIGHT + 2;
+  const isOverflowing = canHover && fullHeight > COLLAPSED_HEIGHT + 2;
 
   return (
     <button
@@ -43,14 +45,25 @@ export function SuggestionItem({
         e.stopPropagation();
         onSelect(suggestion.text);
       }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocus={() => setIsHovered(true)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") {
+          setIsHovered(true);
+        }
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") {
+          setIsHovered(false);
+        }
+      }}
+      onFocus={(e) => {
+        if (e.currentTarget.matches(":focus-visible")) {
+          setIsHovered(true);
+        }
+      }}
       onBlur={() => setIsHovered(false)}
       style={{ animationDelay: `${index * 90}ms` }}
-      className="animate-suggestion-glide group w-full text-left rounded-lg px-3 py-2 flex items-stretch gap-3 bg-transparent hover:bg-white/[0.045] focus-visible:bg-white/[0.045] transition-colors duration-200 cursor-pointer focus:outline-none"
+      className="animate-suggestion-glide group w-full text-left rounded-lg px-3 py-2 flex items-stretch gap-3 bg-transparent hover:bg-white/[0.045] active:bg-white/[0.06] focus-visible:bg-white/[0.045] transition-colors duration-200 cursor-pointer focus:outline-none"
     >
-     
       <div className="flex-1 min-w-0">
         <div className="text-[11px] font-medium tracking-wide text-accent/75 group-hover:text-accent transition-colors duration-150 mb-0.5">
           {suggestion.label}
@@ -64,7 +77,9 @@ export function SuggestionItem({
                 ? `${fullHeight}px`
                 : `${COLLAPSED_HEIGHT}px`
               : "auto",
-            transition: "height 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+            transition: isOverflowing
+              ? "height 280ms cubic-bezier(0.22, 1, 0.36, 1)"
+              : undefined,
           }}
         >
           <p

@@ -41,7 +41,7 @@ export function SettingRow({
   }
 
   return (
-    <div className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-6">
+    <div className="py-3.5 first:pt-0 last:pb-0 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="min-w-0 space-y-0.5">
         <div className="flex items-center gap-2">
           <span className="text-[13px] font-medium text-primary">{title}</span>
@@ -55,7 +55,7 @@ export function SettingRow({
           <p className="text-[12px] leading-[1.45] text-muted">{description}</p>
         )}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="w-full sm:w-auto sm:shrink-0">{children}</div>
     </div>
   );
 }

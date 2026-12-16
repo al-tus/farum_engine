@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
+import { useBackHandler } from "../../lib/backHandler";
 import {
   formatStatusPersistenceLabel,
   getCodexFieldLabel,
@@ -345,6 +346,8 @@ export function ArchivistReviewModal({
   const p = activePatch?.patch;
   const ws = p?.worldStatePatch;
 
+  useBackHandler(isOpen, onClose, 60);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -353,7 +356,7 @@ export function ArchivistReviewModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-0 md:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -366,7 +369,7 @@ export function ArchivistReviewModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
-            className="w-[780px] max-w-[92vw] max-h-[84vh] bg-canvas border border-hairline rounded-[10px] flex flex-col overflow-hidden"
+            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[780px] md:h-auto md:max-w-[92vw] md:max-h-[84vh] md:rounded-[10px] md:border md:border-hairline bg-canvas flex flex-col overflow-hidden"
           >
             <header className="h-12 px-5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2 min-w-0">

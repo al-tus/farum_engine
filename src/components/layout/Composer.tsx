@@ -6,15 +6,27 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
-import { ArrowUp, FastForward, Lightbulb, Plus, Square } from "lucide-react";
+import {
+  ArrowUp,
+  FastForward,
+  Lightbulb,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Square,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "../../context/SettingsContext";
+import { useCanHover } from "../../hooks/useCanHover";
+import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_POP, SPRING_TACTILE } from "../../lib/motion";
-import type { MessageContextFlag } from "../../types";
+import { isAndroidPlatform } from "../../lib/platform";
+import type { MessageContextFlag, ReplySuggestion } from "../../types";
 import { ComposerPersonaSwitcher } from "../personas/ComposerPersonaSwitcher";
 
 interface ComposerProps {
   containerRef?: RefObject<HTMLDivElement | null>;
+  isCompact?: boolean;
   value: string;
   placeholder?: string;
   isGenerating?: boolean;
@@ -23,6 +35,8 @@ interface ComposerProps {
   defaultOocTtl?: number;
   isSuggestionsOpen?: boolean;
   isLoadingSuggestions?: boolean;
+  suggestions?: ReplySuggestion[];
+  suggestionsError?: string | null;
   hasSuggestionsFeature?: boolean;
   focusSignal?: number;
   onChange: (value: string) => void;
@@ -32,6 +46,8 @@ interface ComposerProps {
   }) => void;
   onContinueScene?: () => void;
   onToggleSuggestions?: () => void;
+  onRefreshSuggestions?: () => void;
+  onSelectSuggestion?: (text: string) => void;
   onCloseSuggestions?: () => void;
   onStop?: () => void;
   onCreateScene?: (title: string) => Promise<void>;
@@ -44,6 +60,7 @@ const BUTTON_MORPH_TRANSITION = {
 
 export function Composer({
   containerRef,
+  isCompact = false,
   value,
   placeholder = "Написать сообщение…",
   isGenerating = false,
@@ -52,17 +69,23 @@ export function Composer({
   defaultOocTtl = 2,
   isSuggestionsOpen = false,
   isLoadingSuggestions = false,
+  suggestions = [],
+  suggestionsError = null,
   hasSuggestionsFeature = false,
   focusSignal = 0,
   onChange,
   onSend,
   onContinueScene,
   onToggleSuggestions,
+  onRefreshSuggestions,
+  onSelectSuggestion,
   onCloseSuggestions,
   onStop,
   onCreateScene,
 }: ComposerProps) {
   const { settings } = useSettings();
+  const canHover = useCanHover();
+  const isTouchKeyboard = !canHover || isAndroidPlatform();
   const sendShortcut = settings.general.sendShortcut;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -73,6 +96,9 @@ export function Composer({
   const prevHeightRef = useRef<number>(0);
 
   const supportsScenes = isGmMode || isStoryMode;
+  const maxTextareaHeight = isCompact ? 112 : 200;
+
+  useBackHandler(isNewSceneOpen, () => setIsNewSceneOpen(false), 95);
 
   useEffect(() => {
     if (!isGmMode) {
@@ -98,16 +124,34 @@ export function Composer({
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
-    const prev = prevHeightRef.current || el.offsetHeight;
-    el.style.transition = "none";
-    el.style.height = "auto";
-    const next = Math.min(el.scrollHeight, 200);
-    el.style.height = `${prev}px`;
-    void el.offsetHeight;
-    el.style.transition = "height 140ms cubic-bezier(0.22, 1, 0.36, 1)";
-    el.style.height = `${next}px`;
-    prevHeightRef.current = next;
-  }, [value]);
+
+    const recalc = (animate: boolean) => {
+      const prev = prevHeightRef.current || el.offsetHeight;
+      el.style.transition = "none";
+      el.style.height = "auto";
+      const next = Math.min(el.scrollHeight, maxTextareaHeight);
+      if (animate && prev > 0 && Math.abs(next - prev) > 1) {
+        el.style.height = `${prev}px`;
+        void el.offsetHeight;
+        el.style.transition = "height 140ms cubic-bezier(0.22, 1, 0.36, 1)";
+      }
+      el.style.height = `${next}px`;
+      prevHeightRef.current = next;
+    };
+
+    recalc(true);
+
+    if (typeof ResizeObserver === "undefined") return;
+    let lastWidth = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(el.clientWidth - lastWidth) > 2) {
+        lastWidth = el.clientWidth;
+        recalc(false);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value, maxTextareaHeight]);
 
   const canSend = value.trim().length > 0;
   const isContinueMode = !isGenerating && !isOocActive && !canSend;
@@ -132,6 +176,8 @@ export function Composer({
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key !== "Enter") return;
+    // On mobile soft keyboards (no Shift+Enter), Enter inserts a newline; send via button.
+    if (isTouchKeyboard) return;
 
     const shouldSend =
       sendShortcut === "enter"
@@ -171,10 +217,239 @@ export function Composer({
         ? "Enter — отправить · Shift+Enter — новая строка"
         : "Ctrl+Enter — отправить · Enter — новая строка";
 
+  const showFooterRow =
+    !isTouchKeyboard ||
+    isGenerating ||
+    isOocActive ||
+    Boolean(supportsScenes && onCreateScene);
+
+  // Mobile native pill composer + horizontal suggestion chips (Screen 2 in fatum-mobile-design.html)
+  if (isCompact) {
+    const showSuggestionChips =
+      !isGenerating && hasSuggestionsFeature && suggestions.length > 0;
+
+    return (
+      <div
+        ref={containerRef}
+        className="relative z-20 shrink-0 bg-[#0A0A0A] pt-2 pb-[max(1rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-2"
+      >
+        {/* Inline new scene popover for GM */}
+        <AnimatePresence>
+          {supportsScenes && isNewSceneOpen && (
+            <motion.div
+              key="mobile-new-scene-popover"
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 6, scale: 0.98 }}
+              transition={SPRING_POP}
+              className="mx-3 rounded-[16px] bg-[#161616] border border-[#2A2A2A] p-3 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={newSceneTitle}
+                onChange={(e) => setNewSceneTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleCreateScene();
+                  } else if (e.key === "Escape") {
+                    setIsNewSceneOpen(false);
+                  }
+                }}
+                placeholder="Название новой сцены…"
+                className="flex-1 min-w-0 h-10 px-3 rounded-[12px] bg-[#0E0E0E] border border-[#2A2A2A] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => void handleCreateScene()}
+                disabled={!newSceneTitle.trim()}
+                className="h-10 px-4 rounded-[20px] bg-[#DB5A42] disabled:opacity-40 text-[14px] font-semibold text-white cursor-pointer shrink-0"
+              >
+                Создать
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Quick actions & reply suggestions horizontal chip strip */}
+        {!isGenerating && (
+          <div className="flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {onContinueScene && !isOocActive && (
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseSuggestions?.();
+                  onContinueScene();
+                }}
+                className="shrink-0 h-[44px] px-4 rounded-[22px] border border-[#5A2A22] bg-[#1E100E] text-[#F07A62] text-[14px] font-medium inline-flex items-center gap-2 active:opacity-80 cursor-pointer"
+              >
+                <FastForward className="w-4 h-4" strokeWidth={2} />
+                <span>Дальше</span>
+              </button>
+            )}
+
+            {showSuggestionChips ? (
+              <>
+                {suggestions.map((item, idx) => (
+                  <button
+                    key={`${idx}-${item.text.slice(0, 24)}`}
+                    type="button"
+                    onClick={() => {
+                      if (onSelectSuggestion) {
+                        onSelectSuggestion(item.text);
+                      } else {
+                        onChange(item.text);
+                      }
+                    }}
+                    className="shrink-0 h-[44px] max-w-[260px] px-4 rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#F2F2F2] text-[14px] truncate active:bg-[#1E1E1E] cursor-pointer"
+                  >
+                    {item.text}
+                  </button>
+                ))}
+                {onRefreshSuggestions && (
+                  <button
+                    type="button"
+                    disabled={isLoadingSuggestions}
+                    onClick={onRefreshSuggestions}
+                    aria-label="Обновить подсказки"
+                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#9A9AA0] active:text-[#F2F2F2] flex items-center justify-center cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={[
+                        "w-4 h-4",
+                        isLoadingSuggestions ? "animate-spin text-[#F07A62]" : "",
+                      ].join(" ")}
+                      strokeWidth={1.8}
+                    />
+                  </button>
+                )}
+              </>
+            ) : (
+              hasSuggestionsFeature &&
+              (onRefreshSuggestions || onToggleSuggestions) && (
+                <button
+                  type="button"
+                  disabled={isLoadingSuggestions}
+                  onClick={() =>
+                    onRefreshSuggestions
+                      ? onRefreshSuggestions()
+                      : onToggleSuggestions?.()
+                  }
+                  className="shrink-0 h-[44px] px-4 rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#F2F2F2] text-[14px] inline-flex items-center gap-2 active:bg-[#1E1E1E] cursor-pointer disabled:opacity-60"
+                >
+                  {isLoadingSuggestions ? (
+                    <Loader2
+                      className="w-4 h-4 animate-spin text-[#F07A62]"
+                      strokeWidth={1.8}
+                    />
+                  ) : (
+                    <Lightbulb
+                      className="w-4 h-4 text-[#F07A62]"
+                      strokeWidth={1.8}
+                    />
+                  )}
+                  <span>
+                    {isLoadingSuggestions ? "Подсказки…" : "Подсказать ответ"}
+                  </span>
+                </button>
+              )
+            )}
+
+            {isGmMode && (
+              <button
+                type="button"
+                onClick={() => setIsOocActive((v) => !v)}
+                aria-pressed={isOocActive}
+                className={[
+                  "shrink-0 h-[44px] px-4 rounded-[22px] border text-[14px] font-medium cursor-pointer",
+                  isOocActive
+                    ? "border-[#DB5A42] bg-[#1E100E] text-[#F07A62]"
+                    : "border-[#2A2A2A] bg-[#141414] text-[#9A9AA0]",
+                ].join(" ")}
+              >
+                OOC
+              </button>
+            )}
+
+            {supportsScenes && onCreateScene && (
+              <button
+                type="button"
+                onClick={() => setIsNewSceneOpen((v) => !v)}
+                className="shrink-0 h-[44px] px-4 rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#9A9AA0] active:text-[#F2F2F2] text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" strokeWidth={1.8} />
+                <span>Сцена</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {suggestionsError && !isGenerating && (
+          <div className="mx-4 text-[12px] text-[#F07A62] truncate">
+            {suggestionsError}
+          </div>
+        )}
+
+        {/* Pill input + 52x52 send/stop circle */}
+        <div className="mx-3 flex items-end gap-2">
+          <div
+            className={[
+              "flex-1 min-w-0 min-h-[52px] rounded-[26px] border px-5 py-2.5 flex items-center transition-colors duration-150",
+              isOocActive
+                ? "bg-[#1A100E] border-[#DB5A42]"
+                : "bg-[#161616] border-[#2A2A2A] focus-within:border-[#4A4A4A]",
+            ].join(" ")}
+          >
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={
+                isOocActive
+                  ? "Правка для Мастера (OOC)…"
+                  : "Сообщение…"
+              }
+              aria-label="Сообщение"
+              className="w-full bg-transparent text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:outline-none resize-none max-h-[112px]"
+            />
+          </div>
+
+          {isGenerating ? (
+            <button
+              type="button"
+              onClick={onStop}
+              aria-label="Остановить генерацию"
+              className="w-[52px] h-[52px] rounded-full shrink-0 border border-[#DB5A42] bg-[#1E100E] text-[#F07A62] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+            >
+              <Square className="w-4 h-4 fill-current" strokeWidth={1.8} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={triggerSend}
+              disabled={!canSend}
+              aria-label="Отправить"
+              className={[
+                "w-[52px] h-[52px] rounded-full shrink-0 flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:cursor-default",
+                canSend
+                  ? "bg-[#DB5A42] text-white active:scale-95"
+                  : "bg-[#1C1C1C] text-[#8E8E93]",
+              ].join(" ")}
+            >
+              <ArrowUp className="w-[22px] h-[22px]" strokeWidth={2.2} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
-      className="relative z-20 shrink-0 bg-transparent px-6 pb-4 pt-2"
+      className="relative z-20 shrink-0 bg-transparent px-3 sm:px-6 pb-2.5 sm:pb-4 pt-2"
     >
       <div className="relative max-w-[var(--reading-max-width)] mx-auto">
         {/* Inline new scene / chapter popover */}
@@ -190,7 +465,7 @@ export function Composer({
             >
               <input
                 type="text"
-                autoFocus
+                autoFocus={!isCompact}
                 value={newSceneTitle}
                 onChange={(e) => setNewSceneTitle(e.target.value)}
                 onKeyDown={(e) => {
@@ -249,7 +524,7 @@ export function Composer({
                 : placeholder
             }
             aria-label="Поле ввода сообщения"
-            className="flex-1 bg-transparent px-1.5 py-1 text-[15px] leading-[1.55] text-primary placeholder:text-muted focus:outline-none resize-none max-h-[200px]"
+            className="flex-1 min-w-0 bg-transparent px-1.5 py-1 text-[16px] sm:text-[15px] leading-[1.5] sm:leading-[1.55] text-primary placeholder:text-muted focus:outline-none resize-none max-h-[112px] md:max-h-[200px]"
           />
 
           {!isGenerating && hasSuggestionsFeature && onToggleSuggestions && (
@@ -366,32 +641,38 @@ export function Composer({
           </AnimatePresence>
         </div>
 
-        <div className="mt-1.5 px-1 flex items-center justify-between text-[11px] text-muted">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={hintKey}
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -3 }}
-              transition={FADE_CRISP}
-            >
-              {hintText}
-            </motion.span>
-          </AnimatePresence>
+        {showFooterRow && (
+          <div className="mt-1.5 px-1 flex items-center justify-between gap-2 text-[11px] text-muted">
+            {isTouchKeyboard && !isGenerating && !isOocActive ? (
+              <span />
+            ) : (
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={hintKey}
+                  initial={{ opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={FADE_CRISP}
+                >
+                  {hintText}
+                </motion.span>
+              </AnimatePresence>
+            )}
 
-          {supportsScenes && onCreateScene ? (
-            <button
-              type="button"
-              onClick={() => setIsNewSceneOpen((v) => !v)}
-              className="inline-flex items-center gap-1 text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
-            >
-              <Plus className="w-3 h-3" strokeWidth={1.6} />
-              <span>{isStoryMode ? "Новая глава" : "Новая сцена"}</span>
-            </button>
-          ) : (
-            <span>Локальный клиент</span>
-          )}
-        </div>
+            {supportsScenes && onCreateScene ? (
+              <button
+                type="button"
+                onClick={() => setIsNewSceneOpen((v) => !v)}
+                className="inline-flex items-center gap-1 text-muted hover:text-primary transition-colors duration-150 cursor-pointer shrink-0"
+              >
+                <Plus className="w-3 h-3" strokeWidth={1.6} />
+                <span>{isStoryMode ? "Новая глава" : "Новая сцена"}</span>
+              </button>
+            ) : (
+              !isTouchKeyboard && <span>Локальный клиент</span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

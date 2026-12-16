@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { EyeOff, Lock } from "lucide-react";
+import { useBackHandler } from "../../lib/backHandler";
 import { EASE_CRISP, FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { TextArea } from "./Inputs";
 
@@ -42,6 +43,8 @@ export function SecretField({
     setIsRevealed(false);
     setIsConfirmOpen(false);
   }, [resetKey]);
+
+  useBackHandler(isConfirmOpen, () => setIsConfirmOpen(false), 100);
 
   useEffect(() => {
     if (!isConfirmOpen) return;

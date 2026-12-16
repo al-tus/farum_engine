@@ -318,7 +318,7 @@ export function InspectorGmConsole({
       : 0;
 
   return (
-    <div className="w-[340px] h-full flex flex-col bg-recessed overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-recessed overflow-hidden">
       {/* Top Tabs — unified pill style aligned with h-12 ChatHeader */}
       <nav
         aria-label="Консоль Мастера"
