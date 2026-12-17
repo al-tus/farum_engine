@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  Check,
   ChevronDown,
   Eye,
   EyeOff,
@@ -29,6 +30,7 @@ import type {
   StoryAiSpan,
   StoryTurnMode,
 } from "../../../types";
+import { MobileBottomSheet } from "../../mobile";
 import { SegmentedControl, TextArea } from "../../ui";
 import { getAiSpanBounds } from "./AiSpanMark";
 import { STREAMING_OVERLAY_KEY } from "./StreamingOverlayPlugin";
@@ -64,6 +66,7 @@ function ChapterHeadingBar({
   isLocallyExpanded,
   isSummarizing,
   isTouchUi,
+  isCompact = false,
   onToggleLocalExpand,
   onSummarizeScene,
   onMergeWithPrevious,
@@ -75,6 +78,7 @@ function ChapterHeadingBar({
   isLocallyExpanded: boolean;
   isSummarizing: boolean;
   isTouchUi: boolean;
+  isCompact?: boolean;
   onToggleLocalExpand: () => void;
   onSummarizeScene: () => void;
   onMergeWithPrevious: () => Promise<void>;
@@ -174,6 +178,306 @@ function ChapterHeadingBar({
       setIsMerging(false);
     }
   };
+
+  if (isCompact) {
+    const modeLabel =
+      scene.contextMode === "full"
+        ? "Полностью"
+        : scene.contextMode === "summary"
+          ? "Сводка"
+          : "Скрыто";
+    const isCardOpen = showSummaryCard || isMutedMode;
+
+    return (
+      <div className="mb-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="space-y-1.5">
+          <div className="text-[11.5px] font-mono font-semibold uppercase tracking-[0.08em] text-[#F07A62]">
+            Глава {scene.orderIndex}
+          </div>
+
+          {isRenaming ? (
+            <input
+              type="text"
+              value={titleDraft}
+              autoFocus
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitTitle();
+                } else if (e.key === "Escape") {
+                  setTitleDraft(scene.title);
+                  setIsRenaming(false);
+                }
+              }}
+              className="w-full h-11 px-3 rounded-[12px] bg-[#161616] border border-[#DB5A42] text-[18px] font-semibold text-[#F2F2F2] focus:outline-none"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsRenaming(true)}
+              className="text-[22px] leading-[28px] font-bold tracking-tight text-[#F2F2F2] active:text-[#F07A62] text-left block w-full [overflow-wrap:anywhere] cursor-pointer"
+            >
+              {scene.title}
+            </button>
+          )}
+        </div>
+
+        {/* Single-row collapsible chapter summary pill + merge */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleSummaryButton}
+            aria-expanded={showSummaryCard}
+            className={[
+              "h-9 px-3.5 rounded-[18px] border text-[13px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer",
+              isCardOpen
+                ? "bg-[#2A1512] border-[#5A2A22] text-[#F07A62]"
+                : "bg-[#141414] border-[#262626] text-[#B8B8BE] active:text-[#F2F2F2]",
+            ].join(" ")}
+          >
+            <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
+            <span>Сводка главы · {modeLabel}</span>
+            {!showSummaryCard && hasSavedSummary && (
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-[#DB5A42] shrink-0"
+              />
+            )}
+            <ChevronDown
+              className={[
+                "w-3.5 h-3.5 shrink-0 transition-transform duration-150",
+                showSummaryCard ? "rotate-180" : "",
+              ].join(" ")}
+              strokeWidth={1.8}
+            />
+          </button>
+
+          {sceneIndex > 0 && (
+            <button
+              type="button"
+              disabled={isMerging}
+              onClick={() => {
+                if (!scene.documentText?.trim()) {
+                  void handleMerge();
+                } else {
+                  setConfirmMergeOpen((v) => !v);
+                }
+              }}
+              aria-label="Объединить с предыдущей главой"
+              className={[
+                "w-9 h-9 rounded-full border inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45",
+                confirmMergeOpen
+                  ? "bg-[#2A1512] border-[#DB5A42] text-[#F07A62]"
+                  : "bg-[#141414] border-[#262626] text-[#9A9AA0] active:text-[#F2F2F2]",
+              ].join(" ")}
+            >
+              {isMerging ? (
+                <Loader2 className="w-4 h-4 animate-spin text-[#F07A62]" />
+              ) : (
+                <Undo2 className="w-4 h-4" strokeWidth={1.7} />
+              )}
+            </button>
+          )}
+        </div>
+
+        {/* Merge confirmation */}
+        <AnimatePresence initial={false}>
+          {confirmMergeOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={SPRING_COLLAPSE}
+              className="overflow-hidden"
+            >
+              <div className="rounded-[16px] bg-[#141414] border border-[#2A2A2A] p-3.5 space-y-2.5">
+                <p className="text-[13px] leading-[1.45] text-[#B8B8BE]">
+                  Объединить «{scene.title}» с «{prevSceneTitle ?? "предыдущей главой"}»? Весь текст сохранится.
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isMerging}
+                    onClick={() => setConfirmMergeOpen(false)}
+                    className="flex-1 h-9 rounded-[18px] border border-[#2A2A2A] text-[13px] text-[#F2F2F2] cursor-pointer"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isMerging}
+                    onClick={() => void handleMerge()}
+                    className="flex-1 h-9 rounded-[18px] bg-[#DB5A42] text-[13px] font-semibold text-white cursor-pointer"
+                  >
+                    {isMerging ? "Объединение…" : "Объединить"}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Unified Chapter Summary + Context Mode card */}
+        <AnimatePresence initial={false}>
+          {showSummaryCard && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={SPRING_COLLAPSE}
+              className="overflow-hidden"
+            >
+              <div className="rounded-[18px] bg-[#141414] border border-[#5A2A22] p-3.5 space-y-3">
+                <div
+                  role="radiogroup"
+                  aria-label={`Режим контекста главы ${scene.title}`}
+                  className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-[#0B0B0B] border border-[#222222]"
+                >
+                  {(
+                    [
+                      { value: "full", label: "Полностью" },
+                      { value: "summary", label: "Сводка" },
+                      { value: "muted", label: "Скрыто" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = scene.contextMode === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() =>
+                          void onUpdateScene(scene.id, { contextMode: opt.value })
+                        }
+                        className={[
+                          "h-[36px] rounded-[9px] text-[13px] font-medium transition-colors cursor-pointer",
+                          active
+                            ? "bg-[#262626] text-[#F2F2F2]"
+                            : "text-[#8E8E93]",
+                        ].join(" ")}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {isSummaryMode && (
+                  <div className="flex items-center justify-between gap-2 text-[12.5px] text-[#9A9AA0]">
+                    <span>Глава свёрнута в сводку</span>
+                    <button
+                      type="button"
+                      onClick={onToggleLocalExpand}
+                      className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-[#F07A62]" strokeWidth={1.7} />
+                      <span>
+                        {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {isEditingSummary ? (
+                  <div className="space-y-2.5">
+                    <textarea
+                      rows={3}
+                      value={summaryDraft}
+                      onChange={(e) => setSummaryDraft(e.target.value)}
+                      placeholder="Кратко опишите ключевые события и итоги главы…"
+                      className="w-full rounded-[14px] bg-[#0B0B0B] border border-[#262626] focus:border-[#DB5A42] px-3.5 py-2.5 text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none resize-y"
+                    />
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        disabled={isSummarizing || isSavingSummary}
+                        onClick={onSummarizeScene}
+                        className="h-9 px-3.5 rounded-[18px] bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        {isSummarizing ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="w-3.5 h-3.5" strokeWidth={1.8} />
+                        )}
+                        <span>
+                          {isSummarizing ? "Генерация…" : "Сгенерировать"}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={
+                          isSavingSummary ||
+                          (!summaryDraft.trim() && !hasSavedSummary)
+                        }
+                        onClick={() => void handleSaveSummary()}
+                        className="h-9 px-4 rounded-[18px] bg-[#DB5A42] disabled:opacity-40 text-white text-[13px] font-semibold cursor-pointer"
+                      >
+                        {isSavingSummary ? "Сохранение…" : "Сохранить"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <p className="text-[14px] leading-[1.55] text-[#D8D8DC] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      {scene.summary}
+                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] text-[#34C759] inline-flex items-center gap-1">
+                        <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                        <span>Сохранено</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSummaryDraft(scene.summary);
+                          setIsEditingSummary(true);
+                        }}
+                        className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3 text-[#F07A62]" strokeWidth={1.7} />
+                        <span>Изменить</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Muted chapter notice */}
+        <AnimatePresence initial={false}>
+          {isMutedMode && !showSummaryCard && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={SPRING_COLLAPSE}
+              className="overflow-hidden"
+            >
+              <div className="rounded-[14px] bg-[#141414] border border-[#242424] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <span className="text-[12.5px] text-[#9A9AA0]">
+                  Глава скрыта из контекста
+                </span>
+                <button
+                  type="button"
+                  onClick={onToggleLocalExpand}
+                  className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 text-[#F07A62]" strokeWidth={1.7} />
+                  <span>{isLocallyExpanded ? "Скрыть" : "Показать"}</span>
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -480,7 +784,19 @@ function ChapterHeadingBar({
   );
 }
 
-export function StoryDocumentCanvas() {
+interface StoryDocumentCanvasProps {
+  showAllHints?: boolean;
+  onShowAllHintsChange?: (next: boolean) => void;
+  openDocumentIoSignal?: number;
+  openNewChapterSignal?: number;
+}
+
+export function StoryDocumentCanvas({
+  showAllHints: controlledShowAllHints,
+  onShowAllHintsChange,
+  openDocumentIoSignal = 0,
+  openNewChapterSignal = 0,
+}: StoryDocumentCanvasProps = {}) {
   const { settings } = useSettings();
   const tts = useTts();
   const isCompact = useCompactLayout();
@@ -513,7 +829,23 @@ export function StoryDocumentCanvas() {
   const lastValidSelectionRef = useRef<ChapterSelectionState | null>(null);
   const [activeSpanId, setActiveSpanId] = useState<string | null>(null);
   const [selection, setSelection] = useState<ChapterSelectionState | null>(null);
-  const [showAllHints, setShowAllHints] = useState(false);
+  const [localShowAllHints, setLocalShowAllHints] = useState(false);
+  const showAllHints =
+    controlledShowAllHints !== undefined
+      ? controlledShowAllHints
+      : localShowAllHints;
+  const setShowAllHints = useCallback(
+    (updater: boolean | ((prev: boolean) => boolean)) => {
+      const next =
+        typeof updater === "function" ? updater(showAllHints) : updater;
+      if (onShowAllHintsChange) {
+        onShowAllHintsChange(next);
+      } else {
+        setLocalShowAllHints(next);
+      }
+    },
+    [showAllHints, onShowAllHintsChange]
+  );
   const [isWidePage, setIsWidePage] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem("fatum:story-wide-page") === "1";
@@ -539,6 +871,18 @@ export function StoryDocumentCanvas() {
   const [newChapterTitle, setNewChapterTitle] = useState("");
   const [isDocumentIoOpen, setIsDocumentIoOpen] = useState(false);
   const lastAttemptRef = useRef<LastTransformAttempt | null>(null);
+
+  useEffect(() => {
+    if (openDocumentIoSignal > 0) {
+      setIsDocumentIoOpen(true);
+    }
+  }, [openDocumentIoSignal]);
+
+  useEffect(() => {
+    if (openNewChapterSignal > 0) {
+      setIsNewChapterOpen(true);
+    }
+  }, [openNewChapterSignal]);
 
   const sortedScenes = useMemo(
     () => [...scenes].sort((a, b) => a.orderIndex - b.orderIndex),
@@ -1016,12 +1360,12 @@ export function StoryDocumentCanvas() {
             : "max-w-[var(--reading-max-width)]",
         ].join(" ")}
       >
-        {/* Quiet manuscript utility strip (no chat chrome) */}
-        <div
-          className="mb-5 sm:mb-6 flex items-center justify-between gap-2 flex-wrap"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {(!isCompact || activeChat?.storyConfig?.synopsis?.trim()) && (
+        {/* Quiet manuscript utility strip (Desktop only — mobile puts these in Меню Истории ⋮) */}
+        {!isCompact && (
+          <div
+            className="mb-5 sm:mb-6 flex items-center justify-between gap-2 flex-wrap"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="text-[11.5px] text-muted min-w-0 flex-1">
               {activeChat?.storyConfig?.synopsis?.trim() ? (
                 <span className="line-clamp-1 max-w-[540px]">
@@ -1031,10 +1375,8 @@ export function StoryDocumentCanvas() {
                 <span>Пишите прямо на листе · Ctrl+Enter — преобразовать бит</span>
               )}
             </div>
-          )}
 
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-            {!isCompact && (
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
               <button
                 type="button"
                 onClick={toggleWidePage}
@@ -1058,58 +1400,58 @@ export function StoryDocumentCanvas() {
                 )}
                 <span>{isWidePage ? "Обычно" : "Шире"}</span>
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => setShowAllHints((v) => !v)}
-              title="Подсветить границы всех сгенерированных областей"
-              className={[
-                isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                "rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-                showAllHints
-                  ? "bg-accent-subtle border-accent/40 text-accent"
-                  : "bg-transparent border-hairline text-muted hover:text-primary",
-              ].join(" ")}
-            >
-              {showAllHints ? (
-                <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
-              ) : (
-                <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
-              )}
-              <span>ИИ-границы</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setShowAllHints((v) => !v)}
+                title="Подсветить границы всех сгенерированных областей"
+                className={[
+                  isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                  "rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                  showAllHints
+                    ? "bg-accent-subtle border-accent/40 text-accent"
+                    : "bg-transparent border-hairline text-muted hover:text-primary",
+                ].join(" ")}
+              >
+                {showAllHints ? (
+                  <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
+                ) : (
+                  <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
+                )}
+                <span>ИИ-границы</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setIsDocumentIoOpen(true)}
-              title="Экспорт и импорт документа (TXT, Markdown, Word, PDF)"
-              className={[
-                isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                "rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-elevated text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-              ].join(" ")}
-            >
-              <FileDown className="w-3.5 h-3.5" strokeWidth={1.6} />
-              <span>Файл</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsDocumentIoOpen(true)}
+                title="Экспорт и импорт документа (TXT, Markdown, Word, PDF)"
+                className={[
+                  isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                  "rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-elevated text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                ].join(" ")}
+              >
+                <FileDown className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span>Файл</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setIsNewChapterOpen((v) => !v)}
-              className={[
-                isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                "rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-elevated text-muted hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer",
-              ].join(" ")}
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.7} />
-              <span>Новая глава</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsNewChapterOpen((v) => !v)}
+                className={[
+                  isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                  "rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-elevated text-muted hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer",
+                ].join(" ")}
+              >
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <span>Новая глава</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Inline new chapter form */}
+        {/* Inline new chapter form (Desktop only) */}
         <AnimatePresence>
-          {isNewChapterOpen && (
+          {!isCompact && isNewChapterOpen && (
             <motion.div
               key="new-chapter-inline"
               initial={{ opacity: 0, y: -6, height: 0 }}
@@ -1178,6 +1520,7 @@ export function StoryDocumentCanvas() {
                     isLocallyExpanded={isLocallyExpanded}
                     isSummarizing={Boolean(summarizingSceneIds[scene.id])}
                     isTouchUi={isTouchUi}
+                    isCompact={isCompact}
                     onToggleLocalExpand={() =>
                       setExpandedFoldedScenes((prev) => ({
                         ...prev,
@@ -1223,10 +1566,76 @@ export function StoryDocumentCanvas() {
                 </section>
               );
             })}
+            {isCompact && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsNewChapterOpen(true);
+                }}
+                className="w-full h-[54px] rounded-[18px] border border-dashed border-[#343434] bg-[#101010] active:bg-[#181818] text-[15px] font-medium text-[#B8B8BE] inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 text-[#F07A62]" strokeWidth={2} />
+                <span>Начать новую главу</span>
+              </button>
+            )}
           </div>
         )}
       </div>
       </div>
+
+      {/* Mobile New Chapter Bottom Sheet */}
+      {isCompact && (
+        <MobileBottomSheet
+          isOpen={isNewChapterOpen}
+          onClose={() => setIsNewChapterOpen(false)}
+          ariaLabel="Новая глава"
+          backPriority={95}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="px-5 pt-1 pb-4 space-y-4"
+          >
+            <div>
+              <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+                Новая глава
+              </h2>
+              <p className="mt-0.5 text-[13.5px] text-[#9A9AA0]">
+                Глава {sortedScenes.length + 1} · текущая глава будет закрыта
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#8E8E93] block">
+                Название главы
+              </label>
+              <input
+                type="text"
+                autoFocus
+                value={newChapterTitle}
+                onChange={(e) => setNewChapterTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleCreateChapter();
+                  }
+                }}
+                placeholder="Например: Берег соляных туманов"
+                className="w-full h-[52px] px-4 rounded-[16px] bg-[#0E0E0E] border border-[#2A2A2A] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="button"
+              disabled={!newChapterTitle.trim()}
+              onClick={() => void handleCreateChapter()}
+              className="w-full h-[52px] rounded-[26px] bg-[#DB5A42] disabled:opacity-45 text-white text-[16px] font-semibold cursor-pointer active:opacity-90"
+            >
+              Начать главу
+            </button>
+          </div>
+        </MobileBottomSheet>
+      )}
 
       {/* Contextual Bottom Beat Dock (floating on desktop, Bottom Sheet on mobile) */}
       <StoryBeatDock

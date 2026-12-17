@@ -27,6 +27,7 @@ import { applyMessageMacros } from "../../lib/macros";
 import { SPRING_PANEL, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import type { ChatMode } from "../../types";
 import type { SettingsSectionId } from "../settings/SettingsSections";
+import { MobileChatDrawer } from "../mobile/MobileChatDrawer";
 import { CharacterAvatar } from "../ui";
 
 interface SidebarProps {
@@ -37,6 +38,7 @@ interface SidebarProps {
   onOpenCreateCampaign: () => void;
   onOpenCreateStory: () => void;
   onOpenSettings: (initialSection?: SettingsSectionId) => void;
+  onOpenPersonaSettings?: () => void;
   onOpenChatSettings: (
     chatId: string,
     mode: ChatMode,
@@ -102,6 +104,7 @@ export function Sidebar({
   onOpenCreateCampaign,
   onOpenCreateStory,
   onOpenSettings,
+  onOpenPersonaSettings,
   onOpenChatSettings,
 }: SidebarProps) {
   const { settings } = useSettings();
@@ -248,6 +251,21 @@ export function Sidebar({
   const activeMenuChat = menuAnchor
     ? (chats.find((c) => c.id === menuAnchor.chatId) ?? null)
     : null;
+
+  if (isCompact) {
+    return (
+      <MobileChatDrawer
+        isOpen={isOpen}
+        onClose={() => {
+          if (isOpen) onToggleCollapse();
+        }}
+        onOpenLibrary={onOpenLibrary}
+        onOpenSettings={onOpenSettings}
+        onOpenPersonaSettings={onOpenPersonaSettings}
+        onOpenChatSettings={onOpenChatSettings}
+      />
+    );
+  }
 
   const expandedSidebarContent = (
     <div

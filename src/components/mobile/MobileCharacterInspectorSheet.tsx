@@ -6,6 +6,8 @@ import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 import { estimateTokens, getInitials } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
 import { MobileBottomSheet } from "./MobileBottomSheet";
+import { MobileProgressBar } from "./MobileProgressBar";
+import { MobileSlider } from "./MobileSlider";
 
 interface MobileCharacterInspectorSheetProps {
   isOpen: boolean;
@@ -35,7 +37,7 @@ export function MobileCharacterInspectorSheet({
   onOpenConnectionsSettings,
   onOpenGenerationSettings,
 }: MobileCharacterInspectorSheetProps) {
-  const { activeCharacter, activePersonaName } = useChat();
+  const { activeCharacter, activePersonaName, contextPreview } = useChat();
   const { settings, updateSettings } = useSettings();
 
   const [tab, setTab] = useState<"persona" | "model">("persona");
@@ -278,9 +280,9 @@ export function MobileCharacterInspectorSheet({
                   onOpenGenerationSettings();
                 }
               }}
-              className="min-h-[72px] px-4 py-3 rounded-[16px] bg-[#1A1A1A] active:bg-[#222222] text-[#F2F2F2] flex items-center justify-between gap-3 text-left cursor-pointer"
+              className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[16px] bg-[#1A1A1A] active:bg-[#222222] text-[#F2F2F2] flex items-center justify-between gap-3 text-left cursor-pointer"
             >
-              <span className="min-w-0 flex flex-col gap-1">
+              <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className="text-[16px] leading-[22px] font-medium truncate">
                   {modelTitle}
                 </span>
@@ -296,26 +298,24 @@ export function MobileCharacterInspectorSheet({
 
             {/* Temperature slider card */}
             <div className="p-4 rounded-[16px] bg-[#1A1A1A] flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="mobile-inspector-temp"
                   className="text-[16px] font-medium text-[#F2F2F2]"
                 >
                   Разнообразие ответов
                 </label>
-                <span className="text-[16px] font-mono text-[#F07A62]">
+                <span className="px-2.5 py-0.5 rounded-[10px] bg-[#2A1512] text-[#F07A62] text-[14px] font-medium tabular-nums">
                   {tempText}
                 </span>
               </div>
-              <input
+              <MobileSlider
                 id="mobile-inspector-temp"
-                type="range"
                 min={0}
                 max={2}
                 step={0.05}
                 value={tempValue}
-                onChange={(e) => {
-                  const next = Number(e.target.value);
+                onChange={(next) => {
                   updateSettings((prev) => ({
                     ...prev,
                     generation: {
@@ -328,9 +328,8 @@ export function MobileCharacterInspectorSheet({
                     },
                   }));
                 }}
-                className="w-full h-[44px] m-0 accent-[#DB5A42] cursor-pointer"
               />
-              <div className="flex justify-between text-[12px] text-[#9A9AA0]">
+              <div className="flex justify-between text-[12px] text-[#9A9AA0] -mt-1">
                 <span>Точнее</span>
                 <span>Смелее</span>
               </div>
@@ -342,16 +341,37 @@ export function MobileCharacterInspectorSheet({
             </div>
 
             {/* Context & card token metrics */}
-            <div className="px-4 rounded-[16px] bg-[#1A1A1A] flex flex-col">
-              <div className="min-h-[56px] flex items-center justify-between gap-3 border-b border-[#2A2A2A]">
-                <span className="text-[15px] text-[#F2F2F2]">
-                  Память (контекст)
-                </span>
-                <span className="text-[15px] text-[#9A9AA0]">
-                  {formatRussianTokens(settings.generation.contextLength)}
-                </span>
+            <div className="px-4 py-1 rounded-[16px] bg-[#1A1A1A] flex flex-col">
+              <div className="py-3.5 flex flex-col gap-2 border-b border-[#2A2A2A]">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[15px] text-[#F2F2F2]">
+                    Память (контекст)
+                  </span>
+                  <span className="text-[14px] text-[#9A9AA0] tabular-nums">
+                    {contextPreview
+                      ? `${contextPreview.totalEstimatedTokens.toLocaleString("ru-RU")} / ${contextPreview.contextLimit.toLocaleString("ru-RU")}`
+                      : formatRussianTokens(settings.generation.contextLength)}
+                  </span>
+                </div>
+                {contextPreview && contextPreview.contextLimit > 0 && (
+                  <MobileProgressBar
+                    value={
+                      (contextPreview.totalEstimatedTokens /
+                        contextPreview.contextLimit) *
+                      100
+                    }
+                    variant={
+                      contextPreview.totalEstimatedTokens /
+                        contextPreview.contextLimit >
+                      0.8
+                        ? "warn"
+                        : "accent"
+                    }
+                    height={6}
+                  />
+                )}
               </div>
-              <div className="min-h-[56px] flex items-center justify-between gap-3">
+              <div className="min-h-[54px] flex items-center justify-between gap-3">
                 <span className="text-[15px] text-[#F2F2F2]">
                   Карточка персонажа
                 </span>

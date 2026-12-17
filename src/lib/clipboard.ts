@@ -1,4 +1,4 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { isTauriRuntime } from "./tauriApi";
 
 function legacyExecCommandCopy(text: string): boolean {
@@ -60,4 +60,28 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 
   return legacyExecCommandCopy(text);
+}
+
+/**
+ * Cross-platform clipboard reader (used by mobile API key Paste button).
+ */
+export async function readTextFromClipboard(): Promise<string> {
+  if (isTauriRuntime()) {
+    try {
+      const value = await readText();
+      if (typeof value === "string") return value;
+    } catch {
+      // Fall through to browser clipboard API
+    }
+  }
+
+  if (typeof navigator !== "undefined" && navigator.clipboard?.readText) {
+    try {
+      return await navigator.clipboard.readText();
+    } catch {
+      return "";
+    }
+  }
+
+  return "";
 }

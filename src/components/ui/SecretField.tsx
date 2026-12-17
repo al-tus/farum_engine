@@ -192,7 +192,7 @@ export function SecretField({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4"
+            className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4"
             onMouseDown={(e) => {
               e.stopPropagation();
               if (e.target === e.currentTarget) setIsConfirmOpen(false);

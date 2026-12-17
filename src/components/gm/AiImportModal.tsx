@@ -28,8 +28,12 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { useBackHandler } from "../../lib/backHandler";
-import { copyTextToClipboard } from "../../lib/clipboard";
+import {
+  copyTextToClipboard,
+  readTextFromClipboard,
+} from "../../lib/clipboard";
 import { ACCEPT_AI_IMPORT } from "../../lib/fileAccept";
 import {
   parseAiImportInput,
@@ -50,6 +54,9 @@ import type {
   LocationStaticTraits,
   NpcStaticTraits,
 } from "../../types/gm";
+import { MobileHeader } from "../mobile/MobileHeader";
+import { MobileProgressBar } from "../mobile/MobileProgressBar";
+import { MobileSwitch } from "../mobile/MobileSwitch";
 
 export type AiImportContext = "gm_creation" | "story_creation" | "codex";
 
@@ -154,6 +161,7 @@ export function AiImportModal({
   existingEntries = [],
   onConfirmPlan,
 }: AiImportModalProps) {
+  const isCompact = useCompactLayout();
   const modeOptions =
     context === "gm_creation"
       ? GM_MODE_OPTIONS
@@ -168,6 +176,7 @@ export function AiImportModal({
         : "npc";
 
   const [mode, setMode] = useState<AiImportMode>(defaultMode);
+  const [userIdea, setUserIdea] = useState("");
   const [promptText, setPromptText] = useState<string>(() =>
     generateAiImportPrompt(defaultMode)
   );
@@ -205,6 +214,7 @@ export function AiImportModal({
     if (!isOpen) {
       clearTimers();
       setMode(defaultMode);
+      setUserIdea("");
       setPromptText(generateAiImportPrompt(defaultMode));
       setIsPromptEdited(false);
       setIsFullscreenPrompt(false);
@@ -250,6 +260,10 @@ export function AiImportModal({
     () => {
       if (isFullscreenPrompt) {
         setIsFullscreenPrompt(false);
+        return true;
+      }
+      if (isCompact && responseStep === "preview") {
+        setResponseStep("input");
         return true;
       }
       onClose();
@@ -481,8 +495,557 @@ export function AiImportModal({
     }
   };
 
+  const effectiveMobilePrompt = useMemo(() => {
+    const trimmedIdea = userIdea.trim();
+    if (!trimmedIdea) return promptText;
+    return promptText.replace(/\[опишите здесь[^\]]*\]/i, trimmedIdea);
+  }, [promptText, userIdea]);
+
+  const handleCopyMobilePrompt = async () => {
+    if (!effectiveMobilePrompt) return;
+    const ok = await copyTextToClipboard(effectiveMobilePrompt);
+    if (ok) {
+      setCopiedPrompt(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedPrompt(false);
+        copyTimerRef.current = null;
+      }, 1500);
+    }
+  };
+
+  const handlePasteResponse = async () => {
+    const clip = await readTextFromClipboard();
+    if (clip && clip.trim()) {
+      setRawResponseText(clip);
+      setParseError(null);
+    }
+  };
+
   const activeModeLabel =
     modeOptions.find((m) => m.id === mode)?.label ?? "Промпт";
+
+  if (isCompact) {
+    const canParse = rawResponseText.trim().length > 0 && responseStep !== "parsing";
+    return (
+      <>
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ai-import-modal-title"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={FADE_CRISP}
+              className="fixed inset-0 z-[80] bg-[#0A0A0A] flex flex-col overflow-hidden text-[#F2F2F2]"
+            >
+              <MobileHeader
+                left={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (responseStep === "preview") {
+                        setResponseStep("input");
+                      } else {
+                        onClose();
+                      }
+                    }}
+                    aria-label="Назад"
+                    className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+                  </button>
+                }
+                center={
+                  <h1
+                    id="ai-import-modal-title"
+                    className="text-[20px] leading-[26px] font-semibold truncate"
+                  >
+                    {responseStep === "preview"
+                      ? "Проверка импорта"
+                      : "Импорт через ИИ"}
+                  </h1>
+                }
+              />
+
+              {responseStep === "parsing" ? (
+                <main className="flex-1 min-h-0 px-6 flex flex-col items-center justify-center gap-4">
+                  <div className="w-full max-w-[260px] flex flex-col gap-3">
+                    <p className="text-center text-[15px] font-medium text-[#F2F2F2]">
+                      Разбираем ответ нейросети…
+                    </p>
+                    <MobileProgressBar indeterminate variant="accent" height={6} />
+                  </div>
+                </main>
+              ) : responseStep === "preview" && plan ? (
+                <>
+                  <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-6 flex flex-col gap-4">
+                    <div className="px-4 py-3 rounded-[16px] border border-[#5A2A22] bg-[#1A100E] flex flex-col gap-1">
+                      <span className="text-[14px] font-semibold text-[#F07A62]">
+                        Найдено: {buildPlanHeaderStats(plan, context)}
+                      </span>
+                      <span className="text-[12.5px] text-[#B8B8BE]">
+                        Выберите элементы, которые нужно перенести.
+                      </span>
+                    </div>
+
+                    {submitError && (
+                      <div className="px-4 py-3 rounded-[14px] border border-[#5A2A22] bg-[#1A100E] text-[13px] text-[#F07A62]">
+                        {submitError}
+                      </div>
+                    )}
+
+                    {/* Campaign / Story card */}
+                    {((context === "gm_creation" && plan.campaign) ||
+                      (context === "story_creation" &&
+                        (plan.story || plan.campaign))) && (
+                      <section className="rounded-[20px] bg-[#141414] p-4 flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                            <span className="text-[15px] font-semibold text-[#F2F2F2] truncate">
+                              {plan.story?.title ||
+                                plan.campaign?.title ||
+                                (context === "story_creation"
+                                  ? "Параметры Истории"
+                                  : "Параметры кампании")}
+                            </span>
+                            <span className="text-[13px] text-[#9A9AA0]">
+                              Название, завязка и настройки
+                            </span>
+                          </div>
+                          <MobileSwitch
+                            ariaLabel="Применить параметры"
+                            checked={includeCampaign}
+                            onChange={setIncludeCampaign}
+                          />
+                        </div>
+
+                        {includeCampaign &&
+                          Boolean(
+                            plan.campaign?.openingMessage.trim() ||
+                              plan.story?.openingPassage.trim()
+                          ) && (
+                            <div className="pt-2.5 border-t border-[#242424] flex items-center justify-between gap-3">
+                              <span className="text-[14px] text-[#B8B8BE]">
+                                Включить вводный пост / фрагмент
+                              </span>
+                              <MobileSwitch
+                                ariaLabel="Включить вводный текст"
+                                checked={includeOpeningMessage}
+                                onChange={setIncludeOpeningMessage}
+                              />
+                            </div>
+                          )}
+                      </section>
+                    )}
+
+                    {/* World State */}
+                    {plan.worldState && (
+                      <section className="rounded-[20px] bg-[#141414] p-4 flex items-center justify-between gap-3">
+                        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                          <span className="text-[15px] font-semibold text-[#F2F2F2]">
+                            Стартовое состояние мира (HUD)
+                          </span>
+                          <span className="text-[13px] text-[#9A9AA0] truncate">
+                            {[
+                              plan.worldState.currentLocationName,
+                              plan.worldState.timeOfDay,
+                              plan.worldState.dateLabel,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "Локация, инвентарь и цели"}
+                          </span>
+                        </div>
+                        <MobileSwitch
+                          ariaLabel="Импортировать состояние мира"
+                          checked={plan.worldState.included}
+                          onChange={toggleWorldStateIncluded}
+                        />
+                      </section>
+                    )}
+
+                    {/* Entities */}
+                    {plan.entities.length > 0 && (
+                      <section className="flex flex-col gap-2">
+                        <h2 className="px-1 text-[14px] font-medium text-[#9A9AA0]">
+                          Сущности Кодекса ({plan.entities.length})
+                        </h2>
+                        <div className="rounded-[20px] bg-[#141414] divide-y divide-[#242424] overflow-hidden">
+                          {plan.entities.map((entity) => {
+                            const subtitle = getEntitySubtitle(entity);
+                            const isConflict = Boolean(entity.existingMatchId);
+                            return (
+                              <div
+                                key={entity.tempId}
+                                className="p-3.5 flex flex-col gap-2"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <span className="w-8 h-8 rounded-[10px] bg-[#1E1E1E] flex items-center justify-center shrink-0">
+                                    {renderEntryIcon(entity.entryType)}
+                                  </span>
+                                  <div className="flex-1 min-w-0 flex flex-col">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className="text-[15px] font-medium text-[#F2F2F2] truncate">
+                                        {entity.name}
+                                      </span>
+                                      <span className="px-1.5 py-0.5 rounded-[6px] bg-[#222222] text-[11px] text-[#9A9AA0] shrink-0">
+                                        {ENTRY_TYPE_LABELS[entity.entryType]}
+                                      </span>
+                                    </div>
+                                    {subtitle && (
+                                      <span className="text-[12.5px] text-[#9A9AA0] truncate">
+                                        {subtitle}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {!isConflict && (
+                                    <MobileSwitch
+                                      ariaLabel={`Включить ${entity.name}`}
+                                      checked={entity.included}
+                                      onChange={() =>
+                                        toggleEntityIncluded(entity.tempId)
+                                      }
+                                    />
+                                  )}
+                                </div>
+
+                                {isConflict && (
+                                  <div className="flex items-center justify-between gap-2 pt-1">
+                                    <span className="text-[12px] text-[#F07A62]">
+                                      Уже есть в Кодексе
+                                    </span>
+                                    <div className="flex gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setEntityConflictAction(
+                                            entity.tempId,
+                                            "update"
+                                          )
+                                        }
+                                        className={[
+                                          "h-8 px-3 rounded-[14px] border text-[12px] cursor-pointer",
+                                          entity.conflictAction === "update"
+                                            ? "border-[#5A2A22] bg-[#1E100E] text-[#F07A62]"
+                                            : "border-[#2A2A2A] bg-[#0E0E0E] text-[#9A9AA0]",
+                                        ].join(" ")}
+                                      >
+                                        Обновить
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setEntityConflictAction(
+                                            entity.tempId,
+                                            "skip"
+                                          )
+                                        }
+                                        className={[
+                                          "h-8 px-3 rounded-[14px] border text-[12px] cursor-pointer",
+                                          entity.conflictAction === "skip"
+                                            ? "border-[#5A2A22] bg-[#1E100E] text-[#F07A62]"
+                                            : "border-[#2A2A2A] bg-[#0E0E0E] text-[#9A9AA0]",
+                                        ].join(" ")}
+                                      >
+                                        Пропустить
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Links */}
+                    {validLinks.length > 0 && (
+                      <section className="flex flex-col gap-2">
+                        <h2 className="px-1 text-[14px] font-medium text-[#9A9AA0]">
+                          Связи ({validLinks.length})
+                        </h2>
+                        <div className="rounded-[20px] bg-[#141414] divide-y divide-[#242424] overflow-hidden">
+                          {validLinks.map((link) => (
+                            <div
+                              key={link.tempId}
+                              className="px-4 py-3 flex items-center justify-between gap-3"
+                            >
+                              <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                                <span className="text-[14px] text-[#F2F2F2] truncate">
+                                  {link.fromName} → {link.toName}
+                                </span>
+                                <span className="text-[12px] text-[#9A9AA0] truncate">
+                                  {getCodexRelationLabel(link.relationType)}
+                                  {link.note ? ` · ${link.note}` : ""}
+                                </span>
+                              </div>
+                              <MobileSwitch
+                                ariaLabel={`Связь ${link.fromName} и ${link.toName}`}
+                                checked={link.included}
+                                onChange={() => toggleLinkIncluded(link.tempId)}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                  </main>
+
+                  <footer className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] bg-[#0A0A0A] flex gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setResponseStep("input")}
+                      className="h-[52px] px-4 rounded-[26px] border border-[#2A2A2A] bg-[#141414] text-[#F2F2F2] text-[15px] font-medium cursor-pointer shrink-0"
+                    >
+                      Назад
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        isSubmitting || selectedCountSummary.totalActions === 0
+                      }
+                      onClick={() => void handleConfirm()}
+                      className={[
+                        "flex-1 h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
+                        selectedCountSummary.totalActions > 0 && !isSubmitting
+                          ? "bg-[#DB5A42] active:opacity-90 text-white"
+                          : "bg-[#1C1C1C] text-[#8E8E93]",
+                      ].join(" ")}
+                    >
+                      {isSubmitting
+                        ? "Применение…"
+                        : `Применить (${selectedCountSummary.totalActions})`}
+                    </button>
+                  </footer>
+                </>
+              ) : (
+                <>
+                  <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-6 flex flex-col gap-4.5">
+                    <p className="px-1 text-[15px] leading-[22px] text-[#B8B8BE]">
+                      Опишите идею или оставьте пустой, скопируйте промпт для
+                      любой нейросети и вставьте ответ ниже.
+                    </p>
+
+                    {/* 1. Prompt section */}
+                    <section className="w-full min-w-0 rounded-[20px] bg-[#141414] p-4 flex flex-col gap-3.5 shrink-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-[16px] font-semibold text-[#F2F2F2]">
+                          1. Промпт для нейросети
+                        </h2>
+                        <span className="text-[12px] text-[#9A9AA0]">
+                          JSON-схема
+                        </span>
+                      </div>
+
+                      {/* Mode chips */}
+                      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {modeOptions.map((opt) => {
+                          const active = mode === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => handleModeChange(opt.id)}
+                              className={[
+                                "shrink-0 h-9 px-3.5 rounded-[18px] border text-[13px] cursor-pointer",
+                                active
+                                  ? "border-[#5A2A22] bg-[#1E100E] text-[#F07A62] font-medium"
+                                  : "border-[#2A2A2A] bg-[#101010] text-[#D0D0D6]",
+                              ].join(" ")}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Optional idea */}
+                      <label className="flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-medium text-[#D0D0D6]">
+                            Ваша идея (опционально)
+                          </span>
+                          <span className="text-[11px] text-[#6E6E73]">
+                            ИИ задаст 2–3 вопроса
+                          </span>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={userIdea}
+                          onChange={(e) => setUserIdea(e.target.value)}
+                          placeholder="Например: нуарный портовый город, где старый маяк скрывает проход в иной мир…"
+                          className="w-full px-3 py-2.5 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] text-[14px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#6E6E73] resize-none focus:border-[#DB5A42] focus:outline-none"
+                        />
+                      </label>
+
+                      {/* Prompt preview with expand */}
+                      <div className="rounded-[14px] border border-[#242424] bg-[#0E0E0E] overflow-hidden flex flex-col">
+                        <div className="relative px-3.5 pt-3 pb-2.5">
+                          <p className="font-mono text-[12px] leading-[18px] text-[#9A9AA0] whitespace-pre-wrap line-clamp-3">
+                            {effectiveMobilePrompt}
+                          </p>
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-b from-transparent to-[#0E0E0E]"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsFullscreenPrompt(true)}
+                          className="h-10 px-3.5 border-t border-[#242424] bg-[#121212] active:bg-[#1A1A1A] text-[#F07A62] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <span>Показать целиком</span>
+                          <Maximize2 className="w-3.5 h-3.5" strokeWidth={2} />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyMobilePrompt()}
+                        className="h-12 rounded-[24px] border border-[#5A2A22] bg-[#1E100E] active:opacity-85 text-[#F07A62] text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        {copiedPrompt ? (
+                          <>
+                            <Check className="w-4 h-4" strokeWidth={2.2} />
+                            <span>Промпт скопирован</span>
+                          </>
+                        ) : (
+                          <span>Скопировать промпт</span>
+                        )}
+                      </button>
+                    </section>
+
+                    {/* 2. LLM response section */}
+                    <section className="w-full min-w-0 rounded-[20px] bg-[#141414] p-4 flex flex-col gap-3 shrink-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-[16px] font-semibold text-[#F2F2F2]">
+                          2. Ответ нейросети
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="h-[34px] px-3 rounded-[17px] border border-[#2A2A2A] bg-[#1A1A1A] active:bg-[#242424] text-[#F07A62] text-[13px] font-medium cursor-pointer"
+                        >
+                          Файл .json
+                        </button>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept={ACCEPT_AI_IMPORT}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file) void loadDroppedOrPickedFile(file);
+                          }}
+                          className="hidden"
+                        />
+                      </div>
+
+                      <textarea
+                        rows={5}
+                        value={rawResponseText}
+                        onChange={(e) => {
+                          setRawResponseText(e.target.value);
+                          setParseError(null);
+                        }}
+                        placeholder="Вставьте ответ нейросети (можно целиком с пояснениями и блоком ```json)…"
+                        className="w-full px-3.5 py-3 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] font-mono text-[13px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#6E6E73] resize-none focus:border-[#DB5A42] focus:outline-none"
+                      />
+
+                      <div className="flex items-center justify-between gap-2.5">
+                        <span className="text-[12px] leading-[16px] text-[#8E8E93]">
+                          Лишний текст и разметка ```json очистятся автоматически
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handlePasteResponse()}
+                          className="shrink-0 h-9 px-3.5 rounded-[18px] border border-[#2A2A2A] bg-[#1A1A1A] active:bg-[#242424] text-[#F07A62] text-[13px] font-medium cursor-pointer"
+                        >
+                          Вставить
+                        </button>
+                      </div>
+
+                      {parseError && (
+                        <div className="px-3.5 py-2.5 rounded-[12px] border border-[#5A2A22] bg-[#1A100E] text-[13px] text-[#F07A62] [overflow-wrap:anywhere]">
+                          {parseError}
+                        </div>
+                      )}
+                    </section>
+                  </main>
+
+                  <footer className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] bg-[#0A0A0A]">
+                    <button
+                      type="button"
+                      disabled={!canParse}
+                      onClick={() => runParseWithLoader(rawResponseText)}
+                      className={[
+                        "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
+                        canParse
+                          ? "bg-[#DB5A42] active:opacity-90 text-white"
+                          : "bg-[#1C1C1C] text-[#8E8E93]",
+                      ].join(" ")}
+                    >
+                      Разобрать и заполнить
+                    </button>
+                  </footer>
+                </>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Fullscreen prompt viewer/editor */}
+        {isOpen &&
+          isFullscreenPrompt &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div className="fixed inset-0 z-[90] bg-[#0A0A0A] flex flex-col text-[#F2F2F2]">
+              <MobileHeader
+                left={
+                  <button
+                    type="button"
+                    onClick={() => setIsFullscreenPrompt(false)}
+                    aria-label="Свернуть"
+                    className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+                  </button>
+                }
+                center={
+                  <h2 className="text-[18px] font-semibold truncate">
+                    Промпт · {activeModeLabel}
+                  </h2>
+                }
+                right={
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyMobilePrompt()}
+                    className="h-12 px-3 text-[15px] font-medium text-[#F07A62] cursor-pointer shrink-0"
+                  >
+                    {copiedPrompt ? "Скопировано" : "Копировать"}
+                  </button>
+                }
+              />
+              <textarea
+                value={effectiveMobilePrompt}
+                onChange={(e) => {
+                  setUserIdea("");
+                  setPromptText(e.target.value);
+                  setIsPromptEdited(true);
+                }}
+                className="flex-1 min-h-0 w-full p-4 bg-[#0A0A0A] font-mono text-[13px] leading-[1.55] text-[#F2F2F2] resize-none focus:outline-none"
+              />
+            </div>,
+            document.body
+          )}
+      </>
+    );
+  }
 
   return (
     <>
@@ -497,7 +1060,7 @@ export function AiImportModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-[60] bg-[rgba(0,0,0,0.74)] flex items-center justify-center p-0 md:p-4"
+            className="fixed inset-0 z-[80] bg-[rgba(0,0,0,0.74)] flex items-center justify-center p-0 md:p-4"
           >
             <motion.div
               onClick={(e) => e.stopPropagation()}
@@ -1156,7 +1719,7 @@ export function AiImportModal({
             role="dialog"
             aria-modal="true"
             aria-label="Промпт для нейросети на весь экран"
-            className="fixed inset-0 z-[69] bg-[rgba(0,0,0,0.82)]"
+            className="fixed inset-0 z-[85] bg-[rgba(0,0,0,0.82)]"
             onClick={() => setIsFullscreenPrompt(false)}
           >
             <div

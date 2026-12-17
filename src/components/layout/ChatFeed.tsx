@@ -72,6 +72,7 @@ function SceneDivider({
   isLocallyExpanded,
   isSummarizing,
   isTouchUi,
+  isCompact = false,
   onToggleLocalExpand,
   onSummarizeScene,
   onMergeWithPrevious,
@@ -85,6 +86,7 @@ function SceneDivider({
   isLocallyExpanded: boolean;
   isSummarizing: boolean;
   isTouchUi: boolean;
+  isCompact?: boolean;
   onToggleLocalExpand: () => void;
   onSummarizeScene: () => void;
   onMergeWithPrevious: () => Promise<void>;
@@ -190,6 +192,316 @@ function SceneDivider({
       return next;
     });
   };
+
+  if (isCompact) {
+    const modeLabel =
+      scene.contextMode === "full"
+        ? "Полностью"
+        : scene.contextMode === "summary"
+          ? "Сводка"
+          : "Скрыто";
+    const isCardOpen = showSummaryCard || isMutedMode;
+
+    return (
+      <div className="my-3.5 first:mt-0 space-y-2">
+        <div
+          className={[
+            "rounded-[18px] bg-[#141414] border transition-colors duration-150 overflow-hidden",
+            isCardOpen ? "border-[#5A2A22]" : "border-[#242424]",
+          ].join(" ")}
+        >
+          {/* Compact header row */}
+          <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="text-[12px] font-mono font-medium text-[#F07A62] shrink-0">
+                #{scene.orderIndex}
+              </span>
+              {isRenaming ? (
+                <input
+                  type="text"
+                  value={titleDraft}
+                  autoFocus
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  onBlur={commitTitle}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      commitTitle();
+                    } else if (e.key === "Escape") {
+                      setTitleDraft(scene.title);
+                      setIsRenaming(false);
+                    }
+                  }}
+                  className="flex-1 min-w-0 h-8 px-2.5 rounded-[10px] bg-[#0E0E0E] border border-[#DB5A42] text-[16px] text-[#F2F2F2] focus:outline-none"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsRenaming(true)}
+                  className="text-[15px] font-semibold text-[#F2F2F2] active:text-[#F07A62] truncate text-left cursor-pointer min-w-0"
+                >
+                  {scene.title}
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {sceneIndex > 0 && (
+                <button
+                  type="button"
+                  disabled={isMerging}
+                  onClick={() => {
+                    if (messageCount === 0) {
+                      void handleMerge();
+                    } else {
+                      setConfirmMergeOpen((v) => !v);
+                    }
+                  }}
+                  aria-label="Объединить с предыдущей сценой"
+                  className={[
+                    "w-8 h-8 rounded-[10px] border inline-flex items-center justify-center cursor-pointer disabled:opacity-45",
+                    confirmMergeOpen
+                      ? "bg-[#2A1512] border-[#DB5A42] text-[#F07A62]"
+                      : "bg-[#1A1A1A] border-[#2A2A2A] text-[#9A9AA0] active:text-[#F2F2F2]",
+                  ].join(" ")}
+                >
+                  {isMerging ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F07A62]" />
+                  ) : (
+                    <Undo2 className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleToggleSummaryButton}
+                aria-expanded={showSummaryCard}
+                className={[
+                  "h-8 px-3 rounded-[16px] border text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors",
+                  isCardOpen
+                    ? "bg-[#2A1512] border-[#5A2A22] text-[#F07A62]"
+                    : "bg-[#1A1A1A] border-[#2A2A2A] text-[#B8B8BE] active:text-[#F2F2F2]",
+                ].join(" ")}
+              >
+                <span className="truncate">Сводка · {modeLabel}</span>
+                {!showSummaryCard && hasSavedSummary && (
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-[#DB5A42] shrink-0"
+                  />
+                )}
+                <ChevronDown
+                  className={[
+                    "w-3.5 h-3.5 shrink-0 transition-transform duration-150",
+                    showSummaryCard ? "rotate-180" : "",
+                  ].join(" ")}
+                  strokeWidth={1.8}
+                />
+              </button>
+            </div>
+          </div>
+
+          {/* Merge confirmation banner */}
+          <AnimatePresence initial={false}>
+            {confirmMergeOpen && messageCount > 0 && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={SPRING_COLLAPSE}
+                className="overflow-hidden border-t border-[#222222]"
+              >
+                <div className="px-3.5 py-3 space-y-2.5 bg-[#101010]">
+                  <p className="text-[13px] leading-[1.45] text-[#B8B8BE]">
+                    Объединить «{scene.title}» с «{prevSceneTitle ?? "предыдущей сценой"}»? Все сообщения сохранятся.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isMerging}
+                      onClick={() => setConfirmMergeOpen(false)}
+                      className="flex-1 h-9 rounded-[18px] border border-[#2A2A2A] text-[13px] text-[#F2F2F2] cursor-pointer"
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isMerging}
+                      onClick={() => void handleMerge()}
+                      className="flex-1 h-9 rounded-[18px] bg-[#DB5A42] text-[13px] font-semibold text-white cursor-pointer"
+                    >
+                      {isMerging ? "Объединение…" : "Объединить"}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Expanded single unified Scene Summary + Context Mode panel (Screen 12) */}
+          <AnimatePresence initial={false}>
+            {showSummaryCard && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={SPRING_COLLAPSE}
+                className="overflow-hidden border-t border-[#242424]"
+              >
+                <div className="px-3.5 py-3 space-y-3 bg-[#121212]">
+                  {/* 3-segment mode switcher */}
+                  <div
+                    role="radiogroup"
+                    aria-label={`Режим контекста сцены ${scene.title}`}
+                    className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-[#0B0B0B] border border-[#222222]"
+                  >
+                    {(
+                      [
+                        { value: "full", label: "Полностью" },
+                        { value: "summary", label: "Сводка" },
+                        { value: "muted", label: "Скрыто" },
+                      ] as const
+                    ).map((opt) => {
+                      const active = scene.contextMode === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() =>
+                            void onUpdateScene(scene.id, {
+                              contextMode: opt.value,
+                            })
+                          }
+                          className={[
+                            "h-[36px] rounded-[9px] text-[13px] font-medium transition-colors cursor-pointer",
+                            active
+                              ? "bg-[#262626] text-[#F2F2F2] shadow-sm"
+                              : "text-[#8E8E93] active:text-[#F2F2F2]",
+                          ].join(" ")}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {isSummaryMode && (
+                    <div className="flex items-center justify-between gap-2 text-[12px] text-[#9A9AA0]">
+                      <span>Скрыто сообщений: {hiddenCount}</span>
+                      <button
+                        type="button"
+                        onClick={onToggleLocalExpand}
+                        className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#F07A62]" strokeWidth={1.7} />
+                        <span>
+                          {isLocallyExpanded ? "Скрыть чат" : "Показать чат"}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  {isEditingSummary ? (
+                    <div className="space-y-2.5">
+                      <textarea
+                        rows={3}
+                        value={summaryDraft}
+                        onChange={(e) => setSummaryDraft(e.target.value)}
+                        placeholder="Краткий итог сцены для памяти Мастера…"
+                        className="w-full rounded-[14px] bg-[#0B0B0B] border border-[#262626] focus:border-[#DB5A42] px-3.5 py-2.5 text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none resize-y"
+                      />
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          disabled={isSummarizing || isSavingSummary}
+                          onClick={onSummarizeScene}
+                          className="h-9 px-3.5 rounded-[18px] bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          {isSummarizing ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.8} />
+                          )}
+                          <span>
+                            {isSummarizing ? "Генерация…" : "Сгенерировать"}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={
+                            isSavingSummary ||
+                            (!summaryDraft.trim() && !hasSavedSummary)
+                          }
+                          onClick={() => void handleSaveSummary()}
+                          className="h-9 px-4 rounded-[18px] bg-[#DB5A42] disabled:opacity-40 text-white text-[13px] font-semibold cursor-pointer"
+                        >
+                          {isSavingSummary ? "Сохранение…" : "Сохранить"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <p className="text-[14px] leading-[1.55] text-[#D8D8DC] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        {scene.summary}
+                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12px] text-[#34C759] inline-flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          <span>Сохранено</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSummaryDraft(scene.summary);
+                            setIsEditingSummary(true);
+                          }}
+                          className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3 text-[#F07A62]" strokeWidth={1.7} />
+                          <span>Изменить</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Muted notice */}
+          <AnimatePresence initial={false}>
+            {isMutedMode && !showSummaryCard && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={SPRING_COLLAPSE}
+                className="overflow-hidden border-t border-[#222222]"
+              >
+                <div className="px-3.5 py-2.5 bg-[#101010] flex items-center justify-between gap-2">
+                  <span className="text-[12px] text-[#9A9AA0]">
+                    Сцена скрыта · сообщений: {hiddenCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onToggleLocalExpand}
+                    className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-[#F07A62]" strokeWidth={1.7} />
+                    <span>{isLocallyExpanded ? "Скрыть" : "Показать"}</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="my-4 first:mt-0 space-y-2">
@@ -1539,6 +1851,7 @@ export function ChatFeed() {
                 isLocallyExpanded={isLocallyExpanded}
                 isSummarizing={Boolean(summarizingSceneIds[scene.id])}
                 isTouchUi={isTouchUi}
+                isCompact={isCompact}
                 onToggleLocalExpand={() =>
                   setExpandedFoldedScenes((prev) => ({
                     ...prev,

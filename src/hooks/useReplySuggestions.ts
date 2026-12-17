@@ -37,6 +37,14 @@ export function useReplySuggestions(
     setIsOpen(false);
   }, []);
 
+  const clear = useCallback(() => {
+    requestSeqRef.current += 1;
+    setIsOpen(false);
+    setIsLoading(false);
+    setSuggestions([]);
+    setError(null);
+  }, []);
+
   const refresh = useCallback(
     async (hintText?: string | null) => {
       const seq = ++requestSeqRef.current;
@@ -82,6 +90,7 @@ export function useReplySuggestions(
     error,
     generationId,
     close,
+    clear,
     refresh,
     toggle,
   };

@@ -243,7 +243,11 @@ interface ChatContextValue {
     existingEntries?: CodexEntry[]
   ) => Promise<AiImportApplySummary>;
   updateGmConfig: (chatId: string, gmConfig: GmConfig) => Promise<void>;
-  createScene: (title: string, closePrevious?: boolean) => Promise<void>;
+  createScene: (
+    title: string,
+    closePrevious?: boolean,
+    autoSummarizeOverride?: boolean
+  ) => Promise<void>;
   updateScene: (
     sceneId: string,
     patch: {
@@ -2331,7 +2335,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
 
   const createScene = useCallback(
-    async (title: string, closePrevious = true) => {
+    async (
+      title: string,
+      closePrevious = true,
+      autoSummarizeOverride?: boolean
+    ) => {
       if (!activeChatId) return;
       const trimmed = title.trim();
       if (!trimmed) return;
@@ -2379,7 +2387,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         setCodexEntries(nextCodex);
       }
 
-      if (prevOpenScene && settings.archivist.enabled) {
+      if (prevOpenScene) {
         const hasCanonicalMsgs = messages.some(
           (m) =>
             m.sceneId === prevOpenScene.id &&
@@ -2387,12 +2395,24 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             m.contextFlag !== "ooc"
         );
         if (hasCanonicalMsgs) {
-          if (settings.archivist.triggerMode === "on_scene_close") {
+          const shouldSummarize =
+            autoSummarizeOverride !== undefined
+              ? autoSummarizeOverride
+              : settings.archivist.enabled &&
+                settings.archivist.autoSummarizeOnSceneClose;
+
+          if (
+            settings.archivist.enabled &&
+            settings.archivist.triggerMode === "on_scene_close"
+          ) {
             void runArchivist(
               { type: "scene", sceneId: prevOpenScene.id },
               activeChatId
             );
-          } else if (settings.archivist.autoSummarizeOnSceneClose) {
+            if (autoSummarizeOverride === true) {
+              void summarizeSceneAction(prevOpenScene.id, activeChatId);
+            }
+          } else if (shouldSummarize) {
             void summarizeSceneAction(prevOpenScene.id, activeChatId);
           }
         }

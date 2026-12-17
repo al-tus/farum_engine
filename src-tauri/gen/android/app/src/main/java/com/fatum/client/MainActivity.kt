@@ -504,7 +504,7 @@ class MainActivity : TauriActivity() {
         val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
         val bottom = maxOf(sysBars.bottom, ime.bottom)
         view.setPadding(sysBars.left, sysBars.top, sysBars.right, bottom)
-        insets
+        WindowInsetsCompat.CONSUMED
       }
       ViewCompat.requestApplyInsets(contentView)
     }

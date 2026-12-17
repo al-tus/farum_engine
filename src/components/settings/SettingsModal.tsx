@@ -18,6 +18,7 @@ import {
 import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
+import { MobileSettingsFlow } from "../mobile";
 import {
   SETTINGS_SECTIONS,
   SettingsSectionView,
@@ -28,6 +29,7 @@ import {
 interface SettingsModalProps {
   isOpen: boolean;
   initialSection?: SettingsSectionId;
+  mobileInitialRoute?: "persona" | null;
   onClose: () => void;
 }
 
@@ -49,6 +51,7 @@ const SECTION_ICONS: Record<
 export function SettingsModal({
   isOpen,
   initialSection,
+  mobileInitialRoute,
   onClose,
 }: SettingsModalProps) {
   const isCompact = useCompactLayout();
@@ -73,8 +76,8 @@ export function SettingsModal({
   }, [isOpen, initialSection]);
 
   useEffect(() => {
-    if (!isOpen) {
-      setSearchQuery("");
+    if (!isOpen || isCompact) {
+      if (!isOpen) setSearchQuery("");
       return;
     }
 
@@ -87,19 +90,11 @@ export function SettingsModal({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isCompact, onClose]);
 
   useBackHandler(
-    isOpen,
+    isOpen && !isCompact,
     () => {
-      if (isCompact && (mobileShowContent || searchQuery.trim().length > 0)) {
-        if (searchQuery.trim().length > 0) {
-          setSearchQuery("");
-        } else {
-          setMobileShowContent(false);
-        }
-        return true;
-      }
       onClose();
       return true;
     },
@@ -147,12 +142,25 @@ export function SettingsModal({
         >
           <motion.div
             onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.965, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.975, y: 4 }}
+            initial={isCompact ? { opacity: 0, y: 12 } : { opacity: 0, scale: 0.965, y: 8 }}
+            animate={isCompact ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={isCompact ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
-            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[920px] md:max-w-[94vw] md:h-[630px] md:max-h-[86vh] md:rounded-[var(--radius-lg)] md:border md:border-hairline bg-canvas overflow-hidden flex"
+            className={
+              isCompact
+                ? "w-full h-full min-w-0 max-w-full max-h-none rounded-none border-0 bg-[#0A0A0A] overflow-hidden flex flex-col"
+                : "w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[920px] md:max-w-[94vw] md:h-[630px] md:max-h-[86vh] md:rounded-[var(--radius-lg)] md:border md:border-hairline bg-canvas overflow-hidden flex"
+            }
           >
+            {isCompact ? (
+              <MobileSettingsFlow
+                isOpen={isOpen}
+                initialSection={initialSection}
+                initialMobileRoute={mobileInitialRoute}
+                onClose={onClose}
+              />
+            ) : (
+            <>
             {/* Left IDE navigation column (full-width menu on compact mobile) */}
             {showNavPane && (
               <aside className="w-full md:w-[220px] shrink-0 bg-recessed md:border-r border-hairline flex flex-col">
@@ -370,6 +378,8 @@ export function SettingsModal({
                   )}
                 </div>
               </div>
+            )}
+            </>
             )}
           </motion.div>
         </motion.div>

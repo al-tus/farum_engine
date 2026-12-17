@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
+import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_STORY_DOCUMENT } from "../../lib/fileAccept";
 import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
@@ -31,6 +32,7 @@ import {
 } from "../../lib/storyImport";
 import type { JSONContent } from "@tiptap/core";
 import type { Scene } from "../../types";
+import { MobileBottomSheet, MobileSwitch } from "../mobile";
 import { SegmentedControl, TextInput, Toggle } from "../ui";
 
 export type StoryIoTab = "export" | "import";
@@ -117,6 +119,7 @@ export function StoryDocumentIoModal({
     importStoryAsNew,
     appendChaptersToActiveStory,
   } = useChat();
+  const isCompact = useCompactLayout();
 
   const sortedScenes: Scene[] = useMemo(
     () => [...scenes].sort((a, b) => a.orderIndex - b.orderIndex),
@@ -327,6 +330,417 @@ export function StoryDocumentIoModal({
   };
 
   const hasSynopsis = Boolean(activeChat?.storyConfig?.synopsis?.trim());
+  const selectedFormatMeta =
+    FORMAT_OPTIONS.find((f) => f.id === exportFormat) ?? FORMAT_OPTIONS[0];
+
+  // Native Mobile Bottom Sheet for Story Document I/O (Screen 9 in fatum-ui-new-14.html)
+  if (isCompact) {
+    return (
+      <MobileBottomSheet
+        isOpen={isOpen}
+        onClose={() => {
+          if (!isExporting && !isImporting) onClose();
+        }}
+        ariaLabel="Документ Истории"
+        backPriority={105}
+      >
+        <div className="px-4 pt-1 pb-4 flex flex-col gap-4 max-h-[82dvh] overflow-y-auto overflow-x-hidden">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2] truncate">
+                {newStoryOnly
+                  ? "Импорт Истории из файла"
+                  : "Документ Истории"}
+              </h2>
+              <p className="text-[13px] text-[#8E8E93] mt-0.5 truncate">
+                TXT · Markdown · Word (.docx) · PDF
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isExporting || isImporting}
+              onClick={onClose}
+              aria-label="Закрыть"
+              className="w-10 h-10 rounded-full bg-[#1C1C1C] text-[#9A9AA0] active:text-[#F2F2F2] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
+            >
+              <X className="w-5 h-5" strokeWidth={1.8} />
+            </button>
+          </div>
+
+          {/* Export / Import tabs */}
+          {!newStoryOnly && canUseActiveStory && (
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-[14px] bg-[#0A0A0A] border border-[#222222] shrink-0">
+              {(
+                [
+                  { value: "export", label: "Экспорт" },
+                  { value: "import", label: "Импорт" },
+                ] as const
+              ).map((item) => {
+                const active = tab === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => {
+                      setTab(item.value);
+                      setExportStatus(null);
+                      setImportError(null);
+                    }}
+                    className={[
+                      "h-[38px] rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
+                      active
+                        ? "bg-[#242424] text-[#F2F2F2]"
+                        : "text-[#8E8E93]",
+                    ].join(" ")}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {tab === "export" && canUseActiveStory ? (
+            <>
+              {/* 2x2 Format Grid */}
+              <div className="space-y-2">
+                <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                  Формат файла
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {FORMAT_OPTIONS.map((fmt) => {
+                    const Icon = fmt.icon;
+                    const selected = exportFormat === fmt.id;
+                    return (
+                      <button
+                        key={fmt.id}
+                        type="button"
+                        onClick={() => {
+                          setExportFormat(fmt.id);
+                          setExportStatus(null);
+                        }}
+                        className={[
+                          "text-left p-3.5 rounded-[16px] border transition-colors cursor-pointer flex flex-col gap-1.5",
+                          selected
+                            ? "bg-[#1A100E] border-[#DB5A42] text-[#F2F2F2]"
+                            : "bg-[#161616] border-[#242424] text-[#F2F2F2]",
+                        ].join(" ")}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Icon
+                            className={[
+                              "w-5 h-5",
+                              selected ? "text-[#F07A62]" : "text-[#8E8E93]",
+                            ].join(" ")}
+                            strokeWidth={1.8}
+                          />
+                          <span className="text-[12px] font-mono text-[#8E8E93]">
+                            {fmt.ext}
+                          </span>
+                        </div>
+                        <div className="text-[15px] font-semibold">
+                          {fmt.label}
+                        </div>
+                        <div className="text-[12px] leading-[1.3] text-[#8E8E93]">
+                          {fmt.hint}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Scope */}
+              <div className="space-y-2">
+                <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                  Что экспортировать
+                </div>
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-[#0B0B0B] border border-[#222222]">
+                  {(
+                    [
+                      {
+                        value: "all",
+                        label: `Вся история (${sortedScenes.length} гл.)`,
+                      },
+                      { value: "chapter", label: "Текущая глава" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = exportScope === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setExportScope(opt.value);
+                          setExportStatus(null);
+                        }}
+                        className={[
+                          "h-[38px] px-2 rounded-[9px] text-[13.5px] font-medium truncate cursor-pointer",
+                          active
+                            ? "bg-[#242424] text-[#F2F2F2]"
+                            : "text-[#8E8E93]",
+                        ].join(" ")}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {exportScope === "chapter" && sortedScenes.length > 1 && (
+                  <select
+                    value={exportChapterId || defaultChapterId}
+                    onChange={(e) => setExportChapterId(e.target.value)}
+                    aria-label="Выберите главу для экспорта"
+                    className="w-full h-[48px] px-3.5 rounded-[14px] bg-[#161616] border border-[#282828] focus:border-[#DB5A42] text-[15px] text-[#F2F2F2] focus:outline-none"
+                  >
+                    {sortedScenes.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        Глава {s.orderIndex}. {s.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              {/* Include Synopsis */}
+              {exportScope === "all" && hasSynopsis && (
+                <div className="rounded-[16px] bg-[#161616] border border-[#242424] px-4 py-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-medium text-[#F2F2F2]">
+                      Включить синопсис
+                    </div>
+                    <div className="text-[12.5px] text-[#8E8E93] mt-0.5">
+                      Добавит завязку в начало документа
+                    </div>
+                  </div>
+                  <MobileSwitch
+                    checked={includeSynopsis}
+                    onChange={setIncludeSynopsis}
+                    ariaLabel="Включить синопсис в экспорт"
+                  />
+                </div>
+              )}
+
+              {exportStatus && (
+                <div
+                  className={[
+                    "rounded-[14px] border px-3.5 py-3 text-[13px] flex items-start gap-2.5",
+                    exportStatus.kind === "success"
+                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                      : "bg-red-500/10 border-red-500/30 text-red-300",
+                  ].join(" ")}
+                >
+                  {exportStatus.kind === "success" ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  )}
+                  <span className="[overflow-wrap:anywhere]">
+                    {exportStatus.text}
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={isExporting}
+                onClick={() => void handleExport()}
+                className="w-full h-[52px] rounded-[26px] bg-[#DB5A42] disabled:opacity-50 text-white text-[16px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:opacity-90 shrink-0"
+              >
+                {isExporting ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Download className="w-5 h-5" strokeWidth={2} />
+                )}
+                <span>
+                  {isExporting
+                    ? "Подготовка…"
+                    : `Экспортировать ${selectedFormatMeta.ext}`}
+                </span>
+              </button>
+            </>
+          ) : (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPT_STORY_DOCUMENT}
+                onChange={(e) =>
+                  void handleFileSelected(e.target.files?.[0] ?? null)
+                }
+                className="hidden"
+              />
+
+              {!parsedDoc ? (
+                <button
+                  type="button"
+                  disabled={isParsing}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full rounded-[18px] border border-dashed border-[#3A3A3A] bg-[#141414] px-5 py-9 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer active:bg-[#1A1A1A] disabled:opacity-60"
+                >
+                  {isParsing ? (
+                    <>
+                      <Loader2 className="w-7 h-7 animate-spin text-[#F07A62]" />
+                      <div className="text-[15px] font-medium text-[#F2F2F2]">
+                        Чтение и разбор документа…
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-12 h-12 rounded-full bg-[#2A1512] text-[#F07A62] flex items-center justify-center">
+                        <Upload className="w-5 h-5" strokeWidth={1.9} />
+                      </span>
+                      <div className="text-[15.5px] font-semibold text-[#F2F2F2]">
+                        Выбрать файл с устройства
+                      </div>
+                      <div className="text-[13px] text-[#8E8E93]">
+                        Поддерживаются .txt, .md, .docx и текстовый .pdf
+                      </div>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <div className="space-y-3.5">
+                  <div className="rounded-[16px] bg-[#161616] border border-[#242424] p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-[6px] bg-[#2A1512] text-[#F07A62] text-[11px] font-mono uppercase">
+                            {parsedDoc.format}
+                          </span>
+                          <span className="text-[14.5px] font-medium text-[#F2F2F2] truncate">
+                            {parsedDoc.fileName}
+                          </span>
+                        </div>
+                        <div className="text-[12.5px] text-[#8E8E93] mt-1">
+                          {effectiveChapters.length} гл. ·{" "}
+                          {formatWordCount(parsedDoc.totalWords)}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isImporting}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="h-8 px-3 rounded-full bg-[#222222] text-[12.5px] text-[#F2F2F2] shrink-0 cursor-pointer"
+                      >
+                        Другой
+                      </button>
+                    </div>
+
+                    {parsedDoc.chapters.length > 1 && (
+                      <div className="pt-1 flex items-center justify-between gap-3">
+                        <span className="text-[14px] text-[#B8B8BE]">
+                          Объединить в одну главу
+                        </span>
+                        <MobileSwitch
+                          checked={mergeIntoSingle}
+                          onChange={setMergeIntoSingle}
+                          ariaLabel="Объединить импортированные главы"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {canUseActiveStory && (
+                    <div className="space-y-2">
+                      <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                        Куда импортировать
+                      </div>
+                      {(
+                        [
+                          {
+                            id: "new_chapters",
+                            title: "Добавить как новые главы",
+                            sub: `В конец текущей Истории (${effectiveChapters.length} гл.)`,
+                          },
+                          {
+                            id: "current_chapter",
+                            title: "Вставить в текущую главу",
+                            sub: "Допишет текст в конец выбранной главы",
+                          },
+                          {
+                            id: "new_story",
+                            title: "Создать новую Историю",
+                            sub: "Отдельная рукопись с разбивкой на главы",
+                          },
+                        ] as const
+                      ).map((opt) => {
+                        const selected = destination === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setDestination(opt.id)}
+                            className={[
+                              "w-full text-left px-4 py-3 rounded-[14px] border cursor-pointer",
+                              selected
+                                ? "bg-[#1A100E] border-[#DB5A42] text-[#F2F2F2]"
+                                : "bg-[#161616] border-[#242424] text-[#F2F2F2]",
+                            ].join(" ")}
+                          >
+                            <div className="text-[14.5px] font-medium">
+                              {opt.title}
+                            </div>
+                            <div className="text-[12.5px] text-[#8E8E93] mt-0.5">
+                              {opt.sub}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {(destination === "new_story" || !canUseActiveStory) && (
+                    <div className="space-y-1.5">
+                      <label className="text-[13px] text-[#9A9AA0] block">
+                        Название новой Истории
+                      </label>
+                      <input
+                        type="text"
+                        value={newStoryTitle}
+                        onChange={(e) => setNewStoryTitle(e.target.value)}
+                        placeholder="Название рукописи…"
+                        className="w-full h-[48px] px-4 rounded-[14px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={
+                      !parsedDoc ||
+                      isParsing ||
+                      isImporting ||
+                      ((destination === "new_story" || !canUseActiveStory) &&
+                        !newStoryTitle.trim())
+                    }
+                    onClick={() => void handleConfirmImport()}
+                    className="w-full h-[52px] rounded-[26px] bg-[#DB5A42] disabled:opacity-45 text-white text-[16px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                  >
+                    {isImporting ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Upload className="w-5 h-5" strokeWidth={2} />
+                    )}
+                    <span>{isImporting ? "Импорт…" : "Импортировать"}</span>
+                  </button>
+                </div>
+              )}
+
+              {importError && (
+                <div className="rounded-[14px] border border-red-500/30 bg-red-500/10 px-3.5 py-3 text-[13px] text-red-300 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span className="[overflow-wrap:anywhere]">{importError}</span>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </MobileBottomSheet>
+    );
+  }
 
   return (
     <AnimatePresence>

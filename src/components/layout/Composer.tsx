@@ -3,6 +3,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FormEvent,
   type KeyboardEvent,
   type RefObject,
 } from "react";
@@ -14,6 +15,7 @@ import {
   Plus,
   RefreshCw,
   Square,
+  X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "../../context/SettingsContext";
@@ -22,6 +24,7 @@ import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_POP, SPRING_TACTILE } from "../../lib/motion";
 import { isAndroidPlatform } from "../../lib/platform";
 import type { MessageContextFlag, ReplySuggestion } from "../../types";
+import { MobileBottomSheet, MobileSwitch } from "../mobile";
 import { ComposerPersonaSwitcher } from "../personas/ComposerPersonaSwitcher";
 
 interface ComposerProps {
@@ -50,7 +53,8 @@ interface ComposerProps {
   onSelectSuggestion?: (text: string) => void;
   onCloseSuggestions?: () => void;
   onStop?: () => void;
-  onCreateScene?: (title: string) => Promise<void>;
+  onCreateScene?: (title: string, autoSummarize?: boolean) => Promise<void>;
+  nextSceneNumber?: number;
 }
 
 const BUTTON_MORPH_TRANSITION = {
@@ -82,6 +86,7 @@ export function Composer({
   onCloseSuggestions,
   onStop,
   onCreateScene,
+  nextSceneNumber = 2,
 }: ComposerProps) {
   const { settings } = useSettings();
   const canHover = useCanHover();
@@ -92,6 +97,10 @@ export function Composer({
   const [isOocActive, setIsOocActive] = useState(false);
   const [isNewSceneOpen, setIsNewSceneOpen] = useState(false);
   const [newSceneTitle, setNewSceneTitle] = useState("");
+  const [summarizeOnClose, setSummarizeOnClose] = useState(
+    () => settings.archivist.autoSummarizeOnSceneClose
+  );
+  const [isCreatingScene, setIsCreatingScene] = useState(false);
   const [sendPulseCount, setSendPulseCount] = useState(0);
   const prevHeightRef = useRef<number>(0);
 
@@ -175,9 +184,7 @@ export function Composer({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key !== "Enter") return;
-    // On mobile soft keyboards (no Shift+Enter), Enter inserts a newline; send via button.
-    if (isTouchKeyboard) return;
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
 
     const shouldSend =
       sendShortcut === "enter"
@@ -193,12 +200,31 @@ export function Composer({
     }
   };
 
+  const handleBeforeInput = (e: FormEvent<HTMLTextAreaElement>) => {
+    if (!isTouchKeyboard || sendShortcut !== "enter") return;
+    const native = e.nativeEvent as InputEvent;
+    if (
+      native.inputType === "insertLineBreak" ||
+      native.inputType === "insertParagraph"
+    ) {
+      e.preventDefault();
+      if (value.trim()) {
+        triggerSend();
+      }
+    }
+  };
+
   const handleCreateScene = async () => {
     const trimmed = newSceneTitle.trim();
-    if (!trimmed || !onCreateScene) return;
-    await onCreateScene(trimmed);
-    setNewSceneTitle("");
-    setIsNewSceneOpen(false);
+    if (!trimmed || !onCreateScene || isCreatingScene) return;
+    setIsCreatingScene(true);
+    try {
+      await onCreateScene(trimmed, isCompact ? summarizeOnClose : undefined);
+      setNewSceneTitle("");
+      setIsNewSceneOpen(false);
+    } finally {
+      setIsCreatingScene(false);
+    }
   };
 
   const shortcutLabel = sendShortcut === "enter" ? "Enter" : "Ctrl+Enter";
@@ -226,50 +252,83 @@ export function Composer({
   // Mobile native pill composer + horizontal suggestion chips (Screen 2 in fatum-mobile-design.html)
   if (isCompact) {
     const showSuggestionChips =
-      !isGenerating && hasSuggestionsFeature && suggestions.length > 0;
+      !isGenerating &&
+      hasSuggestionsFeature &&
+      isSuggestionsOpen &&
+      suggestions.length > 0;
 
     return (
       <div
         ref={containerRef}
         className="relative z-20 shrink-0 bg-[#0A0A0A] pt-2 pb-[max(1rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-2"
       >
-        {/* Inline new scene popover for GM */}
-        <AnimatePresence>
-          {supportsScenes && isNewSceneOpen && (
-            <motion.div
-              key="mobile-new-scene-popover"
-              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.98 }}
-              transition={SPRING_POP}
-              className="mx-3 rounded-[16px] bg-[#161616] border border-[#2A2A2A] p-3 flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={newSceneTitle}
-                onChange={(e) => setNewSceneTitle(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void handleCreateScene();
-                  } else if (e.key === "Escape") {
-                    setIsNewSceneOpen(false);
-                  }
-                }}
-                placeholder="Название новой сцены…"
-                className="flex-1 min-w-0 h-10 px-3 rounded-[12px] bg-[#0E0E0E] border border-[#2A2A2A] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:outline-none"
-              />
+        {/* Mobile New Scene Bottom Sheet (Screen 13) */}
+        {supportsScenes && (
+          <MobileBottomSheet
+            isOpen={isNewSceneOpen}
+            onClose={() => {
+              if (!isCreatingScene) setIsNewSceneOpen(false);
+            }}
+            ariaLabel="Новая сцена"
+            backPriority={95}
+          >
+            <div className="px-5 pt-1 pb-4 space-y-4">
+              <div>
+                <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+                  Новая сцена
+                </h2>
+                <p className="mt-0.5 text-[13.5px] text-[#9A9AA0]">
+                  Сцена {nextSceneNumber} · текущая сцена будет закрыта
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#8E8E93] block">
+                  Название сцены
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={newSceneTitle}
+                  onChange={(e) => setNewSceneTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleCreateScene();
+                    }
+                  }}
+                  placeholder="Например: Зал соляных зеркал"
+                  className="w-full h-[52px] px-4 rounded-[16px] bg-[#0E0E0E] border border-[#2A2A2A] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                />
+              </div>
+
+              <div className="rounded-[16px] bg-[#161616] border border-[#242424] px-4 py-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[15px] font-medium text-[#F2F2F2]">
+                    Сводка текущей сцены
+                  </div>
+                  <div className="text-[13px] leading-[1.35] text-[#9A9AA0] mt-0.5">
+                    Сгенерировать краткий итог перед переходом
+                  </div>
+                </div>
+                <MobileSwitch
+                  checked={summarizeOnClose}
+                  onChange={setSummarizeOnClose}
+                  ariaLabel="Сгенерировать сводку текущей сцены"
+                />
+              </div>
+
               <button
                 type="button"
+                disabled={!newSceneTitle.trim() || isCreatingScene}
                 onClick={() => void handleCreateScene()}
-                disabled={!newSceneTitle.trim()}
-                className="h-10 px-4 rounded-[20px] bg-[#DB5A42] disabled:opacity-40 text-[14px] font-semibold text-white cursor-pointer shrink-0"
+                className="w-full h-[52px] rounded-[26px] bg-[#DB5A42] disabled:opacity-45 text-white text-[16px] font-semibold cursor-pointer active:opacity-90 transition-opacity"
               >
-                Создать
+                {isCreatingScene ? "Создание…" : "Начать сцену"}
               </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+          </MobileBottomSheet>
+        )}
 
         {/* Quick actions & reply suggestions horizontal chip strip */}
         {!isGenerating && (
@@ -323,6 +382,16 @@ export function Composer({
                     />
                   </button>
                 )}
+                {onCloseSuggestions && (
+                  <button
+                    type="button"
+                    onClick={onCloseSuggestions}
+                    aria-label="Скрыть подсказки"
+                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#9A9AA0] active:text-[#F2F2F2] flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" strokeWidth={1.8} />
+                  </button>
+                )}
               </>
             ) : (
               hasSuggestionsFeature &&
@@ -374,7 +443,12 @@ export function Composer({
             {supportsScenes && onCreateScene && (
               <button
                 type="button"
-                onClick={() => setIsNewSceneOpen((v) => !v)}
+                onClick={() => {
+                  setSummarizeOnClose(
+                    settings.archivist.autoSummarizeOnSceneClose
+                  );
+                  setIsNewSceneOpen(true);
+                }}
                 className="shrink-0 h-[44px] px-4 rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#9A9AA0] active:text-[#F2F2F2] text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" strokeWidth={1.8} />
@@ -404,7 +478,9 @@ export function Composer({
               ref={textareaRef}
               rows={1}
               value={value}
+              enterKeyHint={sendShortcut === "enter" ? "send" : "enter"}
               onChange={(e) => onChange(e.target.value)}
+              onBeforeInput={handleBeforeInput}
               onKeyDown={handleKeyDown}
               placeholder={
                 isOocActive

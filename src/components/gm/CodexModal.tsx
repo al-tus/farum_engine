@@ -61,6 +61,7 @@ import type {
   NpcStatusPersistence,
   RelationshipTone,
 } from "../../types";
+import { MobileCodexModal } from "../mobile";
 import { SecretField, SegmentedControl, TextArea, TextInput, Toggle } from "../ui";
 import { AiImportModal } from "./AiImportModal";
 import { AiImportTriggerButton } from "./AiImportTriggerButton";
@@ -71,6 +72,7 @@ interface CodexModalProps {
   onClose: () => void;
   initialEntryId?: string | null;
   initialCreateType?: CodexEntryType | null;
+  onOpenArchivistReview?: () => void;
 }
 
 type FilterCategory = "all" | CodexEntryType;
@@ -289,6 +291,7 @@ export function CodexModal({
   onClose,
   initialEntryId,
   initialCreateType,
+  onOpenArchivistReview,
 }: CodexModalProps) {
   const {
     activeChatId,
@@ -505,7 +508,7 @@ export function CodexModal({
   }, [isOpen, isAiImportOpen, initialEntryId, initialCreateType, onClose]);
 
   useBackHandler(
-    isOpen && !isAiImportOpen,
+    !isCompact && isOpen && !isAiImportOpen,
     () => {
       if (isCompact && mobileShowDetail) {
         setMobileShowDetail(false);
@@ -514,7 +517,7 @@ export function CodexModal({
       onClose();
       return true;
     },
-    60
+    80
   );
 
   const handleCodexAiImport = useCallback(
@@ -870,6 +873,18 @@ export function CodexModal({
     draft?.entryType === "npc" &&
     npcMode === "view";
 
+  if (isCompact) {
+    return (
+      <MobileCodexModal
+        isOpen={isOpen}
+        onClose={onClose}
+        initialEntryId={initialEntryId}
+        initialCreateType={initialCreateType}
+        onOpenArchivistReview={onOpenArchivistReview}
+      />
+    );
+  }
+
   return (
     <>
       <AnimatePresence>
@@ -879,7 +894,7 @@ export function CodexModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-0 md:p-4"
+          className="fixed inset-0 z-[75] bg-black/75 flex items-center justify-center p-0 md:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}

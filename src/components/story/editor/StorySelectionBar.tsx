@@ -64,8 +64,8 @@ export function StorySelectionBar({
     e.preventDefault();
   };
 
-  const pillBtnHeight = isTouchUi ? "h-9" : "h-7";
-  const iconBtnSize = isTouchUi ? "w-9 h-9" : "w-7 h-7";
+  const pillBtnHeight = isCompact ? "h-[42px]" : isTouchUi ? "h-9" : "h-7";
+  const iconBtnSize = isCompact ? "w-[42px] h-[42px]" : isTouchUi ? "w-9 h-9" : "w-7 h-7";
 
   return (
     <AnimatePresence>
@@ -126,7 +126,14 @@ export function StorySelectionBar({
             )}
 
             {/* Compact floating action pill */}
-            <div className="rounded-full bg-elevated/95 backdrop-blur-md border border-hairline shadow-[0_10px_30px_rgba(0,0,0,0.45)] px-2 py-1.5 flex items-center gap-1.5 flex-wrap justify-center">
+            <div
+              className={[
+                "rounded-full backdrop-blur-md flex items-center gap-1.5 flex-wrap justify-center",
+                isCompact
+                  ? "bg-[#161616]/95 border border-[#2C2C2C] shadow-[0_12px_36px_rgba(0,0,0,0.68)] p-1.5"
+                  : "bg-elevated/95 border border-hairline shadow-[0_10px_30px_rgba(0,0,0,0.45)] px-2 py-1.5",
+              ].join(" ")}
+            >
               {isGenerating ? (
                 <>
                   <span className="pl-2 pr-1 text-[12px] font-mono text-muted inline-flex items-center gap-1.5">
@@ -243,12 +250,14 @@ export function StorySelectionBar({
                     onMouseDown={preserveSelection}
                     onClick={onContinueFromCursor}
                     title="Продолжить главу с позиции курсора"
+                    aria-label="Продолжить текст"
                     className={[
-                      pillBtnHeight,
-                      "px-2.5 rounded-full text-[12.5px] sm:text-[12px] text-muted hover:text-primary hover:bg-recessed inline-flex items-center gap-1.5 cursor-pointer",
+                      isCompact
+                        ? "w-[42px] h-[42px] rounded-full bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] flex items-center justify-center cursor-pointer"
+                        : `${pillBtnHeight} px-2.5 rounded-full text-[12.5px] sm:text-[12px] text-muted hover:text-primary hover:bg-recessed inline-flex items-center gap-1.5 cursor-pointer`,
                     ].join(" ")}
                   >
-                    <FastForward className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    <FastForward className="w-4 h-4" strokeWidth={1.8} />
                     {!isCompact && <span>Продолжить</span>}
                   </button>
                 </>

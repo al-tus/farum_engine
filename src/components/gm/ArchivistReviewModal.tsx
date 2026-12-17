@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  Archive,
   BookMarked,
   Check,
   Compass,
@@ -13,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
+import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { useBackHandler } from "../../lib/backHandler";
 import {
   formatStatusPersistenceLabel,
@@ -140,6 +142,22 @@ function formatTraitRows(
   return rows;
 }
 
+function MobileCheckbox({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={[
+        "w-[22px] h-[22px] rounded-[7px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors",
+        checked
+          ? "bg-[#DB5A42] border-[#DB5A42] text-white"
+          : "bg-[#0A0A0A] border-[#3A3A3A] text-transparent",
+      ].join(" ")}
+    >
+      <Check className="w-3.5 h-3.5" strokeWidth={3} />
+    </span>
+  );
+}
+
 export function ArchivistReviewModal({
   isOpen,
   onClose,
@@ -150,6 +168,7 @@ export function ArchivistReviewModal({
     applyArchivistPatchAction,
     rejectArchivistPatchAction,
   } = useChat();
+  const isCompact = useCompactLayout();
 
   const [activePatchId, setActivePatchId] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
@@ -251,6 +270,8 @@ export function ArchivistReviewModal({
     return map;
   }, [codexEntries, activePatch]);
 
+  useBackHandler(isOpen, onClose, 80);
+
   if (!isOpen) return null;
 
   const selectedCount = (() => {
@@ -346,7 +367,717 @@ export function ArchivistReviewModal({
   const p = activePatch?.patch;
   const ws = p?.worldStatePatch;
 
-  useBackHandler(isOpen, onClose, 60);
+  // Native Mobile Archivist Review (Screen 7 in fatum-codex-archivist-new-7.html)
+  if (isCompact) {
+    const hasWsBlock = Boolean(
+      ws &&
+        (ws.currentLocationName?.trim() ||
+          ws.timeOfDay?.trim() ||
+          ws.dateLabel?.trim() ||
+          ws.protagonistStatus?.trim() ||
+          ws.addInventory.length > 0 ||
+          ws.removeInventory.length > 0 ||
+          ws.addQuests.length > 0 ||
+          ws.removeQuests.length > 0)
+    );
+    const totalLinksAndEncounters =
+      (p?.newLinks.length ?? 0) + (p?.newEncounters.length ?? 0);
+
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Предложения Архивариуса"
+        className="fixed inset-0 z-[75] w-full h-full bg-[#0A0A0A] text-[#F5F5F5] flex flex-col overflow-hidden"
+      >
+        {/* Header */}
+        <header className="h-[56px] px-4 border-b border-[#1F1F1F] flex items-center justify-between gap-2 shrink-0 bg-[#0A0A0A]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Archive
+              className="w-[18px] h-[18px] text-[#DB5A42] shrink-0"
+              strokeWidth={2}
+            />
+            <span className="text-[16px] font-bold text-[#F5F5F5] truncate">
+              Предложения Архивариуса
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Закрыть окно проверки"
+            className="w-9 h-9 rounded-[10px] bg-[#1A1A1A] text-[#A3A3A3] active:text-[#F5F5F5] flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-[18px] h-[18px]" strokeWidth={2} />
+          </button>
+        </header>
+
+        {/* Multi-patch switcher bar */}
+        {pendingPatches.length > 1 && (
+          <div className="px-4 py-2 border-b border-[#1F1F1F] flex items-center gap-1.5 overflow-x-auto shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {pendingPatches.map((rec, idx) => {
+              const isTabActive = rec.id === activePatch?.id;
+              return (
+                <button
+                  key={rec.id}
+                  type="button"
+                  onClick={() => setActivePatchId(rec.id)}
+                  className={[
+                    "h-8 px-3 rounded-full border text-[12px] font-mono font-semibold shrink-0 cursor-pointer",
+                    isTabActive
+                      ? "bg-[#231614] border-[#DB5A42]/45 text-[#F07A62]"
+                      : "bg-[#141414] border-[#262626] text-[#A3A3A3]",
+                  ].join(" ")}
+                >
+                  Патч #{idx + 1}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Scrollable Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-3.5 pb-6 flex flex-col gap-4">
+          {!activePatch || !p ? (
+            <div className="py-12 text-center text-[14px] text-[#8E8E93]">
+              Ожидающих проверки патчей нет.
+            </div>
+          ) : (
+            <>
+              {/* Scene Summary */}
+              {p.sceneSummary && (
+                <section className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setIncludeSummary((v) => !v)}
+                    className="w-full flex items-center gap-2.5 text-left cursor-pointer"
+                  >
+                    <MobileCheckbox checked={includeSummary} />
+                    <span className="text-[13px] font-semibold text-[#A3A3A3]">
+                      Сводка сцены
+                    </span>
+                  </button>
+                  <textarea
+                    rows={3}
+                    value={summaryDraft}
+                    disabled={!includeSummary}
+                    onChange={(e) => setSummaryDraft(e.target.value)}
+                    className="w-full rounded-[14px] bg-[#0A0A0A] border border-[#262626] focus:border-[#DB5A42] px-3 py-2.5 text-[16px] leading-[1.45] text-[#F5F5F5] focus:outline-none disabled:opacity-45 resize-y"
+                  />
+                </section>
+              )}
+
+              {/* GM Scratchpad Append */}
+              {p.gmScratchpadAppend?.trim() && (
+                <section className="rounded-[20px] bg-[#141414] border border-[#DB5A42]/40 p-3.5 space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setIncludeScratchpad((v) => !v)}
+                    className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <MobileCheckbox checked={includeScratchpad} />
+                      <ShieldAlert
+                        className="w-4 h-4 text-[#F07A62] shrink-0"
+                        strokeWidth={1.8}
+                      />
+                      <span className="text-[13px] font-semibold text-[#F07A62] truncate">
+                        Заметка в Ширму ГМа
+                      </span>
+                    </span>
+                    <span className="text-[11px] text-[#8E8E93] shrink-0">
+                      Вслепую
+                    </span>
+                  </button>
+                  <SecretField
+                    readOnly
+                    value={p.gmScratchpadAppend}
+                    resetKey={`${activePatch.id}:${isOpen}:mob-scratchpad`}
+                  />
+                </section>
+              )}
+
+              {/* World State HUD Changes */}
+              {hasWsBlock && ws && (
+                <section className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
+                    <Compass
+                      className="w-3.5 h-3.5 text-[#DB5A42]"
+                      strokeWidth={2}
+                    />
+                    <span>Состояние мира</span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {ws.currentLocationName?.trim() && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWsChecks((prev) => ({
+                            ...prev,
+                            location: !prev.location,
+                          }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox checked={wsChecks.location} />
+                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                          <span className="text-[#A3A3A3]">Локация: </span>
+                          <span className="text-[#F5F5F5] font-medium">
+                            {ws.currentLocationName}
+                          </span>
+                        </div>
+                      </button>
+                    )}
+
+                    {ws.dateLabel?.trim() && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWsChecks((prev) => ({
+                            ...prev,
+                            dateLabel: !prev.dateLabel,
+                          }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox checked={wsChecks.dateLabel} />
+                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                          <span className="text-[#A3A3A3]">Дата: </span>
+                          <span className="text-[#F5F5F5] font-medium">
+                            {ws.dateLabel}
+                          </span>
+                        </div>
+                      </button>
+                    )}
+
+                    {ws.timeOfDay?.trim() && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWsChecks((prev) => ({
+                            ...prev,
+                            timeOfDay: !prev.timeOfDay,
+                          }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox checked={wsChecks.timeOfDay} />
+                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                          <span className="text-[#A3A3A3]">Время суток: </span>
+                          <span className="text-[#F5F5F5] font-medium">
+                            {ws.timeOfDay}
+                          </span>
+                        </div>
+                      </button>
+                    )}
+
+                    {ws.protagonistStatus?.trim() && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWsChecks((prev) => ({
+                            ...prev,
+                            protagonistStatus: !prev.protagonistStatus,
+                          }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox checked={wsChecks.protagonistStatus} />
+                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                          <span className="text-[#A3A3A3]">
+                            Состояние героя:{" "}
+                          </span>
+                          <span className="text-[#F5F5F5] font-medium">
+                            {ws.protagonistStatus}
+                          </span>
+                        </div>
+                      </button>
+                    )}
+
+                    {ws.addInventory.map((item, idx) => (
+                      <button
+                        key={`mob-add-inv-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setWsChecks((prev) => ({
+                            ...prev,
+                            addInv: { ...prev.addInv, [idx]: !prev.addInv[idx] },
+                          }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox checked={Boolean(wsChecks.addInv[idx])} />
+                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                          <span className="text-emerald-400 font-medium">
+                            + Инвентарь:{" "}
+                          </span>
+                          <span className="text-[#F5F5F5]">{item}</span>
+                        </div>
+                      </button>
+                    ))}
+
+                    {ws.removeInventory.map((item, idx) => (
+                      <button
+                        key={`mob-rem-inv-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setWsChecks((prev) => ({
+                            ...prev,
+                            removeInv: {
+                              ...prev.removeInv,
+                              [idx]: !prev.removeInv[idx],
+                            },
+                          }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox
+                          checked={Boolean(wsChecks.removeInv[idx])}
+                        />
+                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                          <span className="text-[#F07A62] font-medium">
+                            − Инвентарь:{" "}
+                          </span>
+                          <span className="text-[#F5F5F5]">{item}</span>
+                        </div>
+                      </button>
+                    ))}
+
+                    {ws.addQuests.map((q, idx) => (
+                      <button
+                        key={`mob-add-q-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setWsChecks((prev) => ({
+                            ...prev,
+                            addQuests: {
+                              ...prev.addQuests,
+                              [idx]: !prev.addQuests[idx],
+                            },
+                          }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox
+                          checked={Boolean(wsChecks.addQuests[idx])}
+                        />
+                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                          <span className="text-emerald-400 font-medium">
+                            + Цель:{" "}
+                          </span>
+                          <span className="text-[#F5F5F5]">{q}</span>
+                        </div>
+                      </button>
+                    ))}
+
+                    {ws.removeQuests.map((q, idx) => (
+                      <button
+                        key={`mob-rem-q-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setWsChecks((prev) => ({
+                            ...prev,
+                            removeQuests: {
+                              ...prev.removeQuests,
+                              [idx]: !prev.removeQuests[idx],
+                            },
+                          }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox
+                          checked={Boolean(wsChecks.removeQuests[idx])}
+                        />
+                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                          <span className="text-[#F07A62] font-medium">
+                            − Цель:{" "}
+                          </span>
+                          <span className="text-[#F5F5F5]">{q}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* New Codex Entries */}
+              {p.newEntries.length > 0 && (
+                <section className="space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
+                    <UserPlus
+                      className="w-3.5 h-3.5 text-[#DB5A42]"
+                      strokeWidth={2}
+                    />
+                    <span>Новые карточки ({p.newEntries.length})</span>
+                  </div>
+
+                  {p.newEntries.map((entry, idx) => {
+                    const staticRows = formatTraitRows(entry.staticTraits);
+                    const dynRows = formatTraitRows(entry.dynamicState);
+                    const secretText = extractHiddenMotivesValue(
+                      entry.hiddenMotives,
+                      entry.staticTraits
+                    );
+
+                    return (
+                      <div
+                        key={`mob-new-${entry.tempId}-${idx}`}
+                        className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNewEntryChecks((prev) => ({
+                              ...prev,
+                              [idx]: !prev[idx],
+                            }))
+                          }
+                          className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <MobileCheckbox
+                              checked={Boolean(newEntryChecks[idx])}
+                            />
+                            <span className="text-[15px] font-bold text-[#F5F5F5] truncate">
+                              {entry.name}
+                            </span>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#231614] border border-[#DB5A42]/35 text-[#F07A62] text-[11px] font-semibold shrink-0">
+                            {ENTRY_TYPE_LABEL[entry.entryType] ?? entry.entryType}
+                          </span>
+                        </button>
+
+                        {(staticRows.length > 0 || dynRows.length > 0) && (
+                          <div className="space-y-2 text-[13px] leading-[1.45]">
+                            {[...staticRows, ...dynRows].map((row) => (
+                              <div
+                                key={row.key}
+                                className={
+                                  row.badgeClass
+                                    ? "flex items-center gap-2 flex-wrap"
+                                    : ""
+                                }
+                              >
+                                <span className="text-[#A3A3A3]">
+                                  {row.label}:{" "}
+                                </span>
+                                {row.badgeClass ? (
+                                  <span
+                                    className={[
+                                      "px-2.5 py-0.5 rounded-full border text-[11px] font-semibold",
+                                      row.badgeClass,
+                                    ].join(" ")}
+                                  >
+                                    {row.value}
+                                  </span>
+                                ) : (
+                                  <span className="text-[#F5F5F5]">
+                                    {row.value}
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {entry.isActiveInScene && (
+                          <div className="text-[12px] text-[#22C55E] font-medium">
+                            В сцене
+                          </div>
+                        )}
+
+                        {secretText && (
+                          <SecretField
+                            readOnly
+                            value={secretText}
+                            resetKey={`${activePatch.id}:${isOpen}:mob-new:${idx}`}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </section>
+              )}
+
+              {/* Existing Entry Updates */}
+              {p.entryUpdates.length > 0 && (
+                <section className="space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
+                    <Sparkles
+                      className="w-3.5 h-3.5 text-[#DB5A42]"
+                      strokeWidth={2}
+                    />
+                    <span>Обновления карточек ({p.entryUpdates.length})</span>
+                  </div>
+
+                  {p.entryUpdates.map((upd, idx) => {
+                    const targetName =
+                      (upd.targetEntryId && nameByRef.get(upd.targetEntryId)) ||
+                      upd.targetName ||
+                      upd.targetEntryId ||
+                      "Запись";
+                    const staticRows = formatTraitRows(upd.appendStaticTraits);
+                    const dynRows = formatTraitRows(upd.updateDynamicState);
+                    const persistenceRow = dynRows.find(
+                      (r) => r.key === "statusPersistence"
+                    );
+                    const mainDynRows = dynRows.filter(
+                      (r) => r.key !== "statusPersistence"
+                    );
+                    const secretText = extractHiddenMotivesValue(
+                      upd.hiddenMotives,
+                      upd.appendStaticTraits
+                    );
+                    const badgeText =
+                      dynRows.length > 0 && staticRows.length > 0
+                        ? "Обновление"
+                        : dynRows.length > 0
+                          ? "Динамика"
+                          : "Статика";
+
+                    return (
+                      <div
+                        key={`mob-upd-${targetName}-${idx}`}
+                        className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setUpdateChecks((prev) => ({
+                              ...prev,
+                              [idx]: !prev[idx],
+                            }))
+                          }
+                          className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <MobileCheckbox
+                              checked={Boolean(updateChecks[idx])}
+                            />
+                            <span className="text-[15px] font-bold text-[#F5F5F5] truncate">
+                              {targetName}
+                            </span>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#231614] border border-[#DB5A42]/35 text-[#F07A62] text-[11px] font-semibold shrink-0">
+                            {badgeText}
+                          </span>
+                        </button>
+
+                        {upd.addAliases.length > 0 && (
+                          <div className="text-[12.5px] text-[#A3A3A3]">
+                            Новые альясы:{" "}
+                            <span className="text-[#F5F5F5]">
+                              {upd.addAliases.join(", ")}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="space-y-2 text-[13px] leading-[1.45]">
+                          {[...staticRows, ...mainDynRows].map((row) => (
+                            <div
+                              key={row.key}
+                              className={
+                                row.badgeClass
+                                  ? "flex items-center gap-2 flex-wrap"
+                                  : ""
+                              }
+                            >
+                              <span className="text-[#A3A3A3]">
+                                {row.label}:{" "}
+                              </span>
+                              {row.badgeClass ? (
+                                <span
+                                  className={[
+                                    "px-2.5 py-0.5 rounded-full border text-[11px] font-semibold",
+                                    row.badgeClass,
+                                  ].join(" ")}
+                                >
+                                  {row.value}
+                                </span>
+                              ) : (
+                                <span className="text-[#F5F5F5]">
+                                  {row.value}
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {(persistenceRow ||
+                          (upd.isActiveInScene !== null &&
+                            upd.isActiveInScene !== undefined)) && (
+                          <div className="flex items-center gap-2.5 text-[12px] text-[#6B6B6B] pt-0.5 flex-wrap">
+                            {persistenceRow && (
+                              <span>Тип статуса: {persistenceRow.value}</span>
+                            )}
+                            {persistenceRow &&
+                              upd.isActiveInScene !== null &&
+                              upd.isActiveInScene !== undefined && <span>·</span>}
+                            {upd.isActiveInScene !== null &&
+                              upd.isActiveInScene !== undefined && (
+                                <span
+                                  className={
+                                    upd.isActiveInScene
+                                      ? "text-[#22C55E] font-medium"
+                                      : "text-[#A3A3A3]"
+                                  }
+                                >
+                                  {upd.isActiveInScene
+                                    ? "В сцене"
+                                    : "Выведен из сцены"}
+                                </span>
+                              )}
+                          </div>
+                        )}
+
+                        {secretText && (
+                          <SecretField
+                            readOnly
+                            value={secretText}
+                            resetKey={`${activePatch.id}:${isOpen}:mob-upd:${idx}`}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </section>
+              )}
+
+              {/* Links & Encounters */}
+              {totalLinksAndEncounters > 0 && (
+                <section className="space-y-2">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
+                    <Link2
+                      className="w-3.5 h-3.5 text-[#DB5A42]"
+                      strokeWidth={2}
+                    />
+                    <span>
+                      Связи и журнал встреч ({totalLinksAndEncounters})
+                    </span>
+                  </div>
+
+                  {p.newLinks.map((lnk, idx) => {
+                    const src = nameByRef.get(lnk.sourceRef) ?? lnk.sourceRef;
+                    const tgt = nameByRef.get(lnk.targetRef) ?? lnk.targetRef;
+                    const relText = getCodexRelationLabel(lnk.relationType);
+                    return (
+                      <button
+                        key={`mob-lnk-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setLinkChecks((prev) => ({
+                            ...prev,
+                            [idx]: !prev[idx],
+                          }))
+                        }
+                        className="w-full px-3.5 py-3 rounded-[16px] bg-[#141414] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox checked={Boolean(linkChecks[idx])} />
+                        <div className="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap text-[13.5px] font-semibold text-[#F5F5F5]">
+                          <MapPin
+                            className="w-3.5 h-3.5 text-[#6B6B6B] shrink-0"
+                            strokeWidth={2}
+                          />
+                          <span>
+                            {src} — {relText.toLowerCase()} — {tgt}
+                            {lnk.note ? ` (${lnk.note})` : ""}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  {p.newEncounters.map((enc, idx) => {
+                    const who = nameByRef.get(enc.entryRef) ?? enc.entryRef;
+                    const where = enc.locationRef
+                      ? (nameByRef.get(enc.locationRef) ?? enc.locationRef)
+                      : null;
+                    const toneMeta = getToneMeta(enc.tone);
+                    return (
+                      <button
+                        key={`mob-enc-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setEncounterChecks((prev) => ({
+                            ...prev,
+                            [idx]: !prev[idx],
+                          }))
+                        }
+                        className="w-full px-3.5 py-3 rounded-[16px] bg-[#141414] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                      >
+                        <MobileCheckbox
+                          checked={Boolean(encounterChecks[idx])}
+                        />
+                        <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#F5F5F5]">
+                            <MessageSquareText
+                              className="w-3.5 h-3.5 text-[#F07A62] shrink-0"
+                              strokeWidth={2}
+                            />
+                            <span className="truncate">
+                              Встреча: {who}
+                              {where ? ` · ${where}` : ""}
+                            </span>
+                          </div>
+                          <span
+                            className={[
+                              "self-start px-2.5 py-0.5 rounded-full border text-[11px] font-semibold",
+                              toneMeta.badgeClass,
+                            ].join(" ")}
+                          >
+                            {toneMeta.label}
+                          </span>
+                          <div className="text-[12.5px] text-[#A3A3A3] leading-[1.45]">
+                            {enc.outcome}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </section>
+              )}
+
+              {p.sceneSummary == null &&
+                !p.gmScratchpadAppend &&
+                !hasWsBlock &&
+                p.newEntries.length === 0 &&
+                p.entryUpdates.length === 0 &&
+                totalLinksAndEncounters === 0 && (
+                  <div className="rounded-[18px] bg-[#141414] border border-[#1F1F1F] px-4 py-8 text-center text-[14px] text-[#8E8E93]">
+                    Архивариус не нашёл существенных изменений Кодекса или мира.
+                  </div>
+                )}
+            </>
+          )}
+        </div>
+
+        {/* Sticky Footer */}
+        {activePatch && (
+          <footer className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] bg-[#0A0A0A] flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              disabled={isApplying}
+              onClick={() => void handleReject()}
+              className="h-[46px] px-5 rounded-full bg-[#141414] border border-[#2A2A2A] active:bg-[#1E1E1E] text-[#A3A3A3] text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+            >
+              Отклонить
+            </button>
+            <button
+              type="button"
+              disabled={isApplying || selectedCount === 0}
+              onClick={() => void handleApply()}
+              className="flex-1 h-[46px] rounded-full bg-[#DB5A42] active:opacity-90 disabled:opacity-45 text-white text-[14.5px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <Check className="w-4 h-4" strokeWidth={2.3} />
+              <span>
+                {isApplying ? "Применение…" : `Применить (${selectedCount})`}
+              </span>
+            </button>
+          </footer>
+        )}
+      </div>
+    );
+  }
 
   return (
     <AnimatePresence>
@@ -356,7 +1087,7 @@ export function ArchivistReviewModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-0 md:p-4"
+          className="fixed inset-0 z-[75] bg-black/75 flex items-center justify-center p-0 md:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}

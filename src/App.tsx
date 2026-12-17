@@ -33,6 +33,7 @@ export function App() {
   const {
     activeChat,
     activeCharacter,
+    scenes,
     isGenerating,
     selectChat,
     clearActiveChat,
@@ -71,9 +72,22 @@ export function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] =
     useState<SettingsSectionId>("general");
+  const [mobileSettingsRoute, setMobileSettingsRoute] = useState<
+    "persona" | null
+  >(null);
+  const [storyShowAiHints, setStoryShowAiHints] = useState(false);
+  const [storyDocIoSignal, setStoryDocIoSignal] = useState(0);
+  const [storyNewChapterSignal, setStoryNewChapterSignal] = useState(0);
 
   const openSettings = (section: SettingsSectionId = "general") => {
+    setMobileSettingsRoute(null);
     setSettingsSection(section);
+    setIsSettingsOpen(true);
+  };
+
+  const openPersonaSettings = () => {
+    setMobileSettingsRoute("persona");
+    setSettingsSection("prompts");
     setIsSettingsOpen(true);
   };
 
@@ -165,22 +179,30 @@ export function App() {
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, [createChat]);
 
-  const handleSend = (options?: {
-    contextFlag?: MessageContextFlag;
-    oocTtl?: number | null;
-  }) => {
-    const text = draft.trim();
-    if (!text || isGenerating) return;
-    setDraft("");
-    void sendMessage(text, options);
-  };
-
   const isGmMode = activeChat?.mode === "gm";
   const isStoryMode = activeChat?.mode === "story";
   const replySuggestions = useReplySuggestions(
     activeChat?.id,
     requestReplySuggestions
   );
+
+  // Clear stale reply suggestions whenever generation starts (send, continue, regenerate)
+  useEffect(() => {
+    if (isGenerating) {
+      replySuggestions.clear();
+    }
+  }, [isGenerating, replySuggestions.clear]);
+
+  const handleSend = (options?: {
+    contextFlag?: MessageContextFlag;
+    oocTtl?: number | null;
+  }) => {
+    const text = draft.trim();
+    if (!text || isGenerating) return;
+    replySuggestions.clear();
+    setDraft("");
+    void sendMessage(text, options);
+  };
 
   // Android Back button / gesture navigation hierarchy
   useBackHandler(!isCompact && replySuggestions.isOpen, replySuggestions.close, 90);
@@ -229,6 +251,7 @@ export function App() {
         onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
         onOpenCreateStory={() => setIsStoryModalOpen(true)}
         onOpenSettings={openSettings}
+        onOpenPersonaSettings={openPersonaSettings}
         onOpenChatSettings={handleOpenChatSettings}
       />
 
@@ -245,10 +268,23 @@ export function App() {
               onOpenStylePassport={openStylePassport}
               onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
               onOpenSettings={() => openSettings("general")}
+              onOpenGenerationSettings={() => openSettings("generation")}
+              onOpenPersonaSettings={openPersonaSettings}
+              storyShowAiHints={storyShowAiHints}
+              onToggleStoryAiHints={setStoryShowAiHints}
+              onOpenStoryNewChapter={() =>
+                setStoryNewChapterSignal((n) => n + 1)
+              }
+              onOpenStoryDocumentIo={() => setStoryDocIoSignal((n) => n + 1)}
             />
 
             {isStoryMode ? (
-              <StoryDocumentCanvas />
+              <StoryDocumentCanvas
+                showAllHints={storyShowAiHints}
+                onShowAllHintsChange={setStoryShowAiHints}
+                openDocumentIoSignal={storyDocIoSignal}
+                openNewChapterSignal={storyNewChapterSignal}
+              />
             ) : (
               <>
                 <ChatFeed />
@@ -297,17 +333,22 @@ export function App() {
                 }
                 onChange={setDraft}
                 onSend={handleSend}
-                onContinueScene={() =>
-                  void generateReply({ mode: "continueScene" })
-                }
+                onContinueScene={() => {
+                  replySuggestions.clear();
+                  void generateReply({ mode: "continueScene" });
+                }}
                 onToggleSuggestions={() => replySuggestions.toggle(draft)}
                 onRefreshSuggestions={() => void replySuggestions.refresh(draft)}
                 onSelectSuggestion={handleSelectSuggestion}
-                onCloseSuggestions={replySuggestions.close}
+                onCloseSuggestions={replySuggestions.clear}
                 onStop={() => void stopGeneration()}
                 onCreateScene={
-                  isGmMode ? (title) => createScene(title, true) : undefined
+                  isGmMode
+                    ? (title, autoSummarize) =>
+                        createScene(title, true, autoSummarize)
+                    : undefined
                 }
+                nextSceneNumber={scenes.length + 1}
               />
             )}
           </>
@@ -363,6 +404,7 @@ export function App() {
         isOpen={codexModalState.isOpen}
         initialEntryId={codexModalState.entryId}
         initialCreateType={codexModalState.createType}
+        onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
         onClose={() => setCodexModalState({ isOpen: false })}
       />
 
@@ -374,7 +416,11 @@ export function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         initialSection={settingsSection}
-        onClose={() => setIsSettingsOpen(false)}
+        mobileInitialRoute={mobileSettingsRoute}
+        onClose={() => {
+          setIsSettingsOpen(false);
+          setMobileSettingsRoute(null);
+        }}
       />
     </div>
   );

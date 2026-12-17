@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { ImagePlus, Lock, Star, Trash2, X } from "lucide-react";
+import { AnimatePresence, motion, useDragControls } from "motion/react";
+import { Camera, ImagePlus, Lock, Star, Trash2, X } from "lucide-react";
+import { useCompactLayout } from "../../hooks/useCompactLayout";
 import {
   invalidateAvatarCache,
   setAvatarCacheEntry,
@@ -9,10 +10,12 @@ import {
 } from "../../hooks/useAvatarUrl";
 import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
+import { getInitials } from "../../lib/format";
 import { FADE_CRISP, SPRING_PANEL } from "../../lib/motion";
 import { isAndroidPlatform } from "../../lib/platform";
 import { isTauriRuntime, savePersonaAvatar } from "../../lib/tauriApi";
 import type { Persona, PersonaInput } from "../../types";
+import { MobileSwitch } from "../mobile/MobileSwitch";
 import { PersonaPortraitCardVisual } from "./PersonaAvatar";
 
 interface PersonaEditorModalProps {
@@ -41,6 +44,7 @@ export function PersonaEditorModal({
   onClose,
   onSave,
 }: PersonaEditorModalProps) {
+  const isCompact = useCompactLayout();
   const isEditing = Boolean(persona);
   const [name, setName] = useState("");
   const [privateNote, setPrivateNote] = useState("");
@@ -55,6 +59,8 @@ export function PersonaEditorModal({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const mobileDescRef = useRef<HTMLTextAreaElement>(null);
+  const mobileDragControls = useDragControls();
   const savedAvatarUrl = useAvatarUrl(localPreviewUrl ? null : avatarPath);
   const effectivePreview = localPreviewUrl || savedAvatarUrl;
 
@@ -173,6 +179,291 @@ export function PersonaEditorModal({
   };
 
   if (typeof document === "undefined") return null;
+
+  const insertUserMacro = () => {
+    const el = mobileDescRef.current;
+    const token = "{{user}}";
+    if (!el) {
+      setDescription((prev) => (prev ? `${prev} ${token}` : token));
+      return;
+    }
+    const start = el.selectionStart ?? description.length;
+    const end = el.selectionEnd ?? description.length;
+    const before = description.slice(0, start);
+    const after = description.slice(end);
+    const prefix = before.length > 0 && !/\s$/.test(before) ? " " : "";
+    setDescription(`${before}${prefix}${token}${after}`);
+    const nextCaret = before.length + prefix.length + token.length;
+    window.requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(nextCaret, nextCaret);
+    });
+  };
+
+  if (isCompact) {
+    const canSave = Boolean(name.trim()) && !isSaving && !isUploadingAvatar;
+    const effectiveDefault = isOnlyPersona ? true : isDefault;
+    return createPortal(
+      <AnimatePresence>
+        {isOpen && (
+          <div
+            key="mobile-persona-editor-root"
+            role="dialog"
+            aria-modal="true"
+            aria-label={isEditing ? "Редактировать персону" : "Новая персона"}
+            className="fixed inset-0 z-[80] flex flex-col justify-end"
+          >
+            <motion.button
+              type="button"
+              aria-label="Закрыть"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={FADE_CRISP}
+              onClick={onClose}
+              className="absolute inset-0 bg-black/68 border-0 cursor-default"
+            />
+            <motion.form
+              onSubmit={(e) => void handleSubmit(e)}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={SPRING_PANEL}
+              drag="y"
+              dragControls={mobileDragControls}
+              dragListener={false}
+              dragConstraints={{ top: 0 }}
+              dragElastic={{ top: 0.04, bottom: 0.65 }}
+              dragSnapToOrigin
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 90 || info.velocity.y > 420) {
+                  onClose();
+                }
+              }}
+              className="relative z-10 w-full max-h-[88dvh] bg-[#141414] rounded-t-[28px] border-t border-[#2A2A2A] flex flex-col overflow-hidden text-[#F2F2F2] overscroll-contain"
+              style={{
+                boxShadow: "0 -20px 60px rgba(0,0,0,0.75)",
+              }}
+            >
+              {/* Handle + Header (touch-none drag zone) */}
+              <div
+                onPointerDown={(e) => {
+                  if ((e.target as HTMLElement).closest("button")) return;
+                  mobileDragControls.start(e);
+                }}
+                className="shrink-0 pt-2.5 pb-3 pl-5 pr-3 border-b border-[#242424] flex flex-col gap-2 touch-none cursor-grab active:cursor-grabbing"
+              >
+                <div
+                  aria-hidden="true"
+                  className="w-[38px] h-1 rounded-[2px] bg-[#3A3A3E] self-center"
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-[19px] leading-[24px] font-semibold text-[#F2F2F2] truncate">
+                    {isEditing ? "Редактировать персону" : "Новая персона"}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Закрыть"
+                    className="w-9 h-9 shrink-0 rounded-full bg-[#222222] active:bg-[#2E2E2E] text-[#B8B8BE] flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-5 h-5" strokeWidth={1.8} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable body */}
+              <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 py-4.5 flex flex-col gap-4">
+                {error && (
+                  <div className="px-3.5 py-2.5 rounded-[14px] border border-[#5A2A22] bg-[#1A100E] text-[13px] text-[#F07A62]">
+                    {error}
+                  </div>
+                )}
+
+                {/* Avatar + Name */}
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      aria-label="Загрузить фото персоны"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="relative w-[84px] h-[84px] rounded-[22px] border border-dashed border-[#2A2A2A] bg-[#0E0E0E] text-[#B8B8BE] flex items-center justify-center text-[22px] font-semibold overflow-hidden cursor-pointer"
+                    >
+                      {effectivePreview ? (
+                        <img
+                          src={effectivePreview}
+                          alt={name || "Персона"}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span>{getInitials(name || "П")}</span>
+                      )}
+                    </button>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-1 -bottom-1 w-7 h-7 rounded-full bg-[#222222] border-2 border-[#141414] text-[#F07A62] flex items-center justify-center"
+                    >
+                      <Camera className="w-3.5 h-3.5" strokeWidth={2} />
+                    </span>
+                    {effectivePreview && (
+                      <button
+                        type="button"
+                        aria-label="Удалить фото"
+                        onClick={handleClearAvatar}
+                        className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#222222] border border-[#3A3A3A] text-[#F2F2F2] flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-3 h-3" strokeWidth={2} />
+                      </button>
+                    )}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={ACCEPT_AVATAR_IMAGE}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void handleAvatarFile(file);
+                      }}
+                      className="hidden"
+                    />
+                  </div>
+
+                  <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                    <label
+                      htmlFor="mobile-persona-name"
+                      className="text-[13px] font-medium text-[#9A9AA0]"
+                    >
+                      Имя <span className="text-[#F07A62]">*</span>
+                    </label>
+                    <input
+                      id="mobile-persona-name"
+                      ref={nameInputRef}
+                      type="text"
+                      placeholder="Например, Кай"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full h-12 px-3.5 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:border-[#DB5A42] focus:outline-none"
+                    />
+                    <span className="text-[12px] leading-[16px] text-[#6E6E73]">
+                      Подставляется в контекст и макрос {"{{user}}"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Private note */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="px-0.5 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="mobile-persona-note"
+                      className="text-[13px] font-medium text-[#9A9AA0]"
+                    >
+                      Приватная пометка
+                    </label>
+                    <span className="text-[12px] text-[#6E6E73]">
+                      Опционально
+                    </span>
+                  </div>
+                  <input
+                    id="mobile-persona-note"
+                    type="text"
+                    placeholder="Например: Киберпанк · Наёмник"
+                    value={privateNote}
+                    maxLength={100}
+                    onChange={(e) => setPrivateNote(e.target.value)}
+                    className="w-full h-12 px-3.5 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] text-[15px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:border-[#DB5A42] focus:outline-none"
+                  />
+                  <div className="px-0.5 flex items-center gap-1.5 text-[12px] text-[#6E6E73]">
+                    <Lock className="w-[13px] h-[13px] shrink-0" strokeWidth={2} />
+                    <span>Только для вас — никогда не отправляется в ИИ</span>
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="mobile-persona-desc"
+                    className="px-0.5 text-[13px] font-medium text-[#9A9AA0]"
+                  >
+                    Описание персоны
+                  </label>
+                  <textarea
+                    id="mobile-persona-desc"
+                    ref={mobileDescRef}
+                    rows={4}
+                    placeholder="Внешность, характер, роль и предыстория вашего героя…"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full px-3.5 py-3 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] text-[15px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#6E6E73] resize-none focus:border-[#DB5A42] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={insertUserMacro}
+                    className="self-start h-8 px-3 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] active:bg-[#1E1E1E] text-[#D0D0D6] text-[12px] cursor-pointer"
+                  >
+                    + {"{{user}}"}
+                  </button>
+                </div>
+
+                {/* Default persona switch card */}
+                <div
+                  className={[
+                    "p-3.5 rounded-[18px] border flex items-center gap-3",
+                    effectiveDefault
+                      ? "border-[#5A2A22] bg-[#1A100E]"
+                      : "border-[#242424] bg-[#101010]",
+                  ].join(" ")}
+                >
+                  <span className="w-9 h-9 shrink-0 rounded-[12px] bg-[#2B1512] text-[#F07A62] flex items-center justify-center">
+                    <Star
+                      className="w-[18px] h-[18px]"
+                      fill={effectiveDefault ? "currentColor" : "none"}
+                      strokeWidth={1.8}
+                    />
+                  </span>
+                  <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span className="text-[15px] font-medium text-[#F2F2F2]">
+                      Персона по умолчанию
+                    </span>
+                    <span className="text-[12px] leading-[16px] text-[#9A9AA0]">
+                      Автоматически для новых чатов и кампаний
+                    </span>
+                  </div>
+                  <MobileSwitch
+                    ariaLabel="Персона по умолчанию"
+                    checked={effectiveDefault}
+                    disabled={isOnlyPersona}
+                    onChange={setIsDefault}
+                  />
+                </div>
+              </div>
+
+              {/* Sticky footer */}
+              <div className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#242424] bg-[#141414]">
+                <button
+                  type="submit"
+                  disabled={!canSave}
+                  className={[
+                    "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
+                    canSave
+                      ? "bg-[#DB5A42] active:opacity-90 text-white"
+                      : "bg-[#1C1C1C] text-[#8E8E93]",
+                  ].join(" ")}
+                >
+                  {isSaving
+                    ? "Сохранение…"
+                    : isUploadingAvatar
+                      ? "Загрузка фото…"
+                      : "Сохранить персону"}
+                </button>
+              </div>
+            </motion.form>
+          </div>
+        )}
+      </AnimatePresence>,
+      document.body
+    );
+  }
 
   return createPortal(
     <AnimatePresence>

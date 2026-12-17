@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
+import { useCompactLayout } from "../../hooks/useCompactLayout";
 import {
   invalidateAvatarCache,
   setAvatarCacheEntry,
@@ -32,6 +33,7 @@ import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { isTauriRuntime, saveCharacterAvatar } from "../../lib/tauriApi";
 import type { Character } from "../../types";
+import { MobileCharacterLibrary } from "../mobile/MobileCharacterLibrary";
 import { CharacterAvatar, TextArea, TextInput } from "../ui";
 
 interface CharacterLibraryModalProps {
@@ -65,6 +67,7 @@ export function CharacterLibraryModal({
   initialEditCharacterId = null,
   onClose,
 }: CharacterLibraryModalProps) {
+  const isCompact = useCompactLayout();
   const {
     characters,
     activePersonaName,
@@ -135,7 +138,7 @@ export function CharacterLibraryModal({
   }, [isOpen, initialEditCharacterId]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isCompact) return;
 
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -323,7 +326,7 @@ export function CharacterLibraryModal({
   };
 
   useBackHandler(
-    isOpen,
+    isOpen && !isCompact,
     () => {
       if (editingDraft && !isDirectEdit) {
         setEditingDraft(null);
@@ -341,6 +344,16 @@ export function CharacterLibraryModal({
     await createChat(characterId);
     onClose();
   };
+
+  if (isCompact) {
+    return (
+      <MobileCharacterLibrary
+        isOpen={isOpen}
+        initialEditCharacterId={initialEditCharacterId}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <AnimatePresence>
