@@ -62,6 +62,8 @@ interface ChatHeaderProps {
   onChangeStoryFontFamily?: (next: "serif" | "sans") => void;
   storyFontSize?: 16 | 18 | 20;
   onChangeStoryFontSize?: (next: 16 | 18 | 20) => void;
+  storyPageWidth?: "narrow" | "normal" | "wide";
+  onChangeStoryPageWidth?: (next: "narrow" | "normal" | "wide") => void;
   isStoryOutlineOpen?: boolean;
   onToggleStoryOutline?: () => void;
   isStoryZenMode?: boolean;
@@ -130,6 +132,8 @@ export function ChatHeader({
   onChangeStoryFontFamily,
   storyFontSize = 18,
   onChangeStoryFontSize,
+  storyPageWidth = "normal",
+  onChangeStoryPageWidth,
   isStoryOutlineOpen = false,
   onToggleStoryOutline,
   isStoryZenMode = false,
@@ -1379,7 +1383,7 @@ export function ChatHeader({
                 setIsStoryMoreOpen(false);
               }}
               aria-expanded={isViewMenuOpen}
-              title="Типографика, подсветка и режим фокуса"
+              title="Типографика, ширина листа и режим фокуса"
               className={[
                 "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer",
                 isViewMenuOpen
@@ -1398,7 +1402,7 @@ export function ChatHeader({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.97 }}
                   transition={SPRING_POP}
-                  className="absolute right-0 top-[calc(100%+6px)] w-[248px] rounded-[12px] bg-story-surface border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-3 space-y-3 z-50"
+                  className="absolute right-0 top-[calc(100%+6px)] w-[256px] rounded-[12px] bg-[#1A1816] border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.65)] p-3 space-y-3 z-50"
                 >
                   {onChangeStoryFontFamily && (
                     <div className="space-y-1.5">
@@ -1459,6 +1463,37 @@ export function ChatHeader({
                     </div>
                   )}
 
+                  {onChangeStoryPageWidth && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-medium text-story-ink-muted block">
+                        Ширина листа
+                      </span>
+                      <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
+                        {(
+                          [
+                            { id: "narrow", label: "Узкая" },
+                            { id: "normal", label: "Обычная" },
+                            { id: "wide", label: "Широкая" },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => onChangeStoryPageWidth(opt.id)}
+                            className={[
+                              "h-7 rounded-[6px] text-[11.5px] transition-colors cursor-pointer",
+                              storyPageWidth === opt.id
+                                ? "bg-story-surface-hover text-story-ink font-medium border border-story-border"
+                                : "text-story-ink-muted hover:text-story-ink",
+                            ].join(" ")}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="pt-1 border-t border-story-border space-y-1">
                     {onToggleStoryAiHints && (
                       <button
@@ -1513,11 +1548,9 @@ export function ChatHeader({
                             {isStoryZenMode ? "Выйти из фокуса" : "Режим фокуса"}
                           </span>
                         </span>
-                        {isStoryZenMode && (
-                          <span className="text-[10.5px] font-mono text-story-ink-muted">
-                            Esc
-                          </span>
-                        )}
+                        <span className="text-[11px] text-story-ink-muted/75">
+                          Esc
+                        </span>
                       </button>
                     )}
                   </div>

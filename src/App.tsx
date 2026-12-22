@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Minimize2 } from "lucide-react";
 import { CharacterLibraryModal } from "./components/characters";
 import {
   ArchivistReviewModal,
@@ -102,11 +103,26 @@ export function App() {
       return 18;
     }
   });
+  const [storyPageWidth, setStoryPageWidth] = useState<
+    "narrow" | "normal" | "wide"
+  >(() => {
+    try {
+      const raw = window.localStorage.getItem("fatum:story-page-width");
+      return raw === "narrow" || raw === "wide" ? raw : "normal";
+    } catch {
+      return "normal";
+    }
+  });
   const [isStoryOutlineOpen, setIsStoryOutlineOpen] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.innerWidth >= 1240;
   });
   const [isStoryZenMode, setIsStoryZenMode] = useState(false);
+  const storyZenRestoreRef = useRef<{
+    sidebar: boolean;
+    outline: boolean;
+    inspector: boolean;
+  } | null>(null);
 
   const handleChangeStoryFontFamily = (next: "serif" | "sans") => {
     setStoryFontFamily(next);
@@ -126,9 +142,29 @@ export function App() {
     }
   };
 
+  const handleChangeStoryPageWidth = (next: "narrow" | "normal" | "wide") => {
+    setStoryPageWidth(next);
+    try {
+      window.localStorage.setItem("fatum:story-page-width", next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const exitStoryZenMode = (restorePanels = true) => {
+    setIsStoryZenMode(false);
+    const saved = storyZenRestoreRef.current;
+    storyZenRestoreRef.current = null;
+    if (restorePanels && saved) {
+      setIsSidebarOpen(saved.sidebar);
+      setIsStoryOutlineOpen(saved.outline);
+      setIsInspectorOpen(saved.inspector);
+    }
+  };
+
   const applyOpenSidebarGuards = () => {
     if (isCompact) return;
-    setIsStoryZenMode(false);
+    exitStoryZenMode(false);
     if (window.innerWidth < 1280) {
       setIsInspectorOpen(false);
     }
@@ -156,7 +192,7 @@ export function App() {
     if (isCompact) return;
     const targetMode = mode ?? activeChat?.mode;
     if (targetMode === "story") {
-      setIsStoryZenMode(false);
+      exitStoryZenMode(false);
       if (window.innerWidth < 1120) {
         setIsStoryOutlineOpen(false);
       }
@@ -180,7 +216,7 @@ export function App() {
     setIsStoryOutlineOpen((prev) => {
       const next = !prev;
       if (next && !isCompact) {
-        setIsStoryZenMode(false);
+        exitStoryZenMode(false);
         if (window.innerWidth < 1180) {
           setIsSidebarOpen(false);
         }
@@ -193,15 +229,19 @@ export function App() {
   };
 
   const toggleStoryZenMode = () => {
-    setIsStoryZenMode((prev) => {
-      const next = !prev;
-      if (next) {
-        setIsSidebarOpen(false);
-        setIsStoryOutlineOpen(false);
-        setIsInspectorOpen(false);
-      }
-      return next;
-    });
+    if (isStoryZenMode) {
+      exitStoryZenMode(true);
+      return;
+    }
+    storyZenRestoreRef.current = {
+      sidebar: isSidebarOpen,
+      outline: isStoryOutlineOpen,
+      inspector: isInspectorOpen,
+    };
+    setIsSidebarOpen(false);
+    setIsStoryOutlineOpen(false);
+    setIsInspectorOpen(false);
+    setIsStoryZenMode(true);
   };
 
   const openSettings = (section: SettingsSectionId = "general") => {
@@ -306,7 +346,7 @@ export function App() {
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isStoryZenMode) {
-        setIsStoryZenMode(false);
+        exitStoryZenMode(true);
         return;
       }
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
@@ -337,6 +377,7 @@ export function App() {
         (activeChat?.mode === "story" || activeChat?.mode === "gm")
       ) {
         e.preventDefault();
+        exitStoryZenMode(false);
         setIsInspectorOpen((prev) => {
           const next = !prev;
           if (next && !isCompact && window.innerWidth < 1280) {
@@ -361,6 +402,15 @@ export function App() {
 
   const isGmMode = activeChat?.mode === "gm";
   const isStoryMode = activeChat?.mode === "story";
+  const isDesktopStoryZen = !isCompact && isStoryMode && isStoryZenMode;
+
+  // Ensure Zen mode never leaks into other modes or chats
+  useEffect(() => {
+    if (!isStoryMode && isStoryZenMode) {
+      storyZenRestoreRef.current = null;
+      setIsStoryZenMode(false);
+    }
+  }, [isStoryMode, isStoryZenMode]);
   const replySuggestions = useReplySuggestions(
     activeChat?.id,
     requestReplySuggestions
@@ -423,51 +473,75 @@ export function App() {
 
   return (
     <div className="h-dvh w-full flex bg-canvas text-primary overflow-hidden select-text">
-      <Sidebar
-        isOpen={isSidebarOpen}
-        isCompact={isCompact}
-        onToggleCollapse={toggleSidebar}
-        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
-        onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
-        onOpenCreateStory={() => setIsStoryModalOpen(true)}
-        onOpenSettings={openSettings}
-        onOpenPersonaSettings={openPersonaSettings}
-        onOpenChatSettings={handleOpenChatSettings}
-      />
+      {!isDesktopStoryZen && (
+        <Sidebar
+          isOpen={isSidebarOpen}
+          isCompact={isCompact}
+          onToggleCollapse={toggleSidebar}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
+          onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
+          onOpenCreateStory={() => setIsStoryModalOpen(true)}
+          onOpenSettings={openSettings}
+          onOpenPersonaSettings={openPersonaSettings}
+          onOpenChatSettings={handleOpenChatSettings}
+        />
+      )}
 
       <main className="relative flex-1 min-w-0 flex flex-col bg-canvas overflow-hidden">
         {activeChat ? (
           <>
-            <ChatHeader
-              isCompact={isCompact}
-              onOpenSidebar={openSidebar}
-              isInspectorOpen={isInspectorOpen}
-              onToggleInspector={toggleInspector}
-              onOpenXRay={openXRay}
-              onOpenCodex={() => openCodex()}
-              onOpenStylePassport={openStylePassport}
-              onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
-              onOpenArchivistSettings={() => openSettings("assistants")}
-              onOpenSettings={() => openSettings("general")}
-              onOpenVoiceSettings={() => openSettings("voice")}
-              onOpenGenerationSettings={() => openSettings("generation")}
-              onOpenPersonaSettings={openPersonaSettings}
-              storyShowAiHints={storyShowAiHints}
-              onToggleStoryAiHints={setStoryShowAiHints}
-              onOpenStoryNewChapter={() =>
-                setStoryNewChapterSignal((n) => n + 1)
-              }
-              onOpenStoryDocumentIo={() => setStoryDocIoSignal((n) => n + 1)}
-              storyFontFamily={storyFontFamily}
-              onChangeStoryFontFamily={handleChangeStoryFontFamily}
-              storyFontSize={storyFontSize}
-              onChangeStoryFontSize={handleChangeStoryFontSize}
-              isStoryOutlineOpen={isStoryOutlineOpen}
-              onToggleStoryOutline={toggleStoryOutline}
-              isStoryZenMode={isStoryZenMode}
-              onToggleStoryZenMode={toggleStoryZenMode}
-            />
+            {isDesktopStoryZen ? (
+              <div className="story-studio pointer-events-none fixed top-0 inset-x-0 z-30 flex justify-center pt-2.5">
+                <div className="pointer-events-auto px-6 py-1 -mt-1">
+                  <button
+                    type="button"
+                    onClick={() => exitStoryZenMode(true)}
+                    title="Выйти из режима фокуса (Esc)"
+                    className="h-7 px-3 rounded-full border border-story-border/80 bg-[#1A1816]/90 hover:bg-[#221F1C] text-[11.5px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.45)] opacity-25 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-all duration-200 cursor-pointer"
+                  >
+                    <Minimize2
+                      className="w-3 h-3 text-accent"
+                      strokeWidth={1.7}
+                    />
+                    <span>Выйти</span>
+                    <span className="text-story-ink-muted/70">· Esc</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <ChatHeader
+                isCompact={isCompact}
+                onOpenSidebar={openSidebar}
+                isInspectorOpen={isInspectorOpen}
+                onToggleInspector={toggleInspector}
+                onOpenXRay={openXRay}
+                onOpenCodex={() => openCodex()}
+                onOpenStylePassport={openStylePassport}
+                onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
+                onOpenArchivistSettings={() => openSettings("assistants")}
+                onOpenSettings={() => openSettings("general")}
+                onOpenVoiceSettings={() => openSettings("voice")}
+                onOpenGenerationSettings={() => openSettings("generation")}
+                onOpenPersonaSettings={openPersonaSettings}
+                storyShowAiHints={storyShowAiHints}
+                onToggleStoryAiHints={setStoryShowAiHints}
+                onOpenStoryNewChapter={() =>
+                  setStoryNewChapterSignal((n) => n + 1)
+                }
+                onOpenStoryDocumentIo={() => setStoryDocIoSignal((n) => n + 1)}
+                storyFontFamily={storyFontFamily}
+                onChangeStoryFontFamily={handleChangeStoryFontFamily}
+                storyFontSize={storyFontSize}
+                onChangeStoryFontSize={handleChangeStoryFontSize}
+                storyPageWidth={storyPageWidth}
+                onChangeStoryPageWidth={handleChangeStoryPageWidth}
+                isStoryOutlineOpen={isStoryOutlineOpen}
+                onToggleStoryOutline={toggleStoryOutline}
+                isStoryZenMode={isStoryZenMode}
+                onToggleStoryZenMode={toggleStoryZenMode}
+              />
+            )}
 
             {isStoryMode ? (
               <StoryDocumentCanvas
@@ -477,13 +551,14 @@ export function App() {
                 openNewChapterSignal={storyNewChapterSignal}
                 fontFamily={storyFontFamily}
                 fontSize={storyFontSize}
+                pageWidth={storyPageWidth}
                 isOutlineOpen={isStoryOutlineOpen && !isStoryZenMode}
                 isZenMode={isStoryZenMode}
                 onActiveSceneChange={setStoryActiveSceneId}
                 onOpenChapterInspector={(sceneId) => {
                   setStoryActiveSceneId(sceneId);
                   setStoryInspectorTab("chapter");
-                  setIsStoryZenMode(false);
+                  exitStoryZenMode(false);
                   if (!isCompact && window.innerWidth < 1280) {
                     setIsStoryOutlineOpen(false);
                   }

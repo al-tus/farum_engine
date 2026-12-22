@@ -1037,6 +1037,7 @@ interface StoryDocumentCanvasProps {
   openNewChapterSignal?: number;
   fontFamily?: "serif" | "sans";
   fontSize?: 16 | 18 | 20;
+  pageWidth?: "narrow" | "normal" | "wide";
   isOutlineOpen?: boolean;
   isZenMode?: boolean;
   onActiveSceneChange?: (sceneId: string | null) => void;
@@ -1050,6 +1051,7 @@ export function StoryDocumentCanvas({
   openNewChapterSignal = 0,
   fontFamily = "serif",
   fontSize = 18,
+  pageWidth = "normal",
   isOutlineOpen = false,
   isZenMode = false,
   onActiveSceneChange,
@@ -1765,8 +1767,14 @@ export function StoryDocumentCanvas({
       >
       <div
         className={[
-          "mx-auto min-w-0",
-          isCompact ? "max-w-[var(--reading-max-width)]" : "max-w-[68ch]",
+          "mx-auto min-w-0 transition-[max-width] duration-200",
+          isCompact
+            ? "max-w-[var(--reading-max-width)]"
+            : pageWidth === "narrow"
+              ? "max-w-[64ch]"
+              : pageWidth === "wide"
+                ? "max-w-[92ch]"
+                : "max-w-[74ch]",
         ].join(" ")}
       >
         {/* Chapters Document Flow */}
