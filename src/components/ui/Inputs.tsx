@@ -15,7 +15,7 @@ export function TextInput({ className = "", ...props }: TextInputProps) {
     <input
       {...props}
       className={[
-        "w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[#191919] text-[13px] text-primary placeholder:text-muted focus:outline-none transition-[border-color,background-color] duration-150",
+        "w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] text-[13px] text-primary placeholder:text-muted focus:outline-none transition-[border-color,background-color] duration-150",
         className,
       ].join(" ")}
     />
@@ -33,7 +33,7 @@ export function SecretInput({ className = "", ...props }: SecretInputProps) {
         {...props}
         type={isVisible ? "text" : "password"}
         className={[
-          "w-full h-8 pl-2.5 pr-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[#191919] font-mono text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-[border-color,background-color] duration-150",
+          "w-full h-8 pl-2.5 pr-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] font-mono text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-[border-color,background-color] duration-150",
           className,
         ].join(" ")}
       />
@@ -98,10 +98,11 @@ export function TextArea({
   const tokenCount = showTokenHint ? estimateTokens(strValue) : 0;
   const hasFocusOverlay = showTokenHint || Boolean(focusStatusText);
 
+  const hasCustomTextSize = /\btext-(?:xs|sm|base|lg|xl|\[)/.test(className);
   const hintLabel = focusStatusText
     ? focusStatusText
     : showTokenHint
-      ? `~${tokenCount} tok`
+      ? `~${tokenCount} ток.`
       : "";
 
   return (
@@ -124,11 +125,11 @@ export function TextArea({
             : props.style
         }
         className={[
-          "w-full rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[#191919] px-3 py-2 text-[13px] leading-[1.55] text-primary placeholder:text-muted focus:outline-none",
+          "w-full rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] px-3 py-2 leading-[1.55] text-primary placeholder:text-muted focus:outline-none",
+          hasCustomTextSize ? "" : "text-[13px]",
           autoGrow
             ? "resize-none transition-[height,border-color,background-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]"
             : "resize-y transition-[border-color,background-color] duration-150",
-          hasFocusOverlay ? "pb-6" : "",
           className,
         ].join(" ")}
       />
@@ -137,7 +138,7 @@ export function TextArea({
         <span
           aria-hidden="true"
           className={[
-            "pointer-events-none absolute right-2.5 bottom-1.5 text-[11px] font-mono text-[var(--text-secondary)] tabular-nums transition-opacity duration-150 select-none",
+            "pointer-events-none absolute right-2 bottom-1.5 px-1 rounded-[var(--radius-sm)] bg-[var(--inspector-input-focus-bg)]/90 text-[11px] font-mono text-[var(--text-secondary)] tabular-nums transition-opacity duration-150 select-none",
             isFocused ? "opacity-100" : "opacity-0",
           ].join(" ")}
         >

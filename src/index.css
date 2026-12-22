@@ -36,6 +36,7 @@
   --color-story-ink-muted: var(--story-ink-muted);
   --color-danger: var(--danger);
   --color-danger-subtle: var(--danger-subtle);
+  --color-warning: var(--warning);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
@@ -329,14 +330,30 @@
   --control-thumb-off: #E6E0D6;
   --control-thumb-on: var(--text-on-accent);
   --seg-track-bg: var(--story-desk);
+  --seg-track-border: var(--story-border);
   --seg-pill-bg: var(--story-surface-hover);
   --seg-pill-border: var(--story-border);
   --inspector-rail-bg: var(--story-rail);
   --inspector-surface: var(--story-surface);
   --inspector-surface-hover: var(--story-surface-hover);
+  --inspector-card-bg: var(--story-desk);
+  --inspector-input-bg: var(--story-desk);
+  --inspector-input-focus-bg: var(--story-surface);
+  --inspector-chip-bg: var(--story-surface);
+  --inspector-track-bg: var(--story-surface);
+  --inspector-divider: var(--story-border);
   --inspector-border: var(--story-border);
   --inspector-ink: var(--story-ink);
+  --inspector-ink-secondary: var(--story-ink);
   --inspector-ink-muted: var(--story-ink-muted);
+  --xray-system: #8A857E;
+  --xray-world-state: #6B8CAE;
+  --xray-lore: #63A696;
+  --xray-lore-radar: #6E6A64;
+  --xray-scenes: #9C8459;
+  --xray-pinned: #8B7F9E;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #A6706C;
 }
 
 .story-editor-prose {

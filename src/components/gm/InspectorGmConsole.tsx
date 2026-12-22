@@ -1,18 +1,15 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Activity,
   AlertCircle,
   Anchor,
   BookMarked,
-  Check,
   ChevronDown,
   ChevronRight,
   EyeOff,
   Loader2,
   Lock,
   Plus,
-  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -33,6 +30,7 @@ import {
   type WorldState,
 } from "../../types";
 import {
+  InspectorContextXRay,
   InspectorGenerationFooter,
   InspectorSectionHeader,
   InspectorTabs,
@@ -56,28 +54,16 @@ interface InspectorGmConsoleProps {
 const TABS: { id: "scene" | "screen" | "xray"; label: string }[] = [
   { id: "scene", label: "Сцена" },
   { id: "screen", label: "Ширма" },
-  { id: "xray", label: "X-Ray" },
+  { id: "xray", label: "Контекст" },
 ];
 
 const ENTRY_TYPE_RU: Record<CodexEntryType, string> = {
-  npc: "NPC",
+  npc: "Персонаж",
   location: "Локация",
   faction: "Фракция",
   lore: "Лор",
   item: "Предмет",
   other: "Другое",
-};
-
-const CATEGORY_HEX: Record<string, string> = {
-  system: "#7a7a82",
-  world_state: "#6b8cae",
-  lore: "#63a696",
-  lore_mentions: "#63a696",
-  lore_radar: "#52525b",
-  scenes: "#8b7a5a",
-  pinned: "#7d7496",
-  history: "var(--accent)",
-  scratchpad: "#a6706c",
 };
 
 const SECRET_TOKEN = "__FATUM_SECRET_PLACEHOLDER__";
@@ -110,14 +96,6 @@ function maskSecretsForXRay(block: ContextPreviewBlock): string[] {
   );
 
   return text.split(SECRET_TOKEN);
-}
-
-function formatCompactTokens(n: number): string {
-  if (n >= 1000) {
-    const k = n / 1000;
-    return k >= 100 ? `${Math.round(k)}k` : `${k.toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return String(n);
 }
 
 export function InspectorGmConsole({
@@ -190,10 +168,7 @@ export function InspectorGmConsole({
   const [gmSavedNotice, setGmSavedNotice] = useState(false);
   const oocTtlInputId = useId();
 
-  // X-Ray expanded blocks & spoiler shield
-  const [expandedBlocks, setExpandedBlocks] = useState<Record<string, boolean>>(
-    {}
-  );
+  // X-Ray spoiler shield
   const [hideSecretsInXRay, setHideSecretsInXRay] = useState(true);
 
   const effectiveTab: "scene" | "screen" | "xray" =
@@ -344,18 +319,6 @@ export function InspectorGmConsole({
     });
   };
 
-  const toggleBlock = (id: string) => {
-    setExpandedBlocks((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const hasContextPreview = contextPreview !== null;
-  const totalTokens = contextPreview?.totalEstimatedTokens ?? 0;
-  const contextLimit =
-    contextPreview?.contextLimit ?? generation.contextLength;
-  const fillPct =
-    contextLimit > 0
-      ? Math.min(100, Math.round((totalTokens / contextLimit) * 100))
-      : 0;
   const masterPromptTokens = Math.max(
     0,
     Math.ceil(gmDraft.systemPrompt.trim().length / 4)
@@ -378,7 +341,7 @@ export function InspectorGmConsole({
               type="button"
               disabled={isArchivingActiveChat}
               onClick={() => void runArchivist({ type: "sinceLastSync" })}
-              className="flex-1 h-7 px-2.5 rounded-[7px] bg-[#111114] border border-hairline hover:border-accent/40 text-[11.5px] text-[#d4d4d8] hover:text-primary inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 min-w-0"
+              className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] hover:border-accent/40 text-[11.5px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 min-w-0"
             >
               {isArchivingActiveChat ? (
                 <Loader2 className="w-[13px] h-[13px] animate-spin text-accent shrink-0" strokeWidth={1.6} />
@@ -402,7 +365,7 @@ export function InspectorGmConsole({
                   exit={{ opacity: 0, scale: 0.88 }}
                   whileTap={{ scale: 0.95 }}
                   transition={SPRING_POP}
-                  className="h-7 px-2.5 rounded-[7px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
                 >
                   <BookMarked className="w-3 h-3" strokeWidth={1.6} />
                   <span>Память: +{pendingPatchesCount}</span>
@@ -416,7 +379,7 @@ export function InspectorGmConsole({
       {archivistError && (
         <div
           role="alert"
-          className="mx-3.5 mt-2.5 rounded-[9px] border border-danger/35 bg-danger-subtle p-2.5 space-y-2 shrink-0"
+          className="mx-3.5 mt-2.5 rounded-[var(--radius-md)] border border-danger/35 bg-danger-subtle p-2.5 space-y-2 shrink-0"
         >
           <div className="flex items-start gap-2 text-[11.5px] text-primary leading-snug">
             <AlertCircle
@@ -430,7 +393,7 @@ export function InspectorGmConsole({
               <button
                 type="button"
                 onClick={onOpenArchivistSettings}
-                className="h-6 px-2 rounded-[5px] bg-[#16161a] border border-danger/35 text-[11px] text-primary hover:border-danger/60 cursor-pointer"
+                className="h-6 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-danger/35 text-[11px] text-primary hover:border-danger/60 cursor-pointer"
               >
                 Настроить Архивариуса
               </button>
@@ -438,7 +401,7 @@ export function InspectorGmConsole({
             <button
               type="button"
               onClick={clearArchivistError}
-              className="h-6 px-2 rounded-[5px] text-[11px] text-secondary hover:text-primary cursor-pointer"
+              className="h-6 px-2 rounded-[var(--radius-sm)] text-[11px] text-secondary hover:text-primary cursor-pointer"
             >
               Скрыть
             </button>
@@ -456,7 +419,7 @@ export function InspectorGmConsole({
 
         {/* TAB 1: Сцена (HUD & Active Cast) — Screen 22 */}
         {effectiveTab === "scene" && (
-          <div className="flex-1 flex flex-col divide-y divide-white/[0.06]">
+          <div className="flex-1 flex flex-col divide-y divide-[var(--inspector-divider)]">
             {/* World State HUD */}
             <section className="px-3.5 py-3 flex flex-col gap-2.5 shrink-0">
               <InspectorSectionHeader
@@ -469,7 +432,7 @@ export function InspectorGmConsole({
               />
 
               {/* Compact Unified HUD Card (No duplicate location input!) */}
-              <div className="rounded-[9px] bg-canvas border border-hairline px-3 py-2.5 flex flex-col gap-[9px]">
+              <div className="rounded-[var(--radius-md)] bg-canvas border border-[var(--inspector-border)] px-3 py-2.5 flex flex-col gap-[9px]">
                 <div>
                   <button
                     type="button"
@@ -518,7 +481,7 @@ export function InspectorGmConsole({
                                     : hudDraft.currentLocationName,
                                 });
                               }}
-                              className="w-full h-7 px-2 rounded-[6px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary focus:outline-none"
+                              className="w-full h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary focus:outline-none"
                             >
                               <option value="">Без привязки к Кодексу</option>
                               {locations.map((loc) => (
@@ -546,7 +509,7 @@ export function InspectorGmConsole({
                               }
                             }}
                             placeholder="Название локации…"
-                            className="w-full h-7 px-2 rounded-[6px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
+                            className="w-full h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
                           />
                         </div>
                       </motion.div>
@@ -554,7 +517,7 @@ export function InspectorGmConsole({
                   </AnimatePresence>
                 </div>
 
-                <div className="h-px bg-white/[0.06]" />
+                <div className="h-px bg-[var(--inspector-divider)]" />
 
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block min-w-0">
@@ -569,7 +532,7 @@ export function InspectorGmConsole({
                       }
                       onBlur={() => void persistHud(hudDraft)}
                       placeholder="День 1"
-                      className="w-full bg-transparent text-[12px] text-[#d4d4d8] placeholder:text-secondary focus:outline-none focus:text-primary mt-px truncate"
+                      className="w-full bg-transparent text-[12px] text-[var(--inspector-ink-secondary)] placeholder:text-secondary focus:outline-none focus:text-primary mt-px truncate"
                     />
                   </label>
                   <label className="block min-w-0">
@@ -584,12 +547,12 @@ export function InspectorGmConsole({
                       }
                       onBlur={() => void persistHud(hudDraft)}
                       placeholder="Поздний вечер"
-                      className="w-full bg-transparent text-[12px] text-[#d4d4d8] placeholder:text-secondary focus:outline-none focus:text-primary mt-px truncate"
+                      className="w-full bg-transparent text-[12px] text-[var(--inspector-ink-secondary)] placeholder:text-secondary focus:outline-none focus:text-primary mt-px truncate"
                     />
                   </label>
                 </div>
 
-                <div className="h-px bg-white/[0.06]" />
+                <div className="h-px bg-[var(--inspector-divider)]" />
 
                 <label className="block min-w-0">
                   <span className="block text-[10.5px] text-secondary">
@@ -606,7 +569,7 @@ export function InspectorGmConsole({
                     }
                     onBlur={() => void persistHud(hudDraft)}
                     placeholder="Здоров, насторожён…"
-                    className="w-full bg-transparent text-[12px] text-[#b8b8c0] placeholder:text-secondary focus:outline-none focus:text-primary mt-0.5 truncate"
+                    className="w-full bg-transparent text-[12px] text-[var(--inspector-ink-secondary)]/85 placeholder:text-secondary focus:outline-none focus:text-primary mt-0.5 truncate"
                   />
                 </label>
               </div>
@@ -628,7 +591,7 @@ export function InspectorGmConsole({
                     {hudDraft.inventory.map((item, idx) => (
                       <span
                         key={`${item}-${idx}`}
-                        className="inline-flex items-center gap-[5px] px-2 py-0.5 rounded-full bg-[#16161a] border border-hairline text-[11px] text-[#d4d4d8]"
+                        className="inline-flex items-center gap-[5px] px-2 py-0.5 rounded-full bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[11px] text-[var(--inspector-ink-secondary)]"
                       >
                         <span className="max-w-[200px] truncate">{item}</span>
                         <button
@@ -672,7 +635,7 @@ export function InspectorGmConsole({
                         }
                       }}
                       placeholder="Добавить предмет…"
-                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[7px] bg-[#131316] border border-hairline focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary focus:outline-none"
+                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary focus:outline-none"
                     />
                     <button
                       type="button"
@@ -689,7 +652,7 @@ export function InspectorGmConsole({
                           inventory: [...hudDraft.inventory, val],
                         });
                       }}
-                      className="h-7 px-2 rounded-[7px] bg-accent-surface border border-accent/35 text-accent disabled:opacity-40 cursor-pointer shrink-0"
+                      className="h-7 px-2 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 text-accent disabled:opacity-40 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -716,7 +679,7 @@ export function InspectorGmConsole({
                     {hudDraft.activeQuests.map((quest, idx) => (
                       <span
                         key={`${quest}-${idx}`}
-                        className="inline-flex items-center gap-[5px] max-w-full px-2 py-0.5 rounded-full bg-[#16161a] border border-hairline text-[11px] text-[#d4d4d8]"
+                        className="inline-flex items-center gap-[5px] max-w-full px-2 py-0.5 rounded-full bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[11px] text-[var(--inspector-ink-secondary)]"
                       >
                         <span className="truncate">{quest}</span>
                         <button
@@ -760,7 +723,7 @@ export function InspectorGmConsole({
                         }
                       }}
                       placeholder="Добавить цель…"
-                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[7px] bg-[#131316] border border-hairline focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary focus:outline-none"
+                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary focus:outline-none"
                     />
                     <button
                       type="button"
@@ -777,7 +740,7 @@ export function InspectorGmConsole({
                           activeQuests: [...hudDraft.activeQuests, val],
                         });
                       }}
-                      className="h-7 px-2 rounded-[7px] bg-accent-surface border border-accent/35 text-accent disabled:opacity-40 cursor-pointer shrink-0"
+                      className="h-7 px-2 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 text-accent disabled:opacity-40 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -789,15 +752,15 @@ export function InspectorGmConsole({
             {/* Active Cast + Quick Codex Filter */}
             <section className="px-3.5 py-3 flex-1 flex flex-col gap-[9px]">
               <div className="flex items-center justify-between gap-1.5">
-                <div className="inline-flex items-center p-[2px] rounded-[7px] bg-[#141417] border border-hairline gap-0.5 shrink-0">
+                <div className="inline-flex items-center p-[2px] rounded-[var(--radius-md)] bg-[var(--seg-track-bg)] border border-[var(--seg-track-border)] gap-0.5 shrink-0">
                   <button
                     type="button"
                     aria-pressed={castFilter === "active"}
                     onClick={() => setCastFilter("active")}
                     className={[
-                      "relative h-[22px] px-2 rounded-[5px] text-[11px] transition-colors cursor-pointer whitespace-nowrap",
+                      "relative h-[22px] px-2 rounded-[var(--radius-sm)] text-[11px] transition-colors cursor-pointer whitespace-nowrap",
                       castFilter === "active"
-                        ? "bg-[#25252b] text-primary font-medium"
+                        ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
                         : "text-secondary hover:text-primary",
                     ].join(" ")}
                   >
@@ -808,9 +771,9 @@ export function InspectorGmConsole({
                     aria-pressed={castFilter === "all"}
                     onClick={() => setCastFilter("all")}
                     className={[
-                      "relative h-[22px] px-2 rounded-[5px] text-[11px] transition-colors cursor-pointer whitespace-nowrap",
+                      "relative h-[22px] px-2 rounded-[var(--radius-sm)] text-[11px] transition-colors cursor-pointer whitespace-nowrap",
                       castFilter === "all"
-                        ? "bg-[#25252b] text-primary font-medium"
+                        ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
                         : "text-secondary hover:text-primary",
                     ].join(" ")}
                   >
@@ -825,10 +788,10 @@ export function InspectorGmConsole({
                     aria-label="Поиск по Кодексу"
                     onClick={() => setIsCastSearchOpen((v) => !v)}
                     className={[
-                      "w-6 h-6 rounded-[6px] border inline-flex items-center justify-center transition-colors cursor-pointer",
+                      "w-6 h-6 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors cursor-pointer",
                       isCastSearchOpen || codexSearch.trim()
                         ? "bg-accent-surface border-accent/35 text-accent"
-                        : "bg-[#111114] border-white/[0.06] text-secondary hover:text-primary",
+                        : "bg-[var(--inspector-input-bg)] border-[var(--inspector-divider)] text-secondary hover:text-primary",
                     ].join(" ")}
                   >
                     <Search className="w-[13px] h-[13px]" strokeWidth={1.6} />
@@ -838,7 +801,7 @@ export function InspectorGmConsole({
                     title="Добавить сущность"
                     aria-label="Добавить сущность"
                     onClick={() => setShowQuickNpc((v) => !v)}
-                    className="w-6 h-6 rounded-[6px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent inline-flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-6 h-6 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent inline-flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <Plus className="w-[13px] h-[13px]" strokeWidth={1.8} />
                   </button>
@@ -854,7 +817,7 @@ export function InspectorGmConsole({
                     transition={SPRING_COLLAPSE}
                     className="overflow-hidden"
                   >
-                    <div className="flex items-center gap-1.5 h-7 px-2.5 rounded-[7px] bg-[#131316] border border-hairline focus-within:border-accent/55">
+                    <div className="flex items-center gap-1.5 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus-within:border-accent/55">
                       <input
                         type="text"
                         autoFocus={isCastSearchOpen}
@@ -888,14 +851,14 @@ export function InspectorGmConsole({
                     transition={SPRING_COLLAPSE}
                     className="overflow-hidden"
                   >
-                    <div className="rounded-[10px] border border-hairline bg-[#0e0e10] p-2.5 space-y-2">
+                    <div className="rounded-[var(--radius-lg)] border border-[var(--inspector-border)] bg-[var(--inspector-card-bg)] p-2.5 space-y-2">
                       <input
                         type="text"
                         value={quickNpcName}
                         onChange={(e) => setQuickNpcName(e.target.value)}
-                        placeholder="Имя NPC…"
+                        placeholder="Имя персонажа…"
                         autoFocus
-                        className="w-full h-7 px-2.5 rounded-[6px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
                       />
                       <input
                         type="text"
@@ -908,7 +871,7 @@ export function InspectorGmConsole({
                             void handleCreateQuickNpc();
                           }
                         }}
-                        className="w-full h-7 px-2.5 rounded-[6px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
                       />
                       <div className="flex items-center justify-between gap-1.5">
                         <button
@@ -925,7 +888,7 @@ export function InspectorGmConsole({
                           <button
                             type="button"
                             onClick={() => setShowQuickNpc(false)}
-                            className="h-6 px-2 rounded-[6px] bg-[#16161a] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
+                            className="h-6 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[11px] text-secondary hover:text-primary cursor-pointer"
                           >
                             Отмена
                           </button>
@@ -933,7 +896,7 @@ export function InspectorGmConsole({
                             type="button"
                             disabled={!quickNpcName.trim()}
                             onClick={() => void handleCreateQuickNpc()}
-                            className="h-6 px-2.5 rounded-[6px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11px] font-semibold text-[#0a0a0a] cursor-pointer"
+                            className="h-6 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11px] font-semibold text-on-accent cursor-pointer"
                           >
                             Добавить
                           </button>
@@ -945,7 +908,7 @@ export function InspectorGmConsole({
               </AnimatePresence>
 
               {displayedCastEntries.length === 0 ? (
-                <div className="rounded-[12px] border border-hairline bg-[#0e0e10] px-3 py-5 text-center space-y-2">
+                <div className="rounded-[var(--radius-lg)] border border-[var(--inspector-border)] bg-[var(--inspector-card-bg)] px-3 py-5 text-center space-y-2">
                   <div className="text-[12px] text-secondary">
                     {codexSearch.trim()
                       ? "Ничего не найдено по запросу."
@@ -964,7 +927,7 @@ export function InspectorGmConsole({
                   )}
                 </div>
               ) : (
-                <div className="rounded-[12px] bg-[#0e0e10] border border-hairline overflow-hidden">
+                <div className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] overflow-hidden">
                   {displayedCastEntries.map((entry) => {
                     const npcDyn =
                       entry.entryType === "npc"
@@ -987,7 +950,7 @@ export function InspectorGmConsole({
                     return (
                       <div
                         key={entry.id}
-                        className="px-3 py-[9px] border-t border-white/[0.06] first:border-t-0 flex items-center justify-between gap-2.5"
+                        className="px-3 py-[9px] border-t border-[var(--inspector-divider)] first:border-t-0 flex items-center justify-between gap-2.5"
                       >
                         <button
                           type="button"
@@ -1033,14 +996,14 @@ export function InspectorGmConsole({
                             type="button"
                             onClick={() => onOpenCodex(entry.id)}
                             title="Всегда включено в контекст. Изменить можно в Кодексе."
-                            className="px-2 py-0.5 rounded-[5px] bg-accent-subtle border border-accent/35 text-[10.5px] font-medium text-accent shrink-0 cursor-pointer hover:bg-accent-surface transition-colors"
+                            className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-subtle border border-accent/35 text-[10.5px] font-medium text-accent shrink-0 cursor-pointer hover:bg-accent-surface transition-colors"
                           >
                             Всегда
                           </button>
                         ) : isCurrentLocOnly ? (
                           <span
                             title="Включено как текущая локация сцены"
-                            className="px-2 py-0.5 rounded-[5px] bg-[#16161a] border border-hairline text-[10.5px] text-secondary shrink-0"
+                            className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[10.5px] text-secondary shrink-0"
                           >
                             Локация
                           </span>
@@ -1065,7 +1028,7 @@ export function InspectorGmConsole({
 
         {/* TAB 2: Ширма (Fog of War) — Screen 24 */}
         {effectiveTab === "screen" && (
-          <div className="flex-1 flex flex-col divide-y divide-white/[0.06]">
+          <div className="flex-1 flex flex-col divide-y divide-[var(--inspector-divider)]">
             {/* Section 1: Fog of War Secret Scratchpad */}
             <section className="px-3.5 py-3 flex flex-col gap-[9px] shrink-0">
               <InspectorSectionHeader
@@ -1087,7 +1050,7 @@ export function InspectorGmConsole({
                 <button
                   type="button"
                   onClick={() => setIsScratchRevealed(true)}
-                  className="h-[82px] w-full rounded-[9px] bg-[#0d0d10] border border-dashed border-white/[0.14] hover:border-accent/45 flex items-center justify-center gap-2 text-[12px] text-secondary hover:text-primary transition-colors cursor-pointer"
+                  className="h-[82px] w-full rounded-[var(--radius-md)] bg-[var(--inspector-card-bg)] border border-dashed border-white/[0.14] hover:border-accent/45 flex items-center justify-center gap-2 text-[12px] text-secondary hover:text-primary transition-colors cursor-pointer"
                 >
                   <Lock className="w-3 h-3 shrink-0" strokeWidth={1.7} />
                   <span>Скрытый секрет · Нажмите, чтобы открыть</span>
@@ -1101,7 +1064,7 @@ export function InspectorGmConsole({
                     onChange={(e) => setScratchDraft(e.target.value)}
                     onBlur={() => void persistScratchpad(scratchDraft)}
                     placeholder="Тайные мотивы, предстоящие засады, триггеры, секреты сцены…"
-                    className="w-full min-h-[126px] px-3 py-2.5 rounded-[9px] bg-[#0d0d10] border border-accent/35 focus:border-accent text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                    className="w-full min-h-[126px] px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--inspector-card-bg)] border border-accent/35 focus:border-accent text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
                   />
                   <div className="flex items-center justify-between gap-2">
                     <button
@@ -1115,7 +1078,7 @@ export function InspectorGmConsole({
                     <button
                       type="button"
                       onClick={() => void persistScratchpad(scratchDraft)}
-                      className="h-7 px-2.5 rounded-[7px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[11.5px] font-medium text-accent transition-colors cursor-pointer"
+                      className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[11.5px] font-medium text-accent transition-colors cursor-pointer"
                     >
                       Сохранить
                     </button>
@@ -1135,13 +1098,13 @@ export function InspectorGmConsole({
                 }
               />
 
-              <div className="rounded-[12px] bg-[#0e0e10] border border-hairline overflow-hidden">
+              <div className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] overflow-hidden">
                 <div>
                   <button
                     type="button"
                     aria-expanded={isMasterPromptOpen}
                     onClick={() => setIsMasterPromptOpen((v) => !v)}
-                    className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#141418] transition-colors cursor-pointer"
+                    className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-[7px] min-w-0 text-[12.5px] font-medium text-primary">
                       <ChevronRight
@@ -1153,8 +1116,8 @@ export function InspectorGmConsole({
                       />
                       <span className="truncate">Системный промпт Мастера</span>
                     </div>
-                    <span className="px-1.5 py-0.5 rounded-[5px] bg-[#16161a] border border-hairline font-mono text-[10.5px] text-secondary shrink-0 tabular-nums">
-                      ~{masterPromptTokens} tok
+                    <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[10.5px] text-secondary shrink-0 tabular-nums">
+                      ~{masterPromptTokens} ток.
                     </span>
                   </button>
 
@@ -1179,7 +1142,7 @@ export function InspectorGmConsole({
                             }
                             onBlur={() => void persistGmConfig(gmDraft)}
                             placeholder="Сеттинг, тон, формат…"
-                            className="w-full min-h-[88px] px-2.5 py-2 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                            className="w-full min-h-[88px] px-2.5 py-2 rounded-[var(--radius-md)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
                           />
                         </div>
                       </motion.div>
@@ -1187,12 +1150,17 @@ export function InspectorGmConsole({
                   </AnimatePresence>
                 </div>
 
-                <div className="px-3 py-2.5 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                <div className="px-3 py-2.5 border-t border-[var(--inspector-divider)] flex items-center justify-between gap-2">
                   <label
                     htmlFor={oocTtlInputId}
-                    className="text-[12.5px] text-secondary cursor-pointer"
+                    className="min-w-0 cursor-pointer"
                   >
-                    TTL OOC (ходов)
+                    <span className="block text-[12.5px] text-primary">
+                      TTL OOC (ходов)
+                    </span>
+                    <span className="block text-[10.5px] text-secondary leading-snug mt-0.5">
+                      Сколько ходов OOC-заметки держатся в контексте
+                    </span>
                   </label>
                   <input
                     id={oocTtlInputId}
@@ -1210,7 +1178,7 @@ export function InspectorGmConsole({
                         defaultOocTtl: nextTtl,
                       });
                     }}
-                    className="w-12 h-[26px] rounded-[6px] bg-[#141417] border border-hairline focus:border-accent font-mono text-[12px] text-primary text-center focus:outline-none"
+                    className="w-12 h-[26px] rounded-[var(--radius-sm)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] focus:border-accent font-mono text-[12px] text-primary text-center focus:outline-none shrink-0"
                   />
                 </div>
               </div>
@@ -1231,7 +1199,7 @@ export function InspectorGmConsole({
                 }
               />
 
-              <div className="rounded-[12px] bg-[#0e0e10] border border-hairline overflow-hidden">
+              <div className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] overflow-hidden">
                 {gmDraft.hiddenRules.map((rule, idx) => {
                   const isExpanded = expandedRuleIds.includes(rule.id);
                   const shortHint = rule.content.trim() || "Пустое правило";
@@ -1239,7 +1207,7 @@ export function InspectorGmConsole({
                   return (
                     <div
                       key={rule.id}
-                      className="border-t border-white/[0.06] first:border-t-0"
+                      className="border-t border-[var(--inspector-divider)] first:border-t-0"
                     >
                       <div className="px-3 py-[9px] flex items-center justify-between gap-2.5">
                         <div className="min-w-0 flex-1">
@@ -1300,7 +1268,7 @@ export function InspectorGmConsole({
                                   }}
                                   onBlur={() => void persistGmConfig(gmDraft)}
                                   placeholder="Название правила…"
-                                  className="w-full h-7 px-2.5 rounded-[7px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary focus:outline-none"
+                                  className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary focus:outline-none"
                                 />
                               )}
                               <textarea
@@ -1316,7 +1284,7 @@ export function InspectorGmConsole({
                                 }}
                                 onBlur={() => void persistGmConfig(gmDraft)}
                                 placeholder="Текст директивы для Мастера…"
-                                className="w-full min-h-[60px] px-2.5 py-2 rounded-[7px] bg-[#131316] border border-hairline focus:border-accent/55 text-[11.5px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                                className="w-full min-h-[60px] px-2.5 py-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
                               />
                               {!rule.builtin && (
                                 <div className="flex items-center justify-end gap-1.5 pt-0.5">
@@ -1381,172 +1349,19 @@ export function InspectorGmConsole({
           </div>
         )}
 
-        {/* TAB 3: X-Ray (Контекст) — Screen 23 */}
+        {/* TAB 3: Контекст (X-Ray) */}
         {effectiveTab === "xray" && (
-          <div className="px-3.5 py-3 flex-1 flex flex-col gap-3 min-h-0">
-            <InspectorSectionHeader
-              icon={<Activity className="w-3.5 h-3.5" strokeWidth={1.7} />}
-              title="Состав контекста"
-              action={
-                <>
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={hideSecretsInXRay}
-                    onClick={() => setHideSecretsInXRay((v) => !v)}
-                    title="Скрывать [GM SECRET] и блок За ширмой Мастера"
-                    className="text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer select-none"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={[
-                        "w-3 h-3 rounded-[3px] border flex items-center justify-center transition-colors",
-                        hideSecretsInXRay
-                          ? "bg-accent border-accent text-[#0a0a0a]"
-                          : "bg-[#141417] border-hairline",
-                      ].join(" ")}
-                    >
-                      {hideSecretsInXRay && (
-                        <Check className="w-2.5 h-2.5" strokeWidth={2.6} />
-                      )}
-                    </span>
-                    <span>Скрыть секреты</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isLoadingPreview}
-                    onClick={() => void refreshContextPreview()}
-                    title="Обновить снимок контекста"
-                    aria-label="Обновить снимок контекста"
-                    className="w-[22px] h-[22px] rounded-[6px] text-secondary hover:text-primary hover:bg-[#16161a] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45"
-                  >
-                    <RefreshCw
-                      className={[
-                        "w-[13px] h-[13px]",
-                        isLoadingPreview ? "animate-spin" : "",
-                      ].join(" ")}
-                      strokeWidth={1.7}
-                    />
-                  </button>
-                </>
-              }
-            />
-
-            {/* Summary & Muted Multi-Segment Progress Bar */}
-            <div className="rounded-[9px] border border-hairline bg-canvas p-3 flex flex-col gap-[9px]">
-              <div className="flex items-center justify-between gap-2 text-[12px]">
-                <span className="text-secondary">Собранный контекст</span>
-                <span className="font-mono text-primary tabular-nums">
-                  {hasContextPreview ? formatCompactTokens(totalTokens) : "—"} /{" "}
-                  {formatCompactTokens(contextLimit)}
-                  {hasContextPreview && (
-                    <span className="text-secondary"> ({fillPct}%)</span>
-                  )}
-                </span>
-              </div>
-
-              <div className="h-1.5 w-full rounded-full bg-[#1a1a1f] overflow-hidden flex gap-[2px]">
-                {(contextPreview?.blocks ?? []).map((block) => {
-                  const widthPct =
-                    contextLimit > 0
-                      ? Math.max(
-                          1.5,
-                          (block.estimatedTokens / contextLimit) * 100
-                        )
-                      : 0;
-                  const barBg = CATEGORY_HEX[block.category] ?? "#7a7a82";
-                  return (
-                    <div
-                      key={block.id}
-                      style={{
-                        width: `${widthPct}%`,
-                        background: barBg,
-                      }}
-                      title={`${block.label}: ~${block.estimatedTokens} tok`}
-                      className="h-full transition-all duration-300"
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Collapsible Section List */}
-            {(contextPreview?.blocks ?? []).length === 0 ? (
-              <div className="rounded-[12px] border border-hairline bg-[#0e0e10] px-3 py-5 text-center text-[12px] text-secondary">
-                Блоки контекста пока пусты.
-              </div>
-            ) : (
-              <div className="rounded-[12px] border border-hairline bg-[#0e0e10] overflow-hidden">
-                {contextPreview?.blocks.map((block) => {
-                  const isExpanded = Boolean(expandedBlocks[block.id]);
-                  const dotBg = CATEGORY_HEX[block.category] ?? "#7a7a82";
-                  return (
-                    <div
-                      key={block.id}
-                      className="border-t border-white/[0.06] first:border-t-0"
-                    >
-                      <button
-                        type="button"
-                        aria-expanded={isExpanded}
-                        onClick={() => toggleBlock(block.id)}
-                        className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#141418] transition-colors cursor-pointer"
-                      >
-                        <div className="flex items-center gap-[7px] min-w-0">
-                          <ChevronRight
-                            className={[
-                              "w-[13px] h-[13px] text-secondary shrink-0 transition-transform duration-150",
-                              isExpanded ? "rotate-90" : "",
-                            ].join(" ")}
-                            strokeWidth={1.7}
-                          />
-                          <span
-                            style={{ background: dotBg }}
-                            className="w-[7px] h-[7px] rounded-full shrink-0"
-                          />
-                          <span className="text-[12px] text-[#d4d4d8] truncate">
-                            {block.label}
-                          </span>
-                        </div>
-                        <span className="px-1.5 py-0.5 rounded-[5px] bg-[#16161a] border border-hairline font-mono text-[10.5px] text-secondary shrink-0 tabular-nums">
-                          ~{block.estimatedTokens}
-                        </span>
-                      </button>
-
-                      <AnimatePresence initial={false}>
-                        {isExpanded && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={SPRING_COLLAPSE}
-                            className="overflow-hidden"
-                          >
-                            <div className="px-3 py-2.5 border-t border-white/[0.06] bg-[#0a0a0c] text-[11.5px] leading-[1.55] font-mono text-secondary whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
-                              {hideSecretsInXRay
-                                ? maskSecretsForXRay(block).map(
-                                    (part, idx, arr) => (
-                                      <span key={idx}>
-                                        {part}
-                                        {idx < arr.length - 1 && (
-                                          <span className="inline-block px-1.5 py-0.5 mx-0.5 rounded-[4px] bg-[#16161a] border border-hairline text-secondary text-[10.5px] select-none [filter:blur(0.6px)]">
-                                            [Секрет ГМа скрыт]
-                                          </span>
-                                        )}
-                                      </span>
-                                    )
-                                  )
-                                : block.content}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-          </div>
+          <InspectorContextXRay
+            contextPreview={contextPreview}
+            fallbackContextLimit={generation.contextLength}
+            isLoading={isLoadingPreview}
+            onRefresh={() => void refreshContextPreview()}
+            spoilerShield={{
+              enabled: hideSecretsInXRay,
+              onToggle: () => setHideSecretsInXRay((v) => !v),
+              maskBlock: maskSecretsForXRay,
+            }}
+          />
         )}
       </div>
 

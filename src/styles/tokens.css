@@ -26,6 +26,7 @@
 
   --danger: #D2675F;
   --danger-subtle: rgba(210, 103, 95, 0.14);
+  --warning: #D4A14E;
 
   /* Shared control tokens (cool defaults; overridden in .story-studio) */
   --control-track-off: #242429;
@@ -34,6 +35,7 @@
   --control-thumb-off: #D4D4D8;
   --control-thumb-on: var(--text-on-accent);
   --seg-track-bg: #141417;
+  --seg-track-border: var(--border-hairline);
   --seg-pill-bg: #222227;
   --seg-pill-border: rgba(255, 255, 255, 0.08);
 
@@ -41,9 +43,26 @@
   --inspector-rail-bg: var(--bg-recessed);
   --inspector-surface: var(--bg-surface);
   --inspector-surface-hover: #18181C;
+  --inspector-card-bg: #0E0E10;
+  --inspector-input-bg: #131316;
+  --inspector-input-focus-bg: #19191D;
+  --inspector-chip-bg: #16161A;
+  --inspector-track-bg: #1A1A1F;
+  --inspector-divider: rgba(255, 255, 255, 0.06);
   --inspector-border: var(--border-hairline);
   --inspector-ink: var(--text-primary);
+  --inspector-ink-secondary: #D4D4D8;
   --inspector-ink-muted: var(--text-secondary);
+
+  /* X-Ray context category palette (cool defaults; overridden in .story-studio) */
+  --xray-system: #7A7A82;
+  --xray-world-state: #6B8CAE;
+  --xray-lore: #63A696;
+  --xray-lore-radar: #52525B;
+  --xray-scenes: #8B7A5A;
+  --xray-pinned: #7D7496;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #A6706C;
 
   /* Typography */
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;

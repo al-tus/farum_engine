@@ -52,7 +52,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className="inline-flex items-center p-[3px] rounded-[8px] bg-[var(--seg-track-bg)] border border-hairline gap-0.5 shrink-0"
+      className="inline-flex items-center p-[3px] rounded-[var(--radius-md)] bg-[var(--seg-track-bg)] border border-[var(--seg-track-border)] gap-0.5 shrink-0"
     >
       {options.map((option, index) => {
         const isActive = option.value === value;
@@ -69,12 +69,12 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={[
-              "relative h-[26px] px-3 rounded-[6px] text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap",
+              "relative h-[26px] px-3 rounded-[var(--radius-sm)] text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap",
               isActive
                 ? accentActive
                   ? "text-accent"
-                  : "text-primary"
-                : "text-muted hover:text-primary",
+                  : "text-[var(--inspector-ink)]"
+                : "text-[var(--inspector-ink-muted)] hover:text-[var(--inspector-ink)]",
             ].join(" ")}
           >
             {isActive && (
@@ -83,7 +83,7 @@ export function SegmentedControl<T extends string>({
                 transition={SPRING_TAB}
                 aria-hidden="true"
                 className={[
-                  "absolute inset-0 rounded-[6px] pointer-events-none",
+                  "absolute inset-0 rounded-[var(--radius-sm)] pointer-events-none",
                   accentActive
                     ? "bg-accent-surface border border-accent/35"
                     : "bg-[var(--seg-pill-bg)] border border-[var(--seg-pill-border)]",

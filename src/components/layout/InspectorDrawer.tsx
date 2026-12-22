@@ -341,7 +341,7 @@ export function InspectorDrawer({
                             onClick={startEditing}
                             aria-label="Редактировать персонажа"
                             title="Быстрое редактирование"
-                            className="w-6 h-6 rounded-[4px] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                            className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
                           >
                             <Pencil className="w-3 h-3" strokeWidth={1.6} />
                           </button>
@@ -361,7 +361,7 @@ export function InspectorDrawer({
                             {activeCharacter.tags.map((tag, idx) => (
                               <span
                                 key={`measure-${idx}`}
-                                className="inline-flex items-center max-w-full text-[11px] px-2 py-0.5 rounded-md border font-medium leading-tight whitespace-nowrap"
+                                className="inline-flex items-center max-w-full text-[11px] px-2 py-0.5 rounded-[var(--radius-sm)] border font-medium leading-tight whitespace-nowrap"
                               >
                                 <span>{tag}</span>
                               </span>
@@ -383,7 +383,7 @@ export function InspectorDrawer({
                                   onClick={() => setIsLightboxOpen(true)}
                                   title="Открыть изображение"
                                   aria-label="Открыть изображение"
-                                  className="portrait-trigger group relative w-full h-full rounded-lg overflow-hidden border border-hairline bg-canvas active:scale-[0.97] transition-transform duration-150 cursor-pointer focus:outline-none focus-visible:border-accent"
+                                  className="portrait-trigger group relative w-full h-full rounded-[var(--radius-md)] overflow-hidden border border-hairline bg-canvas active:scale-[0.97] transition-transform duration-150 cursor-pointer focus:outline-none focus-visible:border-accent"
                                 >
                                   <img
                                     src={avatarUrl}
@@ -399,7 +399,7 @@ export function InspectorDrawer({
                                   </span>
                                 </button>
                               ) : (
-                                <div className="w-full h-full rounded-lg overflow-hidden border border-hairline bg-canvas flex items-center justify-center text-[24px] font-medium text-muted select-none">
+                                <div className="w-full h-full rounded-[var(--radius-md)] overflow-hidden border border-hairline bg-canvas flex items-center justify-center text-[24px] font-medium text-muted select-none">
                                   {getInitials(activeCharacter.name)}
                                 </div>
                               )}
@@ -434,7 +434,7 @@ export function InspectorDrawer({
                                         style={{
                                           animationDelay: `${Math.min(orderIdx, 10) * 35}ms`,
                                         }}
-                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-[5px] bg-accent-surface text-accent border border-accent/30 font-medium leading-tight"
+                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-surface text-accent border border-accent/30 font-medium leading-tight"
                                       >
                                         <span className="truncate">{tag}</span>
                                       </span>
@@ -480,7 +480,7 @@ export function InspectorDrawer({
                                         style={{
                                           animationDelay: `${Math.min(animIdx, 10) * 35}ms`,
                                         }}
-                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-[5px] bg-accent-surface text-accent border border-accent/30 font-medium leading-tight"
+                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-surface text-accent border border-accent/30 font-medium leading-tight"
                                       >
                                         <span className="truncate">{tag}</span>
                                       </span>
@@ -494,7 +494,7 @@ export function InspectorDrawer({
                                         animationDelay: `${Math.min(tagLayout.sideIndices.length + displayedBottomIndices.length, 10) * 35}ms`,
                                       }}
                                       title="Показать все теги"
-                                      className="animate-tag-spring inline-flex items-center max-w-full min-w-0 text-[11px] px-2 py-0.5 rounded-md bg-elevated hover:bg-elevated/80 text-[var(--text-secondary)] hover:text-primary border border-hairline leading-tight transition-colors duration-150 cursor-pointer"
+                                      className="animate-tag-spring inline-flex items-center max-w-full min-w-0 text-[11px] px-2 py-0.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 text-[var(--text-secondary)] hover:text-primary border border-hairline leading-tight transition-colors duration-150 cursor-pointer"
                                     >
                                       <span>+{hiddenCount}</span>
                                     </button>
@@ -550,7 +550,7 @@ export function InspectorDrawer({
                               <button
                                 type="button"
                                 onClick={() => setIsEditing(false)}
-                                className="h-7 px-2 rounded-[4px] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
+                                className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <X className="w-3 h-3" strokeWidth={1.6} />
                                 <span>Отмена</span>
@@ -559,7 +559,7 @@ export function InspectorDrawer({
                                 type="button"
                                 disabled={isSaving}
                                 onClick={() => void handleSaveCharacter()}
-                                className="h-7 px-2.5 rounded-[4px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                                className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                               >
                                 <Check className="w-3 h-3" strokeWidth={1.8} />
                                 <span>Сохранить</span>
@@ -701,7 +701,7 @@ export function InspectorDrawer({
                           onClick={() => setIsPersonaPickerOpen((v) => !v)}
                           aria-expanded={isPersonaPickerOpen}
                           className={[
-                            "w-full px-2.5 py-2 rounded-[9px] bg-surface border flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer",
+                            "w-full px-2.5 py-2 rounded-[var(--radius-md)] bg-surface border flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer",
                             isPersonaPickerOpen
                               ? "border-accent/45"
                               : "border-hairline hover:border-accent/35",
@@ -749,7 +749,7 @@ export function InspectorDrawer({
                               transition={SPRING_COLLAPSE}
                               className="overflow-hidden"
                             >
-                              <div className="rounded-[9px] bg-surface border border-hairline p-1 space-y-0.5 max-h-44 overflow-y-auto">
+                              <div className="rounded-[var(--radius-md)] bg-surface border border-hairline p-1 space-y-0.5 max-h-44 overflow-y-auto">
                                 {personas.map((persona) => {
                                   const isSelected =
                                     persona.id === activePersona?.id;
@@ -765,10 +765,10 @@ export function InspectorDrawer({
                                         );
                                       }}
                                       className={[
-                                        "w-full px-2 py-1.5 rounded-[7px] border flex items-center gap-2 text-left transition-colors cursor-pointer",
+                                        "w-full px-2 py-1.5 rounded-[var(--radius-sm)] border flex items-center gap-2 text-left transition-colors cursor-pointer",
                                         isSelected
                                           ? "bg-accent-surface border-accent/35 text-primary"
-                                          : "border-transparent hover:bg-[#1B1B1F] text-primary/85",
+                                          : "border-transparent hover:bg-[var(--inspector-surface-hover)] text-primary/85",
                                       ].join(" ")}
                                     >
                                       <PersonaAvatarCircle
@@ -823,7 +823,7 @@ export function InspectorDrawer({
                             type="button"
                             onClick={() => setIsSystemPromptOpen((v) => !v)}
                             aria-expanded={isSystemPromptOpen}
-                            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#141416] transition-colors cursor-pointer"
+                            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
                           >
                             <span className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--inspector-ink)] min-w-0">
                               <ChevronRight
@@ -842,7 +842,7 @@ export function InspectorDrawer({
                               <span className="truncate">Системный промпт</span>
                             </span>
                             <span className="text-[11px] font-mono text-muted tabular-nums shrink-0">
-                              ~{systemPromptTokens} tok
+                              ~{systemPromptTokens} ток.
                             </span>
                           </button>
 
@@ -856,7 +856,7 @@ export function InspectorDrawer({
                                 className="overflow-hidden"
                               >
                                 <div className="px-3.5 pb-3">
-                                  <div className="rounded-[8px] bg-surface border border-hairline p-2.5 text-[12px] leading-[1.55] text-muted max-h-44 overflow-y-auto overflow-x-hidden whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                  <div className="rounded-[var(--radius-md)] bg-surface border border-hairline p-2.5 text-[12px] leading-[1.55] text-muted max-h-44 overflow-y-auto overflow-x-hidden whitespace-pre-wrap [overflow-wrap:anywhere]">
                                     {resolvedSystemPrompt || "—"}
                                   </div>
                                 </div>
@@ -897,11 +897,14 @@ export function InspectorDrawer({
                         }, 0);
                         return sys + card + hist;
                       })();
+                    const ratio = maxCtx > 0 ? estimatedUsed / maxCtx : 0;
                     const fillPct =
-                      maxCtx > 0
-                        ? Math.min(100, Math.max(2, (estimatedUsed / maxCtx) * 100))
+                      maxCtx > 0 && estimatedUsed > 0
+                        ? Math.min(100, Math.max(2, ratio * 100))
                         : 0;
-                    const isNearLimit = maxCtx > 0 && estimatedUsed / maxCtx >= 0.88;
+                    const isDanger = maxCtx > 0 && ratio >= 0.95;
+                    const isWarning = maxCtx > 0 && !isDanger && ratio >= 0.85;
+                    const displayPct = Math.min(100, Math.round(ratio * 100));
 
                     return (
                       <section className="px-3.5 py-3 space-y-2.5">
@@ -915,7 +918,16 @@ export function InspectorDrawer({
                           title="Контекст и параметры"
                         />
 
-                        <div className="rounded-[9px] bg-surface border border-hairline px-3 py-2.5 space-y-2">
+                        <div
+                          className={[
+                            "rounded-[var(--radius-md)] bg-surface border px-3 py-2.5 space-y-2",
+                            isDanger
+                              ? "border-danger/45"
+                              : isWarning
+                                ? "border-warning/45"
+                                : "border-hairline",
+                          ].join(" ")}
+                        >
                           <div className="flex items-center justify-between gap-2 text-[11.5px]">
                             <span className="text-muted">
                               Заполнение контекста
@@ -923,28 +935,40 @@ export function InspectorDrawer({
                             <span
                               className={[
                                 "font-mono tabular-nums",
-                                isNearLimit ? "text-danger" : "text-accent",
+                                isDanger
+                                  ? "text-danger"
+                                  : isWarning
+                                    ? "text-warning"
+                                    : "text-accent",
                               ].join(" ")}
                             >
                               {formatCompactTokens(estimatedUsed)} /{" "}
                               {formatCompactTokens(maxCtx)}
                             </span>
                           </div>
-                          <div className="w-full h-1 rounded-full bg-white/[0.08] overflow-hidden">
+                          <div
+                            role="img"
+                            aria-label={`Заполнение контекста: ${formatCompactTokens(estimatedUsed)} из ${formatCompactTokens(maxCtx)} токенов (${displayPct}%)`}
+                            className="w-full h-1.5 rounded-full bg-[var(--inspector-track-bg)] overflow-hidden"
+                          >
                             <div
                               style={{ width: `${fillPct}%` }}
                               className={[
                                 "h-full rounded-full transition-[width] duration-300",
-                                isNearLimit ? "bg-danger" : "bg-accent",
+                                isDanger
+                                  ? "bg-danger"
+                                  : isWarning
+                                    ? "bg-warning"
+                                    : "bg-accent",
                               ].join(" ")}
                             />
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="rounded-[9px] bg-surface border border-hairline px-3 py-2">
+                          <div className="rounded-[var(--radius-md)] bg-surface border border-hairline px-3 py-2">
                             <div className="text-[11px] text-muted">
-                              Temperature
+                              Температура
                             </div>
                             <div className="text-[13.5px] font-mono text-primary mt-0.5 tabular-nums">
                               {generation.temperature.enabled
@@ -952,9 +976,9 @@ export function InspectorDrawer({
                                 : "Выкл"}
                             </div>
                           </div>
-                          <div className="rounded-[9px] bg-surface border border-hairline px-3 py-2">
+                          <div className="rounded-[var(--radius-md)] bg-surface border border-hairline px-3 py-2">
                             <div className="text-[11px] text-muted">
-                              Max tokens
+                              Макс. токенов
                             </div>
                             <div className="text-[13.5px] font-mono text-primary mt-0.5 tabular-nums">
                               {generation.max_tokens.enabled
@@ -1068,7 +1092,7 @@ export function InspectorDrawer({
                   setIsLightboxOpen(false);
                 }}
                 aria-label="Закрыть изображение"
-                className="fixed top-4 right-4 w-9 h-9 rounded-md bg-elevated/90 border border-hairline text-muted hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
+                className="fixed top-4 right-4 w-9 h-9 rounded-[var(--radius-sm)] bg-elevated/90 border border-hairline text-muted hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
               >
                 <X className="w-4 h-4" strokeWidth={1.6} />
               </button>
@@ -1082,7 +1106,7 @@ export function InspectorDrawer({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={SPRING_POP}
-                className="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-lg border border-hairline select-none"
+                className="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-[var(--radius-md)] border border-hairline select-none"
               />
             </motion.div>
           )}
