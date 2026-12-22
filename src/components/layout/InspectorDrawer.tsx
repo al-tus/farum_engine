@@ -112,6 +112,7 @@ export function InspectorDrawer({
   const [scenarioDraft, setScenarioDraft] = useState("");
   const [systemPromptDraft, setSystemPromptDraft] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [areTagsExpanded, setAreTagsExpanded] = useState(false);
   const [tagAnimCycle, setTagAnimCycle] = useState(0);
@@ -141,6 +142,7 @@ export function InspectorDrawer({
 
   useEffect(() => {
     setIsEditing(false);
+    setSaveError(null);
     setAreTagsExpanded(false);
     setIsLightboxOpen(false);
     setIsPersonaPickerOpen(false);
@@ -285,6 +287,7 @@ export function InspectorDrawer({
 
   const startEditing = () => {
     if (!activeCharacter) return;
+    setSaveError(null);
     setDescriptionDraft(activeCharacter.description);
     setScenarioDraft(activeCharacter.scenario);
     setSystemPromptDraft(activeCharacter.systemPrompt);
@@ -293,6 +296,7 @@ export function InspectorDrawer({
 
   const handleSaveCharacter = async () => {
     if (!activeCharacter) return;
+    setSaveError(null);
     setIsSaving(true);
     try {
       await saveCharacter({
@@ -302,6 +306,9 @@ export function InspectorDrawer({
         systemPrompt: systemPromptDraft,
       });
       setIsEditing(false);
+    } catch (err) {
+      console.error("Failed to save character:", err);
+      setSaveError("Не удалось сохранить изменения");
     } finally {
       setIsSaving(false);
     }
@@ -546,10 +553,22 @@ export function InspectorDrawer({
                               />
                             </label>
 
+                            {saveError && (
+                              <div
+                                role="alert"
+                                className="text-[11px] text-danger text-right"
+                              >
+                                {saveError}
+                              </div>
+                            )}
+
                             <div className="flex items-center justify-end gap-1.5 pt-1">
                               <button
                                 type="button"
-                                onClick={() => setIsEditing(false)}
+                                onClick={() => {
+                                  setSaveError(null);
+                                  setIsEditing(false);
+                                }}
                                 className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <X className="w-3 h-3" strokeWidth={1.6} />
@@ -644,7 +663,7 @@ export function InspectorDrawer({
                               <>
                                 {activeCharacter.description && (
                                   <div className="min-w-0">
-                                    <p className="text-[12.5px] leading-[1.55] text-muted whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                    <p className="text-[12.5px] leading-[1.55] text-primary/90 whitespace-pre-wrap [overflow-wrap:anywhere]">
                                       {applyMessageMacros(
                                         activeCharacter.description,
                                         activeCharacter.name,
@@ -671,7 +690,7 @@ export function InspectorDrawer({
                                     <div className="text-[11px] font-medium text-muted">
                                       Сценарий
                                     </div>
-                                    <p className="text-[12px] leading-[1.5] text-muted whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                    <p className="text-[12px] leading-[1.5] text-primary/90 whitespace-pre-wrap [overflow-wrap:anywhere]">
                                       {applyMessageMacros(
                                         activeCharacter.scenario,
                                         activeCharacter.name,

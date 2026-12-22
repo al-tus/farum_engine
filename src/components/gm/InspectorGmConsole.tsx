@@ -32,6 +32,7 @@ import {
 import {
   InspectorContextXRay,
   InspectorGenerationFooter,
+  InspectorInlineField,
   InspectorSectionHeader,
   InspectorTabs,
 } from "../inspector";
@@ -144,6 +145,7 @@ export function InspectorGmConsole({
   const [newItemInput, setNewItemInput] = useState("");
   const [newQuestInput, setNewQuestInput] = useState("");
   const [hudSavedNotice, setHudSavedNotice] = useState(false);
+  const [hudError, setHudError] = useState(false);
 
   // Active Cast filter, search & quick NPC creation
   const [castFilter, setCastFilter] = useState<"active" | "all">("active");
@@ -159,13 +161,18 @@ export function InspectorGmConsole({
   const [scratchDraft, setScratchDraft] = useState("");
   const [isScratchRevealed, setIsScratchRevealed] = useState(false);
   const [scratchSavedNotice, setScratchSavedNotice] = useState(false);
+  const [scratchError, setScratchError] = useState(false);
   const [gmDraft, setGmDraft] = useState<GmConfig>(createDefaultGmConfig);
+  const [oocTtlDraft, setOocTtlDraft] = useState(() =>
+    String(createDefaultGmConfig().defaultOocTtl)
+  );
   const [isMasterPromptOpen, setIsMasterPromptOpen] = useState(false);
   const [expandedRuleIds, setExpandedRuleIds] = useState<string[]>([]);
   const [pendingDeleteRuleId, setPendingDeleteRuleId] = useState<string | null>(
     null
   );
   const [gmSavedNotice, setGmSavedNotice] = useState(false);
+  const [gmError, setGmError] = useState(false);
   const oocTtlInputId = useId();
 
   // X-Ray spoiler shield
@@ -199,6 +206,10 @@ export function InspectorGmConsole({
     setGmDraft(activeChat?.gmConfig ?? createDefaultGmConfig());
   }, [activeChat?.id, activeChat?.gmConfig]);
 
+  useEffect(() => {
+    setOocTtlDraft(String(gmDraft.defaultOocTtl));
+  }, [gmDraft.defaultOocTtl]);
+
   const locations = useMemo(
     () => codexEntries.filter((e) => e.entryType === "location"),
     [codexEntries]
@@ -228,68 +239,112 @@ export function InspectorGmConsole({
   }, [activeCastEntries, castFilter, codexEntries, codexSearch]);
 
   const persistHud = async (next: WorldState) => {
+    setHudError(false);
     setHudDraft(next);
-    await updateWorldState(next);
-    setHudSavedNotice(true);
-    window.setTimeout(() => setHudSavedNotice(false), 1200);
+    try {
+      await updateWorldState(next);
+      setHudSavedNotice(true);
+      window.setTimeout(() => setHudSavedNotice(false), 1200);
+    } catch (err) {
+      console.error("Failed to save world state:", err);
+      setHudDraft(worldState);
+      setHudError(true);
+      window.setTimeout(() => setHudError(false), 3000);
+    }
   };
 
   const persistScratchpad = async (value: string) => {
-    await updateGmScratchpad(value);
-    setScratchSavedNotice(true);
-    window.setTimeout(() => setScratchSavedNotice(false), 1200);
+    setScratchError(false);
+    try {
+      await updateGmScratchpad(value);
+      setScratchSavedNotice(true);
+      window.setTimeout(() => setScratchSavedNotice(false), 1200);
+    } catch (err) {
+      console.error("Failed to save GM scratchpad:", err);
+      setScratchError(true);
+      window.setTimeout(() => setScratchError(false), 3000);
+    }
   };
 
   const persistGmConfig = async (nextConfig: GmConfig) => {
     if (!activeChat) return;
+    setGmError(false);
     setGmDraft(nextConfig);
-    await updateGmConfig(activeChat.id, nextConfig);
-    setGmSavedNotice(true);
-    window.setTimeout(() => setGmSavedNotice(false), 1200);
+    try {
+      await updateGmConfig(activeChat.id, nextConfig);
+      setGmSavedNotice(true);
+      window.setTimeout(() => setGmSavedNotice(false), 1200);
+    } catch (err) {
+      console.error("Failed to save GM config:", err);
+      setGmDraft(activeChat.gmConfig ?? createDefaultGmConfig());
+      setGmError(true);
+      window.setTimeout(() => setGmError(false), 3000);
+    }
+  };
+
+  const commitOocTtl = () => {
+    const parsed = Number.parseInt(oocTtlDraft.trim(), 10);
+    const nextTtl = Number.isNaN(parsed)
+      ? gmDraft.defaultOocTtl
+      : Math.max(1, Math.min(20, parsed));
+    setOocTtlDraft(String(nextTtl));
+    if (nextTtl !== gmDraft.defaultOocTtl) {
+      void persistGmConfig({
+        ...gmDraft,
+        defaultOocTtl: nextTtl,
+      });
+    }
   };
 
   const handleCreateQuickNpc = async () => {
     const name = quickNpcName.trim();
     if (!name || !activeChat) return;
-    const saved = await saveCodexEntry({
-      id: "",
-      chatId: activeChat.id,
-      entryType: "npc",
-      name,
-      aliases: [],
-      staticTraits: {
-        role: quickNpcRole.trim() || undefined,
-        facts: [],
-      },
-      dynamicState: {
-        currentLocationId: worldState.currentLocationId,
-        relationshipTone: "neutral",
-        relationshipNote: "",
-        lastEncounterSummary: "",
-      },
-      secretNotes: "",
-      avatarPath: null,
-      isActiveInScene: true,
-      alwaysInclude: false,
-      updatedByAi: false,
-      createdAt: "",
-      updatedAt: "",
-    });
-    if (worldState.currentLocationId) {
-      try {
-        await createCodexLink(
-          saved.id,
-          worldState.currentLocationId,
-          "located_in",
-          ""
-        );
-      } catch {
-        // ignore if link fails
+    setHudError(false);
+    try {
+      const saved = await saveCodexEntry({
+        id: "",
+        chatId: activeChat.id,
+        entryType: "npc",
+        name,
+        aliases: [],
+        staticTraits: {
+          role: quickNpcRole.trim() || undefined,
+          facts: [],
+        },
+        dynamicState: {
+          currentLocationId: worldState.currentLocationId,
+          relationshipTone: "neutral",
+          relationshipNote: "",
+          lastEncounterSummary: "",
+        },
+        secretNotes: "",
+        avatarPath: null,
+        isActiveInScene: true,
+        alwaysInclude: false,
+        updatedByAi: false,
+        createdAt: "",
+        updatedAt: "",
+      });
+      if (worldState.currentLocationId) {
+        try {
+          await createCodexLink(
+            saved.id,
+            worldState.currentLocationId,
+            "located_in",
+            ""
+          );
+        } catch {
+          // ignore if link fails
+        }
       }
+      setQuickNpcName("");
+      setQuickNpcRole("");
+      setShowQuickNpc(false);
+    } catch (err) {
+      console.error("Failed to create quick character:", err);
+      setHudError(true);
+      window.setTimeout(() => setHudError(false), 3000);
     }
-    setQuickNpcName("");
-    setQuickNpcRole("");
-    setShowQuickNpc(false);
   };
 
   const handleAddRule = () => {
@@ -425,8 +480,18 @@ export function InspectorGmConsole({
               <InspectorSectionHeader
                 title="Состояние мира"
                 action={
-                  hudSavedNotice ? (
-                    <span className="text-[11px] text-accent">Сохранено</span>
+                  hudError ? (
+                    <span role="alert" className="text-[11px] text-danger">
+                      Ошибка сохранения
+                    </span>
+                  ) : hudSavedNotice ? (
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="text-[11px] text-accent"
+                    >
+                      Сохранено
+                    </span>
                   ) : undefined
                 }
               />
@@ -520,58 +585,37 @@ export function InspectorGmConsole({
                 <div className="h-px bg-[var(--inspector-divider)]" />
 
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="block min-w-0">
-                    <span className="block text-[10.5px] text-secondary">
-                      Дата / день
-                    </span>
-                    <input
-                      type="text"
-                      value={hudDraft.dateLabel}
-                      onChange={(e) =>
-                        setHudDraft({ ...hudDraft, dateLabel: e.target.value })
-                      }
-                      onBlur={() => void persistHud(hudDraft)}
-                      placeholder="День 1"
-                      className="w-full bg-transparent text-[12px] text-[var(--inspector-ink-secondary)] placeholder:text-secondary focus:outline-none focus:text-primary mt-px truncate"
-                    />
-                  </label>
-                  <label className="block min-w-0">
-                    <span className="block text-[10.5px] text-secondary">
-                      Время суток
-                    </span>
-                    <input
-                      type="text"
-                      value={hudDraft.timeOfDay}
-                      onChange={(e) =>
-                        setHudDraft({ ...hudDraft, timeOfDay: e.target.value })
-                      }
-                      onBlur={() => void persistHud(hudDraft)}
-                      placeholder="Поздний вечер"
-                      className="w-full bg-transparent text-[12px] text-[var(--inspector-ink-secondary)] placeholder:text-secondary focus:outline-none focus:text-primary mt-px truncate"
-                    />
-                  </label>
+                  <InspectorInlineField
+                    label="Дата / день"
+                    value={hudDraft.dateLabel}
+                    onChange={(value) =>
+                      setHudDraft({ ...hudDraft, dateLabel: value })
+                    }
+                    onCommit={() => void persistHud(hudDraft)}
+                    placeholder="День 1"
+                  />
+                  <InspectorInlineField
+                    label="Время суток"
+                    value={hudDraft.timeOfDay}
+                    onChange={(value) =>
+                      setHudDraft({ ...hudDraft, timeOfDay: value })
+                    }
+                    onCommit={() => void persistHud(hudDraft)}
+                    placeholder="Поздний вечер"
+                  />
                 </div>
 
                 <div className="h-px bg-[var(--inspector-divider)]" />
 
-                <label className="block min-w-0">
-                  <span className="block text-[10.5px] text-secondary">
-                    Состояние протагониста
-                  </span>
-                  <input
-                    type="text"
-                    value={hudDraft.protagonistStatus}
-                    onChange={(e) =>
-                      setHudDraft({
-                        ...hudDraft,
-                        protagonistStatus: e.target.value,
-                      })
-                    }
-                    onBlur={() => void persistHud(hudDraft)}
-                    placeholder="Здоров, насторожён…"
-                    className="w-full bg-transparent text-[12px] text-[var(--inspector-ink-secondary)]/85 placeholder:text-secondary focus:outline-none focus:text-primary mt-0.5 truncate"
-                  />
-                </label>
+                <InspectorInlineField
+                  label="Состояние протагониста"
+                  value={hudDraft.protagonistStatus}
+                  onChange={(value) =>
+                    setHudDraft({ ...hudDraft, protagonistStatus: value })
+                  }
+                  onCommit={() => void persistHud(hudDraft)}
+                  placeholder="Здоров, насторожён…"
+                />
               </div>
 
               {/* Compact Inventory Chips with inline + */}
@@ -1036,8 +1080,18 @@ export function InspectorGmConsole({
                 icon={<Lock className="w-3.5 h-3.5" strokeWidth={1.7} />}
                 title="Ширма ГМа"
                 action={
-                  scratchSavedNotice ? (
-                    <span className="text-[11px] text-accent">Сохранено</span>
+                  scratchError ? (
+                    <span role="alert" className="text-[11px] text-danger">
+                      Ошибка сохранения
+                    </span>
+                  ) : scratchSavedNotice ? (
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="text-[11px] text-accent"
+                    >
+                      Сохранено
+                    </span>
                   ) : undefined
                 }
               />
@@ -1092,8 +1146,18 @@ export function InspectorGmConsole({
               <InspectorSectionHeader
                 title="Директивы кампании"
                 action={
-                  gmSavedNotice ? (
-                    <span className="text-[11px] text-accent">Сохранено</span>
+                  gmError ? (
+                    <span role="alert" className="text-[11px] text-danger">
+                      Ошибка сохранения
+                    </span>
+                  ) : gmSavedNotice ? (
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="text-[11px] text-accent"
+                    >
+                      Сохранено
+                    </span>
                   ) : undefined
                 }
               />
@@ -1165,18 +1229,21 @@ export function InspectorGmConsole({
                   <input
                     id={oocTtlInputId}
                     type="number"
+                    inputMode="numeric"
                     min={1}
                     max={20}
-                    value={gmDraft.defaultOocTtl}
-                    onChange={(e) => {
-                      const nextTtl = Math.max(
-                        1,
-                        Math.min(20, Number(e.target.value) || 2)
-                      );
-                      void persistGmConfig({
-                        ...gmDraft,
-                        defaultOocTtl: nextTtl,
-                      });
+                    value={oocTtlDraft}
+                    onChange={(e) => setOocTtlDraft(e.target.value)}
+                    onBlur={commitOocTtl}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitOocTtl();
+                        e.currentTarget.blur();
+                      } else if (e.key === "Escape") {
+                        setOocTtlDraft(String(gmDraft.defaultOocTtl));
+                        e.currentTarget.blur();
+                      }
                     }}
                     className="w-12 h-[26px] rounded-[var(--radius-sm)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] focus:border-accent font-mono text-[12px] text-primary text-center focus:outline-none shrink-0"
                   />

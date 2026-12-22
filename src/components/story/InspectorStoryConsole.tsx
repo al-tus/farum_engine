@@ -26,6 +26,7 @@ import {
 import {
   InspectorContextXRay,
   InspectorGenerationFooter,
+  InspectorInlineField,
   InspectorSectionHeader,
   InspectorTabs,
 } from "../inspector";
@@ -99,13 +100,16 @@ export function InspectorStoryConsole({
     createDefaultStoryConfig
   );
   const [styleSavedNotice, setStyleSavedNotice] = useState(false);
+  const [styleError, setStyleError] = useState(false);
 
   const [hudDraft, setHudDraft] = useState<WorldState>(createDefaultWorldState);
   const [hudSavedNotice, setHudSavedNotice] = useState(false);
+  const [hudError, setHudError] = useState(false);
   const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
   const [chapterSummaryDraft, setChapterSummaryDraft] = useState("");
   const [chapterSummarySavedNotice, setChapterSummarySavedNotice] =
     useState(false);
+  const [chapterSummaryError, setChapterSummaryError] = useState(false);
 
   const [showQuickChar, setShowQuickChar] = useState(false);
   const [quickCharName, setQuickCharName] = useState("");
@@ -141,10 +145,18 @@ export function InspectorStoryConsole({
     if (!activeChapter) return;
     const trimmed = chapterSummaryDraft.trim();
     if (trimmed === activeChapter.summary.trim()) return;
-    await updateScene(activeChapter.id, { summary: trimmed });
-    setChapterSummaryDraft(trimmed);
-    setChapterSummarySavedNotice(true);
-    window.setTimeout(() => setChapterSummarySavedNotice(false), 1200);
+    setChapterSummaryError(false);
+    try {
+      await updateScene(activeChapter.id, { summary: trimmed });
+      setChapterSummaryDraft(trimmed);
+      setChapterSummarySavedNotice(true);
+      window.setTimeout(() => setChapterSummarySavedNotice(false), 1200);
+    } catch (err) {
+      console.error("Failed to save chapter summary:", err);
+      setChapterSummaryDraft(activeChapter.summary);
+      setChapterSummaryError(true);
+      window.setTimeout(() => setChapterSummaryError(false), 3000);
+    }
   };
 
   const characters = useMemo(
@@ -188,49 +200,72 @@ export function InspectorStoryConsole({
 
   const persistStyle = async (next: StoryConfig) => {
     if (!activeChat) return;
+    setStyleError(false);
     setStyleDraft(next);
-    await updateStoryConfig(activeChat.id, next);
-    setStyleSavedNotice(true);
-    window.setTimeout(() => setStyleSavedNotice(false), 1200);
+    try {
+      await updateStoryConfig(activeChat.id, next);
+      setStyleSavedNotice(true);
+      window.setTimeout(() => setStyleSavedNotice(false), 1200);
+    } catch (err) {
+      console.error("Failed to save story style:", err);
+      setStyleDraft(activeChat.storyConfig ?? createDefaultStoryConfig());
+      setStyleError(true);
+      window.setTimeout(() => setStyleError(false), 3000);
+    }
   };
 
   const persistHud = async (next: WorldState) => {
+    setHudError(false);
     setHudDraft(next);
-    await updateWorldState(next);
-    setHudSavedNotice(true);
-    window.setTimeout(() => setHudSavedNotice(false), 1200);
+    try {
+      await updateWorldState(next);
+      setHudSavedNotice(true);
+      window.setTimeout(() => setHudSavedNotice(false), 1200);
+    } catch (err) {
+      console.error("Failed to save world state:", err);
+      setHudDraft(worldState);
+      setHudError(true);
+      window.setTimeout(() => setHudError(false), 3000);
+    }
   };
 
   const handleCreateQuickChar = async () => {
     const name = quickCharName.trim();
     if (!name || !activeChat) return;
-    await saveCodexEntry({
-      id: "",
-      chatId: activeChat.id,
-      entryType: "npc",
-      name,
-      aliases: [],
-      staticTraits: {
-        role: quickCharRole.trim() || undefined,
-        facts: [],
-      },
-      dynamicState: {
-        currentLocationId: worldState.currentLocationId,
-        relationshipTone: "neutral",
-        relationshipNote: "",
-        lastEncounterSummary: "",
-      },
-      secretNotes: "",
-      avatarPath: null,
-      isActiveInScene: true,
-      alwaysInclude: false,
-      updatedByAi: false,
-      createdAt: "",
-      updatedAt: "",
-    });
-    setQuickCharName("");
-    setQuickCharRole("");
-    setShowQuickChar(false);
+    setHudError(false);
+    try {
+      await saveCodexEntry({
+        id: "",
+        chatId: activeChat.id,
+        entryType: "npc",
+        name,
+        aliases: [],
+        staticTraits: {
+          role: quickCharRole.trim() || undefined,
+          facts: [],
+        },
+        dynamicState: {
+          currentLocationId: worldState.currentLocationId,
+          relationshipTone: "neutral",
+          relationshipNote: "",
+          lastEncounterSummary: "",
+        },
+        secretNotes: "",
+        avatarPath: null,
+        isActiveInScene: true,
+        alwaysInclude: false,
+        updatedByAi: false,
+        createdAt: "",
+        updatedAt: "",
+      });
+      setQuickCharName("");
+      setQuickCharRole("");
+      setShowQuickChar(false);
+    } catch (err) {
+      console.error("Failed to create quick character:", err);
+      setHudError(true);
+      window.setTimeout(() => setHudError(false), 3000);
+    }
   };
 
   const chapterPovSelectValue = useMemo(() => {
@@ -275,8 +310,18 @@ export function InspectorStoryConsole({
                 icon={<Feather className="w-3.5 h-3.5" strokeWidth={1.6} />}
                 title="Стилевой паспорт"
                 action={
-                  styleSavedNotice ? (
-                    <span className="text-[11px] text-accent">Сохранено</span>
+                  styleError ? (
+                    <span role="alert" className="text-[11px] text-danger">
+                      Ошибка сохранения
+                    </span>
+                  ) : styleSavedNotice ? (
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="text-[11px] text-accent"
+                    >
+                      Сохранено
+                    </span>
                   ) : undefined
                 }
               />
@@ -531,8 +576,18 @@ export function InspectorStoryConsole({
                 <InspectorSectionHeader
                   title="Память и сводка"
                   action={
-                    chapterSummarySavedNotice ? (
-                      <span className="text-[11px] text-accent">Сохранено</span>
+                    chapterSummaryError ? (
+                      <span role="alert" className="text-[11px] text-danger">
+                        Ошибка сохранения
+                      </span>
+                    ) : chapterSummarySavedNotice ? (
+                      <span
+                        role="status"
+                        aria-live="polite"
+                        className="text-[11px] text-accent"
+                      >
+                        Сохранено
+                      </span>
                     ) : undefined
                   }
                 />
@@ -599,8 +654,18 @@ export function InspectorStoryConsole({
               <InspectorSectionHeader
                 title="Место и время действия"
                 action={
-                  hudSavedNotice ? (
-                    <span className="text-[11px] text-accent">Сохранено</span>
+                  hudError ? (
+                    <span role="alert" className="text-[11px] text-danger">
+                      Ошибка сохранения
+                    </span>
+                  ) : hudSavedNotice ? (
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="text-[11px] text-accent"
+                    >
+                      Сохранено
+                    </span>
                   ) : undefined
                 }
               />
@@ -693,36 +758,24 @@ export function InspectorStoryConsole({
                 <div className="h-px bg-story-border" />
 
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="block min-w-0">
-                    <span className="block text-[10.5px] text-story-ink-muted">
-                      Дата / период
-                    </span>
-                    <input
-                      type="text"
-                      value={hudDraft.dateLabel}
-                      onChange={(e) =>
-                        setHudDraft({ ...hudDraft, dateLabel: e.target.value })
-                      }
-                      onBlur={() => void persistHud(hudDraft)}
-                      placeholder="14 октября"
-                      className="w-full bg-transparent text-[12px] text-story-ink placeholder:text-story-ink-muted/70 focus:outline-none mt-px truncate"
-                    />
-                  </label>
-                  <label className="block min-w-0">
-                    <span className="block text-[10.5px] text-story-ink-muted">
-                      Время суток
-                    </span>
-                    <input
-                      type="text"
-                      value={hudDraft.timeOfDay}
-                      onChange={(e) =>
-                        setHudDraft({ ...hudDraft, timeOfDay: e.target.value })
-                      }
-                      onBlur={() => void persistHud(hudDraft)}
-                      placeholder="Сумерки"
-                      className="w-full bg-transparent text-[12px] text-story-ink placeholder:text-story-ink-muted/70 focus:outline-none mt-px truncate"
-                    />
-                  </label>
+                  <InspectorInlineField
+                    label="Дата / период"
+                    value={hudDraft.dateLabel}
+                    onChange={(value) =>
+                      setHudDraft({ ...hudDraft, dateLabel: value })
+                    }
+                    onCommit={() => void persistHud(hudDraft)}
+                    placeholder="14 октября"
+                  />
+                  <InspectorInlineField
+                    label="Время суток"
+                    value={hudDraft.timeOfDay}
+                    onChange={(value) =>
+                      setHudDraft({ ...hudDraft, timeOfDay: value })
+                    }
+                    onCommit={() => void persistHud(hudDraft)}
+                    placeholder="Сумерки"
+                  />
                 </div>
               </div>
             </section>
@@ -937,7 +990,9 @@ export function InspectorStoryConsole({
                   ["npc", "Персонажи"],
                   ["location", "Локации"],
                   ["faction", "Фракции"],
+                  ["item", "Предметы"],
                   ["lore", "Лор"],
+                  ["other", "Другое"],
                 ] as ["all" | CodexEntryType, string][]
               ).map(([id, label]) => {
                 const isActive = codexFilter === id;
