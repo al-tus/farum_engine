@@ -559,7 +559,7 @@ export function InspectorDrawer({
                                 type="button"
                                 disabled={isSaving}
                                 onClick={() => void handleSaveCharacter()}
-                                className="h-7 px-2.5 rounded-[4px] bg-accent hover:bg-accent-hover text-[11.5px] font-medium text-primary inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                                className="h-7 px-2.5 rounded-[4px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                               >
                                 <Check className="w-3 h-3" strokeWidth={1.8} />
                                 <span>Сохранить</span>
