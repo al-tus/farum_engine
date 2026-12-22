@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
@@ -45,6 +45,16 @@ interface StoryBeatDockProps {
   onClose: () => void;
 }
 
+function formatVariantCount(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} вариант`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} варианта`;
+  }
+  return `${count} вариантов`;
+}
+
 export function StoryBeatDock({
   span,
   isWidePage = false,
@@ -74,18 +84,83 @@ export function StoryBeatDock({
     "revert" | "flatten" | null
   >(null);
 
+  const saveTimerRef = useRef<number | null>(null);
+  const latestSpanIdRef = useRef<string | null>(span?.id ?? null);
+  const latestBeatDraftRef = useRef<string>(span?.beatText ?? "");
+  const lastCommittedBeatRef = useRef<string>(span?.beatText ?? "");
+  const onCommitBeatBlurRef = useRef(onCommitBeatBlur);
+  onCommitBeatBlurRef.current = onCommitBeatBlur;
+
+  const flushBeatSave = useCallback((spanIdOverride?: string, draftOverride?: string) => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const sid = spanIdOverride ?? latestSpanIdRef.current;
+    const draft = draftOverride ?? latestBeatDraftRef.current;
+    if (sid && draft !== lastCommittedBeatRef.current) {
+      lastCommittedBeatRef.current = draft;
+      onCommitBeatBlurRef.current(sid, draft);
+    }
+  }, []);
+
+  const scheduleBeatSave = useCallback((spanId: string, nextBeat: string) => {
+    latestSpanIdRef.current = spanId;
+    latestBeatDraftRef.current = nextBeat;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      if (latestSpanIdRef.current === spanId && nextBeat !== lastCommittedBeatRef.current) {
+        lastCommittedBeatRef.current = nextBeat;
+        onCommitBeatBlurRef.current(spanId, nextBeat);
+      }
+    }, 500);
+  }, []);
+
   useEffect(() => {
-    setBeatDraft(span?.beatText ?? "");
+    // Flush any pending edits for the previous span before switching
+    flushBeatSave();
+    const nextBeat = span?.beatText ?? "";
+    latestSpanIdRef.current = span?.id ?? null;
+    latestBeatDraftRef.current = nextBeat;
+    lastCommittedBeatRef.current = nextBeat;
+    setBeatDraft(nextBeat);
     setIsMoreOpen(false);
     setPendingDestructive(null);
     setIsDesktopExpanded(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [span?.id]);
 
   useEffect(() => {
-    if (span?.beatText !== undefined) {
+    if (span?.beatText !== undefined && span.beatText !== lastCommittedBeatRef.current) {
+      lastCommittedBeatRef.current = span.beatText;
+      latestBeatDraftRef.current = span.beatText;
       setBeatDraft(span.beatText);
     }
   }, [span?.beatText]);
+
+  useEffect(() => {
+    const handleBeforeUnload = () => flushBeatSave();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushBeatSave();
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      flushBeatSave();
+    };
+  }, [flushBeatSave]);
+
+  const handleCloseDock = useCallback(() => {
+    flushBeatSave();
+    onClose();
+  }, [flushBeatSave, onClose]);
 
   useEffect(() => {
     if (generationError) {
@@ -103,7 +178,7 @@ export function StoryBeatDock({
     return (
       <MobileBottomSheet
         isOpen={Boolean(span)}
-        onClose={onClose}
+        onClose={handleCloseDock}
         ariaLabel="Бит фрагмента"
         backPriority={80}
       >
@@ -184,7 +259,7 @@ export function StoryBeatDock({
 
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleCloseDock}
                   aria-label="Закрыть панель бита"
                   className="w-10 h-10 rounded-full bg-[#1C1C1C] text-[#9A9AA0] active:text-[#F2F2F2] flex items-center justify-center cursor-pointer"
                 >
@@ -202,8 +277,9 @@ export function StoryBeatDock({
                 const next = e.target.value;
                 setBeatDraft(next);
                 onBeatChange(span.id, next);
+                scheduleBeatSave(span.id, next);
               }}
-              onBlur={() => onCommitBeatBlur(span.id, beatDraft)}
+              onBlur={() => flushBeatSave(span.id, beatDraft)}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
               className="w-full rounded-[16px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] px-4 py-3 text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none resize-y disabled:opacity-60"
             />
@@ -378,7 +454,11 @@ export function StoryBeatDock({
                     <button
                       type="button"
                       disabled={activeSwipe <= 0}
-                      onClick={() => onSwitchSwipe(span.id, activeSwipe - 1)}
+                      onClick={() => {
+                        flushBeatSave();
+                        onSwitchSwipe(span.id, activeSwipe - 1);
+                      }}
+                      title="Предыдущий вариант (Alt+←)"
                       aria-label="Предыдущий вариант"
                       className="w-5 h-6 flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default"
                     >
@@ -390,7 +470,11 @@ export function StoryBeatDock({
                     <button
                       type="button"
                       disabled={activeSwipe >= swipeCount - 1}
-                      onClick={() => onSwitchSwipe(span.id, activeSwipe + 1)}
+                      onClick={() => {
+                        flushBeatSave();
+                        onSwitchSwipe(span.id, activeSwipe + 1);
+                      }}
+                      title="Следующий вариант (Alt+→)"
                       aria-label="Следующий вариант"
                       className="w-5 h-6 flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default"
                     >
@@ -411,7 +495,10 @@ export function StoryBeatDock({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => onRewrite(span.id, beatDraft, "weave")}
+                    onClick={() => {
+                      flushBeatSave(span.id, beatDraft);
+                      onRewrite(span.id, beatDraft, "weave");
+                    }}
                     title="Сгенерировать новый вариант по этому биту"
                     className="h-7 px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
@@ -432,7 +519,7 @@ export function StoryBeatDock({
 
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleCloseDock}
                   aria-label="Скрыть панель бита"
                   title="Скрыть (Esc)"
                   className="w-7 h-7 rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer shrink-0"
@@ -471,7 +558,11 @@ export function StoryBeatDock({
                     <button
                       type="button"
                       disabled={activeSwipe <= 0}
-                      onClick={() => onSwitchSwipe(span.id, activeSwipe - 1)}
+                      onClick={() => {
+                        flushBeatSave();
+                        onSwitchSwipe(span.id, activeSwipe - 1);
+                      }}
+                      title="Предыдущий вариант (Alt+←)"
                       aria-label="Предыдущий вариант"
                       className={[
                         swipeBtnSize,
@@ -486,7 +577,11 @@ export function StoryBeatDock({
                     <button
                       type="button"
                       disabled={activeSwipe >= swipeCount - 1}
-                      onClick={() => onSwitchSwipe(span.id, activeSwipe + 1)}
+                      onClick={() => {
+                        flushBeatSave();
+                        onSwitchSwipe(span.id, activeSwipe + 1);
+                      }}
+                      title="Следующий вариант (Alt+→)"
                       aria-label="Следующий вариант"
                       className={[
                         swipeBtnSize,
@@ -537,7 +632,7 @@ export function StoryBeatDock({
 
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleCloseDock}
                   aria-label="Скрыть панель бита"
                   title="Скрыть (Esc)"
                   className={[
@@ -559,15 +654,17 @@ export function StoryBeatDock({
                 const next = e.target.value;
                 setBeatDraft(next);
                 onBeatChange(span.id, next);
+                scheduleBeatSave(span.id, next);
               }}
-              onBlur={() => onCommitBeatBlur(span.id, beatDraft)}
+              onBlur={() => flushBeatSave(span.id, beatDraft)}
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !isGenerating) {
                   e.preventDefault();
+                  flushBeatSave(span.id, beatDraft);
                   onRewrite(span.id, beatDraft, "weave");
                 } else if (e.key === "Escape") {
                   e.preventDefault();
-                  onClose();
+                  handleCloseDock();
                 }
               }}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
@@ -622,8 +719,8 @@ export function StoryBeatDock({
                   <div className="rounded-[8px] bg-story-desk border border-danger/35 px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-[12px] text-story-ink">
                       {pendingDestructive === "revert"
-                        ? `Вернуть к сырому биту? Все ${swipeCount} вариантов будут удалены.`
-                        : `Сделать обычным текстом? Бит и ${swipeCount} вариантов будут удалены.`}
+                        ? `Вернуть к сырому биту? Будут удалены ${formatVariantCount(swipeCount)}.`
+                        : `Сделать обычным текстом? Бит и ${formatVariantCount(swipeCount)} будут удалены.`}
                     </span>
                     <div className="flex items-center gap-1.5 ml-auto">
                       <button
@@ -647,7 +744,7 @@ export function StoryBeatDock({
                         }}
                         className="h-6 px-2.5 rounded-[5px] bg-danger text-[11.5px] font-semibold text-white cursor-pointer"
                       >
-                        Подтвердить
+                        {pendingDestructive === "revert" ? "Вернуть бит" : "Сделать текстом"}
                       </button>
                     </div>
                   </div>
@@ -671,18 +768,29 @@ export function StoryBeatDock({
                   <>
                     <button
                       type="button"
-                      onClick={() => onRewrite(span.id, beatDraft, "weave")}
+                      onClick={() => {
+                        flushBeatSave(span.id, beatDraft);
+                        onRewrite(span.id, beatDraft, "weave");
+                      }}
                       title="Сгенерировать новый вариант по этому биту (Ctrl+Enter)"
                       className="h-7 px-3 rounded-[7px] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCw className="w-3 h-3" strokeWidth={1.9} />
                       <span>Переписать по биту</span>
+                      {!isTouchUi && (
+                        <kbd className="hidden sm:inline text-[10px] font-mono font-medium opacity-75">
+                          Ctrl+↵
+                        </kbd>
+                      )}
                     </button>
 
                     <button
                       type="button"
                       disabled={!beatDraft.trim()}
-                      onClick={() => onRewrite(span.id, beatDraft, "polish")}
+                      onClick={() => {
+                        flushBeatSave(span.id, beatDraft);
+                        onRewrite(span.id, beatDraft, "polish");
+                      }}
                       title="Аккуратно отшлифовать бит без додумывания новых событий"
                       className="h-7 px-2.5 rounded-[7px] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                     >

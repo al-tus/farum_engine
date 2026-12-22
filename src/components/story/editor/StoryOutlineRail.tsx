@@ -159,7 +159,7 @@ export function StoryOutlineRail({
 
                       <div className="min-w-0 flex-1">
                         <div className="text-[12.5px] font-medium leading-[1.35] truncate">
-                          {scene.title}
+                          {scene.title.trim() || `Глава ${scene.orderIndex || idx + 1}`}
                         </div>
                         <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-story-ink-muted tabular-nums">
                           <span>{words.toLocaleString("ru-RU")} сл.</span>

@@ -259,6 +259,21 @@ export function App() {
     }
   }, [isCompact]);
 
+  // Keep Story manuscript column uncrushed when window is resized narrower with Inspector open
+  useEffect(() => {
+    if (isCompact || activeChat?.mode !== "story" || !isInspectorOpen) return;
+    const handleResize = () => {
+      if (window.innerWidth < 1280) {
+        setIsSidebarOpen(false);
+      }
+      if (window.innerWidth < 1120) {
+        setIsStoryOutlineOpen(false);
+      }
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [isCompact, activeChat?.mode, isInspectorOpen]);
+
   // Global keyboard shortcuts (Ctrl/Cmd + , | N | B | K | I) & Esc for Zen mode
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -268,6 +283,13 @@ export function App() {
       }
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       const key = e.key.toLowerCase();
+      const target = e.target as HTMLElement | null;
+      const isEditingText = Boolean(
+        target &&
+          (target.isContentEditable ||
+            target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA")
+      );
 
       if (e.key === "," || e.code === "Comma") {
         e.preventDefault();
@@ -276,6 +298,7 @@ export function App() {
         e.preventDefault();
         void createChat();
       } else if (key === "b" || e.code === "KeyB") {
+        if (isEditingText && activeChat?.mode === "story") return;
         e.preventDefault();
         setIsStoryZenMode(false);
         setIsSidebarOpen((prev) => !prev);
@@ -284,13 +307,17 @@ export function App() {
         setIsCommandPaletteOpen((prev) => !prev);
       } else if (
         (key === "i" || e.code === "KeyI") &&
-        activeChat?.mode === "story"
+        activeChat?.mode === "story" &&
+        !isEditingText
       ) {
         e.preventDefault();
         setIsInspectorOpen((prev) => {
           const next = !prev;
           if (next && !isCompact && window.innerWidth < 1280) {
             setIsSidebarOpen(false);
+          }
+          if (next && !isCompact && window.innerWidth < 1120) {
+            setIsStoryOutlineOpen(false);
           }
           return next;
         });

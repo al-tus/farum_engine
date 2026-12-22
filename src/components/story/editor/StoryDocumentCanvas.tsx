@@ -481,6 +481,8 @@ function ChapterHeadingBar({
     );
   }
 
+  const displayTitle =
+    scene.title?.trim() || `Глава ${scene.orderIndex || sceneIndex + 1}`;
   const keepControlsVisible =
     showSummaryCard || isSummaryMode || isMutedMode || confirmMergeOpen;
 
@@ -490,7 +492,7 @@ function ChapterHeadingBar({
       onClick={(e) => e.stopPropagation()}
     >
       <div className="pb-3 border-b border-story-border flex items-end justify-between gap-3 flex-wrap">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[160px] flex-1">
           {isRenaming ? (
             <input
               type="text"
@@ -516,7 +518,7 @@ function ChapterHeadingBar({
               title="Нажмите, чтобы переименовать главу"
               className="group/title inline-flex items-center gap-2 font-serif text-[25px] sm:text-[27px] leading-[1.22] font-semibold tracking-[-0.02em] text-story-ink hover:text-accent transition-colors text-left max-w-full cursor-pointer"
             >
-              <span className="truncate">{scene.title}</span>
+              <span className="truncate">{displayTitle}</span>
               <Pencil
                 className="w-3.5 h-3.5 text-story-ink-muted opacity-0 group-hover/title:opacity-80 transition-opacity shrink-0"
                 strokeWidth={1.6}
@@ -651,7 +653,7 @@ function ChapterHeadingBar({
           >
             <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-3 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[11.5px] font-mono text-muted">
+                <span className="text-[11.5px] font-medium text-muted">
                   {isSummaryMode
                     ? "Глава свёрнута в сводку"
                     : "Сводка главы"}
@@ -847,6 +849,8 @@ export function StoryDocumentCanvas({
   const [activeSpanId, setActiveSpanId] = useState<string | null>(null);
   const [selection, setSelection] = useState<ChapterSelectionState | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("saved");
+  const [generatingSceneId, setGeneratingSceneId] = useState<string | null>(null);
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const showAllHints = controlledShowAllHints ?? false;
   void onShowAllHintsChange;
   const [expandedFoldedScenes, setExpandedFoldedScenes] = useState<
@@ -883,6 +887,8 @@ export function StoryDocumentCanvas({
   useEffect(() => {
     setActiveSpanId(null);
     setSelection(null);
+    setGeneratingSceneId(null);
+    setLiveAnnouncement("");
     setExpandedFoldedScenes({});
     setIsNewChapterOpen(false);
     setNewChapterTitle("");
@@ -897,17 +903,6 @@ export function StoryDocumentCanvas({
   // Android hardware/gesture Back navigation hierarchy
   useBackHandler(isNewChapterOpen, () => setIsNewChapterOpen(false), 95);
   useBackHandler(Boolean(activeSpanId), () => setActiveSpanId(null), 85);
-
-  // Global Esc closes active Beat Dock on desktop
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && activeSpanId) {
-        setActiveSpanId(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSpanId]);
 
   // Only scroll the highlighted AI span into view on mobile if it would actually be covered by the Bottom Sheet
   useEffect(() => {
@@ -964,6 +959,8 @@ export function StoryDocumentCanvas({
       if (!editor || editor.isDestroyed) return;
 
       lastAttemptRef.current = attempt;
+      setGeneratingSceneId(attempt.sceneId);
+      setLiveAnnouncement("Соавтор пишет фрагмент…");
       const { prefixText, suffixText } = extractInfillContext(
         editor.state.doc,
         attempt.from,
@@ -980,29 +977,34 @@ export function StoryDocumentCanvas({
         })
       );
 
-      const savedSpan = await transformStorySpan(
-        {
-          sceneId: attempt.sceneId,
-          spanId: attempt.spanId,
-          turnMode: attempt.turnMode,
-          beatText: attempt.beatText,
-          prefixText,
-          suffixText,
-        },
-        {
-          onDelta: (accumulatedText, isThinking) => {
-            if (editor.isDestroyed) return;
-            editor.view.dispatch(
-              editor.state.tr.setMeta(STREAMING_OVERLAY_KEY, {
-                from: attempt.from,
-                to: attempt.to,
-                text: accumulatedText,
-                isThinking,
-              })
-            );
+      let savedSpan: StoryAiSpan | null = null;
+      try {
+        savedSpan = await transformStorySpan(
+          {
+            sceneId: attempt.sceneId,
+            spanId: attempt.spanId,
+            turnMode: attempt.turnMode,
+            beatText: attempt.beatText,
+            prefixText,
+            suffixText,
           },
-        }
-      );
+          {
+            onDelta: (accumulatedText, isThinking) => {
+              if (editor.isDestroyed) return;
+              editor.view.dispatch(
+                editor.state.tr.setMeta(STREAMING_OVERLAY_KEY, {
+                  from: attempt.from,
+                  to: attempt.to,
+                  text: accumulatedText,
+                  isThinking,
+                })
+              );
+            },
+          }
+        );
+      } finally {
+        setGeneratingSceneId(null);
+      }
 
       if (editor.isDestroyed) return;
 
@@ -1013,6 +1015,7 @@ export function StoryDocumentCanvas({
 
       if (!savedSpan) {
         // Error or empty output -> original text/Beat stays untouched!
+        setLiveAnnouncement("Генерация остановлена или завершилась ошибкой.");
         return;
       }
 
@@ -1030,6 +1033,7 @@ export function StoryDocumentCanvas({
       );
       persistEditorImmediately(attempt.sceneId, editor);
       setActiveSpanId(savedSpan.id);
+      setLiveAnnouncement("Фрагмент готов и вставлен в главу.");
     },
     [transformStorySpan, persistEditorImmediately]
   );
@@ -1148,6 +1152,9 @@ export function StoryDocumentCanvas({
         updated.swipes[updated.activeSwipe] ?? updated.swipes[0] ?? "";
       if (nextText && replaceAiSpanContent(editor, updated.id, nextText, true)) {
         persistEditorImmediately(updated.sceneId, editor);
+        setLiveAnnouncement(
+          `Выбран вариант ${updated.activeSwipe + 1} из ${updated.swipes.length}.`
+        );
       }
     },
     [switchStorySpanSwipe, persistEditorImmediately]
@@ -1331,12 +1338,45 @@ export function StoryDocumentCanvas({
       setSaveState("saving");
       try {
         await saveStoryChapterDoc(sid, json, text);
+        setLiveAnnouncement("Изменения сохранены.");
       } finally {
         setSaveState("saved");
       }
     },
     [saveStoryChapterDoc]
   );
+
+  // Global keyboard shortcuts for active AI span: Esc to close, Alt+Left/Right to switch swipes
+  useEffect(() => {
+    if (!activeSpan) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveSpanId(null);
+        return;
+      }
+      if (
+        !isGenerating &&
+        activeSpan.swipes.length > 1 &&
+        e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.shiftKey
+      ) {
+        if (e.key === "ArrowLeft" && activeSpan.activeSwipe > 0) {
+          e.preventDefault();
+          void handleSwitchSwipe(activeSpan.id, activeSpan.activeSwipe - 1);
+        } else if (
+          e.key === "ArrowRight" &&
+          activeSpan.activeSwipe < activeSpan.swipes.length - 1
+        ) {
+          e.preventDefault();
+          void handleSwitchSwipe(activeSpan.id, activeSpan.activeSwipe + 1);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeSpan, isGenerating, handleSwitchSwipe]);
 
   const handleScrollToScene = useCallback((sceneId: string) => {
     const el = sectionRefs.current.get(sceneId);
@@ -1394,6 +1434,15 @@ export function StoryDocumentCanvas({
         !isCompact ? "bg-story-desk" : "",
       ].join(" ")}
     >
+      {/* Screen-reader live status announcements */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {liveAnnouncement}
+      </div>
       {/* Desktop Manuscript Outline Rail */}
       {!isCompact && (
         <StoryOutlineRail
@@ -1430,7 +1479,11 @@ export function StoryDocumentCanvas({
           const lastScene = sortedScenes[sortedScenes.length - 1];
           if (!lastScene || lastScene.contextMode !== "full") return;
           const ed = editorsRef.current.get(lastScene.id);
-          if (ed && !ed.isDestroyed && !isGenerating) {
+          if (
+            ed &&
+            !ed.isDestroyed &&
+            (!isGenerating || generatingSceneId !== lastScene.id)
+          ) {
             ed.chain().focus("end").run();
           }
         }}
@@ -1555,6 +1608,7 @@ export function StoryDocumentCanvas({
                           activeSpanId={activeSpanId}
                           showAllHints={showAllHints}
                           isGenerating={isGenerating}
+                          isLocked={isGenerating && generatingSceneId === scene.id}
                           isTouchUi={isTouchUi}
                           allowEditSpanIdRef={allowEditSpanIdRef}
                           onRegisterEditor={registerEditor}

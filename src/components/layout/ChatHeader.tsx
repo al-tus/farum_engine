@@ -4,6 +4,7 @@ import {
   BookMarked,
   BookOpen,
   Check,
+  CircleHelp,
   Compass,
   Download,
   Eye,
@@ -125,12 +126,14 @@ export function ChatHeader({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isPersonaPickerOpen, setIsPersonaPickerOpen] = useState(false);
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
+  const [isStoryHelpOpen, setIsStoryHelpOpen] = useState(false);
   const [isStoryMoreOpen, setIsStoryMoreOpen] = useState(false);
   const viewMenuRef = useRef<HTMLDivElement>(null);
+  const storyHelpRef = useRef<HTMLDivElement>(null);
   const storyMoreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isViewMenuOpen && !isStoryMoreOpen) return;
+    if (!isViewMenuOpen && !isStoryHelpOpen && !isStoryMoreOpen) return;
     const handlePointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
@@ -139,6 +142,13 @@ export function ChatHeader({
         !viewMenuRef.current.contains(target)
       ) {
         setIsViewMenuOpen(false);
+      }
+      if (
+        isStoryHelpOpen &&
+        storyHelpRef.current &&
+        !storyHelpRef.current.contains(target)
+      ) {
+        setIsStoryHelpOpen(false);
       }
       if (
         isStoryMoreOpen &&
@@ -153,6 +163,7 @@ export function ChatHeader({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsViewMenuOpen(false);
+        setIsStoryHelpOpen(false);
         setIsStoryMoreOpen(false);
         setIsRenamingInSheet(false);
         setConfirmDelete(false);
@@ -164,7 +175,7 @@ export function ChatHeader({
       window.removeEventListener("mousedown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isViewMenuOpen, isStoryMoreOpen]);
+  }, [isViewMenuOpen, isStoryHelpOpen, isStoryMoreOpen]);
 
   const activeProfile =
     settings.connections.profiles.find(
@@ -1193,12 +1204,94 @@ export function ChatHeader({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* How Story works (?) popover */}
+          <div ref={storyHelpRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setIsStoryHelpOpen((v) => !v);
+                setIsViewMenuOpen(false);
+                setIsStoryMoreOpen(false);
+              }}
+              aria-expanded={isStoryHelpOpen}
+              aria-label="Как работает История"
+              title="Как работает История"
+              className={[
+                "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
+                isStoryHelpOpen
+                  ? "bg-accent-surface border-accent/40 text-accent"
+                  : "border-transparent hover:border-story-border text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
+              ].join(" ")}
+            >
+              <CircleHelp className="w-4 h-4" strokeWidth={1.7} />
+            </button>
+
+            <AnimatePresence>
+              {isStoryHelpOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                  transition={SPRING_POP}
+                  className="absolute right-0 top-[calc(100%+6px)] w-[308px] rounded-[12px] bg-story-surface border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-3.5 space-y-3 z-50"
+                >
+                  <div className="text-[12.5px] font-semibold text-story-ink">
+                    Как работает «История»
+                  </div>
+                  <ol className="space-y-2.5 text-[12px] leading-[1.5] text-story-ink-muted">
+                    <li className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                        1
+                      </span>
+                      <span>
+                        <strong className="text-story-ink font-medium">
+                          Напишите бит или черновик
+                        </strong>{" "}
+                        прямо на листе — коротко опишите, что должно произойти в сцене.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                        2
+                      </span>
+                      <span>
+                        <strong className="text-story-ink font-medium">
+                          Нажмите{" "}
+                          <kbd className="px-1 py-0.5 rounded bg-story-desk border border-story-border text-[10.5px] font-mono text-story-ink">
+                            Ctrl+↵
+                          </kbd>
+                        </strong>{" "}
+                        — соавтор развернёт абзац или выделение в прозу, либо отшлифует слог.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                        3
+                      </span>
+                      <span>
+                        <strong className="text-story-ink font-medium">
+                          Кликните по фрагменту соавтора
+                        </strong>{" "}
+                        — откроется панель бита: листайте варианты (
+                        <kbd className="px-1 py-0.5 rounded bg-story-desk border border-story-border text-[10.5px] font-mono text-story-ink">
+                          Alt+←/→
+                        </kbd>
+                        ), правьте бит или переписывайте.
+                      </span>
+                    </li>
+                  </ol>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
           {/* View / Typography popover */}
           <div ref={viewMenuRef} className="relative">
             <button
               type="button"
               onClick={() => {
                 setIsViewMenuOpen((v) => !v);
+                setIsStoryHelpOpen(false);
                 setIsStoryMoreOpen(false);
               }}
               aria-expanded={isViewMenuOpen}
@@ -1294,7 +1387,7 @@ export function ChatHeader({
                             className="w-3.5 h-3.5 text-story-ink-muted"
                             strokeWidth={1.6}
                           />
-                          <span>Подсветка ИИ-областей</span>
+                          <span>Подсветка текста ИИ</span>
                         </span>
                         <span
                           className={[
@@ -1336,9 +1429,11 @@ export function ChatHeader({
                             {isStoryZenMode ? "Выйти из фокуса" : "Режим фокуса"}
                           </span>
                         </span>
-                        <span className="text-[10.5px] font-mono text-story-ink-muted">
-                          Zen
-                        </span>
+                        {isStoryZenMode && (
+                          <span className="text-[10.5px] font-mono text-story-ink-muted">
+                            Esc
+                          </span>
+                        )}
                       </button>
                     )}
                   </div>
@@ -1391,6 +1486,7 @@ export function ChatHeader({
               onClick={() => {
                 setIsStoryMoreOpen((v) => !v);
                 setIsViewMenuOpen(false);
+                setIsStoryHelpOpen(false);
                 setIsRenamingInSheet(false);
                 setConfirmDelete(false);
               }}

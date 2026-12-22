@@ -142,10 +142,10 @@ export function StorySelectionBar({
             {/* Compact floating action pill */}
             <div
               className={[
-                "rounded-full backdrop-blur-md flex items-center gap-1.5 flex-wrap justify-center",
+                "rounded-full backdrop-blur-md flex items-center justify-center max-w-full",
                 isCompact
-                  ? "bg-[#161616]/95 border border-[#2C2C2C] shadow-[0_12px_36px_rgba(0,0,0,0.68)] p-1.5"
-                  : "bg-story-surface/95 border border-story-border shadow-[0_12px_32px_rgba(0,0,0,0.52)] px-2 py-1.5",
+                  ? "bg-[#161616]/95 border border-[#2C2C2C] shadow-[0_12px_36px_rgba(0,0,0,0.68)] p-1.5 gap-1.5 flex-wrap"
+                  : "bg-story-surface/95 border border-story-border shadow-[0_12px_32px_rgba(0,0,0,0.52)] px-1.5 py-1.5 gap-1 flex-nowrap",
               ].join(" ")}
             >
               {isGenerating ? (
@@ -248,11 +248,16 @@ export function StorySelectionBar({
                     }
                     className={[
                       pillBtnHeight,
-                      "px-3.5 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
                     ].join(" ")}
                   >
-                    <Feather className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    <Feather className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
                     <span>Преобразовать</span>
+                    {!isCompact && !isTouchUi && (
+                      <kbd className="hidden xl:inline text-[10px] font-mono font-medium opacity-75">
+                        Ctrl+↵
+                      </kbd>
+                    )}
                   </button>
 
                   <button
@@ -263,10 +268,10 @@ export function StorySelectionBar({
                     title="Отшлифовать слог выделенного фрагмента без новых событий"
                     className={[
                       pillBtnHeight,
-                      "px-3 rounded-full border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12.5px] sm:text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-2.5 rounded-full border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12.5px] sm:text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
                     ].join(" ")}
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                    <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
                     <span>Шлифовать</span>
                   </button>
 
@@ -280,7 +285,7 @@ export function StorySelectionBar({
                       aria-label="Озвучить выделенный текст"
                       className={[
                         iconBtnSize,
-                        "rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover cursor-pointer",
+                        "rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover cursor-pointer shrink-0",
                       ].join(" ")}
                     >
                       <Volume2 className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -301,11 +306,16 @@ export function StorySelectionBar({
                     }
                     className={[
                       pillBtnHeight,
-                      "px-3.5 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
                     ].join(" ")}
                   >
-                    <Feather className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    <Feather className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
                     <span>{isCompact ? "Преобразовать" : "Преобразовать абзац"}</span>
+                    {!isCompact && !isTouchUi && (
+                      <kbd className="hidden lg:inline text-[10px] font-mono font-medium opacity-75">
+                        Ctrl+↵
+                      </kbd>
+                    )}
                   </button>
 
                   <button
@@ -316,10 +326,10 @@ export function StorySelectionBar({
                     title="Отшлифовать текущий абзац"
                     className={[
                       pillBtnHeight,
-                      "px-3 rounded-full border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12.5px] sm:text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-2.5 rounded-full border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12.5px] sm:text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
                     ].join(" ")}
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                    <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
                     <span>Шлифовать</span>
                   </button>
 
@@ -332,11 +342,11 @@ export function StorySelectionBar({
                     aria-label="Продолжить текст"
                     className={[
                       isCompact
-                        ? "w-[42px] h-[42px] rounded-full bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] flex items-center justify-center cursor-pointer"
-                        : `${pillBtnHeight} px-2.5 rounded-full text-[12.5px] sm:text-[12px] text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover inline-flex items-center gap-1.5 cursor-pointer`,
+                        ? "w-[42px] h-[42px] rounded-full bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] flex items-center justify-center cursor-pointer shrink-0"
+                        : `${pillBtnHeight} px-2.5 rounded-full text-[12.5px] sm:text-[12px] text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0`,
                     ].join(" ")}
                   >
-                    <FastForward className="w-4 h-4" strokeWidth={1.8} />
+                    <FastForward className="w-4 h-4 shrink-0" strokeWidth={1.8} />
                     {!isCompact && <span>Продолжить</span>}
                   </button>
                 </>

@@ -33,6 +33,7 @@ interface StoryChapterEditorProps {
   activeSpanId: string | null;
   showAllHints: boolean;
   isGenerating: boolean;
+  isLocked?: boolean;
   isTouchUi: boolean;
   allowEditSpanIdRef?: React.MutableRefObject<string | null>;
   onRegisterEditor: (sceneId: string, editor: Editor | null) => void;
@@ -94,6 +95,7 @@ export function StoryChapterEditor({
   activeSpanId,
   showAllHints,
   isGenerating,
+  isLocked,
   isTouchUi,
   allowEditSpanIdRef,
   onRegisterEditor,
@@ -117,6 +119,7 @@ export function StoryChapterEditor({
   const onQuickShortcutRef = useRef(onQuickTransformShortcut);
   onQuickShortcutRef.current = onQuickTransformShortcut;
 
+  const effectiveLocked = isLocked ?? isGenerating;
   const isGeneratingRef = useRef(isGenerating);
   isGeneratingRef.current = isGenerating;
 
@@ -188,7 +191,7 @@ export function StoryChapterEditor({
         StreamingOverlayPlugin,
       ],
       content: parseDocumentJson(scene.documentJson),
-      editable: !isGenerating,
+      editable: !effectiveLocked,
       editorProps: {
         attributes: {
           class: "story-editor-prose",
@@ -300,11 +303,11 @@ export function StoryChapterEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene.id, editor, onRegisterEditor]);
 
-  // Keep editable flag synced with generation lock
+  // Keep editable flag synced with per-chapter generation lock
   useEffect(() => {
     if (!editor) return;
-    editor.setEditable(!isGenerating, false);
-  }, [editor, isGenerating]);
+    editor.setEditable(!effectiveLocked, false);
+  }, [editor, effectiveLocked]);
 
   // Sync ActiveSpanHighlightPlugin decorations whenever activeSpanId or showAllHints changes.
   // Skip dispatching while Android IME (Gboard / SwiftKey) is mid-composition to avoid breaking words.
