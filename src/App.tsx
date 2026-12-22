@@ -14,6 +14,7 @@ import {
 import {
   ChatFeed,
   ChatHeader,
+  CommandPaletteModal,
   Composer,
   HomeScreen,
   InspectorDrawer,
@@ -69,6 +70,7 @@ export function App() {
     createType?: CodexEntryType | null;
   }>({ isOpen: false });
   const [isArchivistReviewOpen, setIsArchivistReviewOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] =
     useState<SettingsSectionId>("general");
@@ -78,6 +80,92 @@ export function App() {
   const [storyShowAiHints, setStoryShowAiHints] = useState(false);
   const [storyDocIoSignal, setStoryDocIoSignal] = useState(0);
   const [storyNewChapterSignal, setStoryNewChapterSignal] = useState(0);
+  const [storyFontFamily, setStoryFontFamily] = useState<"serif" | "sans">(
+    () => {
+      try {
+        return window.localStorage.getItem("fatum:story-font-family") === "sans"
+          ? "sans"
+          : "serif";
+      } catch {
+        return "serif";
+      }
+    }
+  );
+  const [storyFontSize, setStoryFontSize] = useState<16 | 18 | 20>(() => {
+    try {
+      const raw = Number(window.localStorage.getItem("fatum:story-font-size"));
+      return raw === 16 || raw === 20 ? raw : 18;
+    } catch {
+      return 18;
+    }
+  });
+  const [isStoryOutlineOpen, setIsStoryOutlineOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth >= 1240;
+  });
+  const [isStoryZenMode, setIsStoryZenMode] = useState(false);
+
+  const handleChangeStoryFontFamily = (next: "serif" | "sans") => {
+    setStoryFontFamily(next);
+    try {
+      window.localStorage.setItem("fatum:story-font-family", next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleChangeStoryFontSize = (next: 16 | 18 | 20) => {
+    setStoryFontSize(next);
+    try {
+      window.localStorage.setItem("fatum:story-font-size", String(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const toggleStoryInspector = () => {
+    setIsInspectorOpen((prev) => {
+      const next = !prev;
+      if (next && !isCompact && activeChat?.mode === "story") {
+        setIsStoryZenMode(false);
+        if (window.innerWidth < 1280) {
+          setIsSidebarOpen(false);
+        }
+        if (window.innerWidth < 1120) {
+          setIsStoryOutlineOpen(false);
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggleStoryOutline = () => {
+    setIsStoryOutlineOpen((prev) => {
+      const next = !prev;
+      if (next && !isCompact) {
+        setIsStoryZenMode(false);
+        if (window.innerWidth < 1180) {
+          setIsSidebarOpen(false);
+        }
+        if (window.innerWidth < 1120) {
+          setIsInspectorOpen(false);
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggleStoryZenMode = () => {
+    setIsStoryZenMode((prev) => {
+      const next = !prev;
+      if (next) {
+        setIsSidebarOpen(false);
+        setIsStoryOutlineOpen(false);
+        setIsInspectorOpen(false);
+      }
+      return next;
+    });
+  };
 
   const openSettings = (section: SettingsSectionId = "general") => {
     setMobileSettingsRoute(null);
@@ -87,7 +175,7 @@ export function App() {
 
   const openPersonaSettings = () => {
     setMobileSettingsRoute("persona");
-    setSettingsSection("prompts");
+    setSettingsSection("personas");
     setIsSettingsOpen(true);
   };
 
@@ -101,6 +189,13 @@ export function App() {
   const openXRay = () => {
     if (activeChat?.mode === "story") {
       setStoryInspectorTab("xray");
+      setIsStoryZenMode(false);
+      if (!isCompact && window.innerWidth < 1280) {
+        setIsSidebarOpen(false);
+      }
+      if (!isCompact && window.innerWidth < 1120) {
+        setIsStoryOutlineOpen(false);
+      }
     } else {
       setGmInspectorTab("xray");
     }
@@ -109,6 +204,13 @@ export function App() {
 
   const openStylePassport = () => {
     setStoryInspectorTab("style");
+    setIsStoryZenMode(false);
+    if (!isCompact && window.innerWidth < 1280) {
+      setIsSidebarOpen(false);
+    }
+    if (!isCompact && window.innerWidth < 1120) {
+      setIsStoryOutlineOpen(false);
+    }
     setIsInspectorOpen(true);
   };
 
@@ -157,9 +259,13 @@ export function App() {
     }
   }, [isCompact]);
 
-  // Global keyboard shortcuts (Ctrl/Cmd + , | N | B)
+  // Global keyboard shortcuts (Ctrl/Cmd + , | N | B | K | I) & Esc for Zen mode
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isStoryZenMode) {
+        setIsStoryZenMode(false);
+        return;
+      }
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       const key = e.key.toLowerCase();
 
@@ -171,13 +277,29 @@ export function App() {
         void createChat();
       } else if (key === "b" || e.code === "KeyB") {
         e.preventDefault();
+        setIsStoryZenMode(false);
         setIsSidebarOpen((prev) => !prev);
+      } else if (key === "k" || e.code === "KeyK") {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+      } else if (
+        (key === "i" || e.code === "KeyI") &&
+        activeChat?.mode === "story"
+      ) {
+        e.preventDefault();
+        setIsInspectorOpen((prev) => {
+          const next = !prev;
+          if (next && !isCompact && window.innerWidth < 1280) {
+            setIsSidebarOpen(false);
+          }
+          return next;
+        });
       }
     };
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [createChat]);
+  }, [createChat, activeChat?.mode, isCompact, isStoryZenMode]);
 
   const isGmMode = activeChat?.mode === "gm";
   const isStoryMode = activeChat?.mode === "story";
@@ -247,6 +369,7 @@ export function App() {
         isOpen={isSidebarOpen}
         isCompact={isCompact}
         onToggleCollapse={() => setIsSidebarOpen((v) => !v)}
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
         onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
         onOpenCreateStory={() => setIsStoryModalOpen(true)}
@@ -262,7 +385,11 @@ export function App() {
               isCompact={isCompact}
               onOpenSidebar={() => setIsSidebarOpen(true)}
               isInspectorOpen={isInspectorOpen}
-              onToggleInspector={() => setIsInspectorOpen((v) => !v)}
+              onToggleInspector={
+                isStoryMode
+                  ? toggleStoryInspector
+                  : () => setIsInspectorOpen((v) => !v)
+              }
               onOpenXRay={openXRay}
               onOpenCodex={() => openCodex()}
               onOpenStylePassport={openStylePassport}
@@ -276,6 +403,14 @@ export function App() {
                 setStoryNewChapterSignal((n) => n + 1)
               }
               onOpenStoryDocumentIo={() => setStoryDocIoSignal((n) => n + 1)}
+              storyFontFamily={storyFontFamily}
+              onChangeStoryFontFamily={handleChangeStoryFontFamily}
+              storyFontSize={storyFontSize}
+              onChangeStoryFontSize={handleChangeStoryFontSize}
+              isStoryOutlineOpen={isStoryOutlineOpen}
+              onToggleStoryOutline={toggleStoryOutline}
+              isStoryZenMode={isStoryZenMode}
+              onToggleStoryZenMode={toggleStoryZenMode}
             />
 
             {isStoryMode ? (
@@ -284,6 +419,10 @@ export function App() {
                 onShowAllHintsChange={setStoryShowAiHints}
                 openDocumentIoSignal={storyDocIoSignal}
                 openNewChapterSignal={storyNewChapterSignal}
+                fontFamily={storyFontFamily}
+                fontSize={storyFontSize}
+                isOutlineOpen={isStoryOutlineOpen && !isStoryZenMode}
+                isZenMode={isStoryZenMode}
               />
             ) : (
               <>
@@ -306,6 +445,8 @@ export function App() {
             )}
 
             <TtsMiniPlayer
+              isCompact={isCompact}
+              bottomOffset={isStoryMode ? 76 : composerHeight}
               onOpenVoiceSettings={() => openSettings("voice")}
             />
 
@@ -357,6 +498,7 @@ export function App() {
             isCompact={isCompact}
             onOpenSidebar={() => setIsSidebarOpen(true)}
             onOpenSettings={() => openSettings("general")}
+            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
             onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
             onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
             onOpenCreateStory={() => setIsStoryModalOpen(true)}
@@ -411,6 +553,15 @@ export function App() {
       <ArchivistReviewModal
         isOpen={isArchivistReviewOpen}
         onClose={() => setIsArchivistReviewOpen(false)}
+      />
+
+      <CommandPaletteModal
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
+        onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
+        onOpenCreateStory={() => setIsStoryModalOpen(true)}
+        onOpenSettings={() => openSettings("general")}
       />
 
       <SettingsModal

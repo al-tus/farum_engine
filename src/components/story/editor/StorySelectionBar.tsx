@@ -1,9 +1,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
+  Bold,
   FastForward,
   Feather,
+  Italic,
   Loader2,
+  Quote,
   Sparkles,
   Square,
   Volume2,
@@ -21,6 +24,12 @@ interface StorySelectionBarProps {
   isGenerating: boolean;
   generationError: string | null;
   ttsEnabled: boolean;
+  activeFormats?: {
+    bold: boolean;
+    italic: boolean;
+    blockquote: boolean;
+  };
+  onToggleFormat?: (format: "bold" | "italic" | "blockquote") => void;
   onTransformSelection: (mode: StoryTurnMode) => void;
   onContinueFromCursor: () => void;
   onSpeakSelection: (text: string) => void;
@@ -37,6 +46,8 @@ export function StorySelectionBar({
   isGenerating,
   generationError,
   ttsEnabled,
+  activeFormats,
+  onToggleFormat,
   onTransformSelection,
   onContinueFromCursor,
   onSpeakSelection,
@@ -87,13 +98,16 @@ export function StorySelectionBar({
           <div className="pointer-events-auto max-w-[var(--reading-max-width)] mx-auto flex flex-col items-center gap-2">
             {/* Inline error toast (never erases author text on the canvas) */}
             {generationError && !isGenerating && (
-              <div className="w-full rounded-[var(--radius-md)] bg-elevated/95 backdrop-blur-md border border-accent/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div
+                role="alert"
+                className="w-full rounded-[12px] bg-story-surface/95 backdrop-blur-md border border-accent/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] px-3.5 py-2.5 flex items-center justify-between gap-3"
+              >
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircle
                     className="w-4 h-4 text-accent shrink-0 mt-0.5"
                     strokeWidth={1.7}
                   />
-                  <span className="text-[12.5px] leading-[1.45] text-primary [overflow-wrap:anywhere]">
+                  <span className="text-[12.5px] leading-[1.45] text-story-ink [overflow-wrap:anywhere]">
                     {generationError}
                   </span>
                 </div>
@@ -105,7 +119,7 @@ export function StorySelectionBar({
                     onClick={onRetryError}
                     className={[
                       pillBtnHeight,
-                      "px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary cursor-pointer",
+                      "px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent cursor-pointer",
                     ].join(" ")}
                   >
                     Повторить
@@ -116,7 +130,7 @@ export function StorySelectionBar({
                     aria-label="Скрыть ошибку"
                     className={[
                       iconBtnSize,
-                      "rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary cursor-pointer",
+                      "rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer",
                     ].join(" ")}
                   >
                     <X className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -131,12 +145,12 @@ export function StorySelectionBar({
                 "rounded-full backdrop-blur-md flex items-center gap-1.5 flex-wrap justify-center",
                 isCompact
                   ? "bg-[#161616]/95 border border-[#2C2C2C] shadow-[0_12px_36px_rgba(0,0,0,0.68)] p-1.5"
-                  : "bg-elevated/95 border border-hairline shadow-[0_10px_30px_rgba(0,0,0,0.45)] px-2 py-1.5",
+                  : "bg-story-surface/95 border border-story-border shadow-[0_12px_32px_rgba(0,0,0,0.52)] px-2 py-1.5",
               ].join(" ")}
             >
               {isGenerating ? (
                 <>
-                  <span className="pl-2 pr-1 text-[12px] font-mono text-muted inline-flex items-center gap-1.5">
+                  <span className="pl-2 pr-1 text-[12px] text-story-ink-muted inline-flex items-center gap-1.5">
                     <Loader2
                       className="w-3.5 h-3.5 animate-spin text-accent"
                       strokeWidth={1.8}
@@ -148,7 +162,7 @@ export function StorySelectionBar({
                     onClick={onStopGeneration}
                     className={[
                       pillBtnHeight,
-                      "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer",
                     ].join(" ")}
                   >
                     <Square className="w-3 h-3 fill-current" strokeWidth={1.7} />
@@ -157,6 +171,71 @@ export function StorySelectionBar({
                 </>
               ) : hasExplicitSelection ? (
                 <>
+                  {!isCompact && onToggleFormat && (
+                    <>
+                      <div className="flex items-center gap-0.5 pl-0.5">
+                        <button
+                          type="button"
+                          onPointerDown={preserveSelection}
+                          onMouseDown={preserveSelection}
+                          onClick={() => onToggleFormat("bold")}
+                          aria-pressed={activeFormats?.bold}
+                          title="Полужирный (Ctrl+B)"
+                          aria-label="Полужирный"
+                          className={[
+                            iconBtnSize,
+                            "rounded-full flex items-center justify-center transition-colors cursor-pointer",
+                            activeFormats?.bold
+                              ? "bg-accent-subtle text-accent"
+                              : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
+                          ].join(" ")}
+                        >
+                          <Bold className="w-3.5 h-3.5" strokeWidth={2} />
+                        </button>
+                        <button
+                          type="button"
+                          onPointerDown={preserveSelection}
+                          onMouseDown={preserveSelection}
+                          onClick={() => onToggleFormat("italic")}
+                          aria-pressed={activeFormats?.italic}
+                          title="Курсив (Ctrl+I)"
+                          aria-label="Курсив"
+                          className={[
+                            iconBtnSize,
+                            "rounded-full flex items-center justify-center transition-colors cursor-pointer",
+                            activeFormats?.italic
+                              ? "bg-accent-subtle text-accent"
+                              : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
+                          ].join(" ")}
+                        >
+                          <Italic className="w-3.5 h-3.5" strokeWidth={2} />
+                        </button>
+                        <button
+                          type="button"
+                          onPointerDown={preserveSelection}
+                          onMouseDown={preserveSelection}
+                          onClick={() => onToggleFormat("blockquote")}
+                          aria-pressed={activeFormats?.blockquote}
+                          title="Цитата"
+                          aria-label="Цитата"
+                          className={[
+                            iconBtnSize,
+                            "rounded-full flex items-center justify-center transition-colors cursor-pointer",
+                            activeFormats?.blockquote
+                              ? "bg-accent-subtle text-accent"
+                              : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
+                          ].join(" ")}
+                        >
+                          <Quote className="w-3.5 h-3.5" strokeWidth={1.8} />
+                        </button>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="w-px h-4 bg-story-border mx-0.5"
+                      />
+                    </>
+                  )}
+
                   <button
                     type="button"
                     onPointerDown={preserveSelection}
@@ -169,10 +248,10 @@ export function StorySelectionBar({
                     }
                     className={[
                       pillBtnHeight,
-                      "px-3.5 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-3.5 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer",
                     ].join(" ")}
                   >
-                    <Feather className="w-3.5 h-3.5" strokeWidth={1.8} />
+                    <Feather className="w-3.5 h-3.5" strokeWidth={1.9} />
                     <span>Преобразовать</span>
                   </button>
 
@@ -184,7 +263,7 @@ export function StorySelectionBar({
                     title="Отшлифовать слог выделенного фрагмента без новых событий"
                     className={[
                       pillBtnHeight,
-                      "px-3 rounded-full border border-hairline bg-recessed hover:bg-canvas text-[12.5px] sm:text-[12px] text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-3 rounded-full border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12.5px] sm:text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer",
                     ].join(" ")}
                   >
                     <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
@@ -201,7 +280,7 @@ export function StorySelectionBar({
                       aria-label="Озвучить выделенный текст"
                       className={[
                         iconBtnSize,
-                        "rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-recessed cursor-pointer",
+                        "rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover cursor-pointer",
                       ].join(" ")}
                     >
                       <Volume2 className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -222,10 +301,10 @@ export function StorySelectionBar({
                     }
                     className={[
                       pillBtnHeight,
-                      "px-3.5 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-3.5 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer",
                     ].join(" ")}
                   >
-                    <Feather className="w-3.5 h-3.5" strokeWidth={1.8} />
+                    <Feather className="w-3.5 h-3.5" strokeWidth={1.9} />
                     <span>{isCompact ? "Преобразовать" : "Преобразовать абзац"}</span>
                   </button>
 
@@ -237,7 +316,7 @@ export function StorySelectionBar({
                     title="Отшлифовать текущий абзац"
                     className={[
                       pillBtnHeight,
-                      "px-3 rounded-full border border-hairline bg-recessed hover:bg-canvas text-[12.5px] sm:text-[12px] text-primary inline-flex items-center gap-1.5 cursor-pointer",
+                      "px-3 rounded-full border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12.5px] sm:text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer",
                     ].join(" ")}
                   >
                     <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
@@ -254,7 +333,7 @@ export function StorySelectionBar({
                     className={[
                       isCompact
                         ? "w-[42px] h-[42px] rounded-full bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] flex items-center justify-center cursor-pointer"
-                        : `${pillBtnHeight} px-2.5 rounded-full text-[12.5px] sm:text-[12px] text-muted hover:text-primary hover:bg-recessed inline-flex items-center gap-1.5 cursor-pointer`,
+                        : `${pillBtnHeight} px-2.5 rounded-full text-[12.5px] sm:text-[12px] text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover inline-flex items-center gap-1.5 cursor-pointer`,
                     ].join(" ")}
                   >
                     <FastForward className="w-4 h-4" strokeWidth={1.8} />
@@ -270,7 +349,7 @@ export function StorySelectionBar({
                   title="Попросить соавтора продолжить главу"
                   className={[
                     pillBtnHeight,
-                    "px-3.5 rounded-full text-[12.5px] sm:text-[12px] text-muted hover:text-primary hover:bg-recessed inline-flex items-center gap-1.5 cursor-pointer",
+                    "px-3.5 rounded-full text-[12.5px] sm:text-[12px] text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover inline-flex items-center gap-1.5 cursor-pointer",
                   ].join(" ")}
                 >
                   <FastForward className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />

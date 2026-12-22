@@ -1,19 +1,35 @@
 :root {
-  /* Color system: deep black + terracotta accent */
+  /* Color system: deep black + matte brass accent */
   --bg-canvas: #0A0A0A;
   --bg-recessed: #050505;
+  --bg-surface: #111113;
   --bg-elevated: #161616;
   --border-hairline: rgba(255, 255, 255, 0.09);
 
   --text-primary: #F2F2F2;
   --text-secondary: #8E8E93;
 
-  --accent: #DB5A42;
-  --accent-hover: #E86A52;
-  --accent-subtle: rgba(219, 90, 66, 0.16);
+  --accent: #C8A464;
+  --accent-hover: #D6B476;
+  --accent-subtle: rgba(200, 164, 100, 0.14);
+  --accent-surface: #1B1710;
+  --text-on-accent: #0B0A08;
+
+  /* Story Manuscript Studio (warm graphite + parchment-tinted borders) */
+  --story-desk: #0D0C0B;
+  --story-rail: #0F0E0C;
+  --story-surface: #171513;
+  --story-surface-hover: #1E1B18;
+  --story-border: rgba(235, 224, 205, 0.09);
+  --story-ink: #EFECE6;
+  --story-ink-muted: #9C968C;
+
+  --danger: #D2675F;
+  --danger-subtle: rgba(210, 103, 95, 0.14);
 
   /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-serif: "Literata", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --text-body-size: 15px;
   --text-body-leading: 1.65;

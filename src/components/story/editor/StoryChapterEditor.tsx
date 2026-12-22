@@ -192,7 +192,7 @@ export function StoryChapterEditor({
       editorProps: {
         attributes: {
           class: "story-editor-prose",
-          spellcheck: "false",
+          spellcheck: "true",
         },
         handleClick(view, pos, event) {
           if (!isTouchUiRef.current) return false;

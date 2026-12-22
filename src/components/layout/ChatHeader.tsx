@@ -1,22 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   BookMarked,
   BookOpen,
+  Check,
   Compass,
   Download,
   Eye,
   Feather,
   FileDown,
+  ListTree,
   Loader2,
+  Maximize2,
   Menu,
+  Minimize2,
+  MoreHorizontal,
   MoreVertical,
   PanelLeft,
+  PanelRight,
   Pencil,
   Plus,
   Settings,
   SlidersHorizontal,
   Trash2,
+  Type,
   UserRound,
   UserStar,
 } from "lucide-react";
@@ -25,6 +32,7 @@ import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 import { getInitials } from "../../lib/format";
+import { formatModelDisplayName } from "../../lib/modelBrand";
 import { SPRING_POP } from "../../lib/motion";
 import { MobileBottomSheet, MobileHeader, MobileSwitch } from "../mobile";
 
@@ -44,6 +52,14 @@ interface ChatHeaderProps {
   onToggleStoryAiHints?: (next: boolean) => void;
   onOpenStoryNewChapter?: () => void;
   onOpenStoryDocumentIo?: () => void;
+  storyFontFamily?: "serif" | "sans";
+  onChangeStoryFontFamily?: (next: "serif" | "sans") => void;
+  storyFontSize?: 16 | 18 | 20;
+  onChangeStoryFontSize?: (next: 16 | 18 | 20) => void;
+  isStoryOutlineOpen?: boolean;
+  onToggleStoryOutline?: () => void;
+  isStoryZenMode?: boolean;
+  onToggleStoryZenMode?: () => void;
 }
 
 function formatCompactTokens(n: number): string {
@@ -70,6 +86,14 @@ export function ChatHeader({
   onToggleStoryAiHints,
   onOpenStoryNewChapter,
   onOpenStoryDocumentIo,
+  storyFontFamily = "serif",
+  onChangeStoryFontFamily,
+  storyFontSize = 18,
+  onChangeStoryFontSize,
+  isStoryOutlineOpen = false,
+  onToggleStoryOutline,
+  isStoryZenMode = false,
+  onToggleStoryZenMode,
 }: ChatHeaderProps) {
   const {
     activeChat,
@@ -100,6 +124,47 @@ export function ChatHeader({
   const [renameDraft, setRenameDraft] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isPersonaPickerOpen, setIsPersonaPickerOpen] = useState(false);
+  const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
+  const [isStoryMoreOpen, setIsStoryMoreOpen] = useState(false);
+  const viewMenuRef = useRef<HTMLDivElement>(null);
+  const storyMoreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isViewMenuOpen && !isStoryMoreOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        isViewMenuOpen &&
+        viewMenuRef.current &&
+        !viewMenuRef.current.contains(target)
+      ) {
+        setIsViewMenuOpen(false);
+      }
+      if (
+        isStoryMoreOpen &&
+        storyMoreRef.current &&
+        !storyMoreRef.current.contains(target)
+      ) {
+        setIsStoryMoreOpen(false);
+        setIsRenamingInSheet(false);
+        setConfirmDelete(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsViewMenuOpen(false);
+        setIsStoryMoreOpen(false);
+        setIsRenamingInSheet(false);
+        setConfirmDelete(false);
+      }
+    };
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isViewMenuOpen, isStoryMoreOpen]);
 
   const activeProfile =
     settings.connections.profiles.find(
@@ -107,8 +172,12 @@ export function ChatHeader({
     ) ?? settings.connections.profiles[0];
 
   const title = activeChat?.title || activeCharacter?.name || "fatum";
-  const modelName =
+  const rawModelName =
     activeProfile?.modelId.trim() || activeProfile?.name || "Локальная модель";
+  const modelName = formatModelDisplayName(
+    activeProfile?.modelId,
+    activeProfile?.name || "Локальная модель"
+  );
   const isGmMode = activeChat?.mode === "gm";
   const isStoryMode = activeChat?.mode === "story";
   const hasCodexAndXRay = isGmMode || isStoryMode;
@@ -1075,6 +1144,452 @@ export function ChatHeader({
     );
   }
 
+  // Dedicated Desktop Manuscript Studio Header (Story Mode)
+  if (!isCompact && isStoryMode) {
+    return (
+      <header className="relative z-20 h-12 shrink-0 border-b border-story-border bg-story-desk px-3 sm:px-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          {isStoryZenMode && onToggleStoryZenMode ? (
+            <button
+              type="button"
+              onClick={onToggleStoryZenMode}
+              title="Выйти из режима фокуса (Esc)"
+              className="h-8 px-2.5 rounded-[7px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            >
+              <Minimize2 className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+              <span>Выйти из фокуса</span>
+            </button>
+          ) : (
+            onToggleStoryOutline && (
+              <button
+                type="button"
+                onClick={onToggleStoryOutline}
+                aria-pressed={isStoryOutlineOpen}
+                aria-label={
+                  isStoryOutlineOpen ? "Скрыть оглавление" : "Открыть оглавление"
+                }
+                title={
+                  isStoryOutlineOpen ? "Скрыть оглавление" : "Открыть оглавление"
+                }
+                className={[
+                  "h-8 px-2.5 rounded-[7px] border inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer shrink-0",
+                  isStoryOutlineOpen
+                    ? "bg-accent-surface border-accent/40 text-accent"
+                    : "border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
+                ].join(" ")}
+              >
+                <ListTree className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <span className="hidden lg:inline">Оглавление</span>
+              </button>
+            )
+          )}
+
+          <h1
+            title={title}
+            className="font-serif text-[15.5px] font-semibold tracking-[-0.01em] text-story-ink truncate min-w-[72px]"
+          >
+            {title}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* View / Typography popover */}
+          <div ref={viewMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setIsViewMenuOpen((v) => !v);
+                setIsStoryMoreOpen(false);
+              }}
+              aria-expanded={isViewMenuOpen}
+              title="Типографика, подсветка и режим фокуса"
+              className={[
+                "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                isViewMenuOpen
+                  ? "bg-accent-surface border-accent/40 text-accent"
+                  : "border-transparent hover:border-story-border text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
+              ].join(" ")}
+            >
+              <Type className="w-3.5 h-3.5" strokeWidth={1.7} />
+              <span className="hidden sm:inline">Вид</span>
+            </button>
+
+            <AnimatePresence>
+              {isViewMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                  transition={SPRING_POP}
+                  className="absolute right-0 top-[calc(100%+6px)] w-[248px] rounded-[12px] bg-story-surface border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-3 space-y-3 z-50"
+                >
+                  {onChangeStoryFontFamily && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-medium text-story-ink-muted block">
+                        Шрифт листа
+                      </span>
+                      <div className="grid grid-cols-2 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
+                        <button
+                          type="button"
+                          onClick={() => onChangeStoryFontFamily("serif")}
+                          className={[
+                            "h-7 rounded-[6px] text-[12px] font-serif transition-colors cursor-pointer",
+                            storyFontFamily === "serif"
+                              ? "bg-accent text-on-accent font-semibold"
+                              : "text-story-ink-muted hover:text-story-ink",
+                          ].join(" ")}
+                        >
+                          Антиква
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStoryFontFamily("sans")}
+                          className={[
+                            "h-7 rounded-[6px] text-[12px] font-sans transition-colors cursor-pointer",
+                            storyFontFamily === "sans"
+                              ? "bg-accent text-on-accent font-semibold"
+                              : "text-story-ink-muted hover:text-story-ink",
+                          ].join(" ")}
+                        >
+                          Гротеск
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {onChangeStoryFontSize && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-medium text-story-ink-muted block">
+                        Размер текста
+                      </span>
+                      <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
+                        {([16, 18, 20] as const).map((sz) => (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => onChangeStoryFontSize(sz)}
+                            className={[
+                              "h-7 rounded-[6px] text-[12px] tabular-nums transition-colors cursor-pointer",
+                              storyFontSize === sz
+                                ? "bg-story-surface-hover text-story-ink font-medium border border-story-border"
+                                : "text-story-ink-muted hover:text-story-ink",
+                            ].join(" ")}
+                          >
+                            {sz}px
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pt-1 border-t border-story-border space-y-1">
+                    {onToggleStoryAiHints && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleStoryAiHints(!storyShowAiHints)}
+                        className="w-full h-8 px-2 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center justify-between cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Eye
+                            className="w-3.5 h-3.5 text-story-ink-muted"
+                            strokeWidth={1.6}
+                          />
+                          <span>Подсветка ИИ-областей</span>
+                        </span>
+                        <span
+                          className={[
+                            "w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center",
+                            storyShowAiHints
+                              ? "bg-accent border-accent text-on-accent"
+                              : "border-story-border",
+                          ].join(" ")}
+                        >
+                          {storyShowAiHints && (
+                            <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
+                          )}
+                        </span>
+                      </button>
+                    )}
+
+                    {onToggleStoryZenMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsViewMenuOpen(false);
+                          onToggleStoryZenMode();
+                        }}
+                        className="w-full h-8 px-2 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center justify-between cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          {isStoryZenMode ? (
+                            <Minimize2
+                              className="w-3.5 h-3.5 text-accent"
+                              strokeWidth={1.6}
+                            />
+                          ) : (
+                            <Maximize2
+                              className="w-3.5 h-3.5 text-story-ink-muted"
+                              strokeWidth={1.6}
+                            />
+                          )}
+                          <span>
+                            {isStoryZenMode ? "Выйти из фокуса" : "Режим фокуса"}
+                          </span>
+                        </span>
+                        <span className="text-[10.5px] font-mono text-story-ink-muted">
+                          Zen
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Document I/O */}
+          {onOpenStoryDocumentIo && (
+            <button
+              type="button"
+              onClick={onOpenStoryDocumentIo}
+              title="Экспорт и импорт документа (TXT, Markdown, Word, PDF)"
+              className="h-8 px-2.5 rounded-[7px] border border-transparent hover:border-story-border hover:bg-story-surface text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <FileDown className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span className="hidden sm:inline">Файл</span>
+            </button>
+          )}
+
+          {/* Story Inspector toggle */}
+          <button
+            type="button"
+            onClick={onToggleInspector}
+            aria-pressed={isInspectorOpen}
+            aria-label={
+              isInspectorOpen ? "Скрыть инспектор Истории" : "Открыть инспектор Истории"
+            }
+            title={
+              isInspectorOpen
+                ? "Скрыть инспектор Истории (Ctrl+I)"
+                : "Открыть инспектор Истории (Ctrl+I)"
+            }
+            className={[
+              "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
+              isInspectorOpen
+                ? "bg-accent-surface border-accent/45 text-accent"
+                : "border-story-border bg-story-surface hover:bg-story-surface-hover text-story-ink",
+            ].join(" ")}
+          >
+            <PanelRight className="w-3.5 h-3.5" strokeWidth={1.7} />
+            <span className="hidden md:inline">Инспектор</span>
+          </button>
+
+          {/* Story overflow menu (Rename, Style, Codex, Context, Delete) */}
+          <div ref={storyMoreRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setIsStoryMoreOpen((v) => !v);
+                setIsViewMenuOpen(false);
+                setIsRenamingInSheet(false);
+                setConfirmDelete(false);
+              }}
+              aria-expanded={isStoryMoreOpen}
+              aria-label="Меню Истории"
+              title="Меню Истории"
+              className={[
+                "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
+                isStoryMoreOpen
+                  ? "bg-accent-surface border-accent/40 text-accent"
+                  : "border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
+              ].join(" ")}
+            >
+              <MoreHorizontal className="w-4 h-4" strokeWidth={1.7} />
+            </button>
+
+            <AnimatePresence>
+              {isStoryMoreOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                  transition={SPRING_POP}
+                  className="absolute right-0 top-[calc(100%+6px)] w-[256px] rounded-[12px] bg-story-surface border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-1.5 space-y-0.5 z-50"
+                >
+                  {isRenamingInSheet && activeChat ? (
+                    <div className="p-2 space-y-2">
+                      <span className="text-[11px] font-medium text-story-ink-muted block">
+                        Новое название Истории
+                      </span>
+                      <input
+                        type="text"
+                        autoFocus
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && renameDraft.trim()) {
+                            e.preventDefault();
+                            void renameChat(activeChat.id, renameDraft.trim());
+                            setIsRenamingInSheet(false);
+                            setIsStoryMoreOpen(false);
+                          } else if (e.key === "Escape") {
+                            setIsRenamingInSheet(false);
+                          }
+                        }}
+                        className="w-full h-8 px-2.5 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[12.5px] text-story-ink focus:outline-none"
+                      />
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setIsRenamingInSheet(false)}
+                          className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                        >
+                          Отмена
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!renameDraft.trim()}
+                          onClick={() => {
+                            if (!renameDraft.trim()) return;
+                            void renameChat(activeChat.id, renameDraft.trim());
+                            setIsRenamingInSheet(false);
+                            setIsStoryMoreOpen(false);
+                          }}
+                          className="h-7 px-2.5 rounded-[6px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent disabled:opacity-40 cursor-pointer"
+                        >
+                          Сохранить
+                        </button>
+                      </div>
+                    </div>
+                  ) : confirmDelete && activeChat ? (
+                    <div className="p-2 space-y-2">
+                      <p className="text-[12px] leading-[1.45] text-story-ink">
+                        Удалить «{title}» со всеми главами и вариантами?
+                      </p>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(false)}
+                          className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                        >
+                          Отмена
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmDelete(false);
+                            setIsStoryMoreOpen(false);
+                            void deleteChat(activeChat.id);
+                          }}
+                          className="h-7 px-2.5 rounded-[6px] bg-danger text-[11.5px] font-semibold text-white hover:opacity-90 cursor-pointer"
+                        >
+                          Удалить
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="px-2.5 py-1.5 text-[11px] font-mono text-story-ink-muted truncate border-b border-story-border mb-1">
+                        Модель: {modelName}
+                      </div>
+
+                      {onOpenStylePassport && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsStoryMoreOpen(false);
+                            onOpenStylePassport();
+                          }}
+                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
+                        >
+                          <Feather
+                            className="w-3.5 h-3.5 text-accent"
+                            strokeWidth={1.6}
+                          />
+                          <span>Стилевой паспорт</span>
+                        </button>
+                      )}
+
+                      {onOpenCodex && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsStoryMoreOpen(false);
+                            onOpenCodex();
+                          }}
+                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
+                        >
+                          <BookOpen
+                            className="w-3.5 h-3.5 text-story-ink-muted"
+                            strokeWidth={1.6}
+                          />
+                          <span>Живой Кодекс</span>
+                        </button>
+                      )}
+
+                      {onOpenXRay && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsStoryMoreOpen(false);
+                            onOpenXRay();
+                          }}
+                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center justify-between gap-2 cursor-pointer text-left"
+                        >
+                          <span className="inline-flex items-center gap-2.5">
+                            <Activity
+                              className="w-3.5 h-3.5 text-story-ink-muted"
+                              strokeWidth={1.6}
+                            />
+                            <span>Контекст модели</span>
+                          </span>
+                          <span className="text-[11px] font-mono text-story-ink-muted tabular-nums">
+                            {hasContextPreview ? formatCompactTokens(usedTokens) : "—"} /{" "}
+                            {formatCompactTokens(maxTokens)}
+                          </span>
+                        </button>
+                      )}
+
+                      <div className="my-1 border-t border-story-border" />
+
+                      {activeChat && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRenameDraft(title);
+                            setIsRenamingInSheet(true);
+                          }}
+                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
+                        >
+                          <Pencil
+                            className="w-3.5 h-3.5 text-story-ink-muted"
+                            strokeWidth={1.6}
+                          />
+                          <span>Переименовать Историю</span>
+                        </button>
+                      )}
+
+                      {activeChat && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(true)}
+                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-danger-subtle text-[12.5px] text-danger flex items-center gap-2.5 cursor-pointer text-left"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          <span>Удалить Историю</span>
+                        </button>
+                      )}
+                    </>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3">
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -1089,23 +1604,26 @@ export function ChatHeader({
           </button>
         )}
 
-        <h1 className="text-[14px] font-medium text-primary truncate">
+        <h1 className="text-[14px] font-semibold text-primary truncate">
           {title}
         </h1>
 
         {isGmMode && (
-          <span className="text-[11px] font-mono text-accent bg-accent-subtle rounded-[4px] px-1.5 py-0.5 shrink-0">
+          <span className="text-[10px] font-mono text-accent bg-accent-surface border border-accent/35 rounded-full px-1.5 py-0.5 shrink-0 leading-none">
             GM
           </span>
         )}
 
         {isStoryMode && (
-          <span className="text-[11px] font-mono text-accent bg-accent-subtle rounded-[4px] px-1.5 py-0.5 shrink-0">
+          <span className="text-[10px] font-mono text-accent bg-accent-surface border border-accent/35 rounded-full px-1.5 py-0.5 shrink-0 leading-none">
             История
           </span>
         )}
 
-        <span className="hidden sm:inline-block text-[11.5px] font-mono text-muted bg-recessed border border-hairline rounded-md px-2 py-0.5 truncate max-w-[180px] md:max-w-[240px]">
+        <span
+          title={rawModelName}
+          className="hidden sm:inline-block text-[11.5px] font-mono text-muted bg-surface border border-hairline rounded-[6px] px-2.5 py-0.5 truncate max-w-[180px] md:max-w-[240px]"
+        >
           {modelName}
         </span>
       </div>
@@ -1139,7 +1657,7 @@ export function ChatHeader({
               whileTap={{ scale: 0.95 }}
               transition={SPRING_POP}
               title="Проверить предложения Архивариуса"
-              className="h-8 sm:h-7 px-2 sm:px-2.5 rounded-md border border-accent/40 bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-accent/35 bg-accent-surface hover:bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <BookMarked className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span className="hidden sm:inline">Память:</span>
@@ -1154,9 +1672,9 @@ export function ChatHeader({
             onClick={onOpenStylePassport}
             title="Открыть Стилевой паспорт и настройки POV"
             aria-label="Стилевой паспорт"
-            className="h-8 sm:h-7 px-2 sm:px-2.5 rounded-md border border-hairline bg-recessed hover:bg-elevated text-[11.5px] text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[12px] text-[#d4d4d8] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
-            <Feather className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+            <Feather className="w-[13px] h-[13px] text-secondary" strokeWidth={1.6} />
             <span className="hidden sm:inline">Стиль</span>
           </button>
         )}
@@ -1167,9 +1685,9 @@ export function ChatHeader({
             onClick={onOpenCodex}
             title="Открыть Живой Кодекс"
             aria-label="Живой Кодекс"
-            className="h-8 sm:h-7 px-2 sm:px-2.5 rounded-md border border-hairline bg-recessed hover:bg-elevated text-[11.5px] text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[12px] text-[#d4d4d8] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
-            <BookOpen className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+            <BookOpen className="w-[13px] h-[13px] text-secondary" strokeWidth={1.6} />
             <span className="hidden sm:inline">Кодекс</span>
           </button>
         )}
@@ -1180,9 +1698,9 @@ export function ChatHeader({
             onClick={onOpenXRay}
             title="Открыть Context X-Ray"
             aria-label="Context X-Ray"
-            className="h-8 sm:h-7 px-2 sm:px-2.5 rounded-md border border-hairline bg-recessed hover:bg-elevated text-[11.5px] font-mono text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[11.5px] font-mono text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
-            <Activity className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+            <Activity className="w-[13px] h-[13px]" strokeWidth={1.7} />
             <span className="hidden sm:inline">
               {hasContextPreview ? formatCompactTokens(usedTokens) : "—"} /{" "}
               {formatCompactTokens(maxTokens)}
@@ -1198,10 +1716,10 @@ export function ChatHeader({
           }
           title={isInspectorOpen ? "Скрыть инспектор" : "Открыть инспектор"}
           className={[
-            "w-9 h-9 sm:w-8 sm:h-8 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0",
+            "w-9 h-9 sm:w-8 sm:h-8 rounded-[7px] border flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0",
             isInspectorOpen
-              ? "bg-accent-subtle text-accent"
-              : "text-muted hover:text-primary hover:bg-elevated",
+              ? "bg-accent-surface border-accent/45 text-accent"
+              : "border-transparent text-muted hover:text-primary hover:bg-[#161618]",
           ].join(" ")}
         >
           <UserStar className="w-4 h-4" strokeWidth={1.6} />

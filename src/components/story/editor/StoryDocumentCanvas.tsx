@@ -1,16 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  ArrowUpToLine,
   Check,
   ChevronDown,
   Eye,
-  EyeOff,
-  FileDown,
   FileText,
   Loader2,
-  Maximize2,
-  Minimize2,
   Pencil,
   Plus,
   Sparkles,
@@ -48,6 +45,11 @@ import {
 } from "./StoryChapterEditor";
 import { StoryBeatDock } from "./StoryBeatDock";
 import { StorySelectionBar } from "./StorySelectionBar";
+import {
+  StoryOutlineRail,
+  countRussianWords,
+  formatWordCount,
+} from "./StoryOutlineRail";
 import { StoryDocumentIoModal } from "../StoryDocumentIoModal";
 
 interface LastTransformAttempt {
@@ -479,16 +481,16 @@ function ChapterHeadingBar({
     );
   }
 
+  const keepControlsVisible =
+    showSummaryCard || isSummaryMode || isMutedMode || confirmMergeOpen;
+
   return (
     <div
-      className="mb-5 space-y-2.5"
+      className="group/chapter mb-6 space-y-3"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="pb-2.5 border-b border-hairline flex items-end justify-between gap-3 flex-wrap">
-        <div className="min-w-0">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted mb-0.5">
-            Глава {scene.orderIndex}
-          </div>
+      <div className="pb-3 border-b border-story-border flex items-end justify-between gap-3 flex-wrap">
+        <div className="min-w-0 flex-1">
           {isRenaming ? (
             <input
               type="text"
@@ -505,21 +507,32 @@ function ChapterHeadingBar({
                   setIsRenaming(false);
                 }
               }}
-              className="h-8 px-2 rounded-[4px] bg-elevated border border-accent text-[18px] font-semibold text-primary focus:outline-none"
+              className="h-9 px-2.5 rounded-[7px] bg-story-surface border border-accent font-serif text-[22px] font-semibold text-story-ink focus:outline-none w-full max-w-[420px]"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsRenaming(true)}
               title="Нажмите, чтобы переименовать главу"
-              className="text-[19px] sm:text-[21px] font-semibold tracking-tight text-primary hover:text-accent transition-colors text-left truncate max-w-full cursor-pointer"
+              className="group/title inline-flex items-center gap-2 font-serif text-[25px] sm:text-[27px] leading-[1.22] font-semibold tracking-[-0.02em] text-story-ink hover:text-accent transition-colors text-left max-w-full cursor-pointer"
             >
-              {scene.title}
+              <span className="truncate">{scene.title}</span>
+              <Pencil
+                className="w-3.5 h-3.5 text-story-ink-muted opacity-0 group-hover/title:opacity-80 transition-opacity shrink-0"
+                strokeWidth={1.6}
+              />
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <div
+          className={[
+            "flex items-center gap-2 flex-wrap shrink-0 transition-opacity duration-150",
+            keepControlsVisible
+              ? "opacity-100"
+              : "opacity-0 group-hover/chapter:opacity-100 focus-within:opacity-100",
+          ].join(" ")}
+        >
           <button
             type="button"
             onClick={handleToggleSummaryButton}
@@ -530,8 +543,8 @@ function ChapterHeadingBar({
               showSummaryCard
                 ? "bg-accent-subtle border-accent/40 text-accent"
                 : hasSavedSummary
-                  ? "bg-elevated border-hairline text-primary hover:border-white/20"
-                  : "bg-transparent border-hairline text-muted hover:text-primary",
+                  ? "bg-story-surface border-story-border text-story-ink hover:border-white/20"
+                  : "bg-transparent border-story-border text-story-ink-muted hover:text-story-ink",
             ].join(" ")}
           >
             <FileText className="w-3 h-3" strokeWidth={1.6} />
@@ -554,12 +567,12 @@ function ChapterHeadingBar({
           </button>
 
           <SegmentedControl<SceneContextMode>
-            ariaLabel={`Режим контекста главы ${scene.title}`}
+            ariaLabel={`Режим памяти главы ${scene.title}`}
             value={scene.contextMode as SceneContextMode}
             options={[
-              { value: "full", label: "Full" },
-              { value: "summary", label: "Summary" },
-              { value: "muted", label: "Muted" },
+              { value: "full", label: "Полностью" },
+              { value: "summary", label: "Сводка" },
+              { value: "muted", label: "Скрыто" },
             ]}
             onChange={(mode) =>
               void onUpdateScene(scene.id, { contextMode: mode })
@@ -570,26 +583,20 @@ function ChapterHeadingBar({
             <button
               type="button"
               disabled={isMerging}
-              onClick={() => {
-                if (!scene.documentText?.trim()) {
-                  void handleMerge();
-                } else {
-                  setConfirmMergeOpen((v) => !v);
-                }
-              }}
-              title="Объединить с предыдущей главой (текст сохранится)"
+              onClick={() => setConfirmMergeOpen((v) => !v)}
+              title="Объединить с предыдущей главой (весь текст сохранится)"
               aria-label="Объединить с предыдущей главой"
               className={[
                 "w-7 h-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45",
                 confirmMergeOpen
                   ? "bg-accent-subtle border-accent/50 text-accent"
-                  : "bg-transparent border-transparent hover:border-hairline text-muted hover:text-accent",
+                  : "bg-transparent border-transparent hover:border-story-border text-story-ink-muted hover:text-accent",
               ].join(" ")}
             >
               {isMerging ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
               ) : (
-                <Undo2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <ArrowUpToLine className="w-3.5 h-3.5" strokeWidth={1.6} />
               )}
             </button>
           )}
@@ -622,7 +629,7 @@ function ChapterHeadingBar({
                   type="button"
                   disabled={isMerging}
                   onClick={() => void handleMerge()}
-                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-medium text-primary cursor-pointer"
+                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent cursor-pointer"
                 >
                   {isMerging ? "Объединение…" : "Объединить"}
                 </button>
@@ -681,7 +688,7 @@ function ChapterHeadingBar({
                         onClick={() => void handleSaveSummary()}
                         className={[
                           isTouchUi ? "h-8 px-3 text-[12px]" : "h-7 px-3 text-[11.5px]",
-                          "rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 font-medium text-primary cursor-pointer",
+                          "rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 font-semibold text-on-accent cursor-pointer",
                         ].join(" ")}
                       >
                         {isSavingSummary ? "Сохранение…" : "Сохранить"}
@@ -762,14 +769,14 @@ function ChapterHeadingBar({
             transition={SPRING_COLLAPSE}
             className="overflow-hidden"
           >
-            <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-2.5 flex items-center justify-between gap-3">
-              <span className="text-[11.5px] font-mono text-muted">
-                Глава заглушена (Muted) — не передаётся в контекст LLM
+            <div className="rounded-[var(--radius-md)] bg-story-surface border border-story-border px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <span className="text-[12px] text-story-ink-muted">
+                Глава скрыта из памяти соавтора
               </span>
               <button
                 type="button"
                 onClick={onToggleLocalExpand}
-                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-[11.5px] text-primary inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Eye className="w-3 h-3 text-muted" strokeWidth={1.6} />
                 <span>
@@ -789,6 +796,10 @@ interface StoryDocumentCanvasProps {
   onShowAllHintsChange?: (next: boolean) => void;
   openDocumentIoSignal?: number;
   openNewChapterSignal?: number;
+  fontFamily?: "serif" | "sans";
+  fontSize?: 16 | 18 | 20;
+  isOutlineOpen?: boolean;
+  isZenMode?: boolean;
 }
 
 export function StoryDocumentCanvas({
@@ -796,6 +807,10 @@ export function StoryDocumentCanvas({
   onShowAllHintsChange,
   openDocumentIoSignal = 0,
   openNewChapterSignal = 0,
+  fontFamily = "serif",
+  fontSize = 18,
+  isOutlineOpen = false,
+  isZenMode = false,
 }: StoryDocumentCanvasProps = {}) {
   const { settings } = useSettings();
   const tts = useTts();
@@ -814,6 +829,7 @@ export function StoryDocumentCanvas({
     stopGeneration,
     createScene,
     updateScene,
+    deleteScene,
     mergeSceneWithPrevious,
     summarizeSceneAction,
     summarizingSceneIds,
@@ -825,45 +841,14 @@ export function StoryDocumentCanvas({
   } = useChat();
 
   const editorsRef = useRef<Map<string, Editor>>(new Map());
+  const sectionRefs = useRef<Map<string, HTMLElement>>(new Map());
   const allowEditSpanIdRef = useRef<string | null>(null);
   const lastValidSelectionRef = useRef<ChapterSelectionState | null>(null);
   const [activeSpanId, setActiveSpanId] = useState<string | null>(null);
   const [selection, setSelection] = useState<ChapterSelectionState | null>(null);
-  const [localShowAllHints, setLocalShowAllHints] = useState(false);
-  const showAllHints =
-    controlledShowAllHints !== undefined
-      ? controlledShowAllHints
-      : localShowAllHints;
-  const setShowAllHints = useCallback(
-    (updater: boolean | ((prev: boolean) => boolean)) => {
-      const next =
-        typeof updater === "function" ? updater(showAllHints) : updater;
-      if (onShowAllHintsChange) {
-        onShowAllHintsChange(next);
-      } else {
-        setLocalShowAllHints(next);
-      }
-    },
-    [showAllHints, onShowAllHintsChange]
-  );
-  const [isWidePage, setIsWidePage] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem("fatum:story-wide-page") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const toggleWidePage = useCallback(() => {
-    setIsWidePage((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem("fatum:story-wide-page", next ? "1" : "0");
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  }, []);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("saved");
+  const showAllHints = controlledShowAllHints ?? false;
+  void onShowAllHintsChange;
   const [expandedFoldedScenes, setExpandedFoldedScenes] = useState<
     Record<string, boolean>
   >({});
@@ -1329,14 +1314,112 @@ export function StoryDocumentCanvas({
   );
   const isTtsLoadingForSpan = isTtsActiveForSpan && tts.status === "loading";
 
+  const activeSceneIdForOutline =
+    selection?.sceneId ?? sortedScenes[sortedScenes.length - 1]?.id ?? null;
+
+  const totalManuscriptWords = useMemo(
+    () =>
+      sortedScenes.reduce(
+        (sum, s) => sum + countRussianWords(s.documentText),
+        0
+      ),
+    [sortedScenes]
+  );
+
+  const handleSaveChapterWithStatus = useCallback(
+    async (sid: string, json: string, text: string) => {
+      setSaveState("saving");
+      try {
+        await saveStoryChapterDoc(sid, json, text);
+      } finally {
+        setSaveState("saved");
+      }
+    },
+    [saveStoryChapterDoc]
+  );
+
+  const handleScrollToScene = useCallback((sceneId: string) => {
+    const el = sectionRefs.current.get(sceneId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    const ed = editorsRef.current.get(sceneId);
+    if (ed && !ed.isDestroyed) {
+      ed.commands.focus();
+    }
+  }, []);
+
+  const activeEditor = selection?.sceneId
+    ? editorsRef.current.get(selection.sceneId) ?? null
+    : null;
+
+  const activeFormats = {
+    bold: activeEditor?.isActive("bold") ?? false,
+    italic: activeEditor?.isActive("italic") ?? false,
+    blockquote: activeEditor?.isActive("blockquote") ?? false,
+  };
+
+  const handleToggleFormat = useCallback(
+    (format: "bold" | "italic" | "blockquote") => {
+      const sid = selection?.sceneId;
+      if (!sid) return;
+      const ed = editorsRef.current.get(sid);
+      if (!ed || ed.isDestroyed) return;
+      if (format === "bold") {
+        ed.chain().focus().toggleBold().run();
+      } else if (format === "italic") {
+        ed.chain().focus().toggleItalic().run();
+      } else {
+        ed.chain().focus().toggleBlockquote().run();
+      }
+    },
+    [selection?.sceneId]
+  );
+
+  const storyStyleVars: CSSProperties | undefined = !isCompact
+    ? ({
+        "--story-font-family":
+          fontFamily === "sans" ? "var(--font-sans)" : "var(--font-serif)",
+        "--story-font-size": `${fontSize}px`,
+        "--story-line-height": fontFamily === "sans" ? "1.68" : "1.78",
+        "--story-letter-spacing": fontFamily === "sans" ? "0em" : "-0.004em",
+      } as CSSProperties)
+    : undefined;
+
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div
+      style={storyStyleVars}
+      className={[
+        "relative flex-1 min-h-0 flex overflow-hidden",
+        !isCompact ? "bg-story-desk" : "",
+      ].join(" ")}
+    >
+      {/* Desktop Manuscript Outline Rail */}
+      {!isCompact && (
+        <StoryOutlineRail
+          isOpen={isOutlineOpen && !isZenMode}
+          scenes={sortedScenes}
+          activeSceneId={activeSceneIdForOutline}
+          saveState={saveState}
+          onSelectScene={handleScrollToScene}
+          onCreateChapterClick={() => setIsNewChapterOpen(true)}
+          onUpdateSceneMode={(sceneId, mode) =>
+            updateScene(sceneId, { contextMode: mode })
+          }
+          onMergeWithPrevious={mergeSceneWithPrevious}
+          onDeleteScene={deleteScene}
+        />
+      )}
+
+      <div className="relative flex-1 min-w-0 flex flex-col overflow-hidden">
       <div
         className={[
-          "flex-1 overflow-y-auto overflow-x-hidden px-3.5 sm:px-8 pt-4",
+          "flex-1 overflow-y-auto overflow-x-hidden",
           isCompact
-            ? "pb-[calc(13rem+env(safe-area-inset-bottom,0px))]"
-            : "pb-44",
+            ? "px-3.5 pt-4 pb-[calc(13rem+env(safe-area-inset-bottom,0px))]"
+            : isZenMode
+              ? "px-8 sm:px-14 pt-14 pb-44"
+              : "px-6 sm:px-12 pt-10 pb-44",
         ].join(" ")}
         onClick={() => {
           if (activeSpanId) {
@@ -1354,101 +1437,10 @@ export function StoryDocumentCanvas({
       >
       <div
         className={[
-          "mx-auto min-w-0 transition-[max-width] duration-200 ease-out",
-          !isCompact && isWidePage
-            ? "max-w-[1120px]"
-            : "max-w-[var(--reading-max-width)]",
+          "mx-auto min-w-0",
+          isCompact ? "max-w-[var(--reading-max-width)]" : "max-w-[68ch]",
         ].join(" ")}
       >
-        {/* Quiet manuscript utility strip (Desktop only — mobile puts these in Меню Истории ⋮) */}
-        {!isCompact && (
-          <div
-            className="mb-5 sm:mb-6 flex items-center justify-between gap-2 flex-wrap"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="text-[11.5px] text-muted min-w-0 flex-1">
-              {activeChat?.storyConfig?.synopsis?.trim() ? (
-                <span className="line-clamp-1 max-w-[540px]">
-                  {activeChat.storyConfig.synopsis.trim()}
-                </span>
-              ) : (
-                <span>Пишите прямо на листе · Ctrl+Enter — преобразовать бит</span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-              <button
-                type="button"
-                onClick={toggleWidePage}
-                title={
-                  isWidePage
-                    ? "Вернуть стандартную ширину страницы"
-                    : "Расширить область текста на всю ширину"
-                }
-                aria-pressed={isWidePage}
-                className={[
-                  "h-7 px-2.5 rounded-[var(--radius-sm)] border text-[11.5px] inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-                  isWidePage
-                    ? "bg-accent-subtle border-accent/40 text-accent"
-                    : "bg-transparent border-hairline text-muted hover:text-primary",
-                ].join(" ")}
-              >
-                {isWidePage ? (
-                  <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                ) : (
-                  <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                )}
-                <span>{isWidePage ? "Обычно" : "Шире"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowAllHints((v) => !v)}
-                title="Подсветить границы всех сгенерированных областей"
-                className={[
-                  isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                  "rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-                  showAllHints
-                    ? "bg-accent-subtle border-accent/40 text-accent"
-                    : "bg-transparent border-hairline text-muted hover:text-primary",
-                ].join(" ")}
-              >
-                {showAllHints ? (
-                  <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
-                ) : (
-                  <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
-                )}
-                <span>ИИ-границы</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsDocumentIoOpen(true)}
-                title="Экспорт и импорт документа (TXT, Markdown, Word, PDF)"
-                className={[
-                  isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                  "rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-elevated text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-                ].join(" ")}
-              >
-                <FileDown className="w-3.5 h-3.5" strokeWidth={1.6} />
-                <span>Файл</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsNewChapterOpen((v) => !v)}
-                className={[
-                  isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                  "rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-elevated text-muted hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer",
-                ].join(" ")}
-              >
-                <Plus className="w-3.5 h-3.5" strokeWidth={1.7} />
-                <span>Новая глава</span>
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Inline new chapter form (Desktop only) */}
         <AnimatePresence>
           {!isCompact && isNewChapterOpen && (
@@ -1458,41 +1450,46 @@ export function StoryDocumentCanvas({
               animate={{ opacity: 1, y: 0, height: "auto" }}
               exit={{ opacity: 0, y: -6, height: 0 }}
               transition={SPRING_POP}
-              className="overflow-hidden mb-6"
+              className="overflow-hidden mb-8"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline p-2.5 flex items-center gap-2 flex-wrap">
-                <input
-                  type="text"
-                  autoFocus={!isCompact}
-                  value={newChapterTitle}
-                  onChange={(e) => setNewChapterTitle(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void handleCreateChapter();
-                    } else if (e.key === "Escape") {
-                      setIsNewChapterOpen(false);
-                    }
-                  }}
-                  placeholder="Название новой главы (текущая закроется)…"
-                  className="flex-1 min-w-[180px] h-8 sm:h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[16px] sm:text-[12.5px] text-primary placeholder:text-muted focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={!newChapterTitle.trim()}
-                  onClick={() => void handleCreateChapter()}
-                  className="h-8 sm:h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-medium text-primary cursor-pointer"
-                >
-                  Создать
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsNewChapterOpen(false)}
-                  className="h-8 sm:h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline text-[12px] text-muted hover:text-primary cursor-pointer"
-                >
-                  Отмена
-                </button>
+              <div className="rounded-[12px] bg-story-surface border border-story-border p-3 space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <input
+                    type="text"
+                    autoFocus={!isCompact}
+                    value={newChapterTitle}
+                    onChange={(e) => setNewChapterTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleCreateChapter();
+                      } else if (e.key === "Escape") {
+                        setIsNewChapterOpen(false);
+                      }
+                    }}
+                    placeholder="Название новой главы…"
+                    className="flex-1 min-w-[180px] h-8 px-3 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink placeholder:text-story-ink-muted focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={!newChapterTitle.trim()}
+                    onClick={() => void handleCreateChapter()}
+                    className="h-8 px-3.5 rounded-[7px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-semibold text-on-accent cursor-pointer"
+                  >
+                    Создать
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsNewChapterOpen(false)}
+                    className="h-8 px-2.5 rounded-[7px] border border-story-border text-[12px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                  >
+                    Отмена
+                  </button>
+                </div>
+                <p className="text-[11.5px] text-story-ink-muted">
+                  Предыдущая глава останется на листе и всегда доступна для правки или сворачивания в сводку.
+                </p>
               </div>
             </motion.div>
           )}
@@ -1500,11 +1497,11 @@ export function StoryDocumentCanvas({
 
         {/* Chapters Document Flow */}
         {isLoading ? (
-          <div className="py-16 text-[13px] text-muted">
+          <div className="py-16 text-[13px] text-story-ink-muted">
             Загрузка документа…
           </div>
         ) : (
-          <div className="space-y-12">
+          <div className="space-y-14">
             {sortedScenes.map((scene, idx) => {
               const isFolded = scene.contextMode !== "full";
               const isLocallyExpanded = Boolean(expandedFoldedScenes[scene.id]);
@@ -1512,7 +1509,17 @@ export function StoryDocumentCanvas({
               const prevScene = idx > 0 ? sortedScenes[idx - 1] : undefined;
 
               return (
-                <section key={scene.id} className="min-w-0">
+                <section
+                  key={scene.id}
+                  ref={(el) => {
+                    if (el) {
+                      sectionRefs.current.set(scene.id, el);
+                    } else {
+                      sectionRefs.current.delete(scene.id);
+                    }
+                  }}
+                  className="min-w-0 scroll-mt-10"
+                >
                   <ChapterHeadingBar
                     scene={scene}
                     sceneIndex={idx}
@@ -1554,7 +1561,7 @@ export function StoryDocumentCanvas({
                           onSelectionChange={handleSelectionChange}
                           onTouchTapAiSpan={handleTouchTapAiSpan}
                           onSaveDoc={(sid, json, text) =>
-                            void saveStoryChapterDoc(sid, json, text)
+                            void handleSaveChapterWithStatus(sid, json, text)
                           }
                           onQuickTransformShortcut={(sel) =>
                             handleTransformFromSelection("weave", sel)
@@ -1566,6 +1573,30 @@ export function StoryDocumentCanvas({
                 </section>
               );
             })}
+
+            {!isCompact && !isNewChapterOpen && (
+              <div
+                className="pt-4 border-t border-story-border/60 flex items-center justify-between gap-3"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsNewChapterOpen(true)}
+                  className="h-8 px-3 rounded-[8px] border border-story-border bg-transparent hover:bg-story-surface text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-accent" strokeWidth={1.8} />
+                  <span>Новая глава</span>
+                </button>
+
+                {(!isOutlineOpen || isZenMode) && (
+                  <span className="text-[11.5px] text-story-ink-muted tabular-nums">
+                    {formatWordCount(totalManuscriptWords)} ·{" "}
+                    {saveState === "saving" ? "Сохранение…" : "Сохранено"}
+                  </span>
+                )}
+              </div>
+            )}
+
             {isCompact && (
               <button
                 type="button"
@@ -1640,7 +1671,7 @@ export function StoryDocumentCanvas({
       {/* Contextual Bottom Beat Dock (floating on desktop, Bottom Sheet on mobile) */}
       <StoryBeatDock
         span={activeSpan}
-        isWidePage={isWidePage}
+        isWidePage={false}
         isCompact={isCompact}
         isTouchUi={isTouchUi}
         isGenerating={isGenerating}
@@ -1670,6 +1701,8 @@ export function StoryDocumentCanvas({
         isGenerating={isGenerating}
         generationError={!activeSpan ? generationError : null}
         ttsEnabled={settings.tts.enabled}
+        activeFormats={activeFormats}
+        onToggleFormat={handleToggleFormat}
         onTransformSelection={(mode) => handleTransformFromSelection(mode)}
         onContinueFromCursor={handleContinueFromCursor}
         onSpeakSelection={handleSpeakSelection}
@@ -1681,6 +1714,7 @@ export function StoryDocumentCanvas({
         }}
         onClearError={clearGenerationError}
       />
+      </div>
       <StoryDocumentIoModal
         isOpen={isDocumentIoOpen}
         onClose={() => setIsDocumentIoOpen(false)}

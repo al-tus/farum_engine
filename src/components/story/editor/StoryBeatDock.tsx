@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Feather,
   Loader2,
   MoreHorizontal,
@@ -67,11 +69,29 @@ export function StoryBeatDock({
 }: StoryBeatDockProps) {
   const [beatDraft, setBeatDraft] = useState(span?.beatText ?? "");
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isDesktopExpanded, setIsDesktopExpanded] = useState(false);
+  const [pendingDestructive, setPendingDestructive] = useState<
+    "revert" | "flatten" | null
+  >(null);
 
   useEffect(() => {
     setBeatDraft(span?.beatText ?? "");
     setIsMoreOpen(false);
-  }, [span?.id, span?.beatText]);
+    setPendingDestructive(null);
+    setIsDesktopExpanded(false);
+  }, [span?.id]);
+
+  useEffect(() => {
+    if (span?.beatText !== undefined) {
+      setBeatDraft(span.beatText);
+    }
+  }, [span?.beatText]);
+
+  useEffect(() => {
+    if (generationError) {
+      setIsDesktopExpanded(true);
+    }
+  }, [generationError]);
 
   const swipeCount = span?.swipes.length ?? 0;
   const activeSwipe = span?.activeSwipe ?? 0;
@@ -331,44 +351,111 @@ export function StoryBeatDock({
       {span && (
         <motion.div
           key="story-beat-dock"
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 14 }}
+          exit={{ opacity: 0, y: 10 }}
           transition={SPRING_POP}
           onClick={(e) => e.stopPropagation()}
-          className={[
-            "absolute left-0 right-0 z-30 pointer-events-none",
-            isCompact ? "bottom-0 px-0" : "bottom-4 px-4 sm:px-6",
-          ].join(" ")}
+          className="absolute left-0 right-0 bottom-4 z-30 pointer-events-none px-4 sm:px-6"
         >
+          {!isDesktopExpanded ? (
+            <div className="pointer-events-auto max-w-[68ch] mx-auto flex justify-center">
+              <div className="rounded-full bg-story-surface/95 backdrop-blur-md border border-story-border shadow-[0_12px_32px_rgba(0,0,0,0.52)] px-2 py-1.5 flex items-center gap-1.5 max-w-full">
+                <button
+                  type="button"
+                  onClick={() => setIsDesktopExpanded(true)}
+                  title="Раскрыть и отредактировать исходный бит"
+                  className="h-7 pl-2 pr-2.5 rounded-full hover:bg-story-surface-hover text-[12px] text-story-ink inline-flex items-center gap-1.5 min-w-0 max-w-[240px] transition-colors cursor-pointer"
+                >
+                  <Feather className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.8} />
+                  <span className="truncate">
+                    {beatDraft.trim() || "Бит фрагмента"}
+                  </span>
+                </button>
+
+                {swipeCount > 1 && !isGenerating && (
+                  <div className="flex items-center gap-0.5 px-1 rounded-full border border-story-border bg-story-desk shrink-0">
+                    <button
+                      type="button"
+                      disabled={activeSwipe <= 0}
+                      onClick={() => onSwitchSwipe(span.id, activeSwipe - 1)}
+                      aria-label="Предыдущий вариант"
+                      className="w-5 h-6 flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    </button>
+                    <span className="text-[11px] font-mono text-story-ink-muted px-0.5 tabular-nums">
+                      {activeSwipe + 1} / {swipeCount}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={activeSwipe >= swipeCount - 1}
+                      onClick={() => onSwitchSwipe(span.id, activeSwipe + 1)}
+                      aria-label="Следующий вариант"
+                      className="w-5 h-6 flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    </button>
+                  </div>
+                )}
+
+                {isGenerating ? (
+                  <button
+                    type="button"
+                    onClick={onStopGeneration}
+                    className="h-7 px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Square className="w-3 h-3 fill-current" strokeWidth={1.7} />
+                    <span>Остановить</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onRewrite(span.id, beatDraft, "weave")}
+                    title="Сгенерировать новый вариант по этому биту"
+                    className="h-7 px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <RotateCw className="w-3 h-3" strokeWidth={1.9} />
+                    <span>Переписать</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setIsDesktopExpanded(true)}
+                  aria-label="Раскрыть редактор бита"
+                  title="Раскрыть редактор бита"
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer shrink-0"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.7} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Скрыть панель бита"
+                  title="Скрыть (Esc)"
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+                </button>
+              </div>
+            </div>
+          ) : (
           <div
             className={[
-              "pointer-events-auto mx-auto bg-elevated/95 backdrop-blur-md border border-hairline shadow-[0_14px_38px_rgba(0,0,0,0.5)] space-y-2.5 transition-[max-width] duration-200 ease-out",
-              isCompact
-                ? "w-full rounded-t-[18px] rounded-b-none border-x-0 border-b-0 px-3.5 pt-2.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))]"
-                : [
-                    "rounded-[var(--radius-lg)] p-3.5",
-                    isWidePage
-                      ? "max-w-[1120px]"
-                      : "max-w-[var(--reading-max-width)]",
-                  ].join(" "),
+              "pointer-events-auto mx-auto bg-story-surface/95 backdrop-blur-md border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.55)] rounded-[14px] p-3.5 space-y-2.5",
+              isWidePage ? "max-w-[920px]" : "max-w-[68ch]",
             ].join(" ")}
           >
-            {isCompact && (
-              <div
-                aria-hidden="true"
-                className="w-9 h-1 rounded-full bg-white/15 mx-auto mb-1"
-              />
-            )}
-
-            {/* Header row: label, swipe switcher, TTS, close */}
+            {/* Header row: label, swipe switcher, TTS, collapse, close */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-5 h-5 rounded-[4px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
-                  <Feather className="w-3 h-3" strokeWidth={1.7} />
+                <span className="w-5 h-5 rounded-[5px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+                  <Feather className="w-3 h-3" strokeWidth={1.8} />
                 </span>
-                <span className="text-[12.5px] font-medium text-primary truncate">
-                  {isCompact ? "Бит фрагмента" : "Бит выделенной области"}
+                <span className="text-[12.5px] font-medium text-story-ink truncate">
+                  Бит фрагмента
                 </span>
                 {isGenerating && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-mono text-accent">
@@ -380,7 +467,7 @@ export function StoryBeatDock({
 
               <div className="flex items-center gap-1.5 shrink-0">
                 {swipeCount > 1 && !isGenerating && (
-                  <div className="flex items-center gap-0.5 px-1 rounded-[4px] border border-hairline bg-recessed">
+                  <div className="flex items-center gap-0.5 px-1 rounded-[6px] border border-story-border bg-story-desk">
                     <button
                       type="button"
                       disabled={activeSwipe <= 0}
@@ -388,12 +475,12 @@ export function StoryBeatDock({
                       aria-label="Предыдущий вариант"
                       className={[
                         swipeBtnSize,
-                        "flex items-center justify-center text-muted hover:text-primary active:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default",
+                        "flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default",
                       ].join(" ")}
                     >
                       <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.7} />
                     </button>
-                    <span className="text-[11px] font-mono text-muted px-0.5 tabular-nums">
+                    <span className="text-[11px] font-mono text-story-ink-muted px-0.5 tabular-nums">
                       {activeSwipe + 1} / {swipeCount}
                     </span>
                     <button
@@ -403,7 +490,7 @@ export function StoryBeatDock({
                       aria-label="Следующий вариант"
                       className={[
                         swipeBtnSize,
-                        "flex items-center justify-center text-muted hover:text-primary active:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default",
+                        "flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default",
                       ].join(" ")}
                     >
                       <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -422,7 +509,7 @@ export function StoryBeatDock({
                       "rounded-[var(--radius-sm)] flex items-center justify-center transition-colors cursor-pointer",
                       isTtsActive
                         ? "text-accent bg-accent-subtle"
-                        : "text-muted hover:text-primary hover:bg-recessed",
+                        : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
                     ].join(" ")}
                   >
                     {isTtsLoading ? (
@@ -437,12 +524,25 @@ export function StoryBeatDock({
 
                 <button
                   type="button"
-                  onClick={onClose}
-                  aria-label="Скрыть панель бита"
-                  title={isTouchUi ? "Скрыть" : "Скрыть (Esc)"}
+                  onClick={() => setIsDesktopExpanded(false)}
+                  aria-label="Свернуть панель бита"
+                  title="Свернуть"
                   className={[
                     iconBtnSize,
-                    "rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-recessed transition-colors cursor-pointer",
+                    "rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer",
+                  ].join(" ")}
+                >
+                  <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.7} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Скрыть панель бита"
+                  title="Скрыть (Esc)"
+                  className={[
+                    iconBtnSize,
+                    "rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer",
                   ].join(" ")}
                 >
                   <X className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -450,7 +550,7 @@ export function StoryBeatDock({
               </div>
             </div>
 
-            {/* Editable Beat textarea (`16px` on mobile to prevent Android WebView auto-zoom) */}
+            {/* Editable Beat textarea */}
             <textarea
               rows={2}
               value={beatDraft}
@@ -471,18 +571,21 @@ export function StoryBeatDock({
                 }
               }}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
-              className="w-full rounded-[var(--radius-sm)] bg-recessed border border-hairline focus:border-accent px-3 py-2 text-[16px] sm:text-[13px] leading-[1.5] text-primary placeholder:text-muted focus:outline-none resize-y disabled:opacity-60"
+              className="w-full rounded-[8px] bg-story-desk border border-story-border focus:border-accent px-3 py-2 text-[13px] leading-[1.5] text-story-ink placeholder:text-story-ink-muted focus:outline-none resize-y disabled:opacity-60"
             />
 
-            {/* Non-blocking LLM error banner (Beat & previous swipes remain intact) */}
+            {/* Non-blocking LLM error banner */}
             {generationError && (
-              <div className="rounded-[var(--radius-sm)] bg-accent-subtle border border-accent/35 px-3 py-2 flex items-center justify-between gap-2">
+              <div
+                role="alert"
+                className="rounded-[8px] bg-accent-subtle border border-accent/35 px-3 py-2 flex items-center justify-between gap-2"
+              >
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircle
                     className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5"
                     strokeWidth={1.7}
                   />
-                  <span className="text-[12px] leading-[1.45] text-primary [overflow-wrap:anywhere]">
+                  <span className="text-[12px] leading-[1.45] text-story-ink [overflow-wrap:anywhere]">
                     {generationError}
                   </span>
                 </div>
@@ -490,10 +593,7 @@ export function StoryBeatDock({
                   <button
                     type="button"
                     onClick={() => onRewrite(span.id, beatDraft, "weave")}
-                    className={[
-                      isTouchUi ? "h-8 px-3" : "h-6 px-2.5",
-                      "rounded-[4px] bg-accent hover:bg-accent-hover text-[11.5px] font-medium text-primary cursor-pointer",
-                    ].join(" ")}
+                    className="h-6 px-2.5 rounded-[5px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent cursor-pointer"
                   >
                     Повторить
                   </button>
@@ -501,10 +601,7 @@ export function StoryBeatDock({
                     type="button"
                     onClick={onClearError}
                     aria-label="Скрыть ошибку"
-                    className={[
-                      isTouchUi ? "w-8 h-8" : "w-6 h-6",
-                      "rounded-[4px] flex items-center justify-center text-muted hover:text-primary cursor-pointer",
-                    ].join(" ")}
+                    className="w-6 h-6 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer"
                   >
                     <X className="w-3 h-3" strokeWidth={1.7} />
                   </button>
@@ -512,9 +609,9 @@ export function StoryBeatDock({
               </div>
             )}
 
-            {/* Compact mobile overflow menu for secondary Beat actions */}
+            {/* Inline confirmation when destroying multiple swipes */}
             <AnimatePresence initial={false}>
-              {isCompact && isMoreOpen && !isGenerating && (
+              {pendingDestructive && !isGenerating && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
@@ -522,60 +619,52 @@ export function StoryBeatDock({
                   transition={SPRING_POP}
                   className="overflow-hidden"
                 >
-                  <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline p-1.5 grid grid-cols-1 gap-1">
-                    {onEditSpanProse && (
+                  <div className="rounded-[8px] bg-story-desk border border-danger/35 px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[12px] text-story-ink">
+                      {pendingDestructive === "revert"
+                        ? `Вернуть к сырому биту? Все ${swipeCount} вариантов будут удалены.`
+                        : `Сделать обычным текстом? Бит и ${swipeCount} вариантов будут удалены.`}
+                    </span>
+                    <div className="flex items-center gap-1.5 ml-auto">
+                      <button
+                        type="button"
+                        onClick={() => setPendingDestructive(null)}
+                        className="h-6 px-2.5 rounded-[5px] text-[11.5px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                      >
+                        Отмена
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
+                          const action = pendingDestructive;
+                          setPendingDestructive(null);
                           setIsMoreOpen(false);
-                          onEditSpanProse(span.id);
+                          if (action === "revert") {
+                            onRevertToBeat(span.id, beatDraft);
+                          } else {
+                            onFlattenToPlainText(span.id);
+                          }
                         }}
-                        className="h-9 px-2.5 rounded-[var(--radius-sm)] text-[12.5px] text-primary active:bg-elevated flex items-center gap-2 cursor-pointer text-left"
+                        className="h-6 px-2.5 rounded-[5px] bg-danger text-[11.5px] font-semibold text-white cursor-pointer"
                       >
-                        <Pencil className="w-3.5 h-3.5 text-muted" strokeWidth={1.7} />
-                        <span>Править текст на листе</span>
+                        Подтвердить
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={!beatDraft.trim()}
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onRevertToBeat(span.id, beatDraft);
-                      }}
-                      className="h-9 px-2.5 rounded-[var(--radius-sm)] text-[12.5px] text-primary active:bg-elevated disabled:opacity-40 flex items-center gap-2 cursor-pointer text-left"
-                    >
-                      <Undo2 className="w-3.5 h-3.5 text-muted" strokeWidth={1.7} />
-                      <span>Вернуть к сырому биту</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onFlattenToPlainText(span.id);
-                      }}
-                      className="h-9 px-2.5 rounded-[var(--radius-sm)] text-[12.5px] text-muted active:bg-elevated active:text-primary flex items-center gap-2 cursor-pointer text-left"
-                    >
-                      <Type className="w-3.5 h-3.5" strokeWidth={1.7} />
-                      <span>Сделать обычным текстом</span>
-                    </button>
+                    </div>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
 
             {/* Action bar */}
-            {isCompact ? (
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {isGenerating ? (
                   <button
                     type="button"
                     onClick={onStopGeneration}
-                    className="h-9 flex-1 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[13px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="h-7 px-3 rounded-[7px] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Square className="w-3.5 h-3.5 fill-current" strokeWidth={1.7} />
+                    <Square className="w-3 h-3 fill-current" strokeWidth={1.7} />
                     <span>Остановить</span>
                   </button>
                 ) : (
@@ -583,102 +672,96 @@ export function StoryBeatDock({
                     <button
                       type="button"
                       onClick={() => onRewrite(span.id, beatDraft, "weave")}
-                      className="h-9 flex-1 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12.5px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      title="Сгенерировать новый вариант по этому биту (Ctrl+Enter)"
+                      className="h-7 px-3 rounded-[7px] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <RotateCw className="w-3.5 h-3.5" strokeWidth={1.8} />
-                      <span>Переписать</span>
+                      <RotateCw className="w-3 h-3" strokeWidth={1.9} />
+                      <span>Переписать по биту</span>
                     </button>
 
                     <button
                       type="button"
                       disabled={!beatDraft.trim()}
                       onClick={() => onRewrite(span.id, beatDraft, "polish")}
-                      className="h-9 px-3 rounded-[var(--radius-sm)] border border-hairline bg-recessed active:bg-canvas text-[12.5px] text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                      title="Аккуратно отшлифовать бит без додумывания новых событий"
+                      className="h-7 px-2.5 rounded-[7px] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                      <Sparkles className="w-3 h-3 text-accent" strokeWidth={1.7} />
                       <span>Шлифовать</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setIsMoreOpen((v) => !v)}
-                      aria-expanded={isMoreOpen}
-                      aria-label="Дополнительные действия с битом"
-                      className={[
-                        "w-9 h-9 rounded-[var(--radius-sm)] border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
-                        isMoreOpen
-                          ? "bg-accent-subtle border-accent/40 text-accent"
-                          : "bg-recessed border-hairline text-muted active:text-primary",
-                      ].join(" ")}
-                    >
-                      <MoreHorizontal className="w-4 h-4" strokeWidth={1.7} />
                     </button>
                   </>
                 )}
               </div>
-            ) : (
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {isGenerating ? (
-                    <button
-                      type="button"
-                      onClick={onStopGeneration}
-                      className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Square className="w-3 h-3 fill-current" strokeWidth={1.7} />
-                      <span>Остановить</span>
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onRewrite(span.id, beatDraft, "weave")}
-                        title="Сгенерировать новый вариант по этому биту (Ctrl+Enter)"
-                        className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <RotateCw className="w-3 h-3" strokeWidth={1.8} />
-                        <span>Переписать по биту</span>
-                      </button>
 
-                      <button
-                        type="button"
-                        disabled={!beatDraft.trim()}
-                        onClick={() => onRewrite(span.id, beatDraft, "polish")}
-                        title="Аккуратно отшлифовать бит без додумывания новых событий"
-                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-canvas text-[12px] text-primary inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
-                      >
-                        <Sparkles className="w-3 h-3 text-accent" strokeWidth={1.7} />
-                        <span>Шлифовать</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={!beatDraft.trim()}
-                        onClick={() => onRevertToBeat(span.id, beatDraft)}
-                        title="Убрать сгенерированный текст и вернуть в документ сырой бит"
-                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-transparent hover:bg-recessed text-[12px] text-muted hover:text-primary inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
-                      >
-                        <Undo2 className="w-3 h-3" strokeWidth={1.7} />
-                        <span>Вернуть к биту</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                {!isGenerating && (
+              {!isGenerating && (
+                <div className="relative">
                   <button
                     type="button"
-                    onClick={() => onFlattenToPlainText(span.id)}
-                    title="Отвязать фрагмент от бита и оставить обычным текстом документа"
-                    className="h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-muted hover:text-primary hover:bg-recessed inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={() => setIsMoreOpen((v) => !v)}
+                    aria-expanded={isMoreOpen}
+                    aria-label="Дополнительные действия с битом"
+                    className={[
+                      "h-7 px-2 rounded-[7px] border text-[11.5px] inline-flex items-center gap-1 transition-colors cursor-pointer",
+                      isMoreOpen
+                        ? "bg-accent-subtle border-accent/40 text-accent"
+                        : "border-story-border bg-transparent hover:bg-story-surface-hover text-story-ink-muted hover:text-story-ink",
+                    ].join(" ")}
                   >
-                    <Type className="w-3 h-3" strokeWidth={1.7} />
-                    <span>Сделать обычным текстом</span>
+                    <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    <span>Ещё</span>
                   </button>
-                )}
-              </div>
-            )}
+
+                  <AnimatePresence>
+                    {isMoreOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 4, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 3, scale: 0.97 }}
+                        transition={SPRING_POP}
+                        className="absolute right-0 bottom-[calc(100%+6px)] w-[220px] rounded-[10px] bg-story-surface border border-story-border shadow-[0_12px_28px_rgba(0,0,0,0.55)] p-1 space-y-0.5 z-40"
+                      >
+                        <button
+                          type="button"
+                          disabled={!beatDraft.trim()}
+                          onClick={() => {
+                            if (swipeCount > 1) {
+                              setPendingDestructive("revert");
+                              setIsMoreOpen(false);
+                            } else {
+                              setIsMoreOpen(false);
+                              onRevertToBeat(span.id, beatDraft);
+                            }
+                          }}
+                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink disabled:opacity-40 flex items-center gap-2 cursor-pointer text-left"
+                        >
+                          <Undo2 className="w-3.5 h-3.5 text-story-ink-muted" strokeWidth={1.7} />
+                          <span>Вернуть к сырому биту</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (swipeCount > 1) {
+                              setPendingDestructive("flatten");
+                              setIsMoreOpen(false);
+                            } else {
+                              setIsMoreOpen(false);
+                              onFlattenToPlainText(span.id);
+                            }
+                          }}
+                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
+                        >
+                          <Type className="w-3.5 h-3.5 text-story-ink-muted" strokeWidth={1.7} />
+                          <span>Сделать обычным текстом</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+            </div>
           </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Check,
+  ChevronDown,
+  ChevronRight,
   Pencil,
   SlidersHorizontal,
   Sparkles,
@@ -15,7 +17,12 @@ import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 import { useBackHandler } from "../../lib/backHandler";
 import { estimateTokens, getInitials } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
-import { FADE_CRISP, SPRING_PANEL, SPRING_POP } from "../../lib/motion";
+import {
+  FADE_CRISP,
+  SPRING_COLLAPSE,
+  SPRING_PANEL,
+  SPRING_POP,
+} from "../../lib/motion";
 import type { CodexEntryType } from "../../types";
 import { InspectorGmConsole, type GmInspectorTab } from "../gm";
 import {
@@ -23,8 +30,19 @@ import {
   MobileGmInspectorSheet,
   MobileStoryInspectorSheet,
 } from "../mobile";
+import { PersonaAvatarCircle } from "../personas/PersonaAvatar";
 import { InspectorStoryConsole, type StoryInspectorTab } from "../story";
 import { SplitMaximizeIcon, TextArea } from "../ui";
+
+function formatCompactTokens(n: number): string {
+  if (n >= 1000) {
+    const k = n / 1000;
+    return k >= 100
+      ? `${Math.round(k)}k`
+      : `${k.toFixed(1).replace(/\.0$/, "")}k`;
+  }
+  return String(n);
+}
 
 interface InspectorDrawerProps {
   isOpen: boolean;
@@ -60,15 +78,19 @@ export function InspectorDrawer({
   onOpenConnectionsSettings,
   onOpenGenerationSettings,
 }: InspectorDrawerProps) {
-  const { activeChat, activeCharacter, activePersonaName, saveCharacter } =
-    useChat();
+  const {
+    activeChat,
+    activeCharacter,
+    personas,
+    activePersona,
+    activePersonaName,
+    messages,
+    contextPreview,
+    saveCharacter,
+    setChatPersona,
+  } = useChat();
   const { settings } = useSettings();
   const { generation } = settings;
-
-  const activeProfile =
-    settings.connections.profiles.find(
-      (p) => p.id === settings.connections.activeProfileId
-    ) ?? settings.connections.profiles[0];
 
   const isGmMode = activeChat?.mode === "gm";
   const isStoryMode = activeChat?.mode === "story";
@@ -83,6 +105,8 @@ export function InspectorDrawer({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [areTagsExpanded, setAreTagsExpanded] = useState(false);
   const [tagAnimCycle, setTagAnimCycle] = useState(0);
+  const [isSystemPromptOpen, setIsSystemPromptOpen] = useState(false);
+  const [isPersonaPickerOpen, setIsPersonaPickerOpen] = useState(false);
 
   const portraitRef = useRef<HTMLDivElement>(null);
   const rightColRef = useRef<HTMLDivElement>(null);
@@ -108,7 +132,8 @@ export function InspectorDrawer({
     setIsEditing(false);
     setAreTagsExpanded(false);
     setIsLightboxOpen(false);
-  }, [activeCharacter?.id]);
+    setIsPersonaPickerOpen(false);
+  }, [activeCharacter?.id, activeChat?.id]);
 
   useEffect(() => {
     if (isOpen) {
@@ -264,7 +289,7 @@ export function InspectorDrawer({
     }
   };
 
-  const targetWidth = isWideConsole ? 340 : 296;
+  const targetWidth = isStoryMode ? 308 : isGmMode ? 340 : 296;
 
   const inspectorInnerContent = isGmMode ? (
     <InspectorGmConsole
@@ -390,7 +415,7 @@ export function InspectorDrawer({
                                         style={{
                                           animationDelay: `${Math.min(orderIdx, 10) * 35}ms`,
                                         }}
-                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20 font-medium leading-tight"
+                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-[5px] bg-accent-surface text-accent border border-accent/30 font-medium leading-tight"
                                       >
                                         <span className="truncate">{tag}</span>
                                       </span>
@@ -436,7 +461,7 @@ export function InspectorDrawer({
                                         style={{
                                           animationDelay: `${Math.min(animIdx, 10) * 35}ms`,
                                         }}
-                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-md bg-accent/15 text-accent border border-accent/20 font-medium leading-tight"
+                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-[5px] bg-accent-surface text-accent border border-accent/30 font-medium leading-tight"
                                       >
                                         <span className="truncate">{tag}</span>
                                       </span>
@@ -646,70 +671,290 @@ export function InspectorDrawer({
                     )}
                   </section>
 
-                  {/* System prompt preview */}
-                  {!isEditing && (
-                    <section className="p-4 border-b border-hairline space-y-2.5 min-w-0">
-                      <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-muted">
-                        <Sparkles className="w-3.5 h-3.5" strokeWidth={1.6} />
-                        <span>Системный промпт</span>
+                  {/* Active Persona in Chat */}
+                  {!isEditing && activeChat && (
+                    <section className="p-4 border-b border-hairline space-y-2 min-w-0">
+                      <div className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                        Ваша персона в чате
                       </div>
 
-                      <div className="rounded-md bg-canvas border border-hairline p-2.5 text-[12px] leading-[1.55] text-muted max-h-40 overflow-y-auto overflow-x-hidden whitespace-pre-wrap [overflow-wrap:anywhere]">
-                        {applyMessageMacros(
-                          activeCharacter?.systemPrompt ||
-                            settings.prompts.globalSystemPrompt ||
-                            "—",
-                          activeCharacter?.name,
-                          activePersonaName
-                        )}
+                      <div className="space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setIsPersonaPickerOpen((v) => !v)}
+                          aria-expanded={isPersonaPickerOpen}
+                          className={[
+                            "w-full px-2.5 py-2 rounded-[9px] bg-surface border flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer",
+                            isPersonaPickerOpen
+                              ? "border-accent/45"
+                              : "border-hairline hover:border-accent/35",
+                          ].join(" ")}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {activePersona?.avatarPath ? (
+                              <PersonaAvatarCircle
+                                name={activePersonaName}
+                                avatarPath={activePersona.avatarPath}
+                                size="xs"
+                              />
+                            ) : (
+                              <span className="w-6 h-6 rounded-full bg-accent-surface border border-accent/40 text-accent text-[11px] font-medium flex items-center justify-center shrink-0">
+                                {getInitials(activePersonaName).slice(0, 1)}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-medium text-primary truncate leading-tight">
+                                {activePersonaName}
+                              </div>
+                              <div className="text-[11px] text-muted truncate leading-tight mt-0.5">
+                                {activePersona?.privateNote?.trim() ||
+                                  (activePersona?.isDefault
+                                    ? "По умолчанию"
+                                    : "Персона чата")}
+                              </div>
+                            </div>
+                          </div>
+                          <ChevronDown
+                            className={[
+                              "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
+                              isPersonaPickerOpen ? "rotate-180 text-accent" : "",
+                            ].join(" ")}
+                            strokeWidth={1.7}
+                          />
+                        </button>
+
+                        <AnimatePresence initial={false}>
+                          {isPersonaPickerOpen && personas.length > 0 && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={SPRING_COLLAPSE}
+                              className="overflow-hidden"
+                            >
+                              <div className="rounded-[9px] bg-surface border border-hairline p-1 space-y-0.5 max-h-44 overflow-y-auto">
+                                {personas.map((persona) => {
+                                  const isSelected =
+                                    persona.id === activePersona?.id;
+                                  return (
+                                    <button
+                                      key={persona.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setIsPersonaPickerOpen(false);
+                                        void setChatPersona(
+                                          activeChat.id,
+                                          persona.id
+                                        );
+                                      }}
+                                      className={[
+                                        "w-full px-2 py-1.5 rounded-[7px] border flex items-center gap-2 text-left transition-colors cursor-pointer",
+                                        isSelected
+                                          ? "bg-accent-surface border-accent/35 text-primary"
+                                          : "border-transparent hover:bg-[#1B1B1F] text-primary/85",
+                                      ].join(" ")}
+                                    >
+                                      <PersonaAvatarCircle
+                                        name={persona.name}
+                                        avatarPath={persona.avatarPath}
+                                        size="xs"
+                                      />
+                                      <div className="flex-1 min-w-0">
+                                        <div className="text-[12px] font-medium truncate">
+                                          {persona.name}
+                                        </div>
+                                        {persona.privateNote && (
+                                          <div className="text-[10.5px] text-muted truncate">
+                                            {persona.privateNote}
+                                          </div>
+                                        )}
+                                      </div>
+                                      {isSelected && (
+                                        <Check
+                                          className="w-3.5 h-3.5 text-accent shrink-0"
+                                          strokeWidth={2}
+                                        />
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     </section>
                   )}
 
-                  {/* Active model & generation summary */}
-                  <section className="p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-muted">
-                      <SlidersHorizontal
-                        className="w-3.5 h-3.5"
-                        strokeWidth={1.6}
-                      />
-                      <span>Модель и параметры</span>
-                    </div>
+                  {/* Collapsible System prompt preview */}
+                  {!isEditing &&
+                    (() => {
+                      const resolvedSystemPrompt = applyMessageMacros(
+                        activeCharacter?.systemPrompt ||
+                          settings.prompts.globalSystemPrompt ||
+                          "",
+                        activeCharacter?.name,
+                        activePersonaName
+                      ).trim();
+                      const systemPromptTokens = resolvedSystemPrompt
+                        ? estimateTokens(resolvedSystemPrompt)
+                        : 0;
 
-                    <div className="rounded-md bg-canvas border border-hairline px-2.5 py-2">
-                      <div className="text-[11px] text-muted">
-                        Активная модель
-                      </div>
-                      <div className="text-[12px] font-mono text-primary truncate mt-0.5">
-                        {activeProfile?.modelId || "Не выбрана"}
-                      </div>
-                    </div>
+                      return (
+                        <section className="border-b border-hairline min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => setIsSystemPromptOpen((v) => !v)}
+                            aria-expanded={isSystemPromptOpen}
+                            className="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#141416] transition-colors cursor-pointer"
+                          >
+                            <span className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted min-w-0">
+                              <ChevronRight
+                                className={[
+                                  "w-3.5 h-3.5 shrink-0 transition-transform duration-150",
+                                  isSystemPromptOpen
+                                    ? "rotate-90 text-accent"
+                                    : "",
+                                ].join(" ")}
+                                strokeWidth={1.7}
+                              />
+                              <Sparkles
+                                className="w-3.5 h-3.5 shrink-0"
+                                strokeWidth={1.6}
+                              />
+                              <span className="truncate">Системный промпт</span>
+                            </span>
+                            <span className="text-[11px] font-mono text-muted tabular-nums shrink-0">
+                              ~{systemPromptTokens} tok
+                            </span>
+                          </button>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-md bg-canvas border border-hairline px-2.5 py-2">
-                        <div className="text-[11px] text-muted">Temperature</div>
-                        <div className="text-[13px] font-mono text-primary mt-0.5">
-                          {generation.temperature.enabled
-                            ? generation.temperature.value.toFixed(2)
-                            : "Выкл"}
+                          <AnimatePresence initial={false}>
+                            {isSystemPromptOpen && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={SPRING_COLLAPSE}
+                                className="overflow-hidden"
+                              >
+                                <div className="px-4 pb-3.5">
+                                  <div className="rounded-[8px] bg-surface border border-hairline p-2.5 text-[12px] leading-[1.55] text-muted max-h-44 overflow-y-auto overflow-x-hidden whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                    {resolvedSystemPrompt || "—"}
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </section>
+                      );
+                    })()}
+
+                  {/* Context usage & generation parameters */}
+                  {(() => {
+                    const maxCtx =
+                      contextPreview?.contextLimit ?? generation.contextLength;
+                    const estimatedUsed =
+                      contextPreview?.totalEstimatedTokens ??
+                      (() => {
+                        const sys = estimateTokens(
+                          activeCharacter?.systemPrompt ||
+                            settings.prompts.globalSystemPrompt ||
+                            ""
+                        );
+                        const card = activeCharacter
+                          ? estimateTokens(
+                              [
+                                activeCharacter.description,
+                                activeCharacter.personality,
+                                activeCharacter.scenario,
+                              ]
+                                .filter(Boolean)
+                                .join("\n")
+                            )
+                          : 0;
+                        const hist = messages.reduce((sum, m) => {
+                          if (m.contextFlag === "muted") return sum;
+                          const text = m.swipes[m.activeSwipe] ?? "";
+                          return sum + (m.tokenCount ?? estimateTokens(text));
+                        }, 0);
+                        return sys + card + hist;
+                      })();
+                    const fillPct =
+                      maxCtx > 0
+                        ? Math.min(100, Math.max(2, (estimatedUsed / maxCtx) * 100))
+                        : 0;
+                    const isNearLimit = maxCtx > 0 && estimatedUsed / maxCtx >= 0.88;
+
+                    return (
+                      <section className="p-4 space-y-3">
+                        <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted">
+                          <SlidersHorizontal
+                            className="w-3.5 h-3.5"
+                            strokeWidth={1.6}
+                          />
+                          <span>Контекст и параметры</span>
                         </div>
-                      </div>
-                      <div className="rounded-md bg-canvas border border-hairline px-2.5 py-2">
-                        <div className="text-[11px] text-muted">Контекст</div>
-                        <div className="text-[13px] font-mono text-primary mt-0.5">
-                          {generation.contextLength}
-                        </div>
-                      </div>
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={onOpenGenerationSettings}
-                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
-                    >
-                      Параметры генерации…
-                    </button>
-                  </section>
+                        <div className="rounded-[9px] bg-surface border border-hairline px-3 py-2.5 space-y-2">
+                          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                            <span className="text-muted">
+                              Заполнение контекста
+                            </span>
+                            <span
+                              className={[
+                                "font-mono tabular-nums",
+                                isNearLimit ? "text-danger" : "text-accent",
+                              ].join(" ")}
+                            >
+                              {formatCompactTokens(estimatedUsed)} /{" "}
+                              {formatCompactTokens(maxCtx)}
+                            </span>
+                          </div>
+                          <div className="w-full h-1 rounded-full bg-white/[0.08] overflow-hidden">
+                            <div
+                              style={{ width: `${fillPct}%` }}
+                              className={[
+                                "h-full rounded-full transition-[width] duration-300",
+                                isNearLimit ? "bg-danger" : "bg-accent",
+                              ].join(" ")}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="rounded-[9px] bg-surface border border-hairline px-3 py-2">
+                            <div className="text-[11px] text-muted">
+                              Temperature
+                            </div>
+                            <div className="text-[13.5px] font-mono text-primary mt-0.5 tabular-nums">
+                              {generation.temperature.enabled
+                                ? generation.temperature.value.toFixed(2)
+                                : "Выкл"}
+                            </div>
+                          </div>
+                          <div className="rounded-[9px] bg-surface border border-hairline px-3 py-2">
+                            <div className="text-[11px] text-muted">
+                              Max tokens
+                            </div>
+                            <div className="text-[13.5px] font-mono text-primary mt-0.5 tabular-nums">
+                              {generation.max_tokens.enabled
+                                ? generation.max_tokens.value
+                                : "Авто"}
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={onOpenGenerationSettings}
+                          className="w-full h-8 px-2.5 rounded-[8px] bg-[#161618] hover:bg-[#1B1B1F] border border-hairline hover:border-accent/35 text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
+                        >
+                          Параметры генерации…
+                        </button>
+                      </section>
+                    );
+                  })()}
                 </div>
   );
 
@@ -752,12 +997,23 @@ export function InspectorDrawer({
         <AnimatePresence initial={false}>
           {isOpen && (
             <motion.aside
-              aria-label="Инспектор персонажа и параметров"
+              aria-label={
+                isStoryMode
+                  ? "Инспектор Истории"
+                  : isGmMode
+                    ? "Консоль Мастера"
+                    : "Инспектор персонажа и параметров"
+              }
               initial={{ width: 0, opacity: 0 }}
               animate={{ width: targetWidth, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
               transition={SPRING_PANEL}
-              className="shrink-0 bg-recessed border-l border-hairline flex flex-col overflow-hidden"
+              className={[
+                "shrink-0 border-l flex flex-col overflow-hidden",
+                isStoryMode
+                  ? "bg-story-rail border-story-border"
+                  : "bg-recessed border-hairline",
+              ].join(" ")}
             >
               <motion.div
                 initial={{ x: 16, opacity: 0 }}
@@ -765,9 +1021,11 @@ export function InspectorDrawer({
                 exit={{ x: 12, opacity: 0 }}
                 transition={SPRING_PANEL}
                 className={
-                  isWideConsole
-                    ? "w-[340px] shrink-0 h-full flex flex-col"
-                    : "w-[296px] shrink-0 h-full flex flex-col"
+                  isStoryMode
+                    ? "w-[308px] shrink-0 h-full flex flex-col"
+                    : isGmMode
+                      ? "w-[340px] shrink-0 h-full flex flex-col"
+                      : "w-[296px] shrink-0 h-full flex flex-col"
                 }
               >
                 {inspectorInnerContent}
