@@ -334,7 +334,7 @@ export function App() {
         setIsCommandPaletteOpen((prev) => !prev);
       } else if (
         (e.key === "." || e.code === "Period") &&
-        activeChat?.mode === "story"
+        (activeChat?.mode === "story" || activeChat?.mode === "gm")
       ) {
         e.preventDefault();
         setIsInspectorOpen((prev) => {
@@ -342,7 +342,12 @@ export function App() {
           if (next && !isCompact && window.innerWidth < 1280) {
             setIsSidebarOpen(false);
           }
-          if (next && !isCompact && window.innerWidth < 1120) {
+          if (
+            next &&
+            !isCompact &&
+            activeChat?.mode === "story" &&
+            window.innerWidth < 1120
+          ) {
             setIsStoryOutlineOpen(false);
           }
           return next;

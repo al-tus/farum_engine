@@ -76,6 +76,38 @@ function formatCompactTokens(n: number): string {
   return String(n);
 }
 
+function ArchivistCountBookIcon({ count }: { count: number }) {
+  const display = count > 99 ? "99" : String(count);
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className="w-[18px] h-[18px]"
+    >
+      <path
+        d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <text
+        x="12.3"
+        y="9.7"
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="var(--accent)"
+        fontSize={count > 9 ? "8.5" : "10.5"}
+        fontWeight="700"
+        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+      >
+        {display}
+      </text>
+    </svg>
+  );
+}
+
 export function ChatHeader({
   isCompact = false,
   onOpenSidebar,
@@ -138,12 +170,24 @@ export function ChatHeader({
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
   const [isStoryHelpOpen, setIsStoryHelpOpen] = useState(false);
   const [isStoryMoreOpen, setIsStoryMoreOpen] = useState(false);
+  const [isGmHelpOpen, setIsGmHelpOpen] = useState(false);
+  const [isGmMoreOpen, setIsGmMoreOpen] = useState(false);
   const viewMenuRef = useRef<HTMLDivElement>(null);
   const storyHelpRef = useRef<HTMLDivElement>(null);
   const storyMoreRef = useRef<HTMLDivElement>(null);
+  const gmHelpRef = useRef<HTMLDivElement>(null);
+  const gmMoreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isViewMenuOpen && !isStoryHelpOpen && !isStoryMoreOpen) return;
+    if (
+      !isViewMenuOpen &&
+      !isStoryHelpOpen &&
+      !isStoryMoreOpen &&
+      !isGmHelpOpen &&
+      !isGmMoreOpen
+    ) {
+      return;
+    }
     const handlePointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
@@ -169,12 +213,30 @@ export function ChatHeader({
         setIsRenamingInSheet(false);
         setConfirmDelete(false);
       }
+      if (
+        isGmHelpOpen &&
+        gmHelpRef.current &&
+        !gmHelpRef.current.contains(target)
+      ) {
+        setIsGmHelpOpen(false);
+      }
+      if (
+        isGmMoreOpen &&
+        gmMoreRef.current &&
+        !gmMoreRef.current.contains(target)
+      ) {
+        setIsGmMoreOpen(false);
+        setIsRenamingInSheet(false);
+        setConfirmDelete(false);
+      }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsViewMenuOpen(false);
         setIsStoryHelpOpen(false);
         setIsStoryMoreOpen(false);
+        setIsGmHelpOpen(false);
+        setIsGmMoreOpen(false);
         setIsRenamingInSheet(false);
         setConfirmDelete(false);
       }
@@ -185,7 +247,13 @@ export function ChatHeader({
       window.removeEventListener("mousedown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isViewMenuOpen, isStoryHelpOpen, isStoryMoreOpen]);
+  }, [
+    isViewMenuOpen,
+    isStoryHelpOpen,
+    isStoryMoreOpen,
+    isGmHelpOpen,
+    isGmMoreOpen,
+  ]);
 
   const activeProfile =
     settings.connections.profiles.find(
@@ -201,7 +269,6 @@ export function ChatHeader({
   );
   const isGmMode = activeChat?.mode === "gm";
   const isStoryMode = activeChat?.mode === "story";
-  const hasCodexAndXRay = isGmMode || isStoryMode;
   const hasContextPreview = contextPreview !== null;
   const usedTokens = contextPreview?.totalEstimatedTokens ?? 0;
   const maxTokens =
@@ -1703,8 +1770,441 @@ export function ChatHeader({
     );
   }
 
+  // Dedicated Desktop GM Campaign Header
+  if (!isCompact && isGmMode) {
+    return (
+      <>
+        <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-3 sm:px-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <h1
+              title={title}
+              className="text-[14.5px] font-semibold tracking-[-0.01em] text-primary truncate min-w-[72px]"
+            >
+              {title}
+            </h1>
+
+            <span className="text-[10px] font-mono text-accent bg-accent-surface border border-accent/35 rounded-[5px] px-1.5 py-0.5 shrink-0 leading-none">
+              GM
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* How GM mode works (?) popover */}
+            <div ref={gmHelpRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsGmHelpOpen((v) => !v);
+                  setIsGmMoreOpen(false);
+                }}
+                aria-expanded={isGmHelpOpen}
+                aria-label="Как работает режим Ведущего"
+                title="Как работает режим Ведущего"
+                className={[
+                  "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+                  isGmHelpOpen
+                    ? "bg-accent-surface border-accent/40 text-accent"
+                    : "border-transparent hover:border-hairline text-secondary hover:text-primary hover:bg-surface",
+                ].join(" ")}
+              >
+                <CircleHelp className="w-4 h-4" strokeWidth={1.7} />
+              </button>
+
+              <AnimatePresence>
+                {isGmHelpOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                    transition={SPRING_POP}
+                    className="absolute right-0 top-[calc(100%+6px)] w-[312px] rounded-[12px] bg-surface border border-hairline shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-3.5 space-y-3 z-50"
+                  >
+                    <div className="text-[12.5px] font-semibold text-primary">
+                      Как работает режим Ведущего
+                    </div>
+                    <ol className="space-y-2.5 text-[12px] leading-[1.5] text-secondary">
+                      <li className="flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                          1
+                        </span>
+                        <span>
+                          <strong className="text-primary font-medium">
+                            Консоль Ведущего{" "}
+                            <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
+                              Ctrl+.
+                            </kbd>
+                          </strong>{" "}
+                          — открывает сцену, Ширму и рентген контекста модели.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                          2
+                        </span>
+                        <span>
+                          <strong className="text-primary font-medium">
+                            Живой Кодекс
+                          </strong>{" "}
+                          — карточки персонажей, локаций и фактов мира, которые подаются в контекст сцены.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                          3
+                        </span>
+                        <span>
+                          <strong className="text-primary font-medium">
+                            Архивариус и{" "}
+                            <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
+                              OOC
+                            </kbd>
+                          </strong>{" "}
+                          — Архивариус собирает правки хроники для проверки вслепую, а переключатель OOC в поле ввода передаёт указания вне роли.
+                        </span>
+                      </li>
+                    </ol>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Unified Archivist control */}
+            {pendingPatchesCount > 0 && onOpenArchivistReview ? (
+              <motion.button
+                key="gm-archivist-badge"
+                type="button"
+                data-press="none"
+                onClick={onOpenArchivistReview}
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_POP}
+                title={`Память: +${pendingPatchesCount} — проверить предложения Архивариуса`}
+                aria-label={`Память Архивариуса: ${pendingPatchesCount} предложений`}
+                className="w-8 h-8 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-primary inline-flex items-center justify-center cursor-pointer transition-colors shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+              >
+                <ArchivistCountBookIcon count={pendingPatchesCount} />
+              </motion.button>
+            ) : (
+              <button
+                type="button"
+                disabled={isArchivingActiveChat}
+                onClick={() => void runArchivist({ type: "sinceLastSync" })}
+                title={
+                  isArchivingActiveChat
+                    ? "Синхронизация памяти Архивариуса…"
+                    : "Синхронизировать память Архивариуса"
+                }
+                aria-label="Синхронизировать память Архивариуса"
+                className="w-8 h-8 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-secondary hover:text-primary inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-55 shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+              >
+                {isArchivingActiveChat ? (
+                  <Loader2
+                    className="w-4 h-4 animate-spin text-accent"
+                    strokeWidth={1.7}
+                  />
+                ) : (
+                  <BookMarked className="w-4 h-4" strokeWidth={1.6} />
+                )}
+              </button>
+            )}
+
+            {/* Codex ghost button */}
+            {onOpenCodex && (
+              <button
+                type="button"
+                onClick={onOpenCodex}
+                title="Открыть Живой Кодекс"
+                aria-label="Живой Кодекс"
+                className="h-8 px-2.5 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+              >
+                <BookOpen className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span className="hidden sm:inline">Кодекс</span>
+              </button>
+            )}
+
+            {/* GM Console toggle */}
+            <button
+              type="button"
+              onClick={onToggleInspector}
+              aria-pressed={isInspectorOpen}
+              aria-label={
+                isInspectorOpen
+                  ? "Скрыть консоль Ведущего"
+                  : "Открыть консоль Ведущего"
+              }
+              title={
+                isInspectorOpen
+                  ? "Скрыть консоль Ведущего (Ctrl+.)"
+                  : "Открыть консоль Ведущего (Ctrl+.)"
+              }
+              className={[
+                "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+                isInspectorOpen
+                  ? "bg-accent-surface border-accent/45 text-accent"
+                  : "border-hairline bg-surface hover:bg-elevated text-primary",
+              ].join(" ")}
+            >
+              <PanelRight className="w-3.5 h-3.5" strokeWidth={1.7} />
+              <span className="hidden md:inline">Консоль</span>
+            </button>
+
+            {/* GM overflow menu */}
+            <div ref={gmMoreRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsGmMoreOpen((v) => !v);
+                  setIsGmHelpOpen(false);
+                  setIsRenamingInSheet(false);
+                  setConfirmDelete(false);
+                }}
+                aria-expanded={isGmMoreOpen}
+                aria-label="Меню кампании"
+                title="Меню кампании"
+                className={[
+                  "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+                  isGmMoreOpen
+                    ? "bg-accent-surface border-accent/40 text-accent"
+                    : "border-transparent text-secondary hover:text-primary hover:bg-surface",
+                ].join(" ")}
+              >
+                <MoreHorizontal className="w-4 h-4" strokeWidth={1.7} />
+              </button>
+
+              <AnimatePresence>
+                {isGmMoreOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                    transition={SPRING_POP}
+                    className="absolute right-0 top-[calc(100%+6px)] w-[264px] rounded-[12px] bg-surface border border-hairline shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-1.5 space-y-0.5 z-50"
+                  >
+                    {isRenamingInSheet && activeChat ? (
+                      <div className="p-2 space-y-2">
+                        <span className="text-[11px] font-medium text-muted block">
+                          Новое название кампании
+                        </span>
+                        <input
+                          type="text"
+                          autoFocus
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && renameDraft.trim()) {
+                              e.preventDefault();
+                              void renameChat(activeChat.id, renameDraft.trim());
+                              setIsRenamingInSheet(false);
+                              setIsGmMoreOpen(false);
+                            } else if (e.key === "Escape") {
+                              setIsRenamingInSheet(false);
+                            }
+                          }}
+                          className="w-full h-8 px-2.5 rounded-[7px] bg-canvas border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
+                        />
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setIsRenamingInSheet(false)}
+                            className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-muted hover:text-primary cursor-pointer"
+                          >
+                            Отмена
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!renameDraft.trim()}
+                            onClick={() => {
+                              if (!renameDraft.trim()) return;
+                              void renameChat(activeChat.id, renameDraft.trim());
+                              setIsRenamingInSheet(false);
+                              setIsGmMoreOpen(false);
+                            }}
+                            className="h-7 px-2.5 rounded-[6px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent disabled:opacity-40 cursor-pointer"
+                          >
+                            Сохранить
+                          </button>
+                        </div>
+                      </div>
+                    ) : confirmDelete && activeChat ? (
+                      <div className="p-2 space-y-2">
+                        <p className="text-[12px] leading-[1.45] text-primary">
+                          Удалить «{title}» со всеми сообщениями и Кодексом?
+                        </p>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(false)}
+                            className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-muted hover:text-primary cursor-pointer"
+                          >
+                            Отмена
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDelete(false);
+                              setIsGmMoreOpen(false);
+                              void deleteChat(activeChat.id);
+                            }}
+                            className="h-7 px-2.5 rounded-[6px] bg-danger text-[11.5px] font-semibold text-white hover:opacity-90 cursor-pointer"
+                          >
+                            Удалить
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div
+                          title={rawModelName}
+                          className="px-2.5 py-1.5 text-[11px] font-mono text-muted truncate border-b border-hairline mb-1"
+                        >
+                          Модель: {modelName}
+                        </div>
+
+                        {onOpenXRay && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsGmMoreOpen(false);
+                              onOpenXRay();
+                            }}
+                            className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center justify-between gap-2 cursor-pointer text-left"
+                          >
+                            <span className="inline-flex items-center gap-2.5">
+                              <Activity
+                                className="w-3.5 h-3.5 text-muted"
+                                strokeWidth={1.6}
+                              />
+                              <span>Контекст модели</span>
+                            </span>
+                            <span className="text-[11px] font-mono text-muted tabular-nums">
+                              {hasContextPreview
+                                ? formatCompactTokens(usedTokens)
+                                : "—"}{" "}
+                              / {formatCompactTokens(maxTokens)}
+                            </span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={isArchivingActiveChat}
+                          onClick={() => {
+                            setIsGmMoreOpen(false);
+                            void runArchivist({ type: "sinceLastSync" });
+                          }}
+                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left disabled:opacity-55"
+                        >
+                          {isArchivingActiveChat ? (
+                            <Loader2
+                              className="w-3.5 h-3.5 animate-spin text-accent shrink-0"
+                              strokeWidth={1.6}
+                            />
+                          ) : (
+                            <Sparkles
+                              className="w-3.5 h-3.5 text-muted shrink-0"
+                              strokeWidth={1.6}
+                            />
+                          )}
+                          <span>
+                            {isArchivingActiveChat
+                              ? "Синхронизация…"
+                              : "Синхронизировать память"}
+                          </span>
+                        </button>
+
+                        <div className="my-1 border-t border-hairline" />
+
+                        {activeChat && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRenameDraft(title);
+                              setIsRenamingInSheet(true);
+                            }}
+                            className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
+                          >
+                            <Pencil
+                              className="w-3.5 h-3.5 text-muted"
+                              strokeWidth={1.6}
+                            />
+                            <span>Переименовать кампанию</span>
+                          </button>
+                        )}
+
+                        {activeChat && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsGmMoreOpen(false);
+                              void exportChat(activeChat.id);
+                            }}
+                            className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
+                          >
+                            <Download
+                              className="w-3.5 h-3.5 text-muted"
+                              strokeWidth={1.6}
+                            />
+                            <span>Экспорт кампании</span>
+                          </button>
+                        )}
+
+                        {activeChat && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(true)}
+                            className="w-full h-8 px-2.5 rounded-[7px] hover:bg-danger-subtle text-[12.5px] text-danger flex items-center gap-2.5 cursor-pointer text-left"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                            <span>Удалить кампанию</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </header>
+
+        {archivistError && (
+          <div
+            role="alert"
+            className="shrink-0 border-b border-danger/35 bg-danger-subtle px-3 sm:px-4 py-2 flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 min-w-0 text-[12px] text-primary">
+              <AlertCircle
+                className="w-3.5 h-3.5 text-danger shrink-0"
+                strokeWidth={1.7}
+              />
+              <span className="truncate">{archivistError}</span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {onOpenArchivistSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenArchivistSettings}
+                  className="h-6 px-2 rounded-[var(--radius-sm)] bg-surface border border-danger/35 text-[11px] text-primary hover:border-danger/60 cursor-pointer"
+                >
+                  Настроить Архивариуса
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clearArchivistError}
+                className="h-6 px-2 rounded-[var(--radius-sm)] text-[11px] text-secondary hover:text-primary cursor-pointer"
+              >
+                Скрыть
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
-    <>
     <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3">
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
         {isCompact && onOpenSidebar && (
@@ -1722,18 +2222,6 @@ export function ChatHeader({
           {title}
         </h1>
 
-        {isGmMode && (
-          <span className="text-[10px] font-mono text-accent bg-accent-surface border border-accent/35 rounded-full px-1.5 py-0.5 shrink-0 leading-none">
-            GM
-          </span>
-        )}
-
-        {isStoryMode && (
-          <span className="text-[10px] font-mono text-accent bg-accent-surface border border-accent/35 rounded-full px-1.5 py-0.5 shrink-0 leading-none">
-            История
-          </span>
-        )}
-
         <span
           title={rawModelName}
           className="hidden sm:inline-block text-[11.5px] font-mono text-muted bg-surface border border-hairline rounded-[6px] px-2.5 py-0.5 truncate max-w-[180px] md:max-w-[240px]"
@@ -1743,90 +2231,6 @@ export function ChatHeader({
       </div>
 
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <AnimatePresence>
-          {isGmMode && pendingPatchesCount > 0 && onOpenArchivistReview && (
-            <motion.button
-              key="archivist-badge"
-              type="button"
-              data-press="none"
-              onClick={onOpenArchivistReview}
-              initial={{ opacity: 0, scale: 0.88 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.88 }}
-              whileTap={{ scale: 0.95 }}
-              transition={SPRING_POP}
-              title="Проверить предложения Архивариуса"
-              className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-accent/35 bg-accent-surface hover:bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <BookMarked className="w-3.5 h-3.5" strokeWidth={1.6} />
-              <span className="hidden sm:inline">Память:</span>
-              <span>+{pendingPatchesCount}</span>
-            </motion.button>
-          )}
-        </AnimatePresence>
-
-        {isGmMode && (
-          <button
-            type="button"
-            disabled={isArchivingActiveChat}
-            onClick={() => void runArchivist({ type: "sinceLastSync" })}
-            title="Синхронизировать память Архивариуса"
-            aria-label="Синхронизировать память Архивариуса"
-            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-input-bg)] hover:border-accent/40 text-[12px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-55"
-          >
-            {isArchivingActiveChat ? (
-              <Loader2 className="w-[13px] h-[13px] animate-spin text-accent shrink-0" strokeWidth={1.6} />
-            ) : (
-              <Sparkles className="w-[13px] h-[13px] text-secondary shrink-0" strokeWidth={1.6} />
-            )}
-            <span className="hidden md:inline">
-              {isArchivingActiveChat ? "Синхронизация…" : "Синхронизировать"}
-            </span>
-          </button>
-        )}
-
-        {isStoryMode && onOpenStylePassport && (
-          <button
-            type="button"
-            onClick={onOpenStylePassport}
-            title="Открыть Стилевой паспорт и настройки POV"
-            aria-label="Стилевой паспорт"
-            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-input-bg)] hover:border-accent/40 text-[12px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
-          >
-            <Feather className="w-[13px] h-[13px] text-secondary" strokeWidth={1.6} />
-            <span className="hidden sm:inline">Стиль</span>
-          </button>
-        )}
-
-        {hasCodexAndXRay && onOpenCodex && (
-          <button
-            type="button"
-            onClick={onOpenCodex}
-            title="Открыть Живой Кодекс"
-            aria-label="Живой Кодекс"
-            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-input-bg)] hover:border-accent/40 text-[12px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
-          >
-            <BookOpen className="w-[13px] h-[13px] text-secondary" strokeWidth={1.6} />
-            <span className="hidden sm:inline">Кодекс</span>
-          </button>
-        )}
-
-        {hasCodexAndXRay && onOpenXRay && (
-          <button
-            type="button"
-            onClick={onOpenXRay}
-            title="Открыть контекст"
-            aria-label="Контекст"
-            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-input-bg)] hover:border-accent/40 text-[11.5px] font-mono text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
-          >
-            <Activity className="w-[13px] h-[13px]" strokeWidth={1.7} />
-            <span className="hidden sm:inline">
-              {hasContextPreview ? formatCompactTokens(usedTokens) : "—"} /{" "}
-              {formatCompactTokens(maxTokens)}
-            </span>
-          </button>
-        )}
-
         <button
           type="button"
           onClick={onToggleInspector}
@@ -1845,36 +2249,5 @@ export function ChatHeader({
         </button>
       </div>
     </header>
-
-    {isGmMode && archivistError && (
-      <div
-        role="alert"
-        className="shrink-0 border-b border-danger/35 bg-danger-subtle px-3 sm:px-4 py-2 flex items-center justify-between gap-3"
-      >
-        <div className="flex items-center gap-2 min-w-0 text-[12px] text-primary">
-          <AlertCircle className="w-3.5 h-3.5 text-danger shrink-0" strokeWidth={1.7} />
-          <span className="truncate">{archivistError}</span>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {onOpenArchivistSettings && (
-            <button
-              type="button"
-              onClick={onOpenArchivistSettings}
-              className="h-6 px-2 rounded-[var(--radius-sm)] bg-surface border border-danger/35 text-[11px] text-primary hover:border-danger/60 cursor-pointer"
-            >
-              Настроить Архивариуса
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={clearArchivistError}
-            className="h-6 px-2 rounded-[var(--radius-sm)] text-[11px] text-secondary hover:text-primary cursor-pointer"
-          >
-            Скрыть
-          </button>
-        </div>
-      </div>
-    )}
-    </>
   );
 }

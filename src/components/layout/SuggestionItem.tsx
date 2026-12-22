@@ -1,14 +1,13 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { useCanHover } from "../../hooks/useCanHover";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import type { ReplySuggestion } from "../../types";
-
-const COLLAPSED_HEIGHT = 40;
 
 interface SuggestionItemProps {
   suggestion: ReplySuggestion;
   index: number;
   onSelect: (text: string) => void;
   buttonRef?: (el: HTMLButtonElement | null) => void;
+  disableClamp?: boolean;
 }
 
 export function SuggestionItem({
@@ -16,18 +15,26 @@ export function SuggestionItem({
   index,
   onSelect,
   buttonRef,
+  disableClamp = false,
 }: SuggestionItemProps) {
-  const canHover = useCanHover();
   const textRef = useRef<HTMLParagraphElement>(null);
-  const [fullHeight, setFullHeight] = useState<number>(COLLAPSED_HEIGHT);
-  const [isHovered, setIsHovered] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    setIsExpanded(false);
+  }, [suggestion.text]);
 
   useLayoutEffect(() => {
+    if (disableClamp) {
+      setIsOverflowing(false);
+      return;
+    }
     const el = textRef.current;
-    if (!el) return;
+    if (!el || isExpanded) return;
 
     const measure = () => {
-      setFullHeight(el.scrollHeight);
+      setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
     };
 
     measure();
@@ -35,88 +42,69 @@ export function SuggestionItem({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [suggestion.text]);
+  }, [suggestion.text, disableClamp, isExpanded]);
 
-  const isOverflowing = canHover && fullHeight > COLLAPSED_HEIGHT + 2;
+  const showToggle = !disableClamp && (isOverflowing || isExpanded);
 
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      data-press="none"
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect(suggestion.text);
-      }}
-      onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") {
-          setIsHovered(true);
-        }
-      }}
-      onPointerLeave={(e) => {
-        if (e.pointerType === "mouse") {
-          setIsHovered(false);
-        }
-      }}
-      onFocus={(e) => {
-        if (e.currentTarget.matches(":focus-visible")) {
-          setIsHovered(true);
-        }
-      }}
-      onBlur={() => setIsHovered(false)}
+    <div
       style={{ animationDelay: `${index * 90}ms` }}
-      className={[
-        "animate-suggestion-glide group w-full text-left rounded-[10px] px-3.5 py-2.5 border flex items-stretch gap-3 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent",
-        index === 0
-          ? "bg-accent-surface/85 hover:bg-accent-surface border-accent/35 hover:border-accent/55"
-          : "bg-surface/95 hover:bg-accent-surface/75 border-hairline hover:border-accent/40",
-      ].join(" ")}
+      className="animate-suggestion-glide group w-full rounded-[10px] border bg-surface/[0.97] hover:bg-accent-surface/90 border-hairline hover:border-accent/45 focus-within:border-accent/50 transition-colors duration-150"
     >
-      <div className="flex-1 min-w-0">
-        <div className="text-[11.5px] font-medium tracking-wide text-accent/90 group-hover:text-accent transition-colors duration-150 mb-0.5">
+      <button
+        ref={buttonRef}
+        type="button"
+        data-press="none"
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(suggestion.text);
+        }}
+        className={[
+          "w-full text-left px-3.5 py-2.5 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:ring-inset rounded-[10px]",
+          showToggle ? "pb-1.5" : "",
+        ].join(" ")}
+      >
+        <div className="text-[11.5px] font-medium tracking-wide text-accent/90 group-hover:text-accent transition-colors duration-150 mb-1">
           {suggestion.label}
         </div>
 
-        <div
-          className="relative overflow-hidden"
-          style={{
-            height: isOverflowing
-              ? isHovered
-                ? `${fullHeight}px`
-                : `${COLLAPSED_HEIGHT}px`
-              : "auto",
-            transition: isOverflowing
-              ? "height 280ms cubic-bezier(0.22, 1, 0.36, 1)"
-              : undefined,
-          }}
+        <p
+          ref={textRef}
+          className={[
+            "text-[13.5px] leading-[20px] text-primary/90 [overflow-wrap:anywhere]",
+            !disableClamp && !isExpanded ? "line-clamp-3" : "",
+          ].join(" ")}
         >
-          <p
-            ref={textRef}
-            className="text-[13.5px] leading-[20px] text-primary/90 [overflow-wrap:anywhere]"
-          >
-            {suggestion.text}
-          </p>
+          {suggestion.text}
+        </p>
+      </button>
 
-          {isOverflowing && (
-            <span
-              aria-hidden="true"
-              style={{
-                background: isHovered
-                  ? "transparent"
-                  : index === 0
-                    ? "linear-gradient(to right, rgba(27, 23, 16, 0) 0%, rgba(27, 23, 16, 0.92) 42%, rgba(27, 23, 16, 0.98) 100%)"
-                    : "linear-gradient(to right, rgba(17, 17, 19, 0) 0%, rgba(17, 17, 19, 0.92) 42%, rgba(17, 17, 19, 0.98) 100%)",
-              }}
-              className={[
-                "absolute bottom-0 right-0 pl-8 pr-0.5 h-[20px] leading-[20px] text-[13.5px] text-primary/70 pointer-events-none transition-opacity duration-200 select-none",
-                isHovered ? "opacity-0" : "opacity-100",
-              ].join(" ")}
-            >
-              ...
-            </span>
-          )}
+      {showToggle && (
+        <div className="px-3.5 pb-2 -mt-0.5 flex justify-end">
+          <button
+            type="button"
+            data-press="none"
+            aria-expanded={isExpanded}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsExpanded((v) => !v);
+            }}
+            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted hover:text-accent transition-colors cursor-pointer rounded px-1.5 py-0.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          >
+            {isExpanded ? (
+              <>
+                <span>Свернуть</span>
+                <ChevronUp className="w-3 h-3" strokeWidth={1.8} />
+              </>
+            ) : (
+              <>
+                <span>Развернуть</span>
+                <ChevronDown className="w-3 h-3" strokeWidth={1.8} />
+              </>
+            )}
+          </button>
         </div>
-      </div>
-    </button>
+      )}
+    </div>
   );
 }

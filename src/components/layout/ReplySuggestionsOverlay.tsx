@@ -153,12 +153,11 @@ export function ReplySuggestionsOverlay({
           key="black-sun-suggestions-overlay"
           role="region"
           aria-label="Варианты ответа"
-          onClick={onClose}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: 0.24 } }}
           exit={{ opacity: 0, transition: DOME_EXIT_TRANSITION }}
           style={{ paddingBottom: `${bottomOffset}px` }}
-          className="absolute inset-x-0 bottom-0 z-10 pt-24 sm:pt-48 px-3 sm:px-6 flex flex-col justify-end max-h-[calc(100%-48px)]"
+          className="absolute inset-x-0 bottom-0 z-10 pt-10 sm:pt-14 px-3 sm:px-6 flex flex-col justify-end max-h-[calc(100%-48px)] pointer-events-none"
         >
           {/* Seamless multi-stop radial dome ("Black Sun Rise") — zero backdrop-filter to avoid layer seams */}
           <motion.div
@@ -206,7 +205,7 @@ export function ReplySuggestionsOverlay({
           </motion.div>
 
           {/* Suggestions Content Column aligned to Composer width */}
-          <div className="relative z-10 w-full max-w-[var(--reading-max-width)] mx-auto pb-3">
+          <div className="relative z-10 w-full max-w-[var(--reading-max-width)] mx-auto pb-3 pointer-events-auto">
             <AnimatePresence mode="wait" initial={false}>
               {isLoading ? (
                 <motion.div
@@ -356,6 +355,7 @@ export function ReplySuggestionsOverlay({
                           suggestion={currentSuggestion}
                           index={0}
                           onSelect={onSelect}
+                          disableClamp={true}
                         />
                       </motion.div>
                     </AnimatePresence>
@@ -370,37 +370,44 @@ export function ReplySuggestionsOverlay({
                   transition={{ duration: 0.16 }}
                   className="space-y-1"
                 >
-                  {/* Quiet top-right control strip directly above first option */}
+                  {/* Quiet top-right control capsule directly above first option */}
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center justify-end gap-1 px-1 opacity-55 hover:opacity-100 touch-ui:opacity-100 transition-opacity duration-150"
+                    className="flex items-center justify-end pointer-events-none"
                   >
-                    <button
-                      type="button"
-                      data-press="none"
-                      onClick={onRefresh}
-                      title="Сгенерировать 3 новых варианта"
-                      aria-label="Перегенерировать варианты"
-                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="pointer-events-auto inline-flex items-center gap-0.5 p-0.5 rounded-[8px] bg-canvas/95 border border-hairline/80 shadow-[0_2px_10px_rgba(0,0,0,0.6)]"
                     >
-                      <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
-                    </button>
-                    <button
-                      type="button"
-                      data-press="none"
-                      onClick={onClose}
-                      title="Закрыть подсказки (Esc)"
-                      aria-label="Закрыть подсказки"
-                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-                    >
-                      <X className="w-3.5 h-3.5" strokeWidth={1.6} />
-                    </button>
+                      <button
+                        type="button"
+                        data-press="none"
+                        onClick={onRefresh}
+                        title="Сгенерировать 3 новых варианта"
+                        aria-label="Перегенерировать варианты"
+                        className="w-6 h-6 rounded-[6px] text-secondary hover:text-primary hover:bg-surface flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      </button>
+                      <button
+                        type="button"
+                        data-press="none"
+                        onClick={onClose}
+                        title="Закрыть подсказки (Esc)"
+                        aria-label="Закрыть подсказки"
+                        className="w-6 h-6 rounded-[6px] text-secondary hover:text-primary hover:bg-surface flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      </button>
+                    </div>
                   </motion.div>
 
-                  <div key={generationId} className="space-y-1.5">
+                  <div
+                    key={generationId}
+                    className="max-h-[min(50vh,460px)] overflow-y-auto overscroll-contain pr-0.5 space-y-1.5"
+                  >
                     {suggestions.map((item, idx) => (
                       <SuggestionItem
                         key={`${generationId}-${idx}`}
