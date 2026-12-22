@@ -802,6 +802,7 @@ interface StoryDocumentCanvasProps {
   fontSize?: 16 | 18 | 20;
   isOutlineOpen?: boolean;
   isZenMode?: boolean;
+  onActiveSceneChange?: (sceneId: string | null) => void;
 }
 
 export function StoryDocumentCanvas({
@@ -813,6 +814,7 @@ export function StoryDocumentCanvas({
   fontSize = 18,
   isOutlineOpen = false,
   isZenMode = false,
+  onActiveSceneChange,
 }: StoryDocumentCanvasProps = {}) {
   const { settings } = useSettings();
   const tts = useTts();
@@ -848,6 +850,7 @@ export function StoryDocumentCanvas({
   const lastValidSelectionRef = useRef<ChapterSelectionState | null>(null);
   const [activeSpanId, setActiveSpanId] = useState<string | null>(null);
   const [selection, setSelection] = useState<ChapterSelectionState | null>(null);
+  const [focusedOutlineSceneId, setFocusedOutlineSceneId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("saved");
   const lastFailedSaveRef = useRef<{ sceneId: string; json: string; text: string } | null>(null);
   const newChapterFormRef = useRef<HTMLDivElement | null>(null);
@@ -901,6 +904,7 @@ export function StoryDocumentCanvas({
   useEffect(() => {
     setActiveSpanId(null);
     setSelection(null);
+    setFocusedOutlineSceneId(null);
     setGeneratingSceneId(null);
     setLiveAnnouncement("");
     setExpandedFoldedScenes({});
@@ -1336,7 +1340,14 @@ export function StoryDocumentCanvas({
   const isTtsLoadingForSpan = isTtsActiveForSpan && tts.status === "loading";
 
   const activeSceneIdForOutline =
-    selection?.sceneId ?? sortedScenes[sortedScenes.length - 1]?.id ?? null;
+    selection?.sceneId ??
+    focusedOutlineSceneId ??
+    sortedScenes[sortedScenes.length - 1]?.id ??
+    null;
+
+  useEffect(() => {
+    onActiveSceneChange?.(activeSceneIdForOutline);
+  }, [activeSceneIdForOutline, onActiveSceneChange]);
 
   const totalManuscriptWords = useMemo(
     () =>
@@ -1402,6 +1413,7 @@ export function StoryDocumentCanvas({
   }, [activeSpan, isGenerating, handleSwitchSwipe]);
 
   const handleScrollToScene = useCallback((sceneId: string) => {
+    setFocusedOutlineSceneId(sceneId);
     const el = sectionRefs.current.get(sceneId);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });

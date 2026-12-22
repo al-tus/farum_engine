@@ -52,6 +52,7 @@ interface InspectorDrawerProps {
   onChangeGmTab?: (tab: GmInspectorTab) => void;
   activeStoryTab?: StoryInspectorTab;
   onChangeStoryTab?: (tab: StoryInspectorTab) => void;
+  activeStorySceneId?: string | null;
   onOpenCodex?: (
     entryId?: string | null,
     createType?: CodexEntryType | null
@@ -71,6 +72,7 @@ export function InspectorDrawer({
   onChangeGmTab,
   activeStoryTab = "style",
   onChangeStoryTab,
+  activeStorySceneId = null,
   onOpenCodex,
   onOpenArchivistReview,
   onOpenArchivistSettings,
@@ -304,6 +306,7 @@ export function InspectorDrawer({
     <InspectorStoryConsole
       activeTab={activeStoryTab}
       onChangeTab={(tab) => onChangeStoryTab?.(tab)}
+      focusedSceneId={activeStorySceneId}
       onOpenCodex={(entryId, createType) => onOpenCodex?.(entryId, createType)}
       onOpenGenerationSettings={onOpenGenerationSettings}
     />

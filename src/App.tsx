@@ -64,6 +64,9 @@ export function App() {
   const [gmInspectorTab, setGmInspectorTab] = useState<GmInspectorTab>("scene");
   const [storyInspectorTab, setStoryInspectorTab] =
     useState<StoryInspectorTab>("style");
+  const [storyActiveSceneId, setStoryActiveSceneId] = useState<string | null>(
+    null
+  );
   const [codexModalState, setCodexModalState] = useState<{
     isOpen: boolean;
     entryId?: string | null;
@@ -247,7 +250,8 @@ export function App() {
     if (!activeChat) {
       setIsInspectorOpen(false);
     }
-  }, [activeChat]);
+    setStoryActiveSceneId(null);
+  }, [activeChat?.id]);
 
   useEffect(() => {
     if (prevCompactRef.current !== isCompact) {
@@ -450,6 +454,7 @@ export function App() {
                 fontSize={storyFontSize}
                 isOutlineOpen={isStoryOutlineOpen && !isStoryZenMode}
                 isZenMode={isStoryZenMode}
+                onActiveSceneChange={setStoryActiveSceneId}
               />
             ) : (
               <>
@@ -544,6 +549,7 @@ export function App() {
           onChangeGmTab={setGmInspectorTab}
           activeStoryTab={storyInspectorTab}
           onChangeStoryTab={setStoryInspectorTab}
+          activeStorySceneId={storyActiveSceneId}
           onOpenCodex={openCodex}
           onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
           onOpenArchivistSettings={() => openSettings("assistants")}

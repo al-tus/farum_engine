@@ -3,6 +3,7 @@ import {
   Compass,
   Feather,
   Menu,
+  Search,
   Settings,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -10,17 +11,22 @@ import chatWithCharMobImg from "../../assets/chat-with-char-mob-img.jpg";
 import dgCoverImg from "../../assets/dg-cover-img.jpg";
 import logoRegular from "../../assets/fatum-logo-regular.svg";
 import gmCoverImg from "../../assets/gm-cover-img.jpg";
+import storyCoverImg from "../../assets/story-cover-img.jpg";
 import { useChat } from "../../context/ChatContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 import { useCanHover } from "../../hooks/useCanHover";
 import { getInitials } from "../../lib/format";
+import { applyMessageMacros } from "../../lib/macros";
 import { SPRING_POP } from "../../lib/motion";
+import type { ChatSummary } from "../../types";
 import { MobileHeader } from "../mobile";
+import { CharacterAvatar } from "../ui";
 
 interface HomeScreenProps {
   isCompact?: boolean;
   onOpenSidebar?: () => void;
   onOpenSettings?: () => void;
+  onOpenCommandPalette?: () => void;
   onOpenLibrary: () => void;
   onOpenCreateCampaign: () => void;
   onOpenCreateStory: () => void;
@@ -28,7 +34,7 @@ interface HomeScreenProps {
 
 const VIGNETTE_OVERLAY_STYLE = {
   background:
-    "linear-gradient(to top, rgba(5, 5, 5, 0.94) 0%, rgba(5, 5, 5, 0.62) 38%, rgba(5, 5, 5, 0.08) 72%, rgba(5, 5, 5, 0.35) 100%)",
+    "linear-gradient(to top, rgba(8, 8, 9, 0.94) 0%, rgba(8, 8, 9, 0.58) 38%, rgba(8, 8, 9, 0.08) 72%, rgba(8, 8, 9, 0.25) 100%)",
 };
 
 const MOBILE_CARD_GRADIENT = {
@@ -36,21 +42,52 @@ const MOBILE_CARD_GRADIENT = {
     "linear-gradient(to top, rgba(0, 0, 0, 0.92) 55%, rgba(0, 0, 0, 0) 100%)",
 };
 
-const STORY_CARD_BACKDROP_STYLE = {
-  background:
-    "radial-gradient(circle at 70% 24%, rgba(219, 90, 66, 0.22) 0%, rgba(24, 24, 27, 0.96) 52%, rgba(9, 9, 11, 1) 100%)",
-};
+function formatSessionTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const now = new Date();
+  const isSameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  if (isSameDay) {
+    return date.toLocaleTimeString("ru-RU", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    date.getFullYear() === yesterday.getFullYear() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getDate() === yesterday.getDate();
+  if (isYesterday) {
+    return "Вчера";
+  }
+  return date.toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function getSessionModeLabel(mode: ChatSummary["mode"]): string {
+  if (mode === "gm") return "GM";
+  if (mode === "story") return "История";
+  return "Персонаж";
+}
 
 export function HomeScreen({
   isCompact = false,
   onOpenSidebar,
   onOpenSettings,
+  onOpenCommandPalette,
   onOpenLibrary,
   onOpenCreateCampaign,
   onOpenCreateStory,
 }: HomeScreenProps) {
   const canHover = useCanHover();
-  const { chats, selectChat } = useChat();
+  const { chats, selectChat, resolveChatPersonaName } = useChat();
   const lastChat = chats[0] ?? null;
   const lastChatAvatarUrl = useAvatarUrl(lastChat?.characterAvatarPath);
 
@@ -222,13 +259,18 @@ export function HomeScreen({
                 whileTap={{ scale: 0.98 }}
                 transition={SPRING_POP}
                 onClick={onOpenCreateStory}
-                className="h-[200px] p-3.5 rounded-[20px] border border-[#2A2A2A] bg-[#19100E] text-[#F2F2F2] text-left flex flex-col justify-between items-start cursor-pointer"
+                className="relative h-[200px] rounded-[20px] bg-[#161616] text-[#F2F2F2] text-left overflow-hidden cursor-pointer"
               >
-                <Feather
-                  className="w-10 h-10 text-[#F07A62]"
-                  strokeWidth={1.5}
+                <img
+                  src={storyCoverImg}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 w-full h-full object-cover object-[50%_55%] select-none"
                 />
-                <span className="flex flex-col gap-1">
+                <span
+                  style={MOBILE_CARD_GRADIENT}
+                  className="absolute inset-x-0 bottom-0 pt-10 px-3.5 pb-3.5 flex flex-col gap-1"
+                >
                   <span className="text-[17px] leading-[22px] font-semibold text-[#F2F2F2]">
                     История
                   </span>
@@ -244,107 +286,238 @@ export function HomeScreen({
     );
   }
 
+  const recentSessions = chats.slice(0, 4);
+
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-canvas overflow-hidden">
-      <div className="flex-1 min-h-0 flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto bg-canvas">
-        <div className="w-full max-w-[820px] grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-5 my-auto">
-          <motion.button
+      <div className="flex-1 min-h-0 flex items-start sm:items-center justify-center p-5 sm:p-8 overflow-y-auto bg-canvas">
+        <div className="w-full max-w-[820px] my-auto flex flex-col gap-7">
+          {/* Command Bar (Ctrl+K) */}
+          <button
             type="button"
-            data-press="none"
-            onClick={onOpenLibrary}
-            whileHover={canHover ? { y: -3 } : undefined}
-            whileTap={{ scale: 0.985 }}
-            transition={SPRING_POP}
-            className="group relative aspect-[16/9] sm:aspect-[12/19] w-full rounded-[var(--radius-lg)] border border-hairline hover:border-accent/60 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+            data-press="card"
+            onClick={onOpenCommandPalette}
+            className="w-full h-11 px-4 rounded-[10px] bg-surface border border-hairline hover:border-accent/40 text-left flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer group"
           >
-            <img
-              src={dgCoverImg}
-              alt=""
-              draggable={false}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] select-none"
-            />
-            <div
-              aria-hidden="true"
-              style={VIGNETTE_OVERLAY_STYLE}
-              className="absolute inset-0 pointer-events-none"
-            />
-            <div className="relative z-10 h-full flex flex-col justify-end p-4 sm:p-5">
-              <h2 className="text-[16px] font-medium text-primary leading-snug">
-                Общение с персонажами
-              </h2>
-              <p className="text-[12.5px] leading-[1.45] text-muted mt-1 sm:mt-1.5">
-                Диалоги 1-на-1 и карточки из библиотеки
-              </p>
-            </div>
-          </motion.button>
-
-          <motion.button
-            type="button"
-            data-press="none"
-            onClick={onOpenCreateCampaign}
-            whileHover={canHover ? { y: -3 } : undefined}
-            whileTap={{ scale: 0.985 }}
-            transition={SPRING_POP}
-            className="group relative aspect-[16/9] sm:aspect-[12/19] w-full rounded-[var(--radius-lg)] border border-hairline hover:border-accent/60 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
-          >
-            <img
-              src={gmCoverImg}
-              alt=""
-              draggable={false}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] select-none"
-            />
-            <div
-              aria-hidden="true"
-              style={VIGNETTE_OVERLAY_STYLE}
-              className="absolute inset-0 pointer-events-none"
-            />
-            <div className="relative z-10 h-full flex flex-col justify-end p-4 sm:p-5">
-              <h2 className="text-[16px] font-medium text-primary leading-snug">
-                Приключение
-              </h2>
-              <p className="text-[12.5px] leading-[1.45] text-muted mt-1 sm:mt-1.5">
-                GM-кампания с Кодексом и Архивариусом
-              </p>
-            </div>
-          </motion.button>
-
-          <motion.button
-            type="button"
-            data-press="none"
-            onClick={onOpenCreateStory}
-            whileHover={canHover ? { y: -3 } : undefined}
-            whileTap={{ scale: 0.985 }}
-            transition={SPRING_POP}
-            className="group relative aspect-[16/9] sm:aspect-[12/19] w-full rounded-[var(--radius-lg)] border border-hairline hover:border-accent/60 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
-          >
-            <div
-              aria-hidden="true"
-              style={STORY_CARD_BACKDROP_STYLE}
-              className="absolute inset-0 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 flex items-center justify-center pb-10 sm:pb-14 pointer-events-none"
-            >
-              <Feather
-                className="w-16 h-16 sm:w-20 sm:h-20 text-white/[0.08] group-hover:text-accent/25 transition-colors duration-300"
-                strokeWidth={1.1}
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Search
+                className="w-[15px] h-[15px] text-muted group-hover:text-accent transition-colors shrink-0"
+                strokeWidth={1.7}
               />
+              <span className="text-[13.5px] text-muted group-hover:text-primary/80 transition-colors truncate">
+                Найти персонажа, кампанию, запись Кодекса или начать сессию…
+              </span>
+            </span>
+            <span className="px-2 py-0.5 rounded-[5px] bg-[#1B1B1F] border border-hairline text-[11px] font-mono text-muted shrink-0">
+              Ctrl K
+            </span>
+          </button>
+
+          {/* Modes Row */}
+          <section className="flex flex-col gap-2.5">
+            <h2 className="text-[12px] font-medium text-muted">
+              Режимы работы
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+              <motion.button
+                type="button"
+                data-press="none"
+                onClick={onOpenLibrary}
+                whileHover={canHover ? { y: -2 } : undefined}
+                whileTap={{ scale: 0.985 }}
+                transition={SPRING_POP}
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+              >
+                <img
+                  src={dgCoverImg}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.03] select-none"
+                />
+                <div
+                  aria-hidden="true"
+                  style={VIGNETTE_OVERLAY_STYLE}
+                  className="absolute inset-0 pointer-events-none"
+                />
+                <div className="relative z-10 h-full flex flex-col justify-end p-4">
+                  <h3 className="text-[15.5px] font-semibold text-primary leading-snug">
+                    Персонажи
+                  </h3>
+                  <p className="text-[12.5px] leading-[1.4] text-primary/70 mt-1">
+                    Диалоги 1-на-1 из библиотеки
+                  </p>
+                </div>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                data-press="none"
+                onClick={onOpenCreateCampaign}
+                whileHover={canHover ? { y: -2 } : undefined}
+                whileTap={{ scale: 0.985 }}
+                transition={SPRING_POP}
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+              >
+                <img
+                  src={gmCoverImg}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] select-none"
+                />
+                <div
+                  aria-hidden="true"
+                  style={VIGNETTE_OVERLAY_STYLE}
+                  className="absolute inset-0 pointer-events-none"
+                />
+                <div className="relative z-10 h-full flex flex-col justify-end p-4">
+                  <h3 className="text-[15.5px] font-semibold text-primary leading-snug">
+                    Приключение
+                  </h3>
+                  <p className="text-[12.5px] leading-[1.4] text-primary/70 mt-1">
+                    GM-кампания и Кодекс мира
+                  </p>
+                </div>
+              </motion.button>
+
+              <motion.button
+                type="button"
+                data-press="none"
+                onClick={onOpenCreateStory}
+                whileHover={canHover ? { y: -2 } : undefined}
+                whileTap={{ scale: 0.985 }}
+                transition={SPRING_POP}
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+              >
+                <img
+                  src={storyCoverImg}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 w-full h-full object-cover object-[50%_55%] transition-transform duration-300 ease-out group-hover:scale-[1.03] select-none"
+                />
+                <div
+                  aria-hidden="true"
+                  style={VIGNETTE_OVERLAY_STYLE}
+                  className="absolute inset-0 pointer-events-none"
+                />
+                <div className="relative z-10 h-full flex flex-col justify-end p-4">
+                  <h3 className="text-[15.5px] font-semibold text-primary leading-snug">
+                    История
+                  </h3>
+                  <p className="text-[12.5px] leading-[1.4] text-primary/70 mt-1">
+                    Соавторство прозы с паспортом
+                  </p>
+                </div>
+              </motion.button>
             </div>
-            <div
-              aria-hidden="true"
-              style={VIGNETTE_OVERLAY_STYLE}
-              className="absolute inset-0 pointer-events-none"
-            />
-            <div className="relative z-10 h-full flex flex-col justify-end p-4 sm:p-5">
-              <h2 className="text-[16px] font-medium text-primary leading-snug">
-                История
+          </section>
+
+          {/* Recent Sessions Table */}
+          {recentSessions.length > 0 && (
+            <section className="flex flex-col gap-2.5">
+              <h2 className="text-[12px] font-medium text-muted">
+                Недавние сессии
               </h2>
-              <p className="text-[12.5px] leading-[1.45] text-muted mt-1 sm:mt-1.5">
-                Соавторство прозы со Стилевым паспортом и Кодексом
-              </p>
-            </div>
-          </motion.button>
+              <div className="rounded-[12px] bg-surface border border-hairline overflow-hidden divide-y divide-hairline">
+                {recentSessions.map((chat, index) => {
+                  const isFirst = index === 0;
+                  const isGm = chat.mode === "gm";
+                  const isStory = chat.mode === "story";
+                  const displayName =
+                    isGm || isStory
+                      ? chat.title
+                      : chat.characterName || chat.title;
+                  const rawPreview = chat.lastMessagePreview?.trim();
+                  const preview = rawPreview
+                    ? isStory
+                      ? rawPreview
+                      : applyMessageMacros(
+                          rawPreview,
+                          displayName,
+                          resolveChatPersonaName(chat)
+                        )
+                    : isGm
+                      ? "GM-кампания"
+                      : isStory
+                        ? "Чистая глава"
+                        : "Открыть диалог…";
+                  const modeLabel = getSessionModeLabel(chat.mode);
+                  const timestamp = formatSessionTimestamp(chat.updatedAt);
+
+                  return (
+                    <button
+                      key={chat.id}
+                      type="button"
+                      data-press="none"
+                      onClick={() => void selectChat(chat.id)}
+                      className={[
+                        "w-full h-[62px] px-3.5 flex items-center gap-3 text-left transition-colors duration-150 cursor-pointer",
+                        isFirst
+                          ? "bg-accent-surface/80 hover:bg-accent-surface"
+                          : "hover:bg-[#1B1B1F]",
+                      ].join(" ")}
+                    >
+                      {isGm ? (
+                        <span
+                          className={[
+                            "w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0",
+                            isFirst
+                              ? "bg-accent/15 border-accent/30 text-accent"
+                              : "bg-[#1B1B1F] border-hairline text-muted",
+                          ].join(" ")}
+                        >
+                          <Compass className="w-4 h-4" strokeWidth={1.6} />
+                        </span>
+                      ) : isStory ? (
+                        <span
+                          className={[
+                            "w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0",
+                            isFirst
+                              ? "bg-accent/15 border-accent/30 text-accent"
+                              : "bg-[#1B1B1F] border-hairline text-muted",
+                          ].join(" ")}
+                        >
+                          <Feather className="w-4 h-4" strokeWidth={1.6} />
+                        </span>
+                      ) : (
+                        <CharacterAvatar
+                          name={displayName}
+                          avatarPath={chat.characterAvatarPath}
+                          size="sm"
+                          active={isFirst}
+                        />
+                      )}
+
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[13.5px] font-medium text-primary truncate leading-snug">
+                          {displayName}
+                        </div>
+                        <div className="text-[12px] text-muted truncate mt-0.5 leading-snug">
+                          {preview}
+                        </div>
+                      </div>
+
+                      <span
+                        className={[
+                          "px-2 py-0.5 rounded-[5px] text-[11px] font-medium shrink-0",
+                          isFirst
+                            ? "bg-accent/18 text-accent"
+                            : "bg-[#1B1B1F] text-muted",
+                        ].join(" ")}
+                      >
+                        {modeLabel}
+                      </span>
+
+                      {timestamp && (
+                        <span className="text-[12px] font-mono text-muted tabular-nums shrink-0 min-w-[44px] text-right">
+                          {timestamp}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

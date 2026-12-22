@@ -29,6 +29,7 @@ export type StoryInspectorTab = "style" | "chapter" | "codex" | "xray";
 interface InspectorStoryConsoleProps {
   activeTab: StoryInspectorTab;
   onChangeTab: (tab: StoryInspectorTab) => void;
+  focusedSceneId?: string | null;
   onOpenCodex: (
     entryId?: string | null,
     createType?: CodexEntryType | null
@@ -40,8 +41,21 @@ const TABS: { id: StoryInspectorTab; label: string }[] = [
   { id: "style", label: "Стиль" },
   { id: "chapter", label: "Глава" },
   { id: "codex", label: "Кодекс" },
-  { id: "xray", label: "X-Ray" },
+  { id: "xray", label: "Контекст" },
 ];
+
+const CODEX_TYPE_LABELS: Record<CodexEntryType, string> = {
+  npc: "Персонаж",
+  location: "Локация",
+  faction: "Фракция",
+  item: "Предмет",
+  lore: "Лор",
+  other: "Другое",
+};
+
+function getCodexTypeLabel(type: CodexEntryType): string {
+  return CODEX_TYPE_LABELS[type] ?? type;
+}
 
 const CATEGORY_COLOR: Record<string, string> = {
   system: "bg-zinc-400",
@@ -63,6 +77,7 @@ function formatCompactTokens(n: number): string {
 export function InspectorStoryConsole({
   activeTab,
   onChangeTab,
+  focusedSceneId = null,
   onOpenCodex,
   onOpenGenerationSettings,
 }: InspectorStoryConsoleProps) {
@@ -117,9 +132,13 @@ export function InspectorStoryConsole({
 
   const activeChapter = useMemo(() => {
     const sorted = [...scenes].sort((a, b) => a.orderIndex - b.orderIndex);
+    if (focusedSceneId) {
+      const focused = sorted.find((s) => s.id === focusedSceneId);
+      if (focused) return focused;
+    }
     const open = sorted.filter((s) => !s.isClosed);
     return open[open.length - 1] ?? sorted[sorted.length - 1] ?? null;
-  }, [scenes]);
+  }, [scenes, focusedSceneId]);
 
   const characters = useMemo(
     () => codexEntries.filter((e) => e.entryType === "npc"),
@@ -229,19 +248,29 @@ export function InspectorStoryConsole({
     contextLimit > 0 ? Math.min(100, (totalTokens / contextLimit) * 100) : 0;
 
   return (
-    <div className="w-full h-full flex flex-col bg-recessed overflow-hidden">
+    <div className="story-studio w-full h-full flex flex-col bg-story-rail text-story-ink overflow-hidden">
       {/* Top Tabs */}
-      <div className="h-12 px-2.5 border-b border-hairline flex items-center gap-1 shrink-0">
+      <div
+        role="tablist"
+        aria-label="Разделы инспектора Истории"
+        className="h-12 px-2.5 border-b border-story-border flex items-center gap-1 shrink-0"
+      >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              id={`story-inspector-tab-${tab.id}`}
               type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-controls={`story-inspector-panel-${tab.id}`}
               onClick={() => onChangeTab(tab.id)}
               className={[
                 "relative flex-1 h-8 rounded-[var(--radius-sm)] text-[12px] font-medium transition-colors duration-150 cursor-pointer",
-                isActive ? "text-primary" : "text-muted hover:text-primary",
+                isActive
+                  ? "text-story-ink"
+                  : "text-story-ink-muted hover:text-story-ink",
               ].join(" ")}
             >
               {isActive && (
@@ -249,7 +278,7 @@ export function InspectorStoryConsole({
                   layoutId="story-inspector-tab-pill"
                   transition={SPRING_TAB}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[var(--radius-sm)] bg-elevated border border-hairline pointer-events-none"
+                  className="absolute inset-0 rounded-[var(--radius-sm)] bg-story-surface border border-story-border pointer-events-none"
                 />
               )}
               <span className="relative z-10">{tab.label}</span>
@@ -259,30 +288,35 @@ export function InspectorStoryConsole({
       </div>
 
       {/* Tab Body */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+      <div
+        role="tabpanel"
+        id={`story-inspector-panel-${activeTab}`}
+        aria-labelledby={`story-inspector-tab-${activeTab}`}
+        className="flex-1 overflow-y-auto overflow-x-hidden"
+      >
         {activeTab === "style" && (
-          <div className="divide-y divide-hairline">
-            <section className="p-4 space-y-3">
+          <div className="divide-y divide-story-border">
+            <section className="p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-accent">
+                <div className="flex items-center gap-1.5 text-[12px] font-medium text-accent">
                   <Feather className="w-3.5 h-3.5" strokeWidth={1.6} />
                   <span>Стилевой паспорт</span>
                 </div>
                 {styleSavedNotice && (
-                  <span className="text-[11px] font-mono text-accent">
+                  <span className="text-[11px] text-accent">
                     Сохранено
                   </span>
                 )}
               </div>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] text-muted">
+                <span className="block text-[11px] text-story-ink-muted">
                   Завязка и синопсис мира
                 </span>
                 <TextArea
-                  rows={3}
+                  rows={2}
                   autoGrow
-                  maxAutoHeight={180}
+                  maxAutoHeight={148}
                   showTokenHint
                   focusStatusText={styleSavedNotice ? "Сохранено" : undefined}
                   value={styleDraft.synopsis}
@@ -291,18 +325,18 @@ export function InspectorStoryConsole({
                   }
                   onBlur={() => void persistStyle(styleDraft)}
                   placeholder="Сеттинг, конфликт и ключевые события…"
-                  className="text-[12px]"
+                  className="text-[12px] bg-story-desk border-story-border text-story-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] text-muted">
+                <span className="block text-[11px] text-story-ink-muted">
                   Голос и правила стиля
                 </span>
                 <TextArea
-                  rows={4}
+                  rows={3}
                   autoGrow
-                  maxAutoHeight={220}
+                  maxAutoHeight={168}
                   showTokenHint
                   focusStatusText={styleSavedNotice ? "Сохранено" : undefined}
                   value={styleDraft.stylePassport}
@@ -314,18 +348,18 @@ export function InspectorStoryConsole({
                   }
                   onBlur={() => void persistStyle(styleDraft)}
                   placeholder="Темп, интонация, жанровые правила, запрет штампов…"
-                  className="text-[12px]"
+                  className="text-[12px] bg-story-desk border-story-border text-story-ink"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] text-muted">
+                <span className="block text-[11px] text-story-ink-muted">
                   Образец слога (1–2 абзаца эталона)
                 </span>
                 <TextArea
-                  rows={4}
+                  rows={2}
                   autoGrow
-                  maxAutoHeight={220}
+                  maxAutoHeight={148}
                   showTokenHint
                   focusStatusText={styleSavedNotice ? "Сохранено" : undefined}
                   value={styleDraft.styleSample}
@@ -337,7 +371,7 @@ export function InspectorStoryConsole({
                   }
                   onBlur={() => void persistStyle(styleDraft)}
                   placeholder="Опциональный отрывок прозы как ориентир звучания…"
-                  className="text-[12px]"
+                  className="text-[12px] bg-story-desk border-story-border text-story-ink"
                 />
               </label>
 
@@ -345,7 +379,7 @@ export function InspectorStoryConsole({
                 <button
                   type="button"
                   onClick={() => void persistStyle(styleDraft)}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] text-primary cursor-pointer"
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-story-surface hover:bg-story-surface-hover border border-story-border text-[11.5px] text-story-ink transition-colors cursor-pointer"
                 >
                   Сохранить паспорт
                 </button>
@@ -353,14 +387,14 @@ export function InspectorStoryConsole({
             </section>
 
             {/* Default Narrative POV */}
-            <section className="p-4 space-y-3">
-              <span className="block text-[11px] font-medium uppercase tracking-wider text-muted">
+            <section className="p-3.5 space-y-2.5">
+              <span className="block text-[12px] font-medium text-story-ink">
                 Повествование по умолчанию
               </span>
 
               <label className="block space-y-1">
-                <span className="block text-[11px] text-muted">
-                  Фокальный персонаж (POV)
+                <span className="block text-[11px] text-story-ink-muted">
+                  Фокальный персонаж
                 </span>
                 <select
                   value={defaultPovExists ? (styleDraft.defaultPovEntryId ?? "") : ""}
@@ -371,7 +405,7 @@ export function InspectorStoryConsole({
                       defaultPovEntryId: nextId,
                     });
                   }}
-                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
+                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
                 >
                   <option value="">Всезнающий рассказчик</option>
                   {characters.map((ch) => (
@@ -382,8 +416,10 @@ export function InspectorStoryConsole({
                 </select>
               </label>
 
-              <div className="space-y-1.5">
-                <span className="block text-[11px] text-muted">Лицо</span>
+              <div className="space-y-1">
+                <span className="block text-[11px] text-story-ink-muted">
+                  Лицо
+                </span>
                 <SegmentedControl<NarrativePerson>
                   ariaLabel="Лицо повествования Истории"
                   value={styleDraft.defaultPerson}
@@ -397,8 +433,10 @@ export function InspectorStoryConsole({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <span className="block text-[11px] text-muted">Время</span>
+              <div className="space-y-1">
+                <span className="block text-[11px] text-story-ink-muted">
+                  Время
+                </span>
                 <SegmentedControl<NarrativeTense>
                   ariaLabel="Время повествования Истории"
                   value={styleDraft.defaultTense}
@@ -416,13 +454,13 @@ export function InspectorStoryConsole({
         )}
 
         {activeTab === "chapter" && (
-          <div className="divide-y divide-hairline">
+          <div className="divide-y divide-story-border">
             {/* Chapter POV overrides */}
-            <section className="p-4 space-y-3">
+            <section className="p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted truncate">
+                <span className="text-[12px] font-medium text-story-ink truncate">
                   {activeChapter
-                    ? `Глава #${activeChapter.orderIndex}: ${activeChapter.title}`
+                    ? `Глава ${activeChapter.orderIndex} · ${activeChapter.title}`
                     : "Текущая глава"}
                 </span>
               </div>
@@ -430,8 +468,8 @@ export function InspectorStoryConsole({
               {activeChapter ? (
                 <>
                   <label className="block space-y-1">
-                    <span className="block text-[11px] text-muted">
-                      POV этой главы
+                    <span className="block text-[11px] text-story-ink-muted">
+                      Фокальный персонаж главы
                     </span>
                     <select
                       value={chapterPovSelectValue}
@@ -454,7 +492,7 @@ export function InspectorStoryConsole({
                           });
                         }
                       }}
-                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
+                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
                     >
                       <option value="inherit">По умолчанию Истории</option>
                       <option value="omniscient">Всезнающий рассказчик</option>
@@ -468,7 +506,7 @@ export function InspectorStoryConsole({
 
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block space-y-1">
-                      <span className="block text-[11px] text-muted">
+                      <span className="block text-[11px] text-story-ink-muted">
                         Лицо главы
                       </span>
                       <select
@@ -480,7 +518,7 @@ export function InspectorStoryConsole({
                               | "inherit",
                           })
                         }
-                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
+                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
                       >
                         <option value="inherit">По умолч.</option>
                         <option value="third">3-е лицо</option>
@@ -489,7 +527,7 @@ export function InspectorStoryConsole({
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="block text-[11px] text-muted">
+                      <span className="block text-[11px] text-story-ink-muted">
                         Время главы
                       </span>
                       <select
@@ -501,7 +539,7 @@ export function InspectorStoryConsole({
                               | "inherit",
                           })
                         }
-                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
+                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
                       >
                         <option value="inherit">По умолч.</option>
                         <option value="past">Прошедшее</option>
@@ -511,18 +549,20 @@ export function InspectorStoryConsole({
                   </div>
                 </>
               ) : (
-                <p className="text-[12px] text-muted">Нет активной главы.</p>
+                <p className="text-[12px] text-story-ink-muted">
+                  Нет активной главы.
+                </p>
               )}
             </section>
 
             {/* Chapter Location & Time */}
-            <section className="p-4 space-y-2.5">
+            <section className="p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                <span className="text-[12px] font-medium text-story-ink">
                   Место и время действия
                 </span>
                 {hudSavedNotice && (
-                  <span className="text-[11px] font-mono text-accent">
+                  <span className="text-[11px] text-accent">
                     Сохранено
                   </span>
                 )}
@@ -530,7 +570,7 @@ export function InspectorStoryConsole({
 
               {locations.length > 0 && (
                 <label className="block space-y-1">
-                  <span className="block text-[11px] text-muted">
+                  <span className="block text-[11px] text-story-ink-muted">
                     Локация из Кодекса
                   </span>
                   <select
@@ -545,7 +585,7 @@ export function InspectorStoryConsole({
                           loc?.name ?? hudDraft.currentLocationName,
                       });
                     }}
-                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
+                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
                   >
                     <option value="">Без привязки к Кодексу</option>
                     {locations.map((loc) => (
@@ -558,7 +598,7 @@ export function InspectorStoryConsole({
               )}
 
               <label className="block space-y-1">
-                <span className="block text-[11px] text-muted">
+                <span className="block text-[11px] text-story-ink-muted">
                   Название локации
                 </span>
                 <TextInput
@@ -571,12 +611,13 @@ export function InspectorStoryConsole({
                   }
                   onBlur={() => void persistHud(hudDraft)}
                   placeholder="Например, Северный причал"
+                  className="bg-story-desk border-story-border text-story-ink"
                 />
               </label>
 
               <div className="grid grid-cols-2 gap-2">
                 <label className="block space-y-1">
-                  <span className="block text-[11px] text-muted">
+                  <span className="block text-[11px] text-story-ink-muted">
                     Время суток
                   </span>
                   <TextInput
@@ -586,10 +627,11 @@ export function InspectorStoryConsole({
                     }
                     onBlur={() => void persistHud(hudDraft)}
                     placeholder="Сумерки"
+                    className="bg-story-desk border-story-border text-story-ink"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="block text-[11px] text-muted">
+                  <span className="block text-[11px] text-story-ink-muted">
                     Дата / период
                   </span>
                   <TextInput
@@ -599,21 +641,22 @@ export function InspectorStoryConsole({
                     }
                     onBlur={() => void persistHud(hudDraft)}
                     placeholder="14 октября"
+                    className="bg-story-desk border-story-border text-story-ink"
                   />
                 </label>
               </div>
             </section>
 
             {/* Active Characters & Entities in Chapter */}
-            <section className="p-4 space-y-2.5">
+            <section className="p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                <span className="text-[12px] font-medium text-story-ink">
                   В главе ({activeCastEntries.length})
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowQuickChar((v) => !v)}
-                  className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-[11px] text-primary inline-flex items-center gap-1 cursor-pointer"
+                  className="h-6 px-2 rounded-[5px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <UserPlus className="w-3 h-3 text-accent" strokeWidth={1.7} />
                   <span>Персонаж</span>
@@ -629,17 +672,19 @@ export function InspectorStoryConsole({
                     transition={SPRING_COLLAPSE}
                     className="overflow-hidden"
                   >
-                    <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas p-2.5 space-y-2">
+                    <div className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk p-2.5 space-y-2">
                       <TextInput
                         value={quickCharName}
                         onChange={(e) => setQuickCharName(e.target.value)}
                         placeholder="Имя персонажа"
                         autoFocus
+                        className="bg-story-surface border-story-border text-story-ink"
                       />
                       <TextInput
                         value={quickCharRole}
                         onChange={(e) => setQuickCharRole(e.target.value)}
                         placeholder="Роль (опционально)"
+                        className="bg-story-surface border-story-border text-story-ink"
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
                             e.preventDefault();
@@ -651,7 +696,7 @@ export function InspectorStoryConsole({
                         <button
                           type="button"
                           onClick={() => setShowQuickChar(false)}
-                          className="h-6 px-2 rounded-[4px] border border-hairline text-[11px] text-muted hover:text-primary cursor-pointer"
+                          className="h-6 px-2 rounded-[5px] border border-story-border text-[11px] text-story-ink-muted hover:text-story-ink cursor-pointer"
                         >
                           Отмена
                         </button>
@@ -659,7 +704,7 @@ export function InspectorStoryConsole({
                           type="button"
                           disabled={!quickCharName.trim()}
                           onClick={() => void handleCreateQuickChar()}
-                          className="h-6 px-2.5 rounded-[4px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11px] font-medium text-primary cursor-pointer"
+                          className="h-6 px-2.5 rounded-[5px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11px] font-semibold text-on-accent cursor-pointer"
                         >
                           Добавить
                         </button>
@@ -670,46 +715,69 @@ export function InspectorStoryConsole({
               </AnimatePresence>
 
               {activeCastEntries.length === 0 ? (
-                <p className="text-[12px] text-muted">
+                <p className="text-[12px] text-story-ink-muted">
                   Добавьте персонажей или локации в Кодекс, чтобы включить их в
                   контекст главы.
                 </p>
               ) : (
                 <div className="space-y-1.5">
-                  {activeCastEntries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-2.5 py-2 flex items-center justify-between gap-2"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onOpenCodex(entry.id)}
-                        className="text-left min-w-0 flex-1 cursor-pointer group"
+                  {activeCastEntries.map((entry) => {
+                    const isPinnedAlways = entry.alwaysInclude;
+                    const isCurrentLocOnly =
+                      !isPinnedAlways &&
+                      !entry.isActiveInScene &&
+                      worldState.currentLocationId === entry.id;
+                    return (
+                      <div
+                        key={entry.id}
+                        className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk px-2.5 py-2 flex items-center justify-between gap-2"
                       >
-                        <div className="text-[12.5px] font-medium text-primary group-hover:text-accent truncate">
-                          {entry.name}
-                        </div>
-                        <div className="text-[10.5px] font-mono text-muted truncate">
-                          {entry.entryType === "npc"
-                            ? "Персонаж"
-                            : entry.entryType}
-                        </div>
-                      </button>
-                      <Toggle
-                        ariaLabel={`В главе: ${entry.name}`}
-                        checked={entry.isActiveInScene}
-                        onChange={(checked) =>
-                          void toggleEntryActiveInScene(entry.id, checked)
-                        }
-                      />
-                    </div>
-                  ))}
+                        <button
+                          type="button"
+                          onClick={() => onOpenCodex(entry.id)}
+                          className="text-left min-w-0 flex-1 cursor-pointer group"
+                        >
+                          <div className="text-[12.5px] font-medium text-story-ink group-hover:text-accent truncate transition-colors">
+                            {entry.name}
+                          </div>
+                          <div className="text-[11px] text-story-ink-muted truncate">
+                            {getCodexTypeLabel(entry.entryType)}
+                          </div>
+                        </button>
+                        {isPinnedAlways ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenCodex(entry.id)}
+                            title="Всегда включено в контекст. Изменить можно в Кодексе."
+                            className="px-2 py-0.5 rounded-[5px] bg-accent-subtle border border-accent/35 text-[10.5px] font-medium text-accent shrink-0 cursor-pointer hover:bg-accent-surface transition-colors"
+                          >
+                            Всегда
+                          </button>
+                        ) : isCurrentLocOnly ? (
+                          <span
+                            title="Включено как текущая локация главы"
+                            className="px-2 py-0.5 rounded-[5px] bg-story-surface border border-story-border text-[10.5px] text-story-ink-muted shrink-0"
+                          >
+                            Локация
+                          </span>
+                        ) : (
+                          <Toggle
+                            ariaLabel={`В главе: ${entry.name}`}
+                            checked={entry.isActiveInScene}
+                            onChange={(checked) =>
+                              void toggleEntryActiveInScene(entry.id, checked)
+                            }
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
               {inactiveCharacters.length > 0 && (
                 <label className="block space-y-1 pt-1">
-                  <span className="block text-[11px] text-muted">
+                  <span className="block text-[11px] text-story-ink-muted">
                     Быстро ввести персонажа в главу
                   </span>
                   <select
@@ -719,7 +787,7 @@ export function InspectorStoryConsole({
                         void toggleEntryActiveInScene(e.target.value, true);
                       }
                     }}
-                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
+                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
                   >
                     <option value="">Выбрать персонажа из Кодекса…</option>
                     {inactiveCharacters.map((ch) => (
@@ -735,14 +803,14 @@ export function InspectorStoryConsole({
         )}
 
         {activeTab === "codex" && (
-          <div className="p-4 space-y-3">
+          <div className="p-3.5 space-y-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => onOpenCodex()}
-                className="flex-1 h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-white text-[12px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <BookOpen className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <BookOpen className="w-3.5 h-3.5" strokeWidth={1.8} />
                 <span>Открыть Кодекс</span>
               </button>
               <button
@@ -754,7 +822,8 @@ export function InspectorStoryConsole({
                   )
                 }
                 title="Создать запись"
-                className="h-8 w-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-accent text-primary inline-flex items-center justify-center cursor-pointer shrink-0"
+                aria-label="Создать запись в Кодексе"
+                className="h-8 w-8 rounded-[var(--radius-sm)] bg-story-surface border border-story-border hover:border-accent/50 text-story-ink inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4 text-accent" />
               </button>
@@ -764,6 +833,7 @@ export function InspectorStoryConsole({
               value={codexSearch}
               onChange={(e) => setCodexSearch(e.target.value)}
               placeholder="Поиск по Кодексу…"
+              className="bg-story-desk border-story-border text-story-ink"
             />
 
             <div className="flex flex-wrap gap-1">
@@ -781,12 +851,13 @@ export function InspectorStoryConsole({
                   <button
                     key={id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setCodexFilter(id)}
                     className={[
-                      "relative px-2 py-0.5 rounded-[4px] text-[11px] transition-colors duration-150 cursor-pointer",
+                      "relative px-2 py-0.5 rounded-[5px] text-[11px] transition-colors duration-150 cursor-pointer",
                       isActive
                         ? "text-accent font-medium"
-                        : "bg-canvas border border-hairline text-muted hover:text-primary",
+                        : "bg-story-desk border border-story-border text-story-ink-muted hover:text-story-ink",
                     ].join(" ")}
                   >
                     {isActive && (
@@ -794,7 +865,7 @@ export function InspectorStoryConsole({
                         layoutId="story-codex-filter-pill"
                         transition={SPRING_TAB}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-[4px] bg-accent-subtle border border-accent/40 pointer-events-none"
+                        className="absolute inset-0 rounded-[5px] bg-accent-subtle border border-accent/40 pointer-events-none"
                       />
                     )}
                     <span className="relative z-10">{label}</span>
@@ -804,39 +875,77 @@ export function InspectorStoryConsole({
             </div>
 
             {filteredCodex.length === 0 ? (
-              <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-3 py-6 text-center text-[12px] text-muted">
-                Ничего не найдено
+              <div className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk px-3 py-6 text-center space-y-2">
+                {codexEntries.length === 0 ? (
+                  <>
+                    <div className="text-[12.5px] font-medium text-story-ink">
+                      Пока нет записей в Кодексе
+                    </div>
+                    <p className="text-[11.5px] text-story-ink-muted">
+                      Добавьте персонажей, локации или заметки о мире, чтобы
+                      соавтор помнил детали.
+                    </p>
+                  </>
+                ) : codexSearch.trim() ? (
+                  <>
+                    <div className="text-[12.5px] font-medium text-story-ink">
+                      Ничего не найдено по запросу
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCodexSearch("")}
+                      className="text-[11.5px] text-accent hover:underline cursor-pointer"
+                    >
+                      Сбросить поиск
+                    </button>
+                  </>
+                ) : (
+                  <div className="text-[12px] text-story-ink-muted">
+                    Нет записей в этой категории
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-1.5">
                 {filteredCodex.map((entry) => (
                   <div
                     key={entry.id}
-                    className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-2.5 py-2 flex items-center justify-between gap-2"
+                    className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk px-2.5 py-2 flex items-center justify-between gap-2"
                   >
                     <button
                       type="button"
                       onClick={() => onOpenCodex(entry.id)}
                       className="text-left min-w-0 flex-1 cursor-pointer group"
                     >
-                      <div className="text-[12.5px] font-medium text-primary group-hover:text-accent truncate">
+                      <div className="text-[12.5px] font-medium text-story-ink group-hover:text-accent truncate transition-colors">
                         {entry.name}
                       </div>
-                      <div className="text-[10.5px] font-mono text-muted truncate">
-                        {entry.entryType === "npc" ? "Персонаж" : entry.entryType}
+                      <div className="text-[11px] text-story-ink-muted truncate">
+                        {getCodexTypeLabel(entry.entryType)}
                         {entry.aliases.length > 0
                           ? ` · ${entry.aliases.join(", ")}`
                           : ""}
                       </div>
                     </button>
 
-                    <Toggle
-                      ariaLabel={`В главе: ${entry.name}`}
-                      checked={entry.isActiveInScene}
-                      onChange={(checked) =>
-                        void toggleEntryActiveInScene(entry.id, checked)
-                      }
-                    />
+                    {entry.alwaysInclude ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCodex(entry.id)}
+                        title="Всегда включено в контекст. Изменить можно в Кодексе."
+                        className="px-2 py-0.5 rounded-[5px] bg-accent-subtle border border-accent/35 text-[10.5px] font-medium text-accent shrink-0 cursor-pointer hover:bg-accent-surface transition-colors"
+                      >
+                        Всегда
+                      </button>
+                    ) : (
+                      <Toggle
+                        ariaLabel={`В главе: ${entry.name}`}
+                        checked={entry.isActiveInScene}
+                        onChange={(checked) =>
+                          void toggleEntryActiveInScene(entry.id, checked)
+                        }
+                      />
+                    )}
                   </div>
                 ))}
               </div>
@@ -845,17 +954,17 @@ export function InspectorStoryConsole({
         )}
 
         {activeTab === "xray" && (
-          <div className="p-4 space-y-4">
+          <div className="p-3.5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-story-ink">
                 <Activity className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
-                <span>Context X-Ray</span>
+                <span>Состав контекста</span>
               </div>
               <button
                 type="button"
                 onClick={() => void refreshContextPreview()}
                 disabled={isLoadingPreview}
-                className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                className="h-6 px-2 rounded-[5px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw
                   className={`w-3 h-3 ${isLoadingPreview ? "animate-spin" : ""}`}
@@ -865,15 +974,15 @@ export function InspectorStoryConsole({
               </button>
             </div>
 
-            <div className="rounded-[var(--radius-md)] border border-hairline bg-canvas p-3 space-y-2">
+            <div className="rounded-[var(--radius-md)] border border-story-border bg-story-desk p-3 space-y-2">
               <div className="flex items-baseline justify-between text-[12px]">
-                <span className="text-muted">Собранный контекст</span>
-                <span className="font-mono text-primary">
+                <span className="text-story-ink-muted">Собранный контекст</span>
+                <span className="font-mono tabular-nums text-story-ink">
                   {formatCompactTokens(totalTokens)} /{" "}
                   {formatCompactTokens(contextLimit)}
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-elevated overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-story-surface overflow-hidden">
                 <div
                   className="h-full bg-accent transition-all duration-300"
                   style={{ width: `${usagePct}%` }}
@@ -888,21 +997,22 @@ export function InspectorStoryConsole({
                 return (
                   <div
                     key={block.id}
-                    className="rounded-[var(--radius-sm)] border border-hairline bg-canvas overflow-hidden"
+                    className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk overflow-hidden"
                   >
                     <button
                       type="button"
+                      aria-expanded={isExpanded}
                       onClick={() =>
                         setExpandedBlocks((prev) => ({
                           ...prev,
                           [block.id]: !prev[block.id],
                         }))
                       }
-                      className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-elevated/50 transition-colors cursor-pointer"
+                      className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-story-surface transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <ChevronRight
-                          className={`w-3 h-3 text-muted shrink-0 transition-transform ${
+                          className={`w-3 h-3 text-story-ink-muted shrink-0 transition-transform ${
                             isExpanded ? "rotate-90" : ""
                           }`}
                           strokeWidth={1.6}
@@ -910,11 +1020,11 @@ export function InspectorStoryConsole({
                         <span
                           className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`}
                         />
-                        <span className="text-[12px] text-primary truncate">
+                        <span className="text-[12px] text-story-ink truncate">
                           {block.label}
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono text-muted shrink-0">
+                      <span className="text-[11px] font-mono tabular-nums text-story-ink-muted shrink-0">
                         ~{block.estimatedTokens}
                       </span>
                     </button>
@@ -928,7 +1038,7 @@ export function InspectorStoryConsole({
                           transition={SPRING_COLLAPSE}
                           className="overflow-hidden"
                         >
-                          <div className="px-3 py-2.5 border-t border-hairline bg-recessed/60 text-[11.5px] leading-[1.55] font-mono text-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
+                          <div className="px-3 py-2.5 border-t border-story-border bg-story-rail/70 text-[11.5px] leading-[1.55] font-mono text-story-ink-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
                             {block.content}
                           </div>
                         </motion.div>
@@ -940,23 +1050,23 @@ export function InspectorStoryConsole({
             </div>
 
             {/* Model summary */}
-            <div className="pt-2 border-t border-hairline space-y-2.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.6} />
+            <div className="pt-2.5 border-t border-story-border space-y-2.5">
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-story-ink">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-story-ink-muted" strokeWidth={1.6} />
                 <span>Модель</span>
               </div>
-              <div className="rounded-md bg-canvas border border-hairline px-2.5 py-2 flex items-center justify-between gap-2">
-                <span className="text-[12px] font-mono text-primary truncate">
+              <div className="rounded-[var(--radius-sm)] bg-story-desk border border-story-border px-2.5 py-2 flex items-center justify-between gap-2">
+                <span className="text-[12px] font-mono text-story-ink truncate">
                   {activeProfile?.modelId || "Не выбрана"}
                 </span>
-                <span className="text-[11px] font-mono text-muted shrink-0">
+                <span className="text-[11px] font-mono tabular-nums text-story-ink-muted shrink-0">
                   T={generation.temperature.enabled ? generation.temperature.value.toFixed(2) : "—"}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={onOpenGenerationSettings}
-                className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
+                className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-surface hover:bg-story-surface-hover border border-story-border text-[12px] font-medium text-story-ink transition-colors duration-150 cursor-pointer"
               >
                 Параметры генерации…
               </button>

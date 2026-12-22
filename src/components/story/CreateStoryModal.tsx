@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Feather, Sparkles, Upload, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
@@ -17,9 +17,9 @@ import {
   type NarrativeTense,
   type StoryConfig,
 } from "../../types";
-import { AiImportModal, AiImportTriggerButton } from "../gm";
+import { AiImportModal } from "../gm";
 import { MobileHeader } from "../mobile/MobileHeader";
-import { SegmentedControl, TextArea, TextInput } from "../ui";
+import { SegmentedControl } from "../ui";
 import { StoryDocumentIoModal } from "./StoryDocumentIoModal";
 
 interface CreateStoryModalProps {
@@ -27,9 +27,14 @@ interface CreateStoryModalProps {
   onClose: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
   const isCompact = useCompactLayout();
   const { createStory, updateStoryConfig, applyAiImport } = useChat();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
 
   const [title, setTitle] = useState("");
   const [firstChapterTitle, setFirstChapterTitle] = useState("Глава 1");
@@ -38,6 +43,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
   );
   const [openingPassage, setOpeningPassage] = useState("");
   const [showOpeningPassage, setShowOpeningPassage] = useState(false);
+  const [desktopTab, setDesktopTab] = useState<"main" | "style">("main");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isAiImportOpen, setIsAiImportOpen] = useState(false);
@@ -53,6 +59,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
       setStoryConfig(createDefaultStoryConfig());
       setOpeningPassage("");
       setShowOpeningPassage(false);
+      setDesktopTab("main");
       setErrorMsg(null);
       setIsAiImportOpen(false);
       setIsFileImportOpen(false);
@@ -61,16 +68,44 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
       return;
     }
 
+    const previousFocus = document.activeElement as HTMLElement | null;
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (isAiImportOpen || isFileImportOpen) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key === "Tab" && !isCompact && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey) {
+          if (!active || active === first || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (!active || active === last || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, isAiImportOpen, isFileImportOpen, onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (previousFocus && typeof previousFocus.focus === "function") {
+        previousFocus.focus();
+      }
+    };
+  }, [isOpen, isCompact, isAiImportOpen, isFileImportOpen, onClose]);
 
   const handleAiPlanConfirm = useCallback((plan: AiImportPlan) => {
     if (plan.story) {
@@ -116,6 +151,14 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       setErrorMsg("Введите название Истории");
+      if (!isCompact) {
+        if (desktopTab !== "main") {
+          setDesktopTab("main");
+        }
+        window.requestAnimationFrame(() => {
+          titleInputRef.current?.focus();
+        });
+      }
       return;
     }
 
@@ -508,269 +551,320 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
     );
   }
 
+  const synopsisTokens = Math.max(
+    0,
+    Math.ceil(storyConfig.synopsis.trim().length / 4)
+  );
+  const stylePassportTokens = Math.max(
+    0,
+    Math.ceil(storyConfig.stylePassport.trim().length / 4)
+  );
+  const styleSampleTokens = Math.max(
+    0,
+    Math.ceil(storyConfig.styleSample.trim().length / 4)
+  );
+
   return (
     <>
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-story-title"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-0 md:p-4"
+            className="fixed inset-0 z-50 bg-[rgba(4,4,5,0.74)] backdrop-blur-[2px] flex items-center justify-center p-4"
           >
             <motion.div
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="create-story-title"
               onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, scale: 0.965, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.975, y: 4 }}
               transition={SPRING_POP}
-              className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[700px] md:h-auto md:max-w-[92vw] md:max-h-[88vh] md:rounded-[var(--radius-lg)] md:border md:border-hairline bg-canvas overflow-hidden flex flex-col"
+              className="story-studio w-[680px] max-w-[92vw] max-h-[88vh] rounded-[14px] bg-story-surface border border-story-border text-story-ink shadow-[0_32px_90px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col"
             >
-              <header className="px-4 sm:px-5 py-3.5 border-b border-hairline bg-recessed flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 shrink-0">
-                <div className="flex items-start justify-between gap-2 min-w-0">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <Feather className="w-4 h-4 text-accent shrink-0 mt-0.5" strokeWidth={1.6} />
-                    <div className="min-w-0">
-                      <h2
-                        id="create-story-title"
-                        className="text-[14.5px] font-medium text-primary truncate"
-                      >
-                        Новая История
-                      </h2>
-                      <p className="text-[11.5px] text-muted leading-snug">
-                        Соавторство прозы со Стилевым паспортом, главами и Кодексом
-                      </p>
-                    </div>
+              {/* Header */}
+              <header className="px-[22px] py-[18px] border-b border-story-border flex items-center justify-between gap-3.5 shrink-0">
+                <div className="flex items-center gap-[11px] min-w-0">
+                  <div className="w-8 h-8 rounded-[8px] bg-accent-surface border border-accent/35 text-accent flex items-center justify-center shrink-0">
+                    <Feather className="w-4 h-4" strokeWidth={1.6} />
                   </div>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Закрыть"
-                    className="sm:hidden w-8 h-8 -mr-1 -mt-0.5 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer shrink-0"
-                  >
-                    <X className="w-4 h-4" strokeWidth={1.6} />
-                  </button>
+                  <div className="min-w-0">
+                    <h2
+                      id="create-story-title"
+                      className="text-[15.5px] font-semibold text-story-ink leading-tight truncate"
+                    >
+                      Новая История
+                    </h2>
+                    <p className="text-[12px] text-story-ink-muted mt-px leading-snug truncate">
+                      Соавторство прозы со Стилевым паспортом и Кодексом
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setIsFileImportOpen(true)}
                     title="Создать Историю из файла TXT, Markdown, Word (.docx) или PDF"
-                    className="h-8 sm:h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                    className="h-[30px] px-2.5 rounded-[8px] bg-story-desk border border-story-border hover:border-accent/45 text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Upload className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                    <Upload className="w-[14px] h-[14px]" strokeWidth={1.6} />
                     <span>Из файла</span>
                   </button>
-                  <AiImportTriggerButton
-                    compact
+                  <button
+                    type="button"
                     onClick={() => setIsAiImportOpen(true)}
-                  />
+                    title="Сгенерировать и импортировать Историю через внешнюю нейросеть"
+                    className="h-[30px] px-2.5 rounded-[8px] bg-story-desk border border-story-border hover:border-accent/45 text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Sparkles className="w-[13px] h-[13px]" strokeWidth={1.6} />
+                    <span>Через ИИ</span>
+                  </button>
                   <button
                     type="button"
                     onClick={onClose}
                     aria-label="Закрыть"
-                    className="hidden sm:flex w-7 h-7 rounded-[var(--radius-sm)] items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                    className="w-7 h-7 rounded-[7px] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer shrink-0"
                   >
-                    <X className="w-4 h-4" strokeWidth={1.6} />
+                    <X className="w-3.5 h-3.5" strokeWidth={1.7} />
                   </button>
                 </div>
               </header>
 
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className="space-y-1">
-                    <span className="block text-[11.5px] text-muted">
-                      Название Истории *
-                    </span>
-                    <TextInput
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="Например, Пепел на причале"
-                      autoFocus
-                    />
-                  </label>
-
-                  <label className="space-y-1">
-                    <span className="block text-[11.5px] text-muted">
-                      Первая глава
-                    </span>
-                    <TextInput
-                      value={firstChapterTitle}
-                      onChange={(e) => setFirstChapterTitle(e.target.value)}
-                      placeholder="Глава 1"
-                    />
-                  </label>
-                </div>
-
-                <label className="block space-y-1">
-                  <span className="block text-[11.5px] text-muted">
-                    Завязка и синопсис мира
-                  </span>
-                  <TextArea
-                    rows={3}
-                    autoGrow
-                    maxAutoHeight={200}
-                    showTokenHint
-                    value={storyConfig.synopsis}
-                    onChange={(e) =>
-                      setStoryConfig({
-                        ...storyConfig,
-                        synopsis: e.target.value,
-                      })
-                    }
-                    placeholder="Кратко опишите мир, эпоху, центральный конфликт и исходную точку истории…"
+              {/* Body */}
+              <div className="flex-1 min-h-0 overflow-y-auto px-[22px] pt-[18px] pb-5 flex flex-col gap-4">
+                {/* 2-Tab Switcher */}
+                <div className="flex items-center justify-between gap-3">
+                  <SegmentedControl<"main" | "style">
+                    ariaLabel="Разделы создания Истории"
+                    accentActive
+                    value={desktopTab}
+                    options={[
+                      { value: "main", label: "Основное" },
+                      { value: "style", label: "Стилевой паспорт" },
+                    ]}
+                    onChange={setDesktopTab}
                   />
-                </label>
-
-                {/* Base narrative parameters (Person & Tense) */}
-                <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-3.5 grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <span className="block text-[11.5px] text-muted">
-                      Лицо повествования
-                    </span>
-                    <SegmentedControl<NarrativePerson>
-                      ariaLabel="Лицо повествования"
-                      value={storyConfig.defaultPerson}
-                      options={[
-                        { value: "third", label: "3-е лицо" },
-                        { value: "first", label: "1-е лицо" },
-                      ]}
-                      onChange={(val) =>
-                        setStoryConfig({ ...storyConfig, defaultPerson: val })
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <span className="block text-[11.5px] text-muted">
-                      Время повествования
-                    </span>
-                    <SegmentedControl<NarrativeTense>
-                      ariaLabel="Время повествования"
-                      value={storyConfig.defaultTense}
-                      options={[
-                        { value: "past", label: "Прошедшее" },
-                        { value: "present", label: "Настоящее" },
-                      ]}
-                      onChange={(val) =>
-                        setStoryConfig({ ...storyConfig, defaultTense: val })
-                      }
-                    />
-                  </div>
+                  <span className="text-[11.5px] text-story-ink-muted truncate">
+                    Стиль можно изменить позже в инспекторе
+                  </span>
                 </div>
 
-                {/* Style Passport */}
-                <div className="space-y-3 pt-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
-                      Стилевой паспорт
-                    </span>
-                    <span className="text-[11px] text-muted">
-                      Можно изменить позже в инспекторе
-                    </span>
-                  </div>
-
-                  <label className="block space-y-1">
-                    <span className="block text-[11.5px] text-muted">
-                      Голос и правила стиля (темп, интонация, жанр, запрет штампов)
-                    </span>
-                    <TextArea
-                      rows={3}
-                      autoGrow
-                      maxAutoHeight={220}
-                      showTokenHint
-                      value={storyConfig.stylePassport}
-                      onChange={(e) =>
-                        setStoryConfig({
-                          ...storyConfig,
-                          stylePassport: e.target.value,
-                        })
-                      }
-                      placeholder="Например: плотная кинематографичная проза, сдержанные диалоги с подтекстом, внимание к запахам и свету; избегать канцелярита и мелодраматических штампов…"
-                    />
-                  </label>
-
-                  <label className="block space-y-1">
-                    <span className="block text-[11.5px] text-muted">
-                      Образец слога — 1–2 абзаца текста-эталона (опционально)
-                    </span>
-                    <TextArea
-                      rows={3}
-                      autoGrow
-                      maxAutoHeight={220}
-                      showTokenHint
-                      value={storyConfig.styleSample}
-                      onChange={(e) =>
-                        setStoryConfig({
-                          ...storyConfig,
-                          styleSample: e.target.value,
-                        })
-                      }
-                      placeholder="Вставьте 1–2 абзаца прозы, на ритм и звучание которых соавтор будет ориентироваться…"
-                    />
-                  </label>
-                </div>
-
-                {/* Collapsible optional opening passage */}
-                <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setShowOpeningPassage((v) => !v)}
-                    className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-elevated/60 transition-colors duration-150 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2">
-                      <motion.span
-                        animate={{ rotate: showOpeningPassage ? 90 : 0 }}
-                        transition={SPRING_TAB}
-                        className="inline-flex items-center justify-center"
-                      >
-                        <ChevronRight
-                          className="w-3.5 h-3.5 text-muted"
-                          strokeWidth={1.6}
+                {desktopTab === "main" ? (
+                  <>
+                    <div className="grid grid-cols-[1.35fr_1fr] gap-3">
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-[11.5px] text-story-ink-muted">
+                          Название Истории <span className="text-accent">*</span>
+                        </span>
+                        <input
+                          ref={titleInputRef}
+                          type="text"
+                          value={title}
+                          onChange={(e) => {
+                            setTitle(e.target.value);
+                            if (errorMsg) setErrorMsg(null);
+                          }}
+                          placeholder="Например, Пепел на причале"
+                          autoFocus
+                          aria-invalid={Boolean(errorMsg && !title.trim())}
+                          className={[
+                            "h-9 px-3 rounded-[8px] bg-story-desk border text-[13px] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none transition-colors",
+                            errorMsg && !title.trim()
+                              ? "border-danger focus:border-danger"
+                              : "border-accent/40 focus:border-accent",
+                          ].join(" ")}
                         />
-                      </motion.span>
-                      <span className="text-[12.5px] font-medium text-primary">
-                        Стартовый фрагмент главы
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-mono text-muted">
-                      {openingPassage.trim() ? "заполнен" : "опционально"}
-                    </span>
-                  </button>
+                      </label>
 
-                  <AnimatePresence initial={false}>
-                    {showOpeningPassage && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={SPRING_COLLAPSE}
-                        className="overflow-hidden"
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-[11.5px] text-story-ink-muted">
+                          Первая глава
+                        </span>
+                        <input
+                          type="text"
+                          value={firstChapterTitle}
+                          onChange={(e) => setFirstChapterTitle(e.target.value)}
+                          placeholder="Глава 1"
+                          className="h-9 px-3 rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none transition-colors"
+                        />
+                      </label>
+                    </div>
+
+                    <label className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11.5px] text-story-ink-muted">
+                          Завязка и синопсис мира
+                        </span>
+                        {synopsisTokens > 0 && (
+                          <span className="text-[11px] font-mono tabular-nums text-story-ink-muted">
+                            ~{synopsisTokens} ток.
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        rows={4}
+                        value={storyConfig.synopsis}
+                        onChange={(e) =>
+                          setStoryConfig({
+                            ...storyConfig,
+                            synopsis: e.target.value,
+                          })
+                        }
+                        placeholder="Кратко опишите мир, эпоху, центральный конфликт и исходную точку истории…"
+                        className="w-full min-h-[110px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none resize-y transition-colors"
+                      />
+                    </label>
+
+                    {/* POV & Tense Card */}
+                    <div className="rounded-[12px] bg-story-rail border border-story-border px-4 py-3.5 grid grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-2">
+                        <span className="text-[12px] text-story-ink-muted">
+                          Лицо повествования
+                        </span>
+                        <SegmentedControl<NarrativePerson>
+                          ariaLabel="Лицо повествования"
+                          value={storyConfig.defaultPerson}
+                          options={[
+                            { value: "third", label: "3-е лицо" },
+                            { value: "first", label: "1-е лицо" },
+                          ]}
+                          onChange={(val) =>
+                            setStoryConfig({ ...storyConfig, defaultPerson: val })
+                          }
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        <span className="text-[12px] text-story-ink-muted">
+                          Время повествования
+                        </span>
+                        <SegmentedControl<NarrativeTense>
+                          ariaLabel="Время повествования"
+                          value={storyConfig.defaultTense}
+                          options={[
+                            { value: "past", label: "Прошедшее" },
+                            { value: "present", label: "Настоящее" },
+                          ]}
+                          onChange={(val) =>
+                            setStoryConfig({ ...storyConfig, defaultTense: val })
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    {/* Collapsible optional starter fragment */}
+                    <div className="rounded-[12px] bg-story-rail border border-story-border overflow-hidden shrink-0">
+                      <button
+                        type="button"
+                        aria-expanded={showOpeningPassage}
+                        onClick={() => setShowOpeningPassage((v) => !v)}
+                        className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-story-surface-hover transition-colors cursor-pointer"
                       >
-                        <div className="p-3.5 pt-2 border-t border-hairline">
-                          <TextArea
-                            rows={3}
-                            autoGrow
-                            maxAutoHeight={200}
-                            value={openingPassage}
-                            onChange={(e) => setOpeningPassage(e.target.value)}
-                            placeholder="Если у вас уже готов первый абзац книги — вставьте его сюда, иначе начните прямо в редакторе с первого наброска…"
-                          />
+                        <div className="flex items-center gap-2 text-[13px] font-medium text-story-ink">
+                          <motion.span
+                            animate={{ rotate: showOpeningPassage ? 90 : 0 }}
+                            transition={SPRING_TAB}
+                            className="inline-flex items-center justify-center text-story-ink-muted"
+                          >
+                            <ChevronRight
+                              className="w-[13px] h-[13px]"
+                              strokeWidth={1.7}
+                            />
+                          </motion.span>
+                          <span>Стартовый фрагмент главы</span>
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                        <span className="text-[11.5px] text-story-ink-muted">
+                          {openingPassage.trim() ? "заполнен" : "опционально"}
+                        </span>
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {showOpeningPassage && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={SPRING_COLLAPSE}
+                            className="overflow-hidden"
+                          >
+                            <div className="px-4 pb-3.5 pt-2.5 border-t border-story-border">
+                              <textarea
+                                rows={4}
+                                value={openingPassage}
+                                onChange={(e) => setOpeningPassage(e.target.value)}
+                                placeholder="Если у вас уже готов первый абзац книги — вставьте его сюда, иначе начните прямо в редакторе с первого наброска…"
+                                className="w-full min-h-[96px] px-3 py-2.5 rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none resize-y"
+                              />
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    <label className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11.5px] text-story-ink-muted">
+                          Голос и правила стиля (темп, интонация, жанр, запрет штампов)
+                        </span>
+                        {stylePassportTokens > 0 && (
+                          <span className="text-[11px] font-mono tabular-nums text-story-ink-muted">
+                            ~{stylePassportTokens} ток.
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        rows={5}
+                        value={storyConfig.stylePassport}
+                        onChange={(e) =>
+                          setStoryConfig({
+                            ...storyConfig,
+                            stylePassport: e.target.value,
+                          })
+                        }
+                        placeholder="Например: плотная кинематографичная проза, сдержанные диалоги с подтекстом, внимание к запахам и свету; избегать канцелярита и мелодраматических штампов…"
+                        className="w-full min-h-[126px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none resize-y transition-colors"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11.5px] text-story-ink-muted">
+                          Образец слога — 1–2 абзаца текста-эталона (опционально)
+                        </span>
+                        {styleSampleTokens > 0 && (
+                          <span className="text-[11px] font-mono tabular-nums text-story-ink-muted">
+                            ~{styleSampleTokens} ток.
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        rows={5}
+                        value={storyConfig.styleSample}
+                        onChange={(e) =>
+                          setStoryConfig({
+                            ...storyConfig,
+                            styleSample: e.target.value,
+                          })
+                        }
+                        placeholder="Вставьте 1–2 абзаца прозы, на ритм и звучание которых соавтор будет ориентироваться…"
+                        className="w-full min-h-[126px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none resize-y transition-colors"
+                      />
+                    </label>
+                  </div>
+                )}
 
                 {pendingAiImportPlan && (
-                  <div className="rounded-[var(--radius-sm)] border border-accent/35 bg-accent-subtle/40 px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
-                    <span className="text-primary min-w-0 break-words">
+                  <div className="rounded-[8px] border border-accent/35 bg-accent-surface px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
+                    <span className="text-story-ink min-w-0 break-words">
                       К импорту в Кодекс после создания:{" "}
                       <span className="font-mono text-accent">
                         {[
@@ -794,7 +888,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                         setPendingPovName(null);
                       }}
                       aria-label="Очистить отложенный импорт"
-                      className="w-5 h-5 rounded-[4px] flex items-center justify-center text-muted hover:text-primary hover:bg-canvas/60 cursor-pointer shrink-0"
+                      className="w-5 h-5 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover cursor-pointer shrink-0"
                     >
                       <X className="w-3 h-3" strokeWidth={1.7} />
                     </button>
@@ -802,15 +896,18 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 )}
 
                 {errorMsg && (
-                  <p className="text-[12px] text-accent">{errorMsg}</p>
+                  <p role="alert" className="text-[12px] text-danger">
+                    {errorMsg}
+                  </p>
                 )}
               </div>
 
-              <footer className="px-5 py-3 border-t border-hairline bg-recessed flex items-center justify-end gap-2 shrink-0">
+              {/* Footer */}
+              <footer className="px-[22px] py-3.5 border-t border-story-border bg-story-rail flex items-center justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-[12.5px] text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+                  className="h-[34px] px-3.5 rounded-[8px] bg-story-desk border border-story-border hover:bg-story-surface-hover text-[12.5px] text-story-ink-muted hover:text-story-ink transition-colors cursor-pointer"
                 >
                   Отмена
                 </button>
@@ -818,9 +915,9 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                   type="button"
                   disabled={isCreating}
                   onClick={() => void handleSubmit()}
-                  className="h-8 px-4 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12.5px] font-medium text-primary transition-colors duration-150 cursor-pointer disabled:opacity-60"
+                  className="h-[34px] px-4 rounded-[8px] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-55"
                 >
-                  Создать Историю
+                  {isCreating ? "Создание…" : "Создать Историю"}
                 </button>
               </footer>
             </motion.div>
