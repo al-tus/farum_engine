@@ -169,6 +169,12 @@ export function InspectorGmConsole({
     activeTab === "codex" ? "scene" : activeTab;
 
   useEffect(() => {
+    if (effectiveTab !== "xray") {
+      setHideSecretsInXRay(true);
+    }
+  }, [activeChat?.id, effectiveTab]);
+
+  useEffect(() => {
     setHudDraft(worldState);
     setIsLocationPickerOpen(false);
     setShowInventoryInput(false);

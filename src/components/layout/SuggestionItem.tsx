@@ -8,12 +8,14 @@ interface SuggestionItemProps {
   suggestion: ReplySuggestion;
   index: number;
   onSelect: (text: string) => void;
+  buttonRef?: (el: HTMLButtonElement | null) => void;
 }
 
 export function SuggestionItem({
   suggestion,
   index,
   onSelect,
+  buttonRef,
 }: SuggestionItemProps) {
   const canHover = useCanHover();
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -39,6 +41,7 @@ export function SuggestionItem({
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       data-press="none"
       onClick={(e) => {
@@ -63,7 +66,7 @@ export function SuggestionItem({
       onBlur={() => setIsHovered(false)}
       style={{ animationDelay: `${index * 90}ms` }}
       className={[
-        "animate-suggestion-glide group w-full text-left rounded-[10px] px-3.5 py-2.5 border flex items-stretch gap-3 transition-colors duration-150 cursor-pointer focus:outline-none",
+        "animate-suggestion-glide group w-full text-left rounded-[10px] px-3.5 py-2.5 border flex items-stretch gap-3 transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent",
         index === 0
           ? "bg-accent-surface/85 hover:bg-accent-surface border-accent/35 hover:border-accent/55"
           : "bg-surface/95 hover:bg-accent-surface/75 border-hairline hover:border-accent/40",

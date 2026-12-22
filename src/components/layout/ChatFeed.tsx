@@ -863,6 +863,8 @@ export function ChatFeed() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openActionsId, setOpenActionsId] = useState<string | null>(null);
   const [sheetMessageId, setSheetMessageId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [sheetConfirmDelete, setSheetConfirmDelete] = useState(false);
   const [draftContent, setDraftContent] = useState("");
   const [expandedFoldedScenes, setExpandedFoldedScenes] = useState<
     Record<string, boolean>
@@ -891,8 +893,22 @@ export function ChatFeed() {
     setExpandedDrafts({});
     setOpenActionsId(null);
     setSheetMessageId(null);
+    setConfirmDeleteId(null);
+    setSheetConfirmDelete(false);
     stopTts();
   }, [activeChatId, stopTts]);
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const timer = window.setTimeout(() => {
+      setConfirmDeleteId((prev) => (prev === confirmDeleteId ? null : prev));
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [confirmDeleteId]);
+
+  useEffect(() => {
+    setSheetConfirmDelete(false);
+  }, [sheetMessageId]);
 
   useEffect(() => {
     return () => {
@@ -1392,23 +1408,46 @@ export function ChatFeed() {
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={() => {
-            if (isTtsActiveHere) {
-              tts.stop();
-            }
-            void removeMessage(message.id, false);
-          }}
-          aria-label="Удалить сообщение"
-          title="Удалить"
-          className={[
-            touchMode ? "w-8 h-8" : "w-7 h-7",
-            "rounded-md flex items-center justify-center text-muted hover:text-accent hover:bg-elevated transition-colors duration-150 cursor-pointer",
-          ].join(" ")}
-        >
-          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-        </button>
+        {confirmDeleteId === message.id ? (
+          <div className="inline-flex items-center gap-1 ml-0.5">
+            <span className="text-[11px] text-secondary hidden sm:inline">
+              Удалить?
+            </span>
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteId(null)}
+              className="h-6 px-2 rounded-[var(--radius-sm)] border border-hairline bg-recessed text-[11px] text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
+            >
+              Отмена
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isTtsActiveHere) {
+                  tts.stop();
+                }
+                setConfirmDeleteId(null);
+                void removeMessage(message.id, false);
+              }}
+              className="h-6 px-2 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 transition-colors duration-150 cursor-pointer"
+            >
+              Удалить
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteId(message.id)}
+            aria-label="Удалить сообщение"
+            title="Удалить"
+            className={[
+              touchMode ? "w-8 h-8" : "w-7 h-7",
+              "rounded-md flex items-center justify-center text-muted hover:text-danger hover:bg-elevated transition-colors duration-150 cursor-pointer",
+            ].join(" ")}
+          >
+            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+          </button>
+        )}
       </>
     );
 
@@ -2111,21 +2150,44 @@ export function ChatFeed() {
 
             <div className="h-px mx-4 my-2 bg-[#2A2A2A]" />
 
-            <button
-              type="button"
-              onClick={() => {
-                const target = sheetMessage;
-                setSheetMessageId(null);
-                if (tts.activeMessageId === target.id && tts.status !== "idle") {
-                  tts.stop();
-                }
-                void removeMessage(target.id, false);
-              }}
-              className="h-[56px] px-4 text-danger text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
-            >
-              <Trash2 className="w-[22px] h-[22px]" strokeWidth={1.8} />
-              <span>Удалить</span>
-            </button>
+            {sheetConfirmDelete ? (
+              <div className="px-2 py-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSheetConfirmDelete(false)}
+                  className="flex-1 h-[48px] px-4 rounded-[14px] border border-hairline bg-recessed text-[15px] font-medium text-primary cursor-pointer"
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = sheetMessage;
+                    setSheetConfirmDelete(false);
+                    setSheetMessageId(null);
+                    if (
+                      tts.activeMessageId === target.id &&
+                      tts.status !== "idle"
+                    ) {
+                      tts.stop();
+                    }
+                    void removeMessage(target.id, false);
+                  }}
+                  className="flex-1 h-[48px] px-4 rounded-[14px] bg-danger-subtle border border-danger/45 text-[15px] font-medium text-danger active:bg-danger/25 cursor-pointer"
+                >
+                  Удалить сообщение
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSheetConfirmDelete(true)}
+                className="h-[56px] px-4 text-danger text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
+              >
+                <Trash2 className="w-[22px] h-[22px]" strokeWidth={1.8} />
+                <span>Удалить</span>
+              </button>
+            )}
           </div>
         )}
       </MobileBottomSheet>

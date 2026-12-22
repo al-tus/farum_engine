@@ -7,6 +7,7 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
@@ -104,6 +105,31 @@ const RELATION_TYPE_LABELS: { value: string; label: string }[] =
     value,
     label,
   }));
+
+function getDraftSnapshot(
+  entry: CodexEntry | null,
+  aliases: string,
+  hasPendingAvatar: boolean
+): string {
+  if (!entry) return "";
+  const parsedAliases = aliases
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return JSON.stringify({
+    id: entry.id,
+    entryType: entry.entryType,
+    name: entry.name,
+    aliases: parsedAliases,
+    staticTraits: entry.staticTraits,
+    dynamicState: entry.dynamicState,
+    secretNotes: entry.secretNotes,
+    avatarPath: entry.avatarPath ?? null,
+    hasPendingAvatar,
+    isActiveInScene: entry.isActiveInScene,
+    alwaysInclude: entry.alwaysInclude,
+  });
+}
 
 function createEmptyEntry(
   chatId: string,
@@ -355,7 +381,19 @@ export function CodexModal({
   const [confirmDeleteLinkId, setConfirmDeleteLinkId] = useState<string | null>(
     null
   );
+  const [savedSnapshot, setSavedSnapshot] = useState("");
+  const [pendingDiscardAction, setPendingDiscardAction] = useState<
+    (() => void) | null
+  >(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const stayEditingBtnRef = useRef<HTMLButtonElement>(null);
+  const discardDialogRef = useRef<HTMLDivElement>(null);
+  const aliasesInputRef = useRef(aliasesInput);
+  const pendingAvatarRef = useRef(pendingAvatar);
+  const savedSnapshotRef = useRef(savedSnapshot);
+  aliasesInputRef.current = aliasesInput;
+  pendingAvatarRef.current = pendingAvatar;
+  savedSnapshotRef.current = savedSnapshot;
 
   const existingEditAvatarUrl = useAvatarUrl(draft?.avatarPath);
   const displayedEditAvatarUrl =
@@ -404,8 +442,10 @@ export function CodexModal({
     (entry: CodexEntry, preferDossier = true) => {
       setSelectedId(entry.id);
       setDraft({ ...entry });
-      setAliasesInput(entry.aliases.join(", "));
+      const nextAliases = entry.aliases.join(", ");
+      setAliasesInput(nextAliases);
       setPendingAvatar(null);
+      setSavedSnapshot(getDraftSnapshot(entry, nextAliases, false));
       setOriginalAvatarPath(entry.avatarPath ?? null);
       setIsDraggingAvatar(false);
       setErrorMsg(null);
@@ -440,6 +480,7 @@ export function CodexModal({
       setDraft(fresh);
       setAliasesInput("");
       setPendingAvatar(null);
+      setSavedSnapshot(getDraftSnapshot(fresh, "", false));
       setOriginalAvatarPath(null);
       setIsDraggingAvatar(false);
       setLocationTab("edit");
@@ -489,20 +530,45 @@ export function CodexModal({
     if (!isOpen || !selectedId) return;
     const latest = codexEntries.find((e) => e.id === selectedId);
     if (latest) {
-      setDraft((prev) =>
-        prev && prev.id === latest.id
-          ? {
-              ...prev,
-              isActiveInScene: latest.isActiveInScene,
-              alwaysInclude: latest.alwaysInclude,
-              updatedByAi: latest.updatedByAi,
-              avatarPath:
-                npcMode === "view" ? (latest.avatarPath ?? null) : prev.avatarPath,
-              dynamicState: latest.dynamicState,
-              updatedAt: latest.updatedAt,
-            }
-          : latest
-      );
+      let nextCleanSnapshot: string | null = null;
+      setDraft((prev) => {
+        if (!prev || prev.id !== latest.id) {
+          nextCleanSnapshot = getDraftSnapshot(
+            latest,
+            latest.aliases.join(", "),
+            false
+          );
+          return latest;
+        }
+        const wasClean =
+          savedSnapshotRef.current !== "" &&
+          getDraftSnapshot(
+            prev,
+            aliasesInputRef.current,
+            pendingAvatarRef.current !== null
+          ) === savedSnapshotRef.current;
+        const next: CodexEntry = {
+          ...prev,
+          isActiveInScene: latest.isActiveInScene,
+          alwaysInclude: latest.alwaysInclude,
+          updatedByAi: latest.updatedByAi,
+          avatarPath:
+            npcMode === "view" ? (latest.avatarPath ?? null) : prev.avatarPath,
+          dynamicState: latest.dynamicState,
+          updatedAt: latest.updatedAt,
+        };
+        if (wasClean) {
+          nextCleanSnapshot = getDraftSnapshot(
+            next,
+            aliasesInputRef.current,
+            pendingAvatarRef.current !== null
+          );
+        }
+        return next;
+      });
+      if (nextCleanSnapshot !== null) {
+        setSavedSnapshot(nextCleanSnapshot);
+      }
       void loadEntryDetails(latest);
     }
   }, [codexEntries, isOpen, selectedId, npcMode, loadEntryDetails]);
@@ -510,12 +576,52 @@ export function CodexModal({
   const isCompact = useCompactLayout();
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
 
-  useDialogFocusTrap(isOpen && !isCompact && !isAiImportOpen, dialogRef);
+  const isExistingLocationDossier =
+    Boolean(draft?.id) &&
+    draft?.entryType === "location" &&
+    locationTab === "dossier";
+
+  const isNpcPassportView =
+    Boolean(draft?.id) &&
+    draft?.entryType === "npc" &&
+    npcMode === "view";
+
+  const isEditingView =
+    Boolean(draft) && !isNpcPassportView && !isExistingLocationDossier;
+  const currentSnapshot = getDraftSnapshot(
+    draft,
+    aliasesInput,
+    pendingAvatar !== null
+  );
+  const isDirty =
+    isEditingView && savedSnapshot !== "" && currentSnapshot !== savedSnapshot;
+
+  const requestDiscard = useCallback(
+    (action: () => void) => {
+      if (!isDirty) {
+        action();
+        return;
+      }
+      setPendingDiscardAction(() => action);
+    },
+    [isDirty]
+  );
+
+  const isDiscardDialogOpen = pendingDiscardAction !== null;
+
+  useDialogFocusTrap(
+    isOpen && !isCompact && !isAiImportOpen && !isDiscardDialogOpen,
+    dialogRef
+  );
+  useDialogFocusTrap(isDiscardDialogOpen, discardDialogRef, {
+    initialFocusRef: stayEditingBtnRef,
+  });
 
   useEffect(() => {
     if (!isOpen) {
       setIsAiImportOpen(false);
       setMobileShowDetail(false);
+      setPendingDiscardAction(null);
       return;
     }
     if (initialEntryId || initialCreateType) {
@@ -525,21 +631,38 @@ export function CodexModal({
       if (isAiImportOpen) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        if (pendingDiscardAction !== null) {
+          e.stopPropagation();
+          setPendingDiscardAction(null);
+          return;
+        }
+        requestDiscard(onClose);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, isAiImportOpen, initialEntryId, initialCreateType, onClose]);
+  }, [
+    isOpen,
+    isAiImportOpen,
+    initialEntryId,
+    initialCreateType,
+    onClose,
+    pendingDiscardAction,
+    requestDiscard,
+  ]);
 
   useBackHandler(
     !isCompact && isOpen && !isAiImportOpen,
     () => {
-      if (isCompact && mobileShowDetail) {
-        setMobileShowDetail(false);
+      if (pendingDiscardAction !== null) {
+        setPendingDiscardAction(null);
         return true;
       }
-      onClose();
+      if (isCompact && mobileShowDetail) {
+        requestDiscard(() => setMobileShowDetail(false));
+        return true;
+      }
+      requestDiscard(onClose);
       return true;
     },
     80
@@ -612,12 +735,12 @@ export function CodexModal({
     return npcs.filter((n) => !linked.has(n.id));
   }, [dossier, npcs]);
 
-  const handleSave = async () => {
-    if (!draft || !activeChatId) return;
+  const handleSave = async (): Promise<boolean> => {
+    if (!draft || !activeChatId) return false;
     const trimmedName = draft.name.trim();
     if (!trimmedName) {
       setErrorMsg("Название записи не может быть пустым");
-      return;
+      return false;
     }
 
     setIsSaving(true);
@@ -653,10 +776,12 @@ export function CodexModal({
         avatarPath: nextAvatarPath,
         updatedByAi: false,
       });
+      const nextAliases = saved.aliases.join(", ");
       setSelectedId(saved.id);
       setDraft(saved);
-      setAliasesInput(saved.aliases.join(", "));
+      setAliasesInput(nextAliases);
       setPendingAvatar(null);
+      setSavedSnapshot(getDraftSnapshot(saved, nextAliases, false));
       setOriginalAvatarPath(saved.avatarPath ?? null);
       if (saved.entryType === "npc") {
         setNpcMode("view");
@@ -664,8 +789,10 @@ export function CodexModal({
       setSaveFeedback("Сохранено");
       window.setTimeout(() => setSaveFeedback(null), 1500);
       await loadEntryDetails(saved);
+      return true;
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -726,6 +853,9 @@ export function CodexModal({
       avatarPath: nextAvatarPath,
     });
     setDraft(saved);
+    setSavedSnapshot(
+      getDraftSnapshot(saved, saved.aliases.join(", "), false)
+    );
     setOriginalAvatarPath(saved.avatarPath ?? null);
     setPendingAvatar(null);
   };
@@ -743,6 +873,9 @@ export function CodexModal({
       avatarPath: null,
     });
     setDraft(saved);
+    setSavedSnapshot(
+      getDraftSnapshot(saved, saved.aliases.join(", "), false)
+    );
     setOriginalAvatarPath(null);
     setPendingAvatar(null);
   };
@@ -758,6 +891,9 @@ export function CodexModal({
         alwaysInclude: !latest.alwaysInclude,
       });
       setDraft(saved);
+      setSavedSnapshot(
+        getDraftSnapshot(saved, saved.aliases.join(", "), false)
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     }
@@ -782,26 +918,31 @@ export function CodexModal({
         },
       });
       setDraft(saved);
+      setSavedSnapshot(
+        getDraftSnapshot(saved, saved.aliases.join(", "), false)
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
     }
   };
 
   const handleCancelNpcEdit = () => {
-    if (draft?.id) {
-      const latest = codexEntries.find((e) => e.id === draft.id);
-      if (latest) {
-        selectExistingEntry(latest, true);
+    requestDiscard(() => {
+      if (draft?.id) {
+        const latest = codexEntries.find((e) => e.id === draft.id);
+        if (latest) {
+          selectExistingEntry(latest, true);
+          return;
+        }
+        setNpcMode("view");
         return;
       }
-      setNpcMode("view");
-      return;
-    }
-    if (codexEntries.length > 0) {
-      selectExistingEntry(codexEntries[0], true);
-    } else {
-      onClose();
-    }
+      if (codexEntries.length > 0) {
+        selectExistingEntry(codexEntries[0], true);
+      } else {
+        onClose();
+      }
+    });
   };
 
   const handleDelete = async () => {
@@ -913,16 +1054,6 @@ export function CodexModal({
   const locDynamic = draft ? asLocationDynamic(draft.dynamicState) : null;
   const genStatic = draft ? asGenericStatic(draft.staticTraits) : null;
 
-  const isExistingLocationDossier =
-    Boolean(draft?.id) &&
-    draft?.entryType === "location" &&
-    locationTab === "dossier";
-
-  const isNpcPassportView =
-    Boolean(draft?.id) &&
-    draft?.entryType === "npc" &&
-    npcMode === "view";
-
   if (isCompact) {
     return (
       <MobileCodexModal
@@ -946,7 +1077,7 @@ export function CodexModal({
           transition={FADE_CRISP}
           className="fixed inset-0 z-[75] bg-black/75 flex items-center justify-center p-0 md:p-4"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) onClose();
+            if (e.target === e.currentTarget) requestDiscard(onClose);
           }}
         >
           <motion.div
@@ -1048,8 +1179,10 @@ export function CodexModal({
                   entry={entry}
                   isSelected={selectedId === entry.id}
                   onClick={() => {
-                    selectExistingEntry(entry, true);
-                    if (isCompact) setMobileShowDetail(true);
+                    requestDiscard(() => {
+                      selectExistingEntry(entry, true);
+                      if (isCompact) setMobileShowDetail(true);
+                    });
                   }}
                 />
               ))
@@ -1065,10 +1198,12 @@ export function CodexModal({
             <button
               type="button"
               onClick={() => {
-                startNewEntry(
-                  categoryFilter === "all" ? "npc" : categoryFilter
-                );
-                if (isCompact) setMobileShowDetail(true);
+                requestDiscard(() => {
+                  startNewEntry(
+                    categoryFilter === "all" ? "npc" : categoryFilter
+                  );
+                  if (isCompact) setMobileShowDetail(true);
+                });
               }}
               className="flex-1 h-9 rounded-lg bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
@@ -1100,12 +1235,20 @@ export function CodexModal({
               <span className="text-[15px] font-semibold text-primary truncate">
                 {draft?.name.trim() || "Новая запись Кодекса"}
               </span>
-              {saveFeedback && (
+              {saveFeedback ? (
                 <span className="text-[11px] font-mono text-emerald-400 inline-flex items-center gap-1 shrink-0">
                   <Check className="w-3 h-3" strokeWidth={1.8} />
                   {saveFeedback}
                 </span>
-              )}
+              ) : isDirty ? (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-accent shrink-0">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-accent"
+                    aria-hidden="true"
+                  />
+                  <span>Не сохранено</span>
+                </span>
+              ) : null}
             </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
@@ -1175,7 +1318,13 @@ export function CodexModal({
                       { value: "dossier", label: "Досье локации" },
                       { value: "edit", label: "Паспорт" },
                     ]}
-                    onChange={setLocationTab}
+                    onChange={(nextTab) => {
+                      if (locationTab === "edit" && nextTab === "dossier") {
+                        requestDiscard(() => setLocationTab(nextTab));
+                      } else {
+                        setLocationTab(nextTab);
+                      }
+                    }}
                   />
                 )}
 
@@ -1243,7 +1392,7 @@ export function CodexModal({
 
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => requestDiscard(onClose)}
                 aria-label="Закрыть Кодекс"
                 className="w-7 h-7 rounded-[var(--radius-sm)] text-muted hover:text-primary hover:bg-elevated inline-flex items-center justify-center cursor-pointer"
               >
@@ -2700,6 +2849,95 @@ export function CodexModal({
         existingEntries={codexEntries}
         onConfirmPlan={handleCodexAiImport}
       />
+
+      {typeof document !== "undefined"
+        ? createPortal(
+            <AnimatePresence>
+              {isDiscardDialogOpen && (
+                <motion.div
+                  key="codex-discard-backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={FADE_CRISP}
+                  className="fixed inset-0 z-[90] bg-black/75 flex items-center justify-center p-4"
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    if (e.target === e.currentTarget) {
+                      setPendingDiscardAction(null);
+                    }
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <motion.div
+                    ref={discardDialogRef}
+                    tabIndex={-1}
+                    key="codex-discard-card"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Несохранённые изменения"
+                    initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.97, y: 4 }}
+                    transition={SPRING_POP}
+                    className="w-[440px] max-w-[92vw] rounded-[10px] bg-canvas border border-hairline p-5 space-y-4"
+                  >
+                    <div className="space-y-1.5">
+                      <h3 className="text-[14px] font-medium text-primary leading-snug">
+                        Несохранённые изменения
+                      </h3>
+                      <p className="text-[12.5px] text-muted leading-relaxed">
+                        В записи есть несохранённые правки. Если продолжить, они
+                        будут потеряны.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        ref={stayEditingBtnRef}
+                        type="button"
+                        onClick={() => setPendingDiscardAction(null)}
+                        className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] font-medium text-primary cursor-pointer"
+                      >
+                        Остаться
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const action = pendingDiscardAction;
+                          setPendingDiscardAction(null);
+                          action?.();
+                        }}
+                        className="h-8 px-3 rounded-[var(--radius-sm)] border border-danger/45 bg-danger-subtle hover:bg-danger/25 text-[12px] font-medium text-danger cursor-pointer"
+                      >
+                        Сбросить
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => {
+                          const action = pendingDiscardAction;
+                          void handleSave().then((ok) => {
+                            if (ok) {
+                              setPendingDiscardAction(null);
+                              action?.();
+                            } else {
+                              setPendingDiscardAction(null);
+                            }
+                          });
+                        }}
+                        className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        Сохранить
+                      </button>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>,
+            document.body
+          )
+        : null}
     </>
   );
 }

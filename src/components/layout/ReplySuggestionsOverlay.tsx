@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
 import type { ReplySuggestion } from "../../types";
@@ -47,9 +47,11 @@ export function ReplySuggestionsOverlay({
   const [activeIndex, setActiveIndex] = useState(0);
   const [slideDir, setSlideDir] = useState(1);
   const touchStartXRef = useRef<number | null>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     setActiveIndex(0);
+    itemRefs.current = [];
   }, [generationId, suggestions.length]);
 
   const count = suggestions.length;
@@ -68,11 +70,89 @@ export function ReplySuggestionsOverlay({
     setActiveIndex((prev) => (prev + 1) % count);
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+
+      if (isLoading || error || suggestions.length === 0) return;
+
+      if (!isCompact && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        const activeEl = document.activeElement as HTMLElement | null;
+        const isTypingTarget =
+          activeEl &&
+          (activeEl.tagName === "INPUT" ||
+            activeEl.tagName === "TEXTAREA" ||
+            activeEl.isContentEditable);
+        if (isTypingTarget) return;
+
+        e.preventDefault();
+        const currentIdx = itemRefs.current.findIndex(
+          (el) => el === document.activeElement
+        );
+        const dir = e.key === "ArrowDown" ? 1 : -1;
+        const nextIdx =
+          currentIdx === -1
+            ? dir === 1
+              ? 0
+              : suggestions.length - 1
+            : (currentIdx + dir + suggestions.length) % suggestions.length;
+        itemRefs.current[nextIdx]?.focus();
+        return;
+      }
+
+      if (isCompact && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        const activeEl = document.activeElement as HTMLElement | null;
+        const isTypingTarget =
+          activeEl &&
+          (activeEl.tagName === "INPUT" ||
+            activeEl.tagName === "TEXTAREA" ||
+            activeEl.isContentEditable);
+        if (isTypingTarget) return;
+
+        e.preventDefault();
+        if (e.key === "ArrowRight") goNext();
+        else goPrev();
+        return;
+      }
+
+      if (
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        (e.key === "1" || e.key === "2" || e.key === "3")
+      ) {
+        const activeEl = document.activeElement as HTMLElement | null;
+        const isTypingTarget =
+          activeEl &&
+          (activeEl.tagName === "INPUT" ||
+            activeEl.tagName === "TEXTAREA" ||
+            activeEl.isContentEditable);
+        if (isTypingTarget) return;
+
+        const target = suggestions[Number(e.key) - 1];
+        if (target) {
+          e.preventDefault();
+          onSelect(target.text);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, isLoading, error, suggestions, isCompact, onClose, onSelect]);
+
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
           key="black-sun-suggestions-overlay"
+          role="region"
+          aria-label="Варианты ответа"
           onClick={onClose}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: 0.24 } }}
@@ -144,45 +224,43 @@ export function ReplySuggestionsOverlay({
               ) : error ? (
                 <motion.div
                   key="suggestions-error"
+                  role="alert"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.18 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="space-y-2 py-4"
+                  className="py-3"
                 >
-                  <div className="flex items-center justify-end gap-1 opacity-60 hover:opacity-100 touch-ui:opacity-100 transition-opacity duration-150">
-                    <button
-                      type="button"
-                      data-press="none"
-                      onClick={onRefresh}
-                      title="Повторить генерацию"
-                      aria-label="Повторить генерацию"
-                      className="w-8 h-8 sm:w-6 sm:h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
-                    </button>
-                    <button
-                      type="button"
-                      data-press="none"
-                      onClick={onClose}
-                      title="Закрыть подсказки (Esc)"
-                      aria-label="Закрыть подсказки"
-                      className="w-8 h-8 sm:w-6 sm:h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" strokeWidth={1.6} />
-                    </button>
-                  </div>
-
-                  <div className="px-3 py-1.5 flex items-center justify-between gap-3 text-[12px] text-accent">
-                    <span className="[overflow-wrap:anywhere]">{error}</span>
-                    <button
-                      type="button"
-                      onClick={onRefresh}
-                      className="text-[11.5px] text-primary hover:text-accent underline underline-offset-2 shrink-0 cursor-pointer"
-                    >
-                      Повторить
-                    </button>
+                  <div className="rounded-[10px] border border-danger/40 bg-danger-subtle/90 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <AlertCircle
+                        className="w-4 h-4 text-danger shrink-0 mt-0.5"
+                        strokeWidth={1.7}
+                      />
+                      <span className="text-[12.5px] leading-snug text-primary [overflow-wrap:anywhere]">
+                        {error}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={onRefresh}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-danger/45 bg-canvas/80 hover:bg-elevated text-[12px] font-medium text-danger hover:text-primary cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent shrink-0 transition-colors"
+                      >
+                        Повторить
+                      </button>
+                      <button
+                        type="button"
+                        data-press="none"
+                        onClick={onClose}
+                        title="Закрыть подсказки (Esc)"
+                        aria-label="Закрыть подсказки"
+                        className="w-7 h-7 rounded-[var(--radius-sm)] text-muted hover:text-primary hover:bg-elevated flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent shrink-0 transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      </button>
+                    </div>
                   </div>
                 </motion.div>
               ) : isCompact && currentSuggestion ? (
@@ -219,7 +297,7 @@ export function ReplySuggestionsOverlay({
                         onClick={goPrev}
                         disabled={count <= 1}
                         aria-label="Предыдущий вариант"
-                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35"
+                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
                         <ChevronLeft className="w-4 h-4" strokeWidth={1.7} />
                       </button>
@@ -234,7 +312,7 @@ export function ReplySuggestionsOverlay({
                         onClick={goNext}
                         disabled={count <= 1}
                         aria-label="Следующий вариант"
-                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35"
+                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
                         <ChevronRight className="w-4 h-4" strokeWidth={1.7} />
                       </button>
@@ -247,7 +325,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onRefresh}
                         title="Сгенерировать 3 новых варианта"
                         aria-label="Перегенерировать варианты"
-                        className="w-8 h-8 rounded-md text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-8 h-8 rounded-md text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
                         <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -257,7 +335,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onClose}
                         title="Закрыть подсказки"
                         aria-label="Закрыть подсказки"
-                        className="w-8 h-8 rounded-md text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-8 h-8 rounded-md text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
                         <X className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -306,7 +384,7 @@ export function ReplySuggestionsOverlay({
                       onClick={onRefresh}
                       title="Сгенерировать 3 новых варианта"
                       aria-label="Перегенерировать варианты"
-                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                     >
                       <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
@@ -316,7 +394,7 @@ export function ReplySuggestionsOverlay({
                       onClick={onClose}
                       title="Закрыть подсказки (Esc)"
                       aria-label="Закрыть подсказки"
-                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                      className="w-6 h-6 rounded-md text-muted hover:text-primary flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                     >
                       <X className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
@@ -329,6 +407,9 @@ export function ReplySuggestionsOverlay({
                         suggestion={item}
                         index={idx}
                         onSelect={onSelect}
+                        buttonRef={(el) => {
+                          itemRefs.current[idx] = el;
+                        }}
                       />
                     ))}
                   </div>
