@@ -11,13 +11,21 @@ import {
 } from "lucide-react";
 import { useSettings } from "../../context/SettingsContext";
 import { useTts } from "../../context/TtsContext";
-import { SPRING_COLLAPSE } from "../../lib/motion";
+import { SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
 
 interface TtsMiniPlayerProps {
+  isCompact?: boolean;
+  bottomOffset?: number;
+  variant?: "floating" | "story-header";
   onOpenVoiceSettings: () => void;
 }
 
-export function TtsMiniPlayer({ onOpenVoiceSettings }: TtsMiniPlayerProps) {
+export function TtsMiniPlayer({
+  isCompact = false,
+  bottomOffset = 96,
+  variant = "floating",
+  onOpenVoiceSettings,
+}: TtsMiniPlayerProps) {
   const { settings } = useSettings();
   const {
     status,
@@ -35,6 +43,262 @@ export function TtsMiniPlayer({ onOpenVoiceSettings }: TtsMiniPlayerProps) {
   const showBar = isActive || Boolean(error);
   const canPauseResume = settings.tts.provider !== "system";
 
+  const statusLabel =
+    status === "loading"
+      ? totalChunks > 1
+        ? `${chunkIndex + 1} / ${totalChunks}`
+        : "…"
+      : status === "paused"
+        ? "пауза"
+        : totalChunks > 1
+          ? `${chunkIndex + 1} / ${totalChunks}`
+          : "1 / 1";
+
+  // Desktop Story Mode: Quietly docked in the Manuscript Studio top bar
+  if (variant === "story-header") {
+    return (
+      <AnimatePresence>
+        {showBar && (
+          <motion.div
+            key="tts-story-header-pill"
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.94 }}
+            transition={SPRING_POP}
+            className="shrink-0"
+          >
+            {isActive ? (
+              <div
+                role="region"
+                aria-label="Управление озвучкой"
+                className="h-8 pl-2.5 pr-1 rounded-[7px] bg-story-surface border border-accent/40 flex items-center gap-1.5"
+              >
+                {status === "loading" ? (
+                  <Loader2
+                    className="w-3.5 h-3.5 text-accent animate-spin shrink-0"
+                    strokeWidth={1.8}
+                  />
+                ) : (
+                  <Volume2
+                    className={[
+                      "w-3.5 h-3.5 shrink-0",
+                      status === "paused" ? "text-story-ink-muted" : "text-accent",
+                    ].join(" ")}
+                    strokeWidth={1.8}
+                  />
+                )}
+
+                <span className="text-[11.5px] font-mono text-story-ink tabular-nums shrink-0">
+                  {statusLabel}
+                </span>
+
+                <span
+                  aria-hidden="true"
+                  className="w-px h-3.5 bg-story-border mx-0.5 shrink-0"
+                />
+
+                <div className="flex items-center gap-0.5 shrink-0">
+                  {canPauseResume &&
+                    (status === "playing" || status === "paused") && (
+                      <button
+                        type="button"
+                        onClick={status === "paused" ? resume : pause}
+                        aria-label={
+                          status === "paused" ? "Продолжить озвучку" : "Пауза"
+                        }
+                        title={status === "paused" ? "Продолжить" : "Пауза"}
+                        className="w-6 h-6 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer"
+                      >
+                        {status === "paused" ? (
+                          <Play
+                            className="w-3 h-3 fill-current"
+                            strokeWidth={1.7}
+                          />
+                        ) : (
+                          <Pause className="w-3 h-3" strokeWidth={1.8} />
+                        )}
+                      </button>
+                    )}
+
+                  <button
+                    type="button"
+                    onClick={stop}
+                    aria-label="Остановить озвучку"
+                    title="Остановить озвучку"
+                    className="w-6 h-6 rounded-[5px] bg-accent-subtle hover:bg-accent text-accent hover:text-on-accent flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Square
+                      className="w-2.5 h-2.5 fill-current"
+                      strokeWidth={1.8}
+                    />
+                  </button>
+                </div>
+              </div>
+            ) : error ? (
+              <div
+                role="alert"
+                className="h-8 max-w-[280px] pl-2.5 pr-1 rounded-[7px] bg-story-surface border border-danger/45 flex items-center gap-1.5"
+              >
+                <AlertCircle
+                  className="w-3.5 h-3.5 text-danger shrink-0"
+                  strokeWidth={1.8}
+                />
+                <span className="text-[11.5px] text-story-ink truncate">
+                  {error}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearError();
+                    onOpenVoiceSettings();
+                  }}
+                  title="Открыть настройки озвучки"
+                  className="h-6 px-2 rounded-[5px] bg-story-desk hover:bg-story-surface-hover border border-story-border text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                >
+                  <SlidersHorizontal className="w-3 h-3 text-story-ink-muted" />
+                  <span className="hidden lg:inline">Настройки</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={clearError}
+                  aria-label="Скрыть ошибку озвучки"
+                  className="w-6 h-6 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-3 h-3" strokeWidth={1.8} />
+                </button>
+              </div>
+            ) : null}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    );
+  }
+
+  // Desktop: Floating Brass Matte Pill aligned to right edge just above Composer
+  if (!isCompact) {
+    return (
+      <AnimatePresence>
+        {showBar && (
+          <motion.div
+            key="tts-floating-pill"
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.96 }}
+            transition={SPRING_POP}
+            style={{ bottom: `${Math.max(16, bottomOffset + 4)}px` }}
+            className="absolute inset-x-0 z-20 px-3 sm:px-6 pointer-events-none"
+          >
+            <div className="max-w-[var(--reading-max-width)] mx-auto flex justify-end">
+              <div className="pointer-events-auto">
+                {isActive ? (
+                  <div className="group h-9 pl-3 pr-1.5 rounded-full bg-surface border border-accent/40 shadow-[0_8px_24px_rgba(0,0,0,0.62)] flex items-center gap-2">
+                    {status === "loading" ? (
+                      <Loader2
+                        className="w-3.5 h-3.5 text-accent animate-spin shrink-0"
+                        strokeWidth={1.8}
+                      />
+                    ) : (
+                      <Volume2
+                        className={[
+                          "w-3.5 h-3.5 shrink-0",
+                          status === "paused" ? "text-muted" : "text-accent",
+                        ].join(" ")}
+                        strokeWidth={1.8}
+                      />
+                    )}
+
+                    {speakerName && (
+                      <span className="max-w-0 group-hover:max-w-[140px] opacity-0 group-hover:opacity-100 overflow-hidden whitespace-nowrap text-[12px] font-medium text-primary transition-all duration-200 ease-out">
+                        {speakerName}
+                      </span>
+                    )}
+
+                    <span className="text-[11.5px] font-mono text-primary/85 tabular-nums shrink-0">
+                      {statusLabel}
+                    </span>
+
+                    <span
+                      aria-hidden="true"
+                      className="w-px h-3.5 bg-white/[0.12] shrink-0"
+                    />
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      {canPauseResume &&
+                        (status === "playing" || status === "paused") && (
+                          <button
+                            type="button"
+                            onClick={status === "paused" ? resume : pause}
+                            aria-label={
+                              status === "paused" ? "Продолжить озвучку" : "Пауза"
+                            }
+                            title={status === "paused" ? "Продолжить" : "Пауза"}
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-[#1B1B1F] transition-colors cursor-pointer"
+                          >
+                            {status === "paused" ? (
+                              <Play
+                                className="w-3 h-3 fill-current"
+                                strokeWidth={1.7}
+                              />
+                            ) : (
+                              <Pause className="w-3 h-3" strokeWidth={1.8} />
+                            )}
+                          </button>
+                        )}
+
+                      <button
+                        type="button"
+                        onClick={stop}
+                        aria-label="Остановить озвучку"
+                        title="Остановить"
+                        className="w-6 h-6 rounded-full bg-accent-surface border border-accent/30 hover:border-accent/60 flex items-center justify-center text-accent transition-colors cursor-pointer"
+                      >
+                        <Square
+                          className="w-2.5 h-2.5 fill-current"
+                          strokeWidth={1.8}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                ) : error ? (
+                  <div className="max-w-[360px] px-3.5 py-1.5 rounded-full bg-surface border border-danger/45 shadow-[0_8px_24px_rgba(0,0,0,0.62)] flex items-center gap-2.5">
+                    <AlertCircle
+                      className="w-3.5 h-3.5 text-danger shrink-0"
+                      strokeWidth={1.8}
+                    />
+                    <span className="text-[12px] text-primary/90 truncate">
+                      {error}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearError();
+                        onOpenVoiceSettings();
+                      }}
+                      title="Открыть настройки озвучки"
+                      className="h-6 px-2 rounded-full bg-[#1B1B1F] hover:bg-white/[0.1] border border-hairline text-[11px] text-primary inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                    >
+                      <SlidersHorizontal className="w-3 h-3 text-muted" />
+                      <span>Настройки</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearError}
+                      aria-label="Скрыть ошибку озвучки"
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-[#1B1B1F] transition-colors cursor-pointer shrink-0"
+                    >
+                      <X className="w-3 h-3" strokeWidth={1.8} />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    );
+  }
+
+  // Mobile / Compact: inline bar
   return (
     <AnimatePresence initial={false}>
       {showBar && (
@@ -119,10 +383,10 @@ export function TtsMiniPlayer({ onOpenVoiceSettings }: TtsMiniPlayerProps) {
                 </div>
               </div>
             ) : error ? (
-              <div className="px-3 py-2 rounded-[var(--radius-md)] bg-recessed border border-accent/40 flex items-center justify-between gap-2.5">
+              <div className="px-3 py-2 rounded-[var(--radius-md)] bg-recessed border border-danger/40 flex items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 min-w-0">
                   <AlertCircle
-                    className="w-3.5 h-3.5 text-accent shrink-0"
+                    className="w-3.5 h-3.5 text-danger shrink-0"
                     strokeWidth={1.7}
                   />
                   <span className="text-[12px] text-primary/90 truncate">
@@ -149,7 +413,7 @@ export function TtsMiniPlayer({ onOpenVoiceSettings }: TtsMiniPlayerProps) {
                     aria-label="Скрыть ошибку озвучки"
                     className="w-6 h-6 rounded-[4px] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <X className="w-3.5 h-3.5" strokeWidth={1.7} />
                   </button>
                 </div>
               </div>

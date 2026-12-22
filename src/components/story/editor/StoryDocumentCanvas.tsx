@@ -848,7 +848,9 @@ export function StoryDocumentCanvas({
   const lastValidSelectionRef = useRef<ChapterSelectionState | null>(null);
   const [activeSpanId, setActiveSpanId] = useState<string | null>(null);
   const [selection, setSelection] = useState<ChapterSelectionState | null>(null);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("saved");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("saved");
+  const lastFailedSaveRef = useRef<{ sceneId: string; json: string; text: string } | null>(null);
+  const newChapterFormRef = useRef<HTMLDivElement | null>(null);
   const [generatingSceneId, setGeneratingSceneId] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const showAllHints = controlledShowAllHints ?? false;
@@ -872,6 +874,18 @@ export function StoryDocumentCanvas({
       setIsNewChapterOpen(true);
     }
   }, [openNewChapterSignal]);
+
+  useEffect(() => {
+    if (isNewChapterOpen && !isCompact) {
+      const raf = window.requestAnimationFrame(() => {
+        newChapterFormRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, [isNewChapterOpen, isCompact]);
 
   const sortedScenes = useMemo(
     () => [...scenes].sort((a, b) => a.orderIndex - b.orderIndex),
@@ -1338,13 +1352,22 @@ export function StoryDocumentCanvas({
       setSaveState("saving");
       try {
         await saveStoryChapterDoc(sid, json, text);
-        setLiveAnnouncement("Изменения сохранены.");
-      } finally {
+        lastFailedSaveRef.current = null;
         setSaveState("saved");
+      } catch {
+        lastFailedSaveRef.current = { sceneId: sid, json, text };
+        setSaveState("error");
+        setLiveAnnouncement("Не удалось сохранить изменения. Повторите попытку.");
       }
     },
     [saveStoryChapterDoc]
   );
+
+  const handleRetrySave = useCallback(() => {
+    const pending = lastFailedSaveRef.current;
+    if (!pending) return;
+    void handleSaveChapterWithStatus(pending.sceneId, pending.json, pending.text);
+  }, [handleSaveChapterWithStatus]);
 
   // Global keyboard shortcuts for active AI span: Esc to close, Alt+Left/Right to switch swipes
   useEffect(() => {
@@ -1431,7 +1454,7 @@ export function StoryDocumentCanvas({
       style={storyStyleVars}
       className={[
         "relative flex-1 min-h-0 flex overflow-hidden",
-        !isCompact ? "bg-story-desk" : "",
+        !isCompact ? "story-studio bg-story-desk" : "",
       ].join(" ")}
     >
       {/* Screen-reader live status announcements */}
@@ -1450,6 +1473,7 @@ export function StoryDocumentCanvas({
           scenes={sortedScenes}
           activeSceneId={activeSceneIdForOutline}
           saveState={saveState}
+          onRetrySave={handleRetrySave}
           onSelectScene={handleScrollToScene}
           onCreateChapterClick={() => setIsNewChapterOpen(true)}
           onUpdateSceneMode={(sceneId, mode) =>
@@ -1494,60 +1518,6 @@ export function StoryDocumentCanvas({
           isCompact ? "max-w-[var(--reading-max-width)]" : "max-w-[68ch]",
         ].join(" ")}
       >
-        {/* Inline new chapter form (Desktop only) */}
-        <AnimatePresence>
-          {!isCompact && isNewChapterOpen && (
-            <motion.div
-              key="new-chapter-inline"
-              initial={{ opacity: 0, y: -6, height: 0 }}
-              animate={{ opacity: 1, y: 0, height: "auto" }}
-              exit={{ opacity: 0, y: -6, height: 0 }}
-              transition={SPRING_POP}
-              className="overflow-hidden mb-8"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="rounded-[12px] bg-story-surface border border-story-border p-3 space-y-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <input
-                    type="text"
-                    autoFocus={!isCompact}
-                    value={newChapterTitle}
-                    onChange={(e) => setNewChapterTitle(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void handleCreateChapter();
-                      } else if (e.key === "Escape") {
-                        setIsNewChapterOpen(false);
-                      }
-                    }}
-                    placeholder="Название новой главы…"
-                    className="flex-1 min-w-[180px] h-8 px-3 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink placeholder:text-story-ink-muted focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={!newChapterTitle.trim()}
-                    onClick={() => void handleCreateChapter()}
-                    className="h-8 px-3.5 rounded-[7px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-semibold text-on-accent cursor-pointer"
-                  >
-                    Создать
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsNewChapterOpen(false)}
-                    className="h-8 px-2.5 rounded-[7px] border border-story-border text-[12px] text-story-ink-muted hover:text-story-ink cursor-pointer"
-                  >
-                    Отмена
-                  </button>
-                </div>
-                <p className="text-[11.5px] text-story-ink-muted">
-                  Предыдущая глава останется на листе и всегда доступна для правки или сворачивания в сводку.
-                </p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Chapters Document Flow */}
         {isLoading ? (
           <div className="py-16 text-[13px] text-story-ink-muted">
@@ -1628,26 +1598,98 @@ export function StoryDocumentCanvas({
               );
             })}
 
-            {!isCompact && !isNewChapterOpen && (
+            {!isCompact && (
               <div
-                className="pt-4 border-t border-story-border/60 flex items-center justify-between gap-3"
+                ref={newChapterFormRef}
+                className="pt-4 border-t border-story-border/60"
                 onClick={(e) => e.stopPropagation()}
               >
-                <button
-                  type="button"
-                  onClick={() => setIsNewChapterOpen(true)}
-                  className="h-8 px-3 rounded-[8px] border border-story-border bg-transparent hover:bg-story-surface text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 text-accent" strokeWidth={1.8} />
-                  <span>Новая глава</span>
-                </button>
+                <AnimatePresence mode="wait" initial={false}>
+                  {isNewChapterOpen ? (
+                    <motion.div
+                      key="new-chapter-inline"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      transition={SPRING_POP}
+                      className="rounded-[12px] bg-story-surface border border-story-border p-3 space-y-2"
+                    >
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={newChapterTitle}
+                          onChange={(e) => setNewChapterTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void handleCreateChapter();
+                            } else if (e.key === "Escape") {
+                              setIsNewChapterOpen(false);
+                            }
+                          }}
+                          placeholder="Название новой главы…"
+                          className="flex-1 min-w-[180px] h-8 px-3 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink placeholder:text-story-ink-muted focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={!newChapterTitle.trim()}
+                          onClick={() => void handleCreateChapter()}
+                          className="h-8 px-3.5 rounded-[7px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-semibold text-on-accent cursor-pointer"
+                        >
+                          Создать
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsNewChapterOpen(false)}
+                          className="h-8 px-2.5 rounded-[7px] border border-story-border text-[12px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                        >
+                          Отмена
+                        </button>
+                      </div>
+                      <p className="text-[11.5px] text-story-ink-muted">
+                        Предыдущая глава останется на листе и всегда доступна для правки или сворачивания в сводку.
+                      </p>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="new-chapter-trigger"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setIsNewChapterOpen(true)}
+                        className="h-8 px-3 rounded-[8px] border border-story-border bg-transparent hover:bg-story-surface text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5 text-accent" strokeWidth={1.8} />
+                        <span>Новая глава</span>
+                      </button>
 
-                {(!isOutlineOpen || isZenMode) && (
-                  <span className="text-[11.5px] text-story-ink-muted tabular-nums">
-                    {formatWordCount(totalManuscriptWords)} ·{" "}
-                    {saveState === "saving" ? "Сохранение…" : "Сохранено"}
-                  </span>
-                )}
+                      {(!isOutlineOpen || isZenMode) && (
+                        <span className="text-[11.5px] text-story-ink-muted tabular-nums inline-flex items-center gap-1.5">
+                          <span>{formatWordCount(totalManuscriptWords)}</span>
+                          <span>·</span>
+                          {saveState === "error" ? (
+                            <button
+                              type="button"
+                              onClick={handleRetrySave}
+                              className="text-danger hover:underline cursor-pointer"
+                            >
+                              Ошибка · Повторить
+                            </button>
+                          ) : (
+                            <span>
+                              {saveState === "saving" ? "Сохранение…" : "Сохранено"}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             )}
 

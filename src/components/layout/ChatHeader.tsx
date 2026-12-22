@@ -36,6 +36,7 @@ import { getInitials } from "../../lib/format";
 import { formatModelDisplayName } from "../../lib/modelBrand";
 import { SPRING_POP } from "../../lib/motion";
 import { MobileBottomSheet, MobileHeader, MobileSwitch } from "../mobile";
+import { TtsMiniPlayer } from "./TtsMiniPlayer";
 
 interface ChatHeaderProps {
   isCompact?: boolean;
@@ -47,6 +48,7 @@ interface ChatHeaderProps {
   onOpenStylePassport?: () => void;
   onOpenArchivistReview?: () => void;
   onOpenSettings?: () => void;
+  onOpenVoiceSettings?: () => void;
   onOpenGenerationSettings?: () => void;
   onOpenPersonaSettings?: () => void;
   storyShowAiHints?: boolean;
@@ -81,6 +83,7 @@ export function ChatHeader({
   onOpenStylePassport,
   onOpenArchivistReview,
   onOpenSettings,
+  onOpenVoiceSettings,
   onOpenGenerationSettings,
   onOpenPersonaSettings,
   storyShowAiHints = false,
@@ -1158,7 +1161,7 @@ export function ChatHeader({
   // Dedicated Desktop Manuscript Studio Header (Story Mode)
   if (!isCompact && isStoryMode) {
     return (
-      <header className="relative z-20 h-12 shrink-0 border-b border-story-border bg-story-desk px-3 sm:px-4 flex items-center justify-between gap-3">
+      <header className="story-studio relative z-20 h-12 shrink-0 border-b border-story-border bg-story-desk px-3 sm:px-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           {isStoryZenMode && onToggleStoryZenMode ? (
             <button
@@ -1204,6 +1207,13 @@ export function ChatHeader({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenVoiceSettings && (
+            <TtsMiniPlayer
+              variant="story-header"
+              onOpenVoiceSettings={onOpenVoiceSettings}
+            />
+          )}
+
           {/* How Story works (?) popover */}
           <div ref={storyHelpRef} className="relative">
             <button
@@ -1465,8 +1475,8 @@ export function ChatHeader({
             }
             title={
               isInspectorOpen
-                ? "Скрыть инспектор Истории (Ctrl+I)"
-                : "Открыть инспектор Истории (Ctrl+I)"
+                ? "Скрыть инспектор Истории (Ctrl+.)"
+                : "Открыть инспектор Истории (Ctrl+.)"
             }
             className={[
               "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",

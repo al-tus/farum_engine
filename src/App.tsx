@@ -274,7 +274,7 @@ export function App() {
     return () => window.removeEventListener("resize", handleResize);
   }, [isCompact, activeChat?.mode, isInspectorOpen]);
 
-  // Global keyboard shortcuts (Ctrl/Cmd + , | N | B | K | I) & Esc for Zen mode
+  // Global keyboard shortcuts (Ctrl/Cmd + , | N | B | K | .) & Esc for Zen mode
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isStoryZenMode) {
@@ -306,9 +306,8 @@ export function App() {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
       } else if (
-        (key === "i" || e.code === "KeyI") &&
-        activeChat?.mode === "story" &&
-        !isEditingText
+        (e.key === "." || e.code === "Period") &&
+        activeChat?.mode === "story"
       ) {
         e.preventDefault();
         setIsInspectorOpen((prev) => {
@@ -422,6 +421,7 @@ export function App() {
               onOpenStylePassport={openStylePassport}
               onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
               onOpenSettings={() => openSettings("general")}
+              onOpenVoiceSettings={() => openSettings("voice")}
               onOpenGenerationSettings={() => openSettings("generation")}
               onOpenPersonaSettings={openPersonaSettings}
               storyShowAiHints={storyShowAiHints}
@@ -471,11 +471,13 @@ export function App() {
               </>
             )}
 
-            <TtsMiniPlayer
-              isCompact={isCompact}
-              bottomOffset={isStoryMode ? 76 : composerHeight}
-              onOpenVoiceSettings={() => openSettings("voice")}
-            />
+            {!(!isCompact && isStoryMode) && (
+              <TtsMiniPlayer
+                isCompact={isCompact}
+                bottomOffset={composerHeight}
+                onOpenVoiceSettings={() => openSettings("voice")}
+              />
+            )}
 
             {!isStoryMode && (
               <Composer

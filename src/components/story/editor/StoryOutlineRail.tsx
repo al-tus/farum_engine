@@ -33,7 +33,8 @@ interface StoryOutlineRailProps {
   isOpen: boolean;
   scenes: Scene[];
   activeSceneId: string | null;
-  saveState: "idle" | "saving" | "saved";
+  saveState: "idle" | "saving" | "saved" | "error";
+  onRetrySave?: () => void;
   onSelectScene: (sceneId: string) => void;
   onCreateChapterClick: () => void;
   onUpdateSceneMode: (sceneId: string, mode: SceneContextMode) => Promise<void>;
@@ -52,6 +53,7 @@ export function StoryOutlineRail({
   scenes,
   activeSceneId,
   saveState,
+  onRetrySave,
   onSelectScene,
   onCreateChapterClick,
   onUpdateSceneMode,
@@ -141,46 +143,52 @@ export function StoryOutlineRail({
                   >
                     <div
                       className={[
-                        "w-full rounded-[8px] px-2.5 py-2 flex items-start gap-2 transition-colors cursor-pointer",
+                        "w-full rounded-[8px] flex items-start gap-1 transition-colors",
                         isActive
                           ? "bg-story-surface text-story-ink border border-story-border"
                           : "border border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface/60",
                       ].join(" ")}
-                      onClick={() => onSelectScene(scene.id)}
                     >
-                      <span
-                        className={[
-                          "text-[11px] font-mono tabular-nums mt-0.5 shrink-0 w-4 text-right",
-                          isActive ? "text-accent" : "text-story-ink-muted/70",
-                        ].join(" ")}
+                      <button
+                        type="button"
+                        onClick={() => onSelectScene(scene.id)}
+                        aria-current={isActive ? "true" : undefined}
+                        className="flex-1 min-w-0 px-2.5 py-2 flex items-start gap-2 text-left cursor-pointer rounded-[8px]"
                       >
-                        {idx + 1}
-                      </span>
+                        <span
+                          className={[
+                            "text-[11px] font-mono tabular-nums mt-0.5 shrink-0 w-4 text-right",
+                            isActive ? "text-accent" : "text-story-ink-muted/70",
+                          ].join(" ")}
+                        >
+                          {idx + 1}
+                        </span>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[12.5px] font-medium leading-[1.35] truncate">
-                          {scene.title.trim() || `Глава ${scene.orderIndex || idx + 1}`}
-                        </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-story-ink-muted tabular-nums">
-                          <span>{words.toLocaleString("ru-RU")} сл.</span>
-                          {mode === "summary" && (
-                            <span
-                              title="Глава свёрнута в сводку"
-                              className="inline-flex items-center gap-0.5 text-accent/90"
-                            >
-                              · <FileText className="w-2.5 h-2.5" strokeWidth={1.8} />
-                            </span>
-                          )}
-                          {mode === "muted" && (
-                            <span
-                              title="Глава скрыта от соавтора"
-                              className="inline-flex items-center gap-0.5 text-story-ink-muted/70"
-                            >
-                              · <EyeOff className="w-2.5 h-2.5" strokeWidth={1.8} />
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                        <span className="min-w-0 flex-1 block">
+                          <span className="block text-[12.5px] font-medium leading-[1.35] truncate">
+                            {scene.title.trim() || `Глава ${scene.orderIndex || idx + 1}`}
+                          </span>
+                          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-story-ink-muted tabular-nums">
+                            <span>{words.toLocaleString("ru-RU")} сл.</span>
+                            {mode === "summary" && (
+                              <span
+                                title="Глава свёрнута в сводку"
+                                className="inline-flex items-center gap-0.5 text-accent/90"
+                              >
+                                · <FileText className="w-2.5 h-2.5" strokeWidth={1.8} />
+                              </span>
+                            )}
+                            {mode === "muted" && (
+                              <span
+                                title="Глава скрыта от соавтора"
+                                className="inline-flex items-center gap-0.5 text-story-ink-muted/70"
+                              >
+                                · <EyeOff className="w-2.5 h-2.5" strokeWidth={1.8} />
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      </button>
 
                       <button
                         type="button"
@@ -192,7 +200,7 @@ export function StoryOutlineRail({
                         }}
                         aria-label={`Действия с главой ${scene.title}`}
                         className={[
-                          "w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0 transition-opacity cursor-pointer",
+                          "mt-1.5 mr-1.5 w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0 transition-opacity cursor-pointer",
                           isMenuOpen
                             ? "opacity-100 bg-story-surface-hover text-story-ink"
                             : "opacity-0 group-hover/item:opacity-100 focus:opacity-100 text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
@@ -335,9 +343,23 @@ export function StoryOutlineRail({
                 {formatWordCount(totalWords)}
                 {totalWords > 0 ? ` · ~${readingMinutes} мин` : ""}
               </span>
-              <span className="shrink-0">
-                {saveState === "saving" ? "Сохранение…" : "Сохранено"}
-              </span>
+              {saveState === "error" && onRetrySave ? (
+                <button
+                  type="button"
+                  onClick={onRetrySave}
+                  className="shrink-0 text-danger hover:underline cursor-pointer"
+                >
+                  Ошибка · Повторить
+                </button>
+              ) : (
+                <span className="shrink-0">
+                  {saveState === "saving"
+                    ? "Сохранение…"
+                    : saveState === "error"
+                      ? "Ошибка"
+                      : "Сохранено"}
+                </span>
+              )}
             </div>
           </div>
         </motion.aside>

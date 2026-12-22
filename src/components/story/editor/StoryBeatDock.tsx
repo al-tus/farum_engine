@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
@@ -85,6 +85,7 @@ export function StoryBeatDock({
   >(null);
 
   const saveTimerRef = useRef<number | null>(null);
+  const desktopTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const latestSpanIdRef = useRef<string | null>(span?.id ?? null);
   const latestBeatDraftRef = useRef<string>(span?.beatText ?? "");
   const lastCommittedBeatRef = useRef<string>(span?.beatText ?? "");
@@ -167,6 +168,13 @@ export function StoryBeatDock({
       setIsDesktopExpanded(true);
     }
   }, [generationError]);
+
+  useLayoutEffect(() => {
+    const el = desktopTextareaRef.current;
+    if (!el || !isDesktopExpanded || isCompact) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 56), 168)}px`;
+  }, [beatDraft, isDesktopExpanded, isCompact]);
 
   const swipeCount = span?.swipes.length ?? 0;
   const activeSwipe = span?.activeSwipe ?? 0;
@@ -647,6 +655,7 @@ export function StoryBeatDock({
 
             {/* Editable Beat textarea */}
             <textarea
+              ref={desktopTextareaRef}
               rows={2}
               value={beatDraft}
               disabled={isGenerating}
@@ -668,7 +677,7 @@ export function StoryBeatDock({
                 }
               }}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
-              className="w-full rounded-[8px] bg-story-desk border border-story-border focus:border-accent px-3 py-2 text-[13px] leading-[1.5] text-story-ink placeholder:text-story-ink-muted focus:outline-none resize-y disabled:opacity-60"
+              className="w-full rounded-[8px] bg-story-desk border border-story-border focus:border-accent px-3 py-2 text-[13px] leading-[1.5] text-story-ink placeholder:text-story-ink-muted focus:outline-none resize-none overflow-y-auto max-h-[168px] disabled:opacity-60"
             />
 
             {/* Non-blocking LLM error banner */}
