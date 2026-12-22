@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import { motion } from "motion/react";
 import { SPRING_TAB } from "../../lib/motion";
 
@@ -14,7 +14,6 @@ interface InspectorTabsProps<T extends string> {
   ariaLabel: string;
   idPrefix: string;
   layoutId: string;
-  belowTrack?: ReactNode;
 }
 
 export function InspectorTabs<T extends string>({
@@ -24,7 +23,6 @@ export function InspectorTabs<T extends string>({
   ariaLabel,
   idPrefix,
   layoutId,
-  belowTrack,
 }: InspectorTabsProps<T>) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -49,12 +47,7 @@ export function InspectorTabs<T extends string>({
   };
 
   return (
-    <div
-      className={[
-        "px-3.5 border-b border-[var(--inspector-border)] shrink-0 flex flex-col gap-2",
-        belowTrack ? "pt-[7px] pb-2.5" : "h-12 justify-center",
-      ].join(" ")}
-    >
+    <div className="h-12 px-3.5 border-b border-[var(--inspector-border)] shrink-0 flex items-center">
       <div
         role="tablist"
         aria-label={ariaLabel}
@@ -96,7 +89,6 @@ export function InspectorTabs<T extends string>({
           );
         })}
       </div>
-      {belowTrack}
     </div>
   );
 }

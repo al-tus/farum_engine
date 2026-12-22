@@ -45,3 +45,6 @@ Thumbs.db
 !.vscode/launch.json
 !.vscode/extensions.json
 DOCUMENTATION.md
+design-studio/
+src/states
+.agents

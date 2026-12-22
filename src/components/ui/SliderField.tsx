@@ -46,17 +46,17 @@ export function SliderField({
   };
 
   return (
-    <div className="flex items-center gap-3 w-full sm:w-[240px] shrink-0">
-      <div className="relative flex-1 h-5 flex items-center">
-        <div className="w-full h-[3px] rounded-[2px] bg-elevated border border-hairline overflow-hidden">
+    <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
+      <div className="relative flex-1 sm:flex-none sm:w-[132px] h-5 flex items-center">
+        <div className="w-full h-1 rounded-full bg-[#222227] overflow-hidden">
           <div
-            className="h-full bg-accent"
+            className="h-full rounded-full bg-accent"
             style={{ width: `${percent}%` }}
           />
         </div>
         <div
           aria-hidden="true"
-          className="w-3 h-3 rounded-[3px] bg-primary border border-hairline absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
+          className="w-[13px] h-[13px] rounded-full bg-primary shadow-[0_1px_4px_rgba(0,0,0,0.6)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
           style={{ left: `${percent}%` }}
         />
         <input
@@ -71,7 +71,7 @@ export function SliderField({
         />
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="h-7 min-w-[68px] px-2.5 rounded-[7px] bg-[#141417] border border-hairline focus-within:border-accent flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
         <input
           type="number"
           min={min}
@@ -97,10 +97,12 @@ export function SliderField({
               commitText(textValue);
             }
           }}
-          className="w-[76px] h-7 px-2 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right focus:outline-none transition-colors duration-150 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-[52px] bg-transparent font-mono text-[12px] text-primary text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
         {unit && (
-          <span className="text-[11px] font-mono text-muted w-4">{unit}</span>
+          <span className="text-[11px] font-mono text-muted/80 select-none shrink-0">
+            {unit}
+          </span>
         )}
       </div>
     </div>

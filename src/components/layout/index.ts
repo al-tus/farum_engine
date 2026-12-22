@@ -1,5 +1,6 @@
 export { ChatFeed } from "./ChatFeed";
 export { ChatHeader } from "./ChatHeader";
+export { CommandPaletteModal } from "./CommandPaletteModal";
 export { Composer } from "./Composer";
 export { HomeScreen } from "./HomeScreen";
 export { InspectorDrawer } from "./InspectorDrawer";

@@ -101,6 +101,7 @@ export function Composer({
     () => settings.archivist.autoSummarizeOnSceneClose
   );
   const [isCreatingScene, setIsCreatingScene] = useState(false);
+  const [newSceneError, setNewSceneError] = useState<string | null>(null);
   const [sendPulseCount, setSendPulseCount] = useState(0);
   const prevHeightRef = useRef<number>(0);
 
@@ -218,10 +219,15 @@ export function Composer({
     const trimmed = newSceneTitle.trim();
     if (!trimmed || !onCreateScene || isCreatingScene) return;
     setIsCreatingScene(true);
+    setNewSceneError(null);
     try {
       await onCreateScene(trimmed, isCompact ? summarizeOnClose : undefined);
       setNewSceneTitle("");
       setIsNewSceneOpen(false);
+    } catch (err) {
+      setNewSceneError(
+        err instanceof Error ? err.message : "Не удалось создать сцену"
+      );
     } finally {
       setIsCreatingScene(false);
     }
@@ -537,53 +543,72 @@ export function Composer({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 6, scale: 0.98 }}
               transition={SPRING_POP}
-              className="mb-2 rounded-[var(--radius-md)] bg-recessed border border-hairline p-2.5 flex items-center gap-2"
+              className="mb-2 rounded-[var(--radius-md)] bg-recessed border border-hairline p-2.5 space-y-2"
             >
-              <input
-                type="text"
-                autoFocus={!isCompact}
-                value={newSceneTitle}
-                onChange={(e) => setNewSceneTitle(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void handleCreateScene();
-                  } else if (e.key === "Escape") {
-                    setIsNewSceneOpen(false);
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  autoFocus={!isCompact}
+                  value={newSceneTitle}
+                  onChange={(e) => {
+                    setNewSceneTitle(e.target.value);
+                    if (newSceneError) setNewSceneError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleCreateScene();
+                    } else if (e.key === "Escape") {
+                      setIsNewSceneOpen(false);
+                      setNewSceneError(null);
+                    }
+                  }}
+                  placeholder={
+                    isStoryMode
+                      ? "Название новой главы (текущая закроется)…"
+                      : "Название новой сцены (текущая закроется)…"
                   }
-                }}
-                placeholder={
-                  isStoryMode
-                    ? "Название новой главы (текущая закроется)…"
-                    : "Название новой сцены (текущая закроется)…"
-                }
-                className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-colors duration-150"
-              />
-              <button
-                type="button"
-                onClick={() => void handleCreateScene()}
-                disabled={!newSceneTitle.trim()}
-                className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-medium text-primary cursor-pointer"
-              >
-                Создать
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsNewSceneOpen(false)}
-                className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[12px] text-muted hover:text-primary cursor-pointer"
-              >
-                Отмена
-              </button>
+                  className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-colors duration-150"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleCreateScene()}
+                  disabled={!newSceneTitle.trim() || isCreatingScene}
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[12px] font-medium text-primary cursor-pointer"
+                >
+                  {isCreatingScene ? "Создание…" : "Создать"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsNewSceneOpen(false);
+                    setNewSceneError(null);
+                  }}
+                  className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[12px] text-muted hover:text-primary cursor-pointer"
+                >
+                  Отмена
+                </button>
+              </div>
+              {newSceneError && (
+                <div
+                  role="alert"
+                  className="px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[11.5px] text-danger"
+                >
+                  {newSceneError}
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
 
         <div
           className={[
-            "rounded-lg border p-2 flex items-end gap-2 transition-colors duration-150",
+            "rounded-[12px] border p-2 flex items-end gap-2 transition-colors duration-150",
             isOocActive
-              ? "bg-elevated border-accent"
-              : "bg-elevated border-hairline focus-within:border-white/22 focus-within:bg-[#191919]",
+              ? "bg-surface border-accent"
+              : isSuggestionsOpen
+                ? "bg-surface border-accent/45"
+                : "bg-surface border-hairline focus-within:border-accent/40 focus-within:bg-[#141416]",
           ].join(" ")}
         >
           {!isStoryMode && <ComposerPersonaSwitcher />}
@@ -612,12 +637,12 @@ export function Composer({
               aria-label="Подсказать 3 варианта ответа"
               title="Подсказать 3 варианта ответа (если начать писать идею — разовьёт её)"
               className={[
-                "w-8 h-8 rounded-md flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 cursor-pointer",
+                "w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 cursor-pointer",
                 isLoadingSuggestions
-                  ? "text-accent bg-accent-subtle/60 animate-pulse"
+                  ? "text-accent bg-accent-surface border-accent/45 animate-pulse"
                   : isSuggestionsOpen
-                    ? "text-accent bg-accent-subtle/60"
-                    : "text-muted hover:text-primary hover:bg-white/[0.04]",
+                    ? "text-accent bg-accent-surface border-accent/45"
+                    : "border-transparent text-muted hover:text-primary hover:bg-[#1B1B1F]",
               ].join(" ")}
             >
               <Lightbulb className="w-4 h-4" strokeWidth={1.7} />
@@ -681,7 +706,7 @@ export function Composer({
                     ? "Продолжить главу без наброска"
                     : "Промолчать и продолжить сцену"
                 }
-                className="w-8 h-8 rounded-md bg-recessed hover:bg-elevated border border-hairline hover:border-accent/50 text-muted hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                className="w-8 h-8 rounded-[8px] bg-[#161618] hover:bg-[#1B1B1F] border border-hairline hover:border-accent/45 text-primary/80 hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
               >
                 <FastForward className="w-4 h-4" strokeWidth={1.7} />
               </motion.button>

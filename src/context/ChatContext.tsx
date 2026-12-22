@@ -72,6 +72,7 @@ import {
   switchMessageSwipe as ipcSwitchMessageSwipe,
   switchStorySpanSwipe as ipcSwitchStorySpanSwipe,
   toggleEntryActiveInScene as ipcToggleEntryActiveInScene,
+  togglePinChat as ipcTogglePinChat,
   transformStorySpan as ipcTransformStorySpan,
   updateGmConfig as ipcUpdateGmConfig,
   updateGmScratchpad as ipcUpdateGmScratchpad,
@@ -126,7 +127,7 @@ interface SendMessageOptions {
   storyTurnMode?: StoryTurnMode;
 }
 
-interface ChatContextValue {
+export interface ChatContextValue {
   characters: Character[];
   personas: Persona[];
   defaultPersona: Persona | null;
@@ -264,6 +265,7 @@ interface ChatContextValue {
   deleteScene: (sceneId: string) => Promise<void>;
   mergeSceneWithPrevious: (sceneId: string) => Promise<void>;
   renameChat: (chatId: string, title: string) => Promise<void>;
+  togglePinChat: (chatId: string, pinned: boolean) => Promise<void>;
   deleteChat: (chatId: string) => Promise<void>;
   sendMessage: (
     content: string,
@@ -338,7 +340,7 @@ interface ChatContextValue {
   importChatFromFile: (file: File) => Promise<void>;
 }
 
-const ChatContext = createContext<ChatContextValue | null>(null);
+export const ChatContext = createContext<ChatContextValue | null>(null);
 
 function stripPreview(text: string): string {
   return text.replace(/\*/g, "").replace(/\s+/g, " ").trim();
@@ -2632,6 +2634,27 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [isTauri, refreshChats]
   );
 
+  const togglePinChat = useCallback(
+    async (chatId: string, pinned: boolean) => {
+      setChats((prev) =>
+        prev.map((c) => (c.id === chatId ? { ...c, isPinned: pinned } : c))
+      );
+
+      if (!isTauri) {
+        return;
+      }
+
+      try {
+        await ipcTogglePinChat(chatId, pinned);
+        await refreshChats();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        await refreshChats();
+      }
+    },
+    [isTauri, refreshChats]
+  );
+
   const deleteChat = useCallback(
     async (chatId: string) => {
       if (isTauri && streamsByChatRef.current[chatId]?.isGenerating) {
@@ -4070,6 +4093,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         deleteScene,
         mergeSceneWithPrevious,
         renameChat,
+        togglePinChat,
         deleteChat,
         sendMessage,
         setMessageContextFlag,

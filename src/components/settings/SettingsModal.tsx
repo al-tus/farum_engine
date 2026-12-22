@@ -1,20 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  ArrowLeft,
-  ChevronRight,
-  Database,
-  FileText,
-  Keyboard,
-  Plug,
-  Search,
-  Sliders,
-  SlidersHorizontal,
-  Sparkles,
-  Type,
-  Volume2,
-  X,
-} from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
@@ -33,20 +19,20 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-const SECTION_ICONS: Record<
-  SettingsSectionId,
-  ComponentType<{ className?: string; strokeWidth?: number }>
-> = {
-  general: Sliders,
-  appearance: Type,
-  connections: Plug,
-  generation: SlidersHorizontal,
-  prompts: FileText,
-  assistants: Sparkles,
-  voice: Volume2,
-  keybindings: Keyboard,
-  data: Database,
-};
+const DESKTOP_NAV_GROUPS: { label: string; ids: SettingsSectionId[] }[] = [
+  {
+    label: "Приложение",
+    ids: ["general", "appearance", "personas", "keybindings"],
+  },
+  {
+    label: "ИИ и модели",
+    ids: ["connections", "generation", "prompts", "assistants", "voice"],
+  },
+  {
+    label: "Система",
+    ids: ["data"],
+  },
+];
 
 export function SettingsModal({
   isOpen,
@@ -58,7 +44,6 @@ export function SettingsModal({
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(
     initialSection ?? "general"
   );
-  const [mobileShowContent, setMobileShowContent] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -70,8 +55,6 @@ export function SettingsModal({
         setActiveSection(initialSection);
         setSearchQuery("");
       }
-      // If opened straight into a specific section (e.g. from Inspector -> Generation), go right into content on mobile
-      setMobileShowContent(Boolean(initialSection && initialSection !== "general"));
     }
   }, [isOpen, initialSection]);
 
@@ -123,9 +106,6 @@ export function SettingsModal({
     SETTINGS_SECTIONS.find((s) => s.id === activeSection) ??
     SETTINGS_SECTIONS[0];
 
-  const showNavPane = !isCompact || (!mobileShowContent && !normalizedQuery);
-  const showContentPane = !isCompact || mobileShowContent || Boolean(normalizedQuery);
-
   return (
     <AnimatePresence>
       {isOpen && (
@@ -133,60 +113,47 @@ export function SettingsModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="settings-modal-title"
-          onClick={onClose}
+          onClick={isCompact ? undefined : onClose}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] flex items-center justify-center p-0 md:p-4"
+          className={
+            isCompact
+              ? "fixed inset-0 z-50 bg-canvas flex overflow-hidden"
+              : "fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-hidden"
+          }
         >
-          <motion.div
-            onClick={(e) => e.stopPropagation()}
-            initial={isCompact ? { opacity: 0, y: 12 } : { opacity: 0, scale: 0.965, y: 8 }}
-            animate={isCompact ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={isCompact ? { opacity: 0, y: 8 } : { opacity: 0, scale: 0.975, y: 4 }}
-            transition={SPRING_POP}
-            className={
-              isCompact
-                ? "w-full h-full min-w-0 max-w-full max-h-none rounded-none border-0 bg-[#0A0A0A] overflow-hidden flex flex-col"
-                : "w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[920px] md:max-w-[94vw] md:h-[630px] md:max-h-[86vh] md:rounded-[var(--radius-lg)] md:border md:border-hairline bg-canvas overflow-hidden flex"
-            }
-          >
-            {isCompact ? (
+          {isCompact ? (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={SPRING_POP}
+              className="w-full h-full min-w-0 bg-[#0A0A0A] overflow-hidden flex flex-col"
+            >
               <MobileSettingsFlow
                 isOpen={isOpen}
                 initialSection={initialSection}
                 initialMobileRoute={mobileInitialRoute}
                 onClose={onClose}
               />
-            ) : (
-            <>
-            {/* Left IDE navigation column (full-width menu on compact mobile) */}
-            {showNavPane && (
-              <aside className="w-full md:w-[220px] shrink-0 bg-recessed md:border-r border-hairline flex flex-col">
-                {isCompact && (
-                  <div className="h-12 px-4 border-b border-hairline flex items-center justify-between shrink-0">
-                    <h2
-                      id="settings-modal-title"
-                      className="text-[15px] font-medium text-primary"
-                    >
-                      Настройки
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      aria-label="Закрыть настройки"
-                      className="w-9 h-9 -mr-1.5 rounded-[var(--radius-sm)] flex items-center justify-center text-muted active:text-primary active:bg-elevated transition-colors duration-150 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" strokeWidth={1.6} />
-                    </button>
-                  </div>
-                )}
-
-                <div className="p-3 border-b border-hairline">
-                  <label className="relative flex items-center h-9 md:h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus-within:border-accent transition-colors duration-150">
+            </motion.div>
+          ) : (
+            <motion.div
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.975, y: 4 }}
+              transition={SPRING_POP}
+              className="relative w-[75vw] min-w-[820px] max-w-[1160px] h-[75vh] min-h-[580px] max-h-[820px] rounded-[14px] border border-hairline shadow-[0_24px_72px_rgba(0,0,0,0.78)] flex bg-canvas overflow-hidden"
+            >
+              {/* Left grouped navigation sidebar (240px, matte #070707) */}
+              <aside className="w-[240px] shrink-0 bg-[#070707] border-r border-hairline flex flex-col">
+                <div className="p-3.5 pb-2">
+                  <label className="relative flex items-center h-[34px] px-2.5 rounded-[8px] bg-[#111113] border border-hairline focus-within:border-accent/50 transition-colors duration-150">
                     <Search
-                      className="w-3.5 h-3.5 text-muted shrink-0"
+                      className="w-[14px] h-[14px] text-muted shrink-0"
                       strokeWidth={1.6}
                     />
                     <input
@@ -194,9 +161,9 @@ export function SettingsModal({
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Поиск настроек..."
+                      placeholder="Поиск настроек…"
                       aria-label="Поиск настроек"
-                      className="flex-1 min-w-0 bg-transparent pl-2 pr-1 text-[14px] md:text-[12.5px] text-primary placeholder:text-muted focus:outline-none"
+                      className="flex-1 min-w-0 bg-transparent pl-2 pr-1 text-[12.5px] text-primary placeholder:text-muted focus:outline-none"
                     />
                     {searchQuery && (
                       <button
@@ -211,177 +178,132 @@ export function SettingsModal({
                   </label>
                 </div>
 
-                <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
-                  {SETTINGS_SECTIONS.map((section) => {
-                    const Icon = SECTION_ICONS[section.id];
-                    const isActive =
-                      !isCompact && !normalizedQuery && activeSection === section.id;
+                <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-5">
+                  {DESKTOP_NAV_GROUPS.map((group) => (
+                    <div key={group.label} className="space-y-0.5">
+                      <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted/80">
+                        {group.label}
+                      </div>
+                      {group.ids.map((id) => {
+                        const meta = SETTINGS_SECTIONS.find((s) => s.id === id);
+                        if (!meta) return null;
+                        const isActive =
+                          !normalizedQuery && activeSection === id;
 
-                    return (
-                      <button
-                        key={section.id}
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery("");
-                          setActiveSection(section.id);
-                          if (isCompact) {
-                            setMobileShowContent(true);
-                          }
-                        }}
-                        className={[
-                          "relative w-full px-3 md:px-2.5 py-2.5 md:py-2 rounded-[var(--radius-sm)] flex items-center gap-2.5 text-left transition-colors duration-150 cursor-pointer",
-                          isActive
-                            ? "text-primary"
-                            : "text-muted hover:text-primary hover:bg-elevated/50",
-                        ].join(" ")}
-                      >
-                        {isActive && (
-                          <>
-                            <motion.span
-                              layoutId="settings-nav-pill"
-                              transition={SPRING_TAB}
-                              aria-hidden="true"
-                              className="absolute inset-0 rounded-[var(--radius-sm)] bg-elevated pointer-events-none"
-                            />
-                            <motion.span
-                              layoutId="settings-nav-stripe"
-                              transition={SPRING_TAB}
-                              aria-hidden="true"
-                              className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-accent rounded-r-sm pointer-events-none"
-                            />
-                          </>
-                        )}
-                        <Icon
-                          className={[
-                            "relative z-10 w-4 h-4 shrink-0 transition-colors duration-150",
-                            isActive || isCompact ? "text-accent" : "text-muted",
-                          ].join(" ")}
-                          strokeWidth={1.6}
-                        />
-                        <div className="relative z-10 min-w-0 flex-1">
-                          <div className="text-[14px] md:text-[13px] font-medium leading-tight truncate text-primary md:text-inherit">
-                            {section.label}
-                          </div>
-                          {isCompact && (
-                            <div className="text-[11.5px] text-muted truncate mt-0.5">
-                              {section.subtitle}
-                            </div>
-                          )}
-                        </div>
-                        {isCompact && (
-                          <ChevronRight
-                            className="w-4 h-4 text-muted shrink-0"
-                            strokeWidth={1.6}
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery("");
+                              setActiveSection(id);
+                            }}
+                            className={[
+                              "relative w-full h-[32px] px-2.5 rounded-[7px] flex items-center text-left text-[13px] transition-colors duration-150 cursor-pointer",
+                              isActive
+                                ? "text-primary font-medium"
+                                : "text-muted hover:text-primary hover:bg-white/[0.04]",
+                            ].join(" ")}
+                          >
+                            {isActive && (
+                              <motion.span
+                                layoutId="settings-nav-pill"
+                                transition={SPRING_TAB}
+                                aria-hidden="true"
+                                className="absolute inset-0 rounded-[7px] bg-[#18181B] border border-white/[0.06] pointer-events-none"
+                              />
+                            )}
+                            <span className="relative z-10 truncate">
+                              {meta.subtitle}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
                 </nav>
 
-                <div className="hidden md:flex px-3 py-2.5 border-t border-hairline items-center justify-between text-[11px] text-muted">
+                <div className="px-4 py-2.5 border-t border-hairline flex items-center justify-between text-[11px] text-muted">
                   <span>Закрыть</span>
-                  <kbd className="px-1.5 py-0.5 rounded-[4px] bg-elevated border border-hairline font-mono text-[10.5px] text-primary">
+                  <kbd className="px-1.5 py-0.5 rounded-[5px] bg-[#141417] border border-hairline font-mono text-[10.5px] text-primary/80">
                     Esc
                   </kbd>
                 </div>
               </aside>
-            )}
 
-            {/* Right scrollable content area */}
-            {showContentPane && (
-              <div className="flex-1 min-w-0 flex flex-col bg-canvas">
-                <header className="px-4 md:px-6 py-3.5 md:py-4 border-b border-hairline flex items-start justify-between gap-3 shrink-0">
-                  <div className="flex items-start gap-2 min-w-0">
-                    {isCompact && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (normalizedQuery) {
-                            setSearchQuery("");
-                          } else {
-                            setMobileShowContent(false);
-                          }
-                        }}
-                        aria-label="Назад к разделам"
-                        className="w-8 h-8 -ml-1.5 -mt-0.5 rounded-[var(--radius-sm)] flex items-center justify-center text-muted active:text-primary active:bg-elevated transition-colors cursor-pointer shrink-0"
-                      >
-                        <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
-                      </button>
-                    )}
+              {/* Right scrollable content studio */}
+              <main className="relative flex-1 min-w-0 bg-canvas overflow-y-auto">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Закрыть настройки"
+                  title="Закрыть (Esc)"
+                  className="sticky top-4 float-right mr-4 z-20 w-8 h-8 rounded-[8px] bg-[#141417] hover:bg-[#1B1B1F] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.7} />
+                </button>
 
-                    <div className="min-w-0">
-                      {normalizedQuery ? (
-                        <>
+                <div className="max-w-[680px] mx-auto px-6 py-8 space-y-6">
+                  {normalizedQuery ? (
+                    <>
+                      <div>
+                        <h2
+                          id="settings-modal-title"
+                          className="text-[22px] font-semibold tracking-[-0.01em] text-primary"
+                        >
+                          Результаты поиска
+                        </h2>
+                        <p className="text-[13.5px] text-muted mt-1">
+                          Найдено пунктов: {matchedItems.length} по запросу «
+                          {searchQuery.trim()}»
+                        </p>
+                      </div>
+
+                      {matchedItems.length === 0 ? (
+                        <div className="py-16 text-center space-y-1 rounded-[12px] bg-[#0E0E10] border border-hairline">
+                          <p className="text-[13.5px] text-primary">
+                            Совпадений не найдено
+                          </p>
+                          <p className="text-[12.5px] text-muted">
+                            Попробуйте изменить запрос или выбрать раздел слева.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="rounded-[12px] bg-[#0E0E10] border border-hairline divide-y divide-white/[0.06] overflow-hidden">
+                          {matchedItems.map((item) => (
+                            <div key={item.id}>
+                              {item.render(item.sectionLabel)}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {activeSection !== "personas" && (
+                        <div>
                           <h2
                             id="settings-modal-title"
-                            className="text-[15px] font-medium text-primary"
+                            className="text-[22px] font-semibold tracking-[-0.01em] text-primary"
                           >
-                            Результаты поиска
+                            {activeMeta.subtitle}
                           </h2>
-                          <p className="text-[12px] text-muted mt-0.5">
-                            Найдено пунктов: {matchedItems.length} по запросу «
-                            {searchQuery.trim()}»
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h2
-                              id="settings-modal-title"
-                              className="text-[15px] font-medium text-primary"
-                            >
-                              {activeMeta.label}
-                            </h2>
-                            <span className="text-[12px] text-muted">
-                              · {activeMeta.subtitle}
-                            </span>
-                          </div>
-                          <p className="text-[12px] text-muted mt-0.5">
+                          <p className="text-[13.5px] text-muted mt-1">
                             {activeMeta.description}
                           </p>
-                        </>
+                        </div>
                       )}
-                    </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Закрыть настройки"
-                    className="w-8 h-8 md:w-7 md:h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer shrink-0"
-                  >
-                    <X className="w-4 h-4" strokeWidth={1.6} />
-                  </button>
-                </header>
-
-                <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 md:py-5">
-                  {normalizedQuery ? (
-                    matchedItems.length === 0 ? (
-                      <div className="py-16 text-center space-y-1">
-                        <p className="text-[13.5px] text-primary">
-                          Совпадений не найдено
-                        </p>
-                        <p className="text-[12px] text-muted">
-                          Попробуйте изменить запрос или выбрать раздел.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-hairline">
-                        {matchedItems.map((item) => (
-                          <div key={item.id}>{item.render(item.sectionLabel)}</div>
-                        ))}
-                      </div>
-                    )
-                  ) : (
-                    <SettingsSectionView sectionId={activeSection} items={items} />
+                      <SettingsSectionView
+                        sectionId={activeSection}
+                        items={items}
+                      />
+                    </>
                   )}
                 </div>
-              </div>
-            )}
-            </>
-            )}
-          </motion.div>
+              </main>
+            </motion.div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

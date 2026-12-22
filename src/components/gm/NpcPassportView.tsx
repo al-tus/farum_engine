@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
 import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
@@ -70,6 +71,7 @@ export function NpcPassportView({
 
   const avatarUrl = useAvatarUrl(entry.avatarPath);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
   const [isDraggingAvatar, setIsDraggingAvatar] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isTogglingPersistence, setIsTogglingPersistence] = useState(false);
@@ -80,6 +82,7 @@ export function NpcPassportView({
   }, [entry.id]);
 
   useBackHandler(isLightboxOpen, () => setIsLightboxOpen(false), 100);
+  useDialogFocusTrap(isLightboxOpen && Boolean(avatarUrl), lightboxRef);
 
   useEffect(() => {
     if (!isLightboxOpen) return;
@@ -702,6 +705,8 @@ export function NpcPassportView({
         <AnimatePresence>
           {isLightboxOpen && avatarUrl && (
             <motion.div
+              ref={lightboxRef}
+              tabIndex={-1}
               key="npc-avatar-lightbox"
               role="dialog"
               aria-modal="true"

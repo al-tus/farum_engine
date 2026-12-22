@@ -9,6 +9,9 @@ import {
   MoreVertical,
   PanelLeft,
   Pencil,
+  Pin,
+  PinOff,
+  Plus,
   Search,
   Settings,
   SlidersHorizontal,
@@ -23,17 +26,19 @@ import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_CHAT_BUNDLE } from "../../lib/fileAccept";
-import { applyMessageMacros } from "../../lib/macros";
+import { getInitials } from "../../lib/format";
 import { SPRING_PANEL, SPRING_POP, SPRING_TAB } from "../../lib/motion";
-import type { ChatMode } from "../../types";
+import type { ChatMode, ChatSummary } from "../../types";
 import type { SettingsSectionId } from "../settings/SettingsSections";
 import { MobileChatDrawer } from "../mobile/MobileChatDrawer";
+import { PersonaAvatarCircle } from "../personas/PersonaAvatar";
 import { CharacterAvatar } from "../ui";
 
 interface SidebarProps {
   isOpen: boolean;
   isCompact?: boolean;
   onToggleCollapse: () => void;
+  onOpenCommandPalette?: () => void;
   onOpenLibrary: () => void;
   onOpenCreateCampaign: () => void;
   onOpenCreateStory: () => void;
@@ -100,9 +105,8 @@ export function Sidebar({
   isOpen,
   isCompact = false,
   onToggleCollapse,
+  onOpenCommandPalette,
   onOpenLibrary,
-  onOpenCreateCampaign,
-  onOpenCreateStory,
   onOpenSettings,
   onOpenPersonaSettings,
   onOpenChatSettings,
@@ -111,17 +115,19 @@ export function Sidebar({
   const {
     chats,
     activeChatId,
+    activePersona,
+    activePersonaName,
     recentlyCreatedChatId,
     streamsByChat,
     searchQuery,
     setSearchQuery,
     selectChat,
-    createChat,
+    clearActiveChat,
     renameChat,
+    togglePinChat,
     deleteChat,
     exportChat,
     importChatFromFile,
-    resolveChatPersonaName,
   } = useChat();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -214,6 +220,10 @@ export function Sidebar({
   }, [menuAnchor]);
 
   const handleOpenSearchFromRail = () => {
+    if (onOpenCommandPalette) {
+      onOpenCommandPalette();
+      return;
+    }
     setIsSearchOpen(true);
     if (!isOpen) {
       onToggleCollapse();
@@ -267,6 +277,173 @@ export function Sidebar({
     );
   }
 
+  const pinnedChats = chats.filter((c) => Boolean(c.isPinned));
+  const recentChats = chats.filter((c) => !c.isPinned);
+
+  const renderChatRow = (chat: ChatSummary) => {
+    const isActive = chat.id === activeChatId;
+    const isRenaming = renamingChatId === chat.id;
+    const isMenuOpen = menuAnchor?.chatId === chat.id;
+    const isGm = chat.mode === "gm";
+    const isStory = chat.mode === "story";
+    const displayName =
+      isGm || isStory ? chat.title : chat.characterName || chat.title;
+    const isChatGenerating = Boolean(streamsByChat[chat.id]?.isGenerating);
+
+    return (
+      <div
+        key={chat.id}
+        className={[
+          "group relative w-full h-[38px] px-2 rounded-[8px] flex items-center gap-2 transition-colors duration-150",
+          isActive
+            ? searchQuery.trim()
+              ? "bg-[#1B1B1F]"
+              : ""
+            : "hover:bg-[#161618]",
+          chat.id === recentlyCreatedChatId ? "animate-chat-slide-in" : "",
+        ].join(" ")}
+      >
+        {isActive && !searchQuery.trim() && (
+          <motion.span
+            layoutId="active-chat-pill"
+            transition={SPRING_TAB}
+            aria-hidden="true"
+            className="absolute inset-0 rounded-[8px] bg-[#1B1B1F] border border-white/[0.06] pointer-events-none"
+          />
+        )}
+        {isRenaming ? (
+          <div className="relative z-10 flex-1 min-w-0 flex items-center gap-2">
+            <input
+              ref={renameInputRef}
+              type="text"
+              value={renameDraft}
+              onChange={(e) => setRenameDraft(e.target.value)}
+              onBlur={() => void commitRename(chat.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void commitRename(chat.id);
+                } else if (e.key === "Escape") {
+                  setRenamingChatId(null);
+                }
+              }}
+              aria-label="Новое название чата"
+              className="flex-1 min-w-0 h-7 px-2 rounded-[5px] bg-canvas border border-accent text-[12.5px] text-primary focus:outline-none"
+            />
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              data-press="card"
+              onClick={() => {
+                closeIfCompact();
+                void selectChat(chat.id);
+              }}
+              className="relative z-10 flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
+            >
+              {isGm ? (
+                <div
+                  className={[
+                    "w-[26px] h-[26px] rounded-[6px] shrink-0 flex items-center justify-center border transition-colors duration-150",
+                    isActive
+                      ? "bg-accent-surface text-accent border-accent/35"
+                      : "bg-[#141416] text-muted border-hairline",
+                  ].join(" ")}
+                >
+                  <Compass className="w-[13px] h-[13px]" strokeWidth={1.7} />
+                </div>
+              ) : isStory ? (
+                <div
+                  title="История (соавторство)"
+                  className={[
+                    "w-[26px] h-[26px] rounded-[6px] shrink-0 flex items-center justify-center border transition-colors duration-150",
+                    isActive
+                      ? "bg-accent-surface text-accent border-accent/35"
+                      : "bg-[#141416] text-muted border-hairline",
+                  ].join(" ")}
+                >
+                  <Feather className="w-[13px] h-[13px]" strokeWidth={1.7} />
+                </div>
+              ) : chat.characterAvatarPath ? (
+                <CharacterAvatar
+                  name={displayName}
+                  avatarPath={chat.characterAvatarPath}
+                  size="compact"
+                  active={isActive}
+                />
+              ) : (
+                <span
+                  className={[
+                    "w-[26px] h-[26px] rounded-[6px] shrink-0 flex items-center justify-center text-[10.5px] font-medium border transition-colors duration-150",
+                    isActive
+                      ? "bg-accent-surface text-accent border-accent/35"
+                      : "bg-[#141416] text-muted border-hairline",
+                  ].join(" ")}
+                >
+                  {getInitials(displayName)}
+                </span>
+              )}
+
+              <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                <span
+                  className={[
+                    "text-[13px] truncate leading-tight",
+                    isActive
+                      ? "font-medium text-primary"
+                      : "text-primary/85 group-hover:text-primary",
+                  ].join(" ")}
+                >
+                  {chat.title}
+                </span>
+                {isChatGenerating && (
+                  <span
+                    title="Идёт генерация ответа…"
+                    aria-label="Идёт генерация ответа"
+                    className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0"
+                  />
+                )}
+              </div>
+            </button>
+
+            <div className="relative z-10 shrink-0">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (menuAnchor?.chatId === chat.id) {
+                    closeMenu();
+                    return;
+                  }
+                  const domRect = e.currentTarget.getBoundingClientRect();
+                  const rect = {
+                    top: domRect.top,
+                    bottom: domRect.bottom,
+                    left: domRect.left,
+                    right: domRect.right,
+                  };
+                  setConfirmDeleteId(null);
+                  setMenuAnchor({ chatId: chat.id, rect });
+                  setMenuPos(computeMenuPosition(rect, 220, 180));
+                }}
+                aria-label="Меню чата"
+                title="Меню"
+                className={[
+                  "w-6 h-6 flex items-center justify-center rounded-md transition-all duration-150 cursor-pointer",
+                  isMenuOpen
+                    ? "opacity-100 text-accent bg-white/[0.06]"
+                    : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted hover:text-primary hover:bg-white/[0.06]",
+                ].join(" ")}
+              >
+                <MoreVertical className="w-3.5 h-3.5" strokeWidth={1.6} />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
   const expandedSidebarContent = (
     <div
       aria-hidden={!isOpen}
@@ -274,7 +451,7 @@ export function Sidebar({
         isCompact
           ? "w-full h-full flex flex-col"
           : [
-              "w-[250px] shrink-0 h-full flex flex-col transition-opacity duration-[120ms]",
+              "w-[248px] shrink-0 h-full flex flex-col transition-opacity duration-[120ms]",
               isOpen
                 ? "opacity-100 pointer-events-auto"
                 : "opacity-0 pointer-events-none",
@@ -282,19 +459,29 @@ export function Sidebar({
       ].join(" ")}
     >
       {/* Header */}
-      <div className="h-12 px-3 flex items-center justify-between shrink-0">
-        <img
-          src={logoRegular}
-          alt="fatum"
-          className="h-[15px] w-auto select-none"
-          draggable={false}
-        />
+      <div className="h-12 px-3.5 flex items-center justify-between shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            closeIfCompact();
+            clearActiveChat();
+          }}
+          title="На главную"
+          className="flex items-center cursor-pointer hover:opacity-85 transition-opacity"
+        >
+          <img
+            src={logoRegular}
+            alt="fatum"
+            className="h-[15px] w-auto select-none"
+            draggable={false}
+          />
+        </button>
         <button
           type="button"
           onClick={onToggleCollapse}
           aria-label={isCompact ? "Закрыть меню" : "Свернуть сайдбар"}
           title={isCompact ? "Закрыть меню" : "Свернуть сайдбар (Ctrl+B)"}
-          className="w-8 h-8 sm:w-7 sm:h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+          className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-[#1B1B1F] transition-colors duration-150 cursor-pointer"
         >
           {isCompact ? (
             <X className="w-4 h-4" strokeWidth={1.6} />
@@ -304,55 +491,24 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* Tools (3 items + GM campaign quick button) */}
+      {/* Primary Actions */}
       <div className="px-2.5 pt-1 pb-2 space-y-1 shrink-0">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              closeIfCompact();
-              void createChat();
-            }}
-            className="flex-1 h-9 sm:h-8 px-2.5 rounded-[var(--radius-md)] bg-elevated hover:bg-elevated/80 border border-hairline text-[13px] font-medium text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer min-w-0"
-          >
-            <SquarePen
-              className="w-4 h-4 text-muted shrink-0"
-              strokeWidth={1.6}
-            />
-            <span className="truncate">Новый чат</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              closeIfCompact();
-              onOpenCreateCampaign();
-            }}
-            aria-label="Новая GM-кампания"
-            title="Новая GM-кампания"
-            className="w-9 h-9 sm:w-8 sm:h-8 rounded-[var(--radius-md)] bg-elevated hover:bg-elevated/80 border border-hairline flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer shrink-0"
-          >
-            <Compass className="w-4 h-4" strokeWidth={1.6} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              closeIfCompact();
-              onOpenCreateStory();
-            }}
-            aria-label="Новая История (соавторство)"
-            title="Новая История (соавторство)"
-            className="w-9 h-9 sm:w-8 sm:h-8 rounded-[var(--radius-md)] bg-elevated hover:bg-elevated/80 border border-hairline flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer shrink-0"
-          >
-            <Feather className="w-4 h-4" strokeWidth={1.6} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            closeIfCompact();
+            clearActiveChat();
+          }}
+          className="w-full h-[34px] px-2.5 rounded-[8px] bg-[#141416] hover:bg-[#1B1B1F] border border-hairline text-[13px] font-medium text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
+        >
+          <Plus className="w-[15px] h-[15px] text-primary/80 shrink-0" strokeWidth={1.8} />
+          <span className="truncate">Новый чат</span>
+        </button>
 
         {isSearchOpen ? (
-          <div className="w-full h-9 sm:h-8 px-2.5 rounded-[var(--radius-md)] bg-elevated border border-hairline focus-within:border-accent flex items-center gap-2 transition-colors duration-150">
+          <div className="w-full h-8 px-2.5 rounded-[8px] bg-[#141416] border border-accent/60 flex items-center gap-2 transition-colors duration-150">
             <Search
-              className="w-4 h-4 text-muted shrink-0"
+              className="w-[15px] h-[15px] text-muted shrink-0"
               strokeWidth={1.6}
             />
             <input
@@ -367,7 +523,7 @@ export function Sidebar({
               }}
               placeholder="Поиск по чатам…"
               aria-label="Поиск по чатам"
-              className="flex-1 min-w-0 bg-transparent text-[14px] sm:text-[13px] text-primary placeholder:text-muted focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[13px] text-primary placeholder:text-muted focus:outline-none"
             />
             <button
               type="button"
@@ -381,11 +537,22 @@ export function Sidebar({
         ) : (
           <button
             type="button"
-            onClick={() => setIsSearchOpen(true)}
-            className="w-full h-9 sm:h-8 px-2.5 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated text-[13px] text-muted hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
+            onClick={() => {
+              if (onOpenCommandPalette) {
+                onOpenCommandPalette();
+              } else {
+                setIsSearchOpen(true);
+              }
+            }}
+            className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-[#161618] text-[13px] text-muted hover:text-primary flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer"
           >
-            <Search className="w-4 h-4 shrink-0" strokeWidth={1.6} />
-            <span>Поиск</span>
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Search className="w-[15px] h-[15px] shrink-0" strokeWidth={1.6} />
+              <span className="truncate">Поиск</span>
+            </span>
+            <span className="text-[11px] font-mono text-muted/70 shrink-0">
+              Ctrl+K
+            </span>
           </button>
         )}
 
@@ -395,19 +562,19 @@ export function Sidebar({
             closeIfCompact();
             onOpenLibrary();
           }}
-          className="w-full h-9 sm:h-8 px-2.5 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated text-[13px] text-muted hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
+          className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-[#161618] text-[13px] text-muted hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
         >
-          <BookUser className="w-4 h-4 shrink-0" strokeWidth={1.6} />
-          <span className="truncate">Библиотека персонажей</span>
+          <BookUser className="w-[15px] h-[15px] shrink-0" strokeWidth={1.6} />
+          <span className="truncate">Библиотека</span>
         </button>
 
         <button
           type="button"
           onClick={() => importInputRef.current?.click()}
-          className="w-full h-9 sm:h-8 px-2.5 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated text-[13px] text-muted hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
+          className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-[#161618] text-[13px] text-muted hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
         >
-          <Upload className="w-4 h-4 shrink-0" strokeWidth={1.6} />
-          <span className="truncate">Импортировать чат</span>
+          <Upload className="w-[15px] h-[15px] shrink-0" strokeWidth={1.6} />
+          <span className="truncate">Импорт</span>
         </button>
 
         <input
@@ -426,207 +593,73 @@ export function Sidebar({
         />
       </div>
 
-      {/* Chats list */}
+      {/* Sessions list: Pinned + Recent */}
       <div
         ref={chatListRef}
-        className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-2"
+        className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-2 space-y-4"
       >
-        <div className="px-2 pb-1.5 text-[11.5px] font-medium text-muted">
-          Чаты
-        </div>
-
-        <nav className="space-y-0.5 min-w-0">
-          {chats.length === 0 ? (
-            <div className="px-2 py-6 text-center text-[12px] text-muted">
-              {searchQuery.trim() ? "Ничего не найдено" : "Пока нет чатов"}
-            </div>
-          ) : (
-            chats.map((chat) => {
-              const isActive = chat.id === activeChatId;
-              const isRenaming = renamingChatId === chat.id;
-              const isMenuOpen = menuAnchor?.chatId === chat.id;
-              const displayName = chat.characterName || chat.title;
-              const isGm = chat.mode === "gm";
-              const isStory = chat.mode === "story";
-              const isChatGenerating = Boolean(
-                streamsByChat[chat.id]?.isGenerating
-              );
-              const preview = chat.lastMessagePreview
-                ? isStory
-                  ? chat.lastMessagePreview
-                  : applyMessageMacros(
-                      chat.lastMessagePreview,
-                      isGm ? chat.title : displayName,
-                      resolveChatPersonaName(chat)
-                    )
-                : isStory
-                  ? "Чистая глава"
-                  : "Нет сообщений";
-
-              return (
-                <div
-                  key={chat.id}
-                  className={[
-                    "group relative w-full px-2 py-2 rounded-[var(--radius-md)] flex items-center gap-2 transition-colors duration-150",
-                    isActive
-                      ? searchQuery.trim()
-                        ? "bg-elevated"
-                        : ""
-                      : "hover:bg-elevated/60",
-                    chat.id === recentlyCreatedChatId
-                      ? "animate-chat-slide-in"
-                      : "",
-                  ].join(" ")}
-                >
-                  {isActive && !searchQuery.trim() && (
-                    <motion.span
-                      layoutId="active-chat-pill"
-                      transition={SPRING_TAB}
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-[var(--radius-md)] bg-elevated pointer-events-none"
-                    />
-                  )}
-                  {isRenaming ? (
-                    <div className="relative z-10 flex-1 min-w-0 flex items-center gap-2">
-                      <CharacterAvatar
-                        name={displayName}
-                        avatarPath={chat.characterAvatarPath}
-                        size="sm"
-                        active
-                      />
-                      <input
-                        ref={renameInputRef}
-                        type="text"
-                        value={renameDraft}
-                        onChange={(e) => setRenameDraft(e.target.value)}
-                        onBlur={() => void commitRename(chat.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            void commitRename(chat.id);
-                          } else if (e.key === "Escape") {
-                            setRenamingChatId(null);
-                          }
-                        }}
-                        aria-label="Новое название чата"
-                        className="flex-1 min-w-0 h-8 sm:h-7 px-2 rounded-[4px] bg-canvas border border-accent text-[13px] sm:text-[12.5px] text-primary focus:outline-none"
-                      />
-                    </div>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        data-press="card"
-                        onClick={() => {
-                          closeIfCompact();
-                          void selectChat(chat.id);
-                        }}
-                        className="relative z-10 flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
-                      >
-                        {isGm ? (
-                          <div
-                            className={[
-                              "w-8 h-8 rounded-[var(--radius-sm)] shrink-0 flex items-center justify-center border transition-colors duration-150",
-                              isActive
-                                ? "bg-accent-subtle text-accent border-accent/30"
-                                : "bg-canvas text-muted border-hairline",
-                            ].join(" ")}
-                          >
-                            <Compass className="w-4 h-4" strokeWidth={1.6} />
-                          </div>
-                        ) : isStory ? (
-                          <div
-                            title="История (соавторство)"
-                            className={[
-                              "w-8 h-8 rounded-[var(--radius-sm)] shrink-0 flex items-center justify-center border transition-colors duration-150",
-                              isActive
-                                ? "bg-accent-subtle text-accent border-accent/30"
-                                : "bg-canvas text-muted border-hairline",
-                            ].join(" ")}
-                          >
-                            <Feather className="w-4 h-4" strokeWidth={1.6} />
-                          </div>
-                        ) : (
-                          <CharacterAvatar
-                            name={displayName}
-                            avatarPath={chat.characterAvatarPath}
-                            size="sm"
-                            active={isActive}
-                          />
-                        )}
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <div className="text-[13px] font-medium text-primary truncate leading-tight">
-                              {chat.title}
-                            </div>
-                            {isStory && (
-                              <span className="text-[9.5px] font-mono uppercase tracking-wide text-muted bg-canvas border border-hairline rounded-[3px] px-1 py-0 shrink-0 leading-[1.45]">
-                                История
-                              </span>
-                            )}
-                            {isChatGenerating && (
-                              <span
-                                title="Идёт генерация ответа…"
-                                aria-label="Идёт генерация ответа"
-                                className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0"
-                              />
-                            )}
-                          </div>
-                          <p className="text-[11.5px] text-muted truncate mt-0.5 leading-tight">
-                            {preview}
-                          </p>
-                        </div>
-                      </button>
-
-                      <div className="relative z-10 shrink-0 self-start mt-0.5">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (menuAnchor?.chatId === chat.id) {
-                              closeMenu();
-                              return;
-                            }
-                            const domRect =
-                              e.currentTarget.getBoundingClientRect();
-                            const rect = {
-                              top: domRect.top,
-                              bottom: domRect.bottom,
-                              left: domRect.left,
-                              right: domRect.right,
-                            };
-                            setConfirmDeleteId(null);
-                            setMenuAnchor({ chatId: chat.id, rect });
-                            setMenuPos(computeMenuPosition(rect, 192, 136));
-                          }}
-                          aria-label="Меню чата"
-                          title="Меню"
-                          className={[
-                            isCompact ? "w-8 h-8 -mr-1 -mt-1" : "w-5 h-5",
-                            "flex items-center justify-center rounded-md transition-colors duration-150 cursor-pointer",
-                            isMenuOpen
-                              ? "text-accent"
-                              : "text-muted hover:text-accent",
-                          ].join(" ")}
-                        >
-                          <MoreVertical
-                            className="w-3.5 h-3.5"
-                            strokeWidth={1.6}
-                          />
-                        </button>
-                      </div>
-                    </>
-                  )}
+        {chats.length === 0 ? (
+          <div className="px-2 py-6 text-center text-[12px] text-muted">
+            {searchQuery.trim() ? "Ничего не найдено" : "Пока нет чатов"}
+          </div>
+        ) : (
+          <>
+            {pinnedChats.length > 0 && (
+              <div>
+                <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted">
+                  Закреплённые
                 </div>
-              );
-            })
-          )}
-        </nav>
+                <nav className="space-y-0.5 min-w-0">
+                  {pinnedChats.map(renderChatRow)}
+                </nav>
+              </div>
+            )}
+
+            {recentChats.length > 0 && (
+              <div>
+                <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted">
+                  Недавние
+                </div>
+                <nav className="space-y-0.5 min-w-0">
+                  {recentChats.map(renderChatRow)}
+                </nav>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
-      {/* Bottom footer — slim minimal settings trigger */}
-      <div className="px-2.5 py-1.5 border-t border-hairline flex items-center justify-end shrink-0">
+      {/* Bottom footer — Persona chip + settings trigger */}
+      <div className="h-[45px] px-3 border-t border-hairline flex items-center justify-between gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            closeIfCompact();
+            if (onOpenPersonaSettings) {
+              onOpenPersonaSettings();
+            } else {
+              onOpenSettings("prompts");
+            }
+          }}
+          title={`Персона: ${activePersonaName}`}
+          className="flex-1 min-w-0 flex items-center gap-2 py-1 px-1 -ml-1 rounded-[7px] hover:bg-[#161618] transition-colors cursor-pointer text-left"
+        >
+          {activePersona?.avatarPath ? (
+            <PersonaAvatarCircle
+              name={activePersonaName}
+              avatarPath={activePersona.avatarPath}
+              size="xs"
+            />
+          ) : (
+            <span className="w-6 h-6 rounded-full bg-accent-surface border border-accent/40 text-accent text-[11px] font-medium flex items-center justify-center shrink-0">
+              {getInitials(activePersonaName).slice(0, 1)}
+            </span>
+          )}
+          <span className="text-[12px] text-muted hover:text-primary truncate">
+            Персона: <span className="text-primary/85">{activePersonaName}</span>
+          </span>
+        </button>
+
         <button
           type="button"
           onClick={() => {
@@ -635,9 +668,9 @@ export function Sidebar({
           }}
           aria-label="Настройки"
           title="Настройки (Ctrl+,)"
-          className="w-9 h-9 sm:w-8 sm:h-8 rounded-[var(--radius-md)] flex items-center justify-center text-muted hover:text-accent hover:bg-white/[0.04] transition-colors duration-150 cursor-pointer shrink-0"
+          className="w-7 h-7 rounded-[7px] flex items-center justify-center text-muted hover:text-accent hover:bg-[#161618] transition-colors duration-150 cursor-pointer shrink-0"
         >
-          <Settings className="w-4 h-4" strokeWidth={1.6} />
+          <Settings className="w-[15px] h-[15px]" strokeWidth={1.6} />
         </button>
       </div>
     </div>
@@ -671,7 +704,7 @@ export function Sidebar({
               ? "bottom right"
               : "top right",
           }}
-          className="w-48 rounded-[var(--radius-sm)] bg-recessed border border-hairline p-1 space-y-0.5 shadow-xl"
+          className="w-[220px] rounded-[10px] bg-surface border border-hairline p-1.5 space-y-0.5 shadow-[0_14px_38px_rgba(0,0,0,0.68)]"
         >
           <button
             type="button"
@@ -681,13 +714,13 @@ export function Sidebar({
               closeIfCompact();
               onOpenChatSettings(target.id, target.mode, target.characterId);
             }}
-            className="w-full h-8 sm:h-7 px-2 rounded-[4px] text-left text-[12.5px] sm:text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+            className="w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] text-primary hover:bg-[#1B1B1F] flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
           >
             <SlidersHorizontal
-              className="w-3.5 h-3.5 text-muted"
+              className="w-3.5 h-3.5 text-muted shrink-0"
               strokeWidth={1.6}
             />
-            <span>
+            <span className="truncate">
               {activeMenuChat.mode === "gm"
                 ? "Настройки кампании"
                 : activeMenuChat.mode === "story"
@@ -698,12 +731,40 @@ export function Sidebar({
 
           <button
             type="button"
+            onClick={() => {
+              const target = activeMenuChat;
+              closeMenu();
+              void togglePinChat(target.id, !target.isPinned);
+            }}
+            className="w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] text-primary hover:bg-[#1B1B1F] flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
+          >
+            {activeMenuChat.isPinned ? (
+              <PinOff
+                className="w-3.5 h-3.5 text-accent shrink-0"
+                strokeWidth={1.6}
+              />
+            ) : (
+              <Pin
+                className="w-3.5 h-3.5 text-muted shrink-0"
+                strokeWidth={1.6}
+              />
+            )}
+            <span>
+              {activeMenuChat.isPinned ? "Открепить" : "Закрепить"}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() =>
               startRename(activeMenuChat.id, activeMenuChat.title)
             }
-            className="w-full h-8 sm:h-7 px-2 rounded-[4px] text-left text-[12.5px] sm:text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+            className="w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] text-primary hover:bg-[#1B1B1F] flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
           >
-            <Pencil className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+            <Pencil
+              className="w-3.5 h-3.5 text-muted shrink-0"
+              strokeWidth={1.6}
+            />
             <span>Переименовать</span>
           </button>
 
@@ -714,23 +775,28 @@ export function Sidebar({
               closeMenu();
               void exportChat(targetId);
             }}
-            className="w-full h-8 sm:h-7 px-2 rounded-[4px] text-left text-[12.5px] sm:text-[12px] text-primary hover:bg-elevated flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+            className="w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] text-primary hover:bg-[#1B1B1F] flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+            <Download
+              className="w-3.5 h-3.5 text-muted shrink-0"
+              strokeWidth={1.6}
+            />
             <span>Экспортировать (.json)</span>
           </button>
+
+          <div className="my-1 mx-1 h-px bg-hairline" />
 
           <button
             type="button"
             onClick={() => void handleDeleteClick(activeMenuChat.id)}
             className={[
-              "w-full h-8 sm:h-7 px-2 rounded-[4px] text-left text-[12.5px] sm:text-[12px] flex items-center gap-2 transition-colors duration-150 cursor-pointer",
+              "w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] flex items-center gap-2.5 transition-colors duration-150 cursor-pointer",
               confirmDeleteId === activeMenuChat.id
-                ? "bg-accent text-primary font-medium"
-                : "text-accent hover:bg-accent-subtle",
+                ? "bg-danger text-primary font-medium"
+                : "text-danger hover:bg-danger-subtle",
             ].join(" ")}
           >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+            <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
             <span>
               {confirmDeleteId === activeMenuChat.id
                 ? "Подтвердить удаление"
@@ -772,14 +838,14 @@ export function Sidebar({
     <motion.aside
       aria-label="Боковая панель"
       initial={false}
-      animate={{ width: isOpen ? 250 : 56 }}
+      animate={{ width: isOpen ? 248 : 56 }}
       transition={SPRING_PANEL}
       className="relative shrink-0 bg-recessed border-r border-hairline overflow-hidden"
     >
       {/* Expanded sidebar */}
       {expandedSidebarContent}
 
-      {/* Collapsed icon rail */}
+      {/* Collapsed icon rail (v2 Refined Rail, 56px) */}
       <div
         aria-hidden={isOpen}
         className={[
@@ -813,40 +879,20 @@ export function Sidebar({
         <div className="pt-1 flex flex-col items-center gap-1.5">
           <button
             type="button"
-            onClick={() => void createChat()}
+            onClick={() => clearActiveChat()}
             aria-label="Новый чат"
-            title="Новый чат (Ctrl+N)"
-            className="w-9 h-9 rounded-[var(--radius-md)] bg-elevated hover:bg-elevated/80 border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+            title="Новый чат (на главную)"
+            className="w-9 h-9 rounded-[9px] bg-[#141416] hover:bg-[#1B1B1F] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
           >
             <SquarePen className="w-4 h-4" strokeWidth={1.6} />
           </button>
 
           <button
             type="button"
-            onClick={onOpenCreateCampaign}
-            aria-label="Новая GM-кампания"
-            title="Новая GM-кампания"
-            className="w-9 h-9 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer"
-          >
-            <Compass className="w-4 h-4" strokeWidth={1.6} />
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenCreateStory}
-            aria-label="Новая История"
-            title="Новая История (соавторство)"
-            className="w-9 h-9 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer"
-          >
-            <Feather className="w-4 h-4" strokeWidth={1.6} />
-          </button>
-
-          <button
-            type="button"
             onClick={handleOpenSearchFromRail}
             aria-label="Поиск"
-            title="Поиск"
-            className="w-9 h-9 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+            title="Поиск (Ctrl+K)"
+            className="w-9 h-9 rounded-[9px] border border-transparent hover:border-hairline hover:bg-[#161618] flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
           >
             <Search className="w-4 h-4" strokeWidth={1.6} />
           </button>
@@ -856,29 +902,43 @@ export function Sidebar({
             onClick={onOpenLibrary}
             aria-label="Библиотека персонажей"
             title="Библиотека персонажей"
-            className="w-9 h-9 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+            className="w-9 h-9 rounded-[9px] border border-transparent hover:border-hairline hover:bg-[#161618] flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
           >
             <BookUser className="w-4 h-4" strokeWidth={1.6} />
           </button>
-
-          <button
-            type="button"
-            onClick={() => importInputRef.current?.click()}
-            aria-label="Импортировать чат или кампанию"
-            title="Импортировать чат / кампанию"
-            className="w-9 h-9 rounded-[var(--radius-md)] border border-transparent hover:border-hairline hover:bg-elevated flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
-          >
-            <Upload className="w-4 h-4" strokeWidth={1.6} />
-          </button>
         </div>
 
-        <div className="mt-auto pb-2.5 pt-2 flex flex-col items-center">
+        <div className="mt-auto pb-2.5 pt-2 flex flex-col items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (onOpenPersonaSettings) {
+                onOpenPersonaSettings();
+              } else {
+                onOpenSettings("prompts");
+              }
+            }}
+            aria-label={`Персона: ${activePersonaName}`}
+            title={`Персона: ${activePersonaName}`}
+            className="w-[26px] h-[26px] rounded-full bg-accent-surface border border-accent/40 hover:border-accent/70 text-accent text-[11px] font-medium flex items-center justify-center transition-colors cursor-pointer overflow-hidden"
+          >
+            {activePersona?.avatarPath ? (
+              <PersonaAvatarCircle
+                name={activePersonaName}
+                avatarPath={activePersona.avatarPath}
+                size="xs"
+              />
+            ) : (
+              getInitials(activePersonaName).slice(0, 1)
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => onOpenSettings("general")}
             aria-label="Настройки"
             title="Настройки (Ctrl+,)"
-            className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center text-muted hover:text-accent hover:bg-white/[0.04] transition-colors duration-150 cursor-pointer"
+            className="w-8 h-8 rounded-[8px] flex items-center justify-center text-muted hover:text-accent hover:bg-[#161618] transition-colors duration-150 cursor-pointer"
           >
             <Settings className="w-4 h-4" strokeWidth={1.6} />
           </button>

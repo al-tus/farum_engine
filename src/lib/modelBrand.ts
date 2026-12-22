@@ -23,6 +23,22 @@ const OPENAI_O_SERIES_RE = /(^|[-_/])o[134]([-_.]|$)/i;
 const GEMMA_SERIES_RE = /(^|[-_./\s])g[234]([-_./\s]|$)/i;
 
 /**
+ * Strips leading provider / resource path prefixes such as `models/`, `model/`,
+ * `google/`, `openai/`, `openrouter/.../` so model pills display cleanly.
+ */
+export function formatModelDisplayName(
+  modelId?: string | null,
+  fallback = "Локальная модель"
+): string {
+  const raw = (modelId ?? "").trim();
+  if (!raw) return fallback;
+  const cleaned = raw.includes("/")
+    ? raw.slice(raw.lastIndexOf("/") + 1).trim()
+    : raw;
+  return cleaned || raw;
+}
+
+/**
  * Resolves a canonical brand label and icon key from a model ID,
  * ignoring provider path prefixes (e.g. `openai/`, `openrouter/`) and versions.
  */

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Archive,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { useBackHandler } from "../../lib/backHandler";
 import {
   formatStatusPersistenceLabel,
@@ -172,6 +173,10 @@ export function ArchivistReviewModal({
 
   const [activePatchId, setActivePatchId] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [confirmReject, setConfirmReject] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   // Curated selection state for active patch
   const [includeSummary, setIncludeSummary] = useState(true);
@@ -255,7 +260,21 @@ export function ArchivistReviewModal({
     setUpdateChecks(mapAllTrue(p.entryUpdates.length));
     setLinkChecks(mapAllTrue(p.newLinks.length));
     setEncounterChecks(mapAllTrue(p.newEncounters.length));
+    setConfirmReject(false);
+    setActionError(null);
   }, [activePatch?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!isOpen) {
+      setConfirmReject(false);
+      setActionError(null);
+    }
+  }, [isOpen]);
+
+  const entryById = useMemo(
+    () => new Map(codexEntries.map((e) => [e.id, e])),
+    [codexEntries]
+  );
 
   const nameByRef = useMemo(() => {
     const map = new Map<string, string>();
@@ -271,8 +290,58 @@ export function ArchivistReviewModal({
   }, [codexEntries, activePatch]);
 
   useBackHandler(isOpen, onClose, 80);
+  useDialogFocusTrap(isOpen, dialogRef);
 
-  if (!isOpen) return null;
+  const totalSelectableCount = (() => {
+    if (!activePatch) return 0;
+    const p = activePatch.patch;
+    let count = 0;
+    if (p.sceneSummary?.trim()) count += 1;
+    if (p.gmScratchpadAppend?.trim()) count += 1;
+    const ws = p.worldStatePatch;
+    if (ws) {
+      if (ws.currentLocationName?.trim()) count += 1;
+      if (ws.timeOfDay?.trim()) count += 1;
+      if (ws.dateLabel?.trim()) count += 1;
+      if (ws.protagonistStatus?.trim()) count += 1;
+      count += ws.addInventory.length;
+      count += ws.removeInventory.length;
+      count += ws.addQuests.length;
+      count += ws.removeQuests.length;
+    }
+    count += p.newEntries.length;
+    count += p.entryUpdates.length;
+    count += p.newLinks.length;
+    count += p.newEncounters.length;
+    return count;
+  })();
+
+  const handleToggleAll = (selectAll: boolean) => {
+    if (!activePatch) return;
+    const p = activePatch.patch;
+    setIncludeSummary(selectAll && Boolean(p.sceneSummary?.trim()));
+    setIncludeScratchpad(selectAll && Boolean(p.gmScratchpadAppend?.trim()));
+    const ws = p.worldStatePatch;
+    const mapBool = (len: number) => {
+      const rec: Record<number, boolean> = {};
+      for (let i = 0; i < len; i += 1) rec[i] = selectAll;
+      return rec;
+    };
+    setWsChecks({
+      location: selectAll && Boolean(ws?.currentLocationName?.trim()),
+      timeOfDay: selectAll && Boolean(ws?.timeOfDay?.trim()),
+      dateLabel: selectAll && Boolean(ws?.dateLabel?.trim()),
+      protagonistStatus: selectAll && Boolean(ws?.protagonistStatus?.trim()),
+      addInv: mapBool(ws?.addInventory.length ?? 0),
+      removeInv: mapBool(ws?.removeInventory.length ?? 0),
+      addQuests: mapBool(ws?.addQuests.length ?? 0),
+      removeQuests: mapBool(ws?.removeQuests.length ?? 0),
+    });
+    setNewEntryChecks(mapBool(p.newEntries.length));
+    setUpdateChecks(mapBool(p.entryUpdates.length));
+    setLinkChecks(mapBool(p.newLinks.length));
+    setEncounterChecks(mapBool(p.newEncounters.length));
+  };
 
   const selectedCount = (() => {
     if (!activePatch) return 0;
@@ -346,21 +415,37 @@ export function ArchivistReviewModal({
     };
 
     setIsApplying(true);
+    setActionError(null);
     try {
       await applyArchivistPatchAction(activePatch.id, curatedPayload);
       if (pendingPatches.length <= 1) {
         onClose();
       }
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Не удалось применить патч"
+      );
     } finally {
       setIsApplying(false);
     }
   };
 
   const handleReject = async () => {
-    if (!activePatch) return;
-    await rejectArchivistPatchAction(activePatch.id);
-    if (pendingPatches.length <= 1) {
-      onClose();
+    if (!activePatch || isRejecting || isApplying) return;
+    setIsRejecting(true);
+    setActionError(null);
+    try {
+      await rejectArchivistPatchAction(activePatch.id);
+      setConfirmReject(false);
+      if (pendingPatches.length <= 1) {
+        onClose();
+      }
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Не удалось отклонить патч"
+      );
+    } finally {
+      setIsRejecting(false);
     }
   };
 
@@ -384,12 +469,20 @@ export function ArchivistReviewModal({
       (p?.newLinks.length ?? 0) + (p?.newEncounters.length ?? 0);
 
     return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Предложения Архивариуса"
-        className="fixed inset-0 z-[75] w-full h-full bg-[#0A0A0A] text-[#F5F5F5] flex flex-col overflow-hidden"
-      >
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Предложения Архивариуса"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={FADE_CRISP}
+            className="fixed inset-0 z-[75] w-full h-full bg-[#0A0A0A] text-[#F5F5F5] flex flex-col overflow-hidden"
+          >
         {/* Header */}
         <header className="h-[56px] px-4 border-b border-[#1F1F1F] flex items-center justify-between gap-2 shrink-0 bg-[#0A0A0A]">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1053,29 +1146,64 @@ export function ArchivistReviewModal({
 
         {/* Sticky Footer */}
         {activePatch && (
-          <footer className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] bg-[#0A0A0A] flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              disabled={isApplying}
-              onClick={() => void handleReject()}
-              className="h-[46px] px-5 rounded-full bg-[#141414] border border-[#2A2A2A] active:bg-[#1E1E1E] text-[#A3A3A3] text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
-            >
-              Отклонить
-            </button>
-            <button
-              type="button"
-              disabled={isApplying || selectedCount === 0}
-              onClick={() => void handleApply()}
-              className="flex-1 h-[46px] rounded-full bg-[#DB5A42] active:opacity-90 disabled:opacity-45 text-white text-[14.5px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-            >
-              <Check className="w-4 h-4" strokeWidth={2.3} />
-              <span>
-                {isApplying ? "Применение…" : `Применить (${selectedCount})`}
-              </span>
-            </button>
+          <footer className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] bg-[#0A0A0A] space-y-2 shrink-0">
+            {actionError && (
+              <div
+                role="alert"
+                className="px-3 py-2 rounded-[10px] border border-danger/35 bg-danger-subtle text-[12.5px] text-danger"
+              >
+                {actionError}
+              </div>
+            )}
+            <div className="flex items-center gap-2.5">
+              {confirmReject ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={isRejecting}
+                    onClick={() => setConfirmReject(false)}
+                    className="h-[46px] px-4 rounded-full bg-[#141414] border border-[#2A2A2A] active:bg-[#1E1E1E] text-[#A3A3A3] text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isRejecting}
+                    onClick={() => void handleReject()}
+                    className="flex-1 h-[46px] rounded-full bg-danger-subtle border border-danger/45 text-danger text-[14px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  >
+                    {isRejecting ? "Отклонение…" : "Да, отклонить патч"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={isApplying || isRejecting}
+                    onClick={() => setConfirmReject(true)}
+                    className="h-[46px] px-5 rounded-full bg-[#141414] border border-[#2A2A2A] active:bg-[#1E1E1E] text-[#A3A3A3] text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  >
+                    Отклонить
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isApplying || isRejecting || selectedCount === 0}
+                    onClick={() => void handleApply()}
+                    className="flex-1 h-[46px] rounded-full bg-[#DB5A42] active:opacity-90 disabled:opacity-45 text-white text-[14.5px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <Check className="w-4 h-4" strokeWidth={2.3} />
+                    <span>
+                      {isApplying ? "Применение…" : `Применить (${selectedCount})`}
+                    </span>
+                  </button>
+                </>
+              )}
+            </div>
           </footer>
         )}
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     );
   }
 
@@ -1093,6 +1221,8 @@ export function ArchivistReviewModal({
           }}
         >
           <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="Проверка патча Архивариуса"
@@ -1149,12 +1279,39 @@ export function ArchivistReviewModal({
         </header>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5 font-sans">
+          {actionError && (
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[12px] text-danger"
+            >
+              {actionError}
+            </div>
+          )}
+
           {!activePatch || !p ? (
             <div className="py-12 text-center text-[13px] text-muted">
               Ожидающих проверки патчей нет.
             </div>
           ) : (
             <>
+              {totalSelectableCount > 1 && (
+                <div className="flex items-center justify-between gap-2 pb-1 border-b border-hairline">
+                  <span className="text-[11.5px] text-muted tabular-nums">
+                    Выбрано {selectedCount} из {totalSelectableCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleToggleAll(selectedCount < totalSelectableCount)
+                    }
+                    className="h-6 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:border-accent/40 text-[11.5px] text-primary hover:text-accent transition-colors cursor-pointer"
+                  >
+                    {selectedCount < totalSelectableCount
+                      ? "Выбрать все"
+                      : "Снять все"}
+                  </button>
+                </div>
+              )}
               {/* 1. Scene Summary */}
               {p.sceneSummary && (
                 <section className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-2.5">
@@ -1531,6 +1688,25 @@ export function ArchivistReviewModal({
 
                   <div className="space-y-2">
                     {p.entryUpdates.map((upd, idx) => {
+                      const existingEntry = upd.targetEntryId
+                        ? entryById.get(upd.targetEntryId)
+                        : undefined;
+                      const existingStaticMap = new Map(
+                        formatTraitRows(
+                          (existingEntry?.staticTraits ?? null) as Record<
+                            string,
+                            unknown
+                          > | null
+                        ).map((r) => [r.key, r.value])
+                      );
+                      const existingDynMap = new Map(
+                        formatTraitRows(
+                          (existingEntry?.dynamicState ?? null) as Record<
+                            string,
+                            unknown
+                          > | null
+                        ).map((r) => [r.key, r.value])
+                      );
                       const targetName =
                         (upd.targetEntryId && nameByRef.get(upd.targetEntryId)) ||
                         upd.targetName ||
@@ -1578,16 +1754,29 @@ export function ArchivistReviewModal({
                                 + Статика
                               </span>
                               <div className="space-y-0.5">
-                                {staticRows.map((row) => (
-                                  <div key={row.key}>
-                                    <span className="text-muted">
-                                      {row.label}:{" "}
-                                    </span>
-                                    <span className="text-primary">
-                                      {row.value}
-                                    </span>
-                                  </div>
-                                ))}
+                                {staticRows.map((row) => {
+                                  const prevVal = existingStaticMap.get(row.key);
+                                  const showDiff =
+                                    Boolean(prevVal) && prevVal !== row.value;
+                                  return (
+                                    <div key={row.key}>
+                                      <span className="text-muted">
+                                        {row.label}:{" "}
+                                      </span>
+                                      {showDiff && (
+                                        <>
+                                          <span className="text-muted line-through">
+                                            {prevVal}
+                                          </span>
+                                          <span className="text-muted mx-1">→</span>
+                                        </>
+                                      )}
+                                      <span className="text-primary">
+                                        {row.value}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}
@@ -1598,30 +1787,43 @@ export function ArchivistReviewModal({
                                 → Динамика
                               </span>
                               <div className="space-y-0.5">
-                                {dynRows.map((row) => (
-                                  <div
-                                    key={row.key}
-                                    className="flex items-center gap-1.5 flex-wrap"
-                                  >
-                                    <span className="text-muted">
-                                      {row.label}:
-                                    </span>
-                                    {row.badgeClass ? (
-                                      <span
-                                        className={[
-                                          "px-1.5 py-0.5 rounded-[4px] border text-[11px]",
-                                          row.badgeClass,
-                                        ].join(" ")}
-                                      >
-                                        {row.value}
+                                {dynRows.map((row) => {
+                                  const prevVal = existingDynMap.get(row.key);
+                                  const showDiff =
+                                    Boolean(prevVal) && prevVal !== row.value;
+                                  return (
+                                    <div
+                                      key={row.key}
+                                      className="flex items-center gap-1.5 flex-wrap"
+                                    >
+                                      <span className="text-muted">
+                                        {row.label}:
                                       </span>
-                                    ) : (
-                                      <span className="text-primary">
-                                        {row.value}
-                                      </span>
-                                    )}
-                                  </div>
-                                ))}
+                                      {showDiff && (
+                                        <>
+                                          <span className="text-muted line-through">
+                                            {prevVal}
+                                          </span>
+                                          <span className="text-muted">→</span>
+                                        </>
+                                      )}
+                                      {row.badgeClass ? (
+                                        <span
+                                          className={[
+                                            "px-1.5 py-0.5 rounded-[4px] border text-[11px]",
+                                            row.badgeClass,
+                                          ].join(" ")}
+                                        >
+                                          {row.value}
+                                        </span>
+                                      ) : (
+                                        <span className="text-primary">
+                                          {row.value}
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}
@@ -1630,6 +1832,18 @@ export function ArchivistReviewModal({
                             upd.isActiveInScene !== undefined && (
                               <div className="pl-6 text-[12px]">
                                 <span className="text-muted">Присутствие в сцене: </span>
+                                {existingEntry &&
+                                  existingEntry.isActiveInScene !==
+                                    upd.isActiveInScene && (
+                                    <>
+                                      <span className="text-muted line-through">
+                                        {existingEntry.isActiveInScene
+                                          ? "в сцене"
+                                          : "вне сцены"}
+                                      </span>
+                                      <span className="text-muted mx-1">→</span>
+                                    </>
+                                  )}
                                 <span className="text-primary">
                                   {upd.isActiveInScene
                                     ? "активен в сцене"
@@ -1773,31 +1987,55 @@ export function ArchivistReviewModal({
 
         {activePatch && (
           <footer className="h-14 px-5 border-t border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
-            <span className="text-[12px] text-muted">
-              Выбрано изменений: <span className="text-primary font-medium">{selectedCount}</span>
-            </span>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={isApplying}
-                onClick={() => void handleReject()}
-                className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[12px] text-muted hover:text-primary cursor-pointer disabled:opacity-50"
-              >
-                Отклонить патч
-              </button>
-              <button
-                type="button"
-                disabled={isApplying || selectedCount === 0}
-                onClick={() => void handleApply()}
-                className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-white text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
-              >
-                <Check className="w-3.5 h-3.5" strokeWidth={1.8} />
-                <span>
-                  {isApplying ? "Применение…" : "Применить выбранное"}
-                </span>
-              </button>
+            <div className="flex items-center gap-2.5 min-w-0">
+              {confirmReject ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[12px] text-secondary">
+                    Отклонить патч?
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isRejecting}
+                    onClick={() => setConfirmReject(false)}
+                    className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas text-[11.5px] text-secondary hover:text-primary cursor-pointer disabled:opacity-50"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isRejecting}
+                    onClick={() => void handleReject()}
+                    className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11.5px] font-medium text-danger hover:bg-danger/25 cursor-pointer disabled:opacity-50"
+                  >
+                    {isRejecting ? "Отклонение…" : "Да, отклонить"}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isApplying || isRejecting}
+                  onClick={() => setConfirmReject(true)}
+                  className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:border-danger/45 text-[12px] text-muted hover:text-danger transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Отклонить патч
+                </button>
+              )}
+              <span className="text-[12px] text-muted hidden sm:inline truncate">
+                Выбрано: <span className="text-primary font-medium tabular-nums">{selectedCount}</span>
+              </span>
             </div>
+
+            <button
+              type="button"
+              disabled={isApplying || isRejecting || selectedCount === 0}
+              onClick={() => void handleApply()}
+              className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-white text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
+            >
+              <Check className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <span>
+                {isApplying ? "Применение…" : "Применить выбранное"}
+              </span>
+            </button>
           </footer>
         )}
           </motion.div>

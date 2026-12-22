@@ -62,10 +62,15 @@ export function SuggestionItem({
       }}
       onBlur={() => setIsHovered(false)}
       style={{ animationDelay: `${index * 90}ms` }}
-      className="animate-suggestion-glide group w-full text-left rounded-lg px-3 py-2 flex items-stretch gap-3 bg-transparent hover:bg-white/[0.045] active:bg-white/[0.06] focus-visible:bg-white/[0.045] transition-colors duration-200 cursor-pointer focus:outline-none"
+      className={[
+        "animate-suggestion-glide group w-full text-left rounded-[10px] px-3.5 py-2.5 border flex items-stretch gap-3 transition-colors duration-150 cursor-pointer focus:outline-none",
+        index === 0
+          ? "bg-accent-surface/85 hover:bg-accent-surface border-accent/35 hover:border-accent/55"
+          : "bg-surface/95 hover:bg-accent-surface/75 border-hairline hover:border-accent/40",
+      ].join(" ")}
     >
       <div className="flex-1 min-w-0">
-        <div className="text-[11px] font-medium tracking-wide text-accent/75 group-hover:text-accent transition-colors duration-150 mb-0.5">
+        <div className="text-[11.5px] font-medium tracking-wide text-accent/90 group-hover:text-accent transition-colors duration-150 mb-0.5">
           {suggestion.label}
         </div>
 
@@ -95,7 +100,9 @@ export function SuggestionItem({
               style={{
                 background: isHovered
                   ? "transparent"
-                  : "linear-gradient(to right, rgba(10, 10, 10, 0) 0%, rgba(10, 10, 10, 0.92) 42%, rgba(10, 10, 10, 0.98) 100%)",
+                  : index === 0
+                    ? "linear-gradient(to right, rgba(27, 23, 16, 0) 0%, rgba(27, 23, 16, 0.92) 42%, rgba(27, 23, 16, 0.98) 100%)"
+                    : "linear-gradient(to right, rgba(17, 17, 19, 0) 0%, rgba(17, 17, 19, 0.92) 42%, rgba(17, 17, 19, 0.98) 100%)",
               }}
               className={[
                 "absolute bottom-0 right-0 pl-8 pr-0.5 h-[20px] leading-[20px] text-[13.5px] text-primary/70 pointer-events-none transition-opacity duration-200 select-none",

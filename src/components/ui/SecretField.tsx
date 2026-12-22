@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { EyeOff, Lock } from "lucide-react";
 import { useBackHandler } from "../../lib/backHandler";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { EASE_CRISP, FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { TextArea } from "./Inputs";
 
@@ -37,6 +38,11 @@ export function SecretField({
   const [isRevealed, setIsRevealed] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const keepSecretBtnRef = useRef<HTMLButtonElement>(null);
+  const confirmDialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(isConfirmOpen, confirmDialogRef, {
+    initialFocusRef: keepSecretBtnRef,
+  });
 
   // Always re-lock when target entity/chat/modal changes
   useEffect(() => {
@@ -200,6 +206,8 @@ export function SecretField({
             onClick={(e) => e.stopPropagation()}
           >
             <motion.div
+              ref={confirmDialogRef}
+              tabIndex={-1}
               key="secret-confirm-card"
               role="dialog"
               aria-modal="true"

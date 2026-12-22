@@ -223,6 +223,7 @@ pub fn list_chats(
             c.story_config_json,
             c.world_state_json,
             c.gm_scratchpad,
+            c.is_pinned,
             c.created_at,
             c.updated_at,
             ch.name AS character_name,
@@ -328,6 +329,7 @@ pub fn list_chats(
             character_avatar_path: row.get("character_avatar_path")?,
             last_message_preview: preview,
             message_count: row.get("message_count")?,
+            is_pinned: row.get::<_, i64>("is_pinned").unwrap_or(0) != 0,
             created_at: row.get("created_at")?,
             updated_at: row.get("updated_at")?,
         })
@@ -500,6 +502,25 @@ pub fn rename_chat(
     let affected = conn.execute(
         "UPDATE chats SET title = ?1, updated_at = ?2 WHERE id = ?3",
         params![trimmed, now, chat_id],
+    )?;
+
+    if affected == 0 {
+        return Err(AppError::NotFound(format!("Чат {chat_id} не найден")));
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn toggle_pin_chat(
+    state: State<'_, AppState>,
+    chat_id: String,
+    pinned: bool,
+) -> Result<(), AppError> {
+    let conn = state.lock_db()?;
+    let affected = conn.execute(
+        "UPDATE chats SET is_pinned = ?1 WHERE id = ?2",
+        params![if pinned { 1_i64 } else { 0_i64 }, chat_id],
     )?;
 
     if affected == 0 {

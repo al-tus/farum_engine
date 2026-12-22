@@ -3,11 +3,8 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
   Anchor,
-  BookMarked,
   ChevronDown,
   ChevronRight,
-  EyeOff,
-  Loader2,
   Lock,
   Plus,
   Search,
@@ -18,7 +15,7 @@ import {
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { applyMessageMacros } from "../../lib/macros";
-import { SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
+import { SPRING_COLLAPSE } from "../../lib/motion";
 import {
   createDefaultGmConfig,
   createDefaultWorldState,
@@ -36,7 +33,7 @@ import {
   InspectorSectionHeader,
   InspectorTabs,
 } from "../inspector";
-import { Toggle } from "../ui";
+import { SecretField, Toggle } from "../ui";
 
 export type GmInspectorTab = "scene" | "codex" | "screen" | "xray";
 
@@ -49,6 +46,7 @@ interface InspectorGmConsoleProps {
   ) => void;
   onOpenArchivistReview?: () => void;
   onOpenArchivistSettings?: () => void;
+  hideArchivistErrorBanner?: boolean;
   onOpenGenerationSettings: () => void;
 }
 
@@ -103,8 +101,8 @@ export function InspectorGmConsole({
   activeTab,
   onChangeTab,
   onOpenCodex,
-  onOpenArchivistReview,
   onOpenArchivistSettings,
+  hideArchivistErrorBanner = false,
   onOpenGenerationSettings,
 }: InspectorGmConsoleProps) {
   const {
@@ -114,11 +112,8 @@ export function InspectorGmConsole({
     gmScratchpad,
     contextPreview,
     isLoadingPreview,
-    isArchivingActiveChat,
-    pendingPatchesCount,
     archivistError,
     clearArchivistError,
-    runArchivist,
     updateWorldState,
     updateGmScratchpad,
     updateGmConfig,
@@ -159,13 +154,13 @@ export function InspectorGmConsole({
 
   // GM Screen (Scratchpad + Hidden rules)
   const [scratchDraft, setScratchDraft] = useState("");
-  const [isScratchRevealed, setIsScratchRevealed] = useState(false);
   const [scratchSavedNotice, setScratchSavedNotice] = useState(false);
   const [scratchError, setScratchError] = useState(false);
   const [gmDraft, setGmDraft] = useState<GmConfig>(createDefaultGmConfig);
   const [oocTtlDraft, setOocTtlDraft] = useState(() =>
     String(createDefaultGmConfig().defaultOocTtl)
   );
+  const [isMasterSettingsOpen, setIsMasterSettingsOpen] = useState(false);
   const [isMasterPromptOpen, setIsMasterPromptOpen] = useState(false);
   const [expandedRuleIds, setExpandedRuleIds] = useState<string[]>([]);
   const [pendingDeleteRuleId, setPendingDeleteRuleId] = useState<string | null>(
@@ -193,7 +188,7 @@ export function InspectorGmConsole({
   }, [activeChat?.id, gmScratchpad]);
 
   useEffect(() => {
-    setIsScratchRevealed(false);
+    setIsMasterSettingsOpen(false);
     setIsMasterPromptOpen(false);
     setExpandedRuleIds([]);
     setPendingDeleteRuleId(null);
@@ -382,7 +377,7 @@ export function InspectorGmConsole({
 
   return (
     <div className="w-full h-full flex flex-col bg-recessed overflow-hidden">
-      {/* Unified 3-Tab Segmented Switcher + Sync Row */}
+      {/* Unified 3-Tab Segmented Switcher */}
       <InspectorTabs
         tabs={TABS}
         activeTab={effectiveTab}
@@ -390,48 +385,9 @@ export function InspectorGmConsole({
         ariaLabel="Консоль Мастера"
         idPrefix="gm-inspector"
         layoutId="gm-inspector-tab-pill"
-        belowTrack={
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={isArchivingActiveChat}
-              onClick={() => void runArchivist({ type: "sinceLastSync" })}
-              className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] hover:border-accent/40 text-[11.5px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 min-w-0"
-            >
-              {isArchivingActiveChat ? (
-                <Loader2 className="w-[13px] h-[13px] animate-spin text-accent shrink-0" strokeWidth={1.6} />
-              ) : (
-                <Sparkles className="w-[13px] h-[13px] text-secondary shrink-0" strokeWidth={1.6} />
-              )}
-              <span className="truncate">
-                {isArchivingActiveChat ? "Синхронизация…" : "Синхронизировать"}
-              </span>
-            </button>
-
-            <AnimatePresence>
-              {pendingPatchesCount > 0 && onOpenArchivistReview && (
-                <motion.button
-                  key="gm-console-archivist-badge"
-                  type="button"
-                  data-press="none"
-                  onClick={onOpenArchivistReview}
-                  initial={{ opacity: 0, scale: 0.88 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.88 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={SPRING_POP}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
-                >
-                  <BookMarked className="w-3 h-3" strokeWidth={1.6} />
-                  <span>Память: +{pendingPatchesCount}</span>
-                </motion.button>
-              )}
-            </AnimatePresence>
-          </div>
-        }
       />
 
-      {archivistError && (
+      {!hideArchivistErrorBanner && archivistError && (
         <div
           role="alert"
           className="mx-3.5 mt-2.5 rounded-[var(--radius-md)] border border-danger/35 bg-danger-subtle p-2.5 space-y-2 shrink-0"
@@ -532,6 +488,7 @@ export function InspectorGmConsole({
                         <div className="pt-2 flex flex-col gap-1.5">
                           {locations.length > 0 && (
                             <select
+                              aria-label="Привязанная локация из Кодекса"
                               value={hudDraft.currentLocationId ?? ""}
                               onChange={(e) => {
                                 const locId = e.target.value || null;
@@ -952,15 +909,15 @@ export function InspectorGmConsole({
               </AnimatePresence>
 
               {displayedCastEntries.length === 0 ? (
-                <div className="rounded-[var(--radius-lg)] border border-[var(--inspector-border)] bg-[var(--inspector-card-bg)] px-3 py-5 text-center space-y-2">
+                <div className="rounded-[var(--radius-lg)] border border-[var(--inspector-border)] bg-[var(--inspector-card-bg)] px-3 py-5 text-center space-y-2.5">
                   <div className="text-[12px] text-secondary">
                     {codexSearch.trim()
                       ? "Ничего не найдено по запросу."
                       : castFilter === "active"
                         ? "В текущей сцене никого из Кодекса нет."
-                        : "Записи не найдены."}
+                        : "В Кодексе пока нет записей."}
                   </div>
-                  {codexSearch.trim() && (
+                  {codexSearch.trim() ? (
                     <button
                       type="button"
                       onClick={() => setCodexSearch("")}
@@ -968,6 +925,40 @@ export function InspectorGmConsole({
                     >
                       Сбросить поиск
                     </button>
+                  ) : castFilter === "active" ? (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setCastFilter("all")}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] hover:border-accent/40 text-[11.5px] text-primary cursor-pointer transition-colors"
+                      >
+                        Показать весь Кодекс
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowQuickNpc(true)}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[11.5px] font-medium text-accent cursor-pointer transition-colors"
+                      >
+                        + Добавить персонажа
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowQuickNpc(true)}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[11.5px] font-medium text-accent cursor-pointer transition-colors"
+                      >
+                        + Добавить персонажа
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenCodex()}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] hover:border-accent/40 text-[11.5px] text-primary cursor-pointer transition-colors"
+                      >
+                        Открыть Кодекс
+                      </button>
+                    </div>
                   )}
                 </div>
               ) : (
@@ -1100,53 +1091,39 @@ export function InspectorGmConsole({
                 Секретный блокнот Мастера. Подставляется перед ответом модели и скрыт от игрока.
               </p>
 
-              {!isScratchRevealed ? (
-                <button
-                  type="button"
-                  onClick={() => setIsScratchRevealed(true)}
-                  className="h-[82px] w-full rounded-[var(--radius-md)] bg-[var(--inspector-card-bg)] border border-dashed border-white/[0.14] hover:border-accent/45 flex items-center justify-center gap-2 text-[12px] text-secondary hover:text-primary transition-colors cursor-pointer"
-                >
-                  <Lock className="w-3 h-3 shrink-0" strokeWidth={1.7} />
-                  <span>Скрытый секрет · Нажмите, чтобы открыть</span>
-                </button>
-              ) : (
-                <div className="space-y-2">
-                  <textarea
-                    rows={6}
-                    autoFocus
-                    value={scratchDraft}
-                    onChange={(e) => setScratchDraft(e.target.value)}
-                    onBlur={() => void persistScratchpad(scratchDraft)}
-                    placeholder="Тайные мотивы, предстоящие засады, триггеры, секреты сцены…"
-                    className="w-full min-h-[126px] px-3 py-2.5 rounded-[var(--radius-md)] bg-[var(--inspector-card-bg)] border border-accent/35 focus:border-accent text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
-                  />
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsScratchRevealed(false)}
-                      className="text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <EyeOff className="w-3 h-3" strokeWidth={1.7} />
-                      <span>Скрыть</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void persistScratchpad(scratchDraft)}
-                      className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[11.5px] font-medium text-accent transition-colors cursor-pointer"
-                    >
-                      Сохранить
-                    </button>
-                  </div>
-                </div>
-              )}
+              <SecretField
+                rows={6}
+                value={scratchDraft}
+                onChange={setScratchDraft}
+                onBlur={() => void persistScratchpad(scratchDraft)}
+                resetKey={activeChat?.id}
+                placeholder="Тайные мотивы, предстоящие засады, триггеры, секреты сцены…"
+                className="min-h-[126px]"
+              />
             </section>
 
-            {/* Section 2: Campaign Directives */}
-            <section className="px-3.5 py-3 flex flex-col gap-[9px] shrink-0">
-              <InspectorSectionHeader
-                title="Директивы кампании"
-                action={
-                  gmError ? (
+            {/* Section 2: Collapsible Master Settings (Directives + Hidden Rules) */}
+            <section className="px-3.5 py-3 flex-1 flex flex-col gap-2.5">
+              <button
+                type="button"
+                aria-expanded={isMasterSettingsOpen}
+                onClick={() => setIsMasterSettingsOpen((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
+              >
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <ChevronRight
+                    className={[
+                      "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
+                      isMasterSettingsOpen ? "rotate-90" : "",
+                    ].join(" ")}
+                    strokeWidth={1.7}
+                  />
+                  <span className="text-[12px] font-medium text-primary group-hover:text-accent transition-colors truncate">
+                    Настройки Мастера
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  {gmError ? (
                     <span role="alert" className="text-[11px] text-danger">
                       Ошибка сохранения
                     </span>
@@ -1158,260 +1135,276 @@ export function InspectorGmConsole({
                     >
                       Сохранено
                     </span>
-                  ) : undefined
-                }
-              />
+                  ) : null}
+                  <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[10.5px] text-secondary tabular-nums">
+                    Правила: {enabledRulesCount}/{gmDraft.hiddenRules.length}
+                  </span>
+                </span>
+              </button>
 
-              <div className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] overflow-hidden">
-                <div>
-                  <button
-                    type="button"
-                    aria-expanded={isMasterPromptOpen}
-                    onClick={() => setIsMasterPromptOpen((v) => !v)}
-                    className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
+              <AnimatePresence initial={false}>
+                {isMasterSettingsOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={SPRING_COLLAPSE}
+                    className="overflow-hidden"
                   >
-                    <div className="flex items-center gap-[7px] min-w-0 text-[12.5px] font-medium text-primary">
-                      <ChevronRight
-                        className={[
-                          "w-[13px] h-[13px] text-secondary shrink-0 transition-transform duration-150",
-                          isMasterPromptOpen ? "rotate-90" : "",
-                        ].join(" ")}
-                        strokeWidth={1.7}
-                      />
-                      <span className="truncate">Системный промпт Мастера</span>
-                    </div>
-                    <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[10.5px] text-secondary shrink-0 tabular-nums">
-                      ~{masterPromptTokens} ток.
-                    </span>
-                  </button>
+                    <div className="space-y-3 pt-1">
+                      <div className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] overflow-hidden">
+                        <div>
+                          <button
+                            type="button"
+                            aria-expanded={isMasterPromptOpen}
+                            onClick={() => setIsMasterPromptOpen((v) => !v)}
+                            className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-[7px] min-w-0 text-[12.5px] font-medium text-primary">
+                              <ChevronRight
+                                className={[
+                                  "w-[13px] h-[13px] text-secondary shrink-0 transition-transform duration-150",
+                                  isMasterPromptOpen ? "rotate-90" : "",
+                                ].join(" ")}
+                                strokeWidth={1.7}
+                              />
+                              <span className="truncate">Системный промпт Мастера</span>
+                            </div>
+                            <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[10.5px] text-secondary shrink-0 tabular-nums">
+                              ~{masterPromptTokens} ток.
+                            </span>
+                          </button>
 
-                  <AnimatePresence initial={false}>
-                    {isMasterPromptOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={SPRING_COLLAPSE}
-                        className="overflow-hidden"
-                      >
-                        <div className="px-3 pb-3 pt-0.5">
-                          <textarea
-                            rows={4}
-                            value={gmDraft.systemPrompt}
-                            onChange={(e) =>
-                              setGmDraft({
-                                ...gmDraft,
-                                systemPrompt: e.target.value,
-                              })
-                            }
-                            onBlur={() => void persistGmConfig(gmDraft)}
-                            placeholder="Сеттинг, тон, формат…"
-                            className="w-full min-h-[88px] px-2.5 py-2 rounded-[var(--radius-md)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
-                          />
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                <div className="px-3 py-2.5 border-t border-[var(--inspector-divider)] flex items-center justify-between gap-2">
-                  <label
-                    htmlFor={oocTtlInputId}
-                    className="min-w-0 cursor-pointer"
-                  >
-                    <span className="block text-[12.5px] text-primary">
-                      TTL OOC (ходов)
-                    </span>
-                    <span className="block text-[10.5px] text-secondary leading-snug mt-0.5">
-                      Сколько ходов OOC-заметки держатся в контексте
-                    </span>
-                  </label>
-                  <input
-                    id={oocTtlInputId}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={20}
-                    value={oocTtlDraft}
-                    onChange={(e) => setOocTtlDraft(e.target.value)}
-                    onBlur={commitOocTtl}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        commitOocTtl();
-                        e.currentTarget.blur();
-                      } else if (e.key === "Escape") {
-                        setOocTtlDraft(String(gmDraft.defaultOocTtl));
-                        e.currentTarget.blur();
-                      }
-                    }}
-                    className="w-12 h-[26px] rounded-[var(--radius-sm)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] focus:border-accent font-mono text-[12px] text-primary text-center focus:outline-none shrink-0"
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Section 3: Compact Hidden Director Rules */}
-            <section className="px-3.5 py-3 flex-1 flex flex-col gap-[9px]">
-              <InspectorSectionHeader
-                title={`Скрытые правила (${enabledRulesCount}/${gmDraft.hiddenRules.length})`}
-                action={
-                  <button
-                    type="button"
-                    onClick={handleAddRule}
-                    className="text-[11.5px] text-accent hover:text-accent-hover transition-colors cursor-pointer"
-                  >
-                    + Добавить
-                  </button>
-                }
-              />
-
-              <div className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] overflow-hidden">
-                {gmDraft.hiddenRules.map((rule, idx) => {
-                  const isExpanded = expandedRuleIds.includes(rule.id);
-                  const shortHint = rule.content.trim() || "Пустое правило";
-
-                  return (
-                    <div
-                      key={rule.id}
-                      className="border-t border-[var(--inspector-divider)] first:border-t-0"
-                    >
-                      <div className="px-3 py-[9px] flex items-center justify-between gap-2.5">
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[12px] font-medium text-primary truncate">
-                            {rule.title}
-                          </div>
-                          <div className="flex items-center gap-1 min-w-0 text-[11px] text-secondary mt-px">
-                            <span className="truncate">{shortHint}</span>
-                            <span className="shrink-0">·</span>
-                            <button
-                              type="button"
-                              onClick={() => toggleRuleExpanded(rule.id)}
-                              className="text-accent hover:text-accent-hover cursor-pointer shrink-0 whitespace-nowrap"
-                            >
-                              {isExpanded ? "Свернуть ▾" : "Текст ▸"}
-                            </button>
-                          </div>
+                          <AnimatePresence initial={false}>
+                            {isMasterPromptOpen && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={SPRING_COLLAPSE}
+                                className="overflow-hidden"
+                              >
+                                <div className="px-3 pb-3 pt-0.5">
+                                  <textarea
+                                    rows={4}
+                                    value={gmDraft.systemPrompt}
+                                    onChange={(e) =>
+                                      setGmDraft({
+                                        ...gmDraft,
+                                        systemPrompt: e.target.value,
+                                      })
+                                    }
+                                    onBlur={() => void persistGmConfig(gmDraft)}
+                                    placeholder="Сеттинг, тон, формат…"
+                                    className="w-full min-h-[88px] px-2.5 py-2 rounded-[var(--radius-md)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                                  />
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Toggle
-                            size="sm"
-                            ariaLabel={`Включить ${rule.title}`}
-                            checked={rule.enabled}
-                            onChange={(checked) => {
-                              const next = [...gmDraft.hiddenRules];
-                              next[idx] = { ...rule, enabled: checked };
-                              void persistGmConfig({
-                                ...gmDraft,
-                                hiddenRules: next,
-                              });
+                        <div className="px-3 py-2.5 border-t border-[var(--inspector-divider)] flex items-center justify-between gap-2">
+                          <label
+                            htmlFor={oocTtlInputId}
+                            className="min-w-0 cursor-pointer"
+                          >
+                            <span className="block text-[12.5px] text-primary">
+                              TTL OOC (ходов)
+                            </span>
+                            <span className="block text-[10.5px] text-secondary leading-snug mt-0.5">
+                              Сколько ходов OOC-заметки держатся в контексте
+                            </span>
+                          </label>
+                          <input
+                            id={oocTtlInputId}
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={20}
+                            value={oocTtlDraft}
+                            onChange={(e) => setOocTtlDraft(e.target.value)}
+                            onBlur={commitOocTtl}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                commitOocTtl();
+                                e.currentTarget.blur();
+                              } else if (e.key === "Escape") {
+                                setOocTtlDraft(String(gmDraft.defaultOocTtl));
+                                e.currentTarget.blur();
+                              }
                             }}
+                            className="w-12 h-[26px] rounded-[var(--radius-sm)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] focus:border-accent font-mono text-[12px] text-primary text-center focus:outline-none shrink-0"
                           />
                         </div>
                       </div>
 
-                      <AnimatePresence initial={false}>
-                        {isExpanded && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={SPRING_COLLAPSE}
-                            className="overflow-hidden"
-                          >
-                            <div className="px-3 pb-3 pt-0.5 space-y-2">
-                              {!rule.builtin && (
-                                <input
-                                  type="text"
-                                  value={rule.title}
-                                  onChange={(e) => {
-                                    const next = [...gmDraft.hiddenRules];
-                                    next[idx] = {
-                                      ...rule,
-                                      title: e.target.value,
-                                    };
-                                    setGmDraft({ ...gmDraft, hiddenRules: next });
-                                  }}
-                                  onBlur={() => void persistGmConfig(gmDraft)}
-                                  placeholder="Название правила…"
-                                  className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary focus:outline-none"
-                                />
-                              )}
-                              <textarea
-                                rows={2}
-                                value={rule.content}
-                                onChange={(e) => {
-                                  const next = [...gmDraft.hiddenRules];
-                                  next[idx] = {
-                                    ...rule,
-                                    content: e.target.value,
-                                  };
-                                  setGmDraft({ ...gmDraft, hiddenRules: next });
-                                }}
-                                onBlur={() => void persistGmConfig(gmDraft)}
-                                placeholder="Текст директивы для Мастера…"
-                                className="w-full min-h-[60px] px-2.5 py-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
-                              />
-                              {!rule.builtin && (
-                                <div className="flex items-center justify-end gap-1.5 pt-0.5">
-                                  {pendingDeleteRuleId === rule.id ? (
-                                    <>
-                                      <span className="text-[11px] text-secondary mr-auto">
-                                        Удалить правило?
-                                      </span>
+                      <div className="space-y-2">
+                        <InspectorSectionHeader
+                          title={`Скрытые правила (${enabledRulesCount}/${gmDraft.hiddenRules.length})`}
+                          action={
+                            <button
+                              type="button"
+                              onClick={handleAddRule}
+                              className="text-[11.5px] text-accent hover:text-accent-hover transition-colors cursor-pointer"
+                            >
+                              + Добавить
+                            </button>
+                          }
+                        />
+
+                        <div className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] overflow-hidden">
+                          {gmDraft.hiddenRules.map((rule, idx) => {
+                            const isExpanded = expandedRuleIds.includes(rule.id);
+                            const shortHint = rule.content.trim() || "Пустое правило";
+
+                            return (
+                              <div
+                                key={rule.id}
+                                className="border-t border-[var(--inspector-divider)] first:border-t-0"
+                              >
+                                <div className="px-3 py-[9px] flex items-center justify-between gap-2.5">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-[12px] font-medium text-primary truncate">
+                                      {rule.title}
+                                    </div>
+                                    <div className="flex items-center gap-1 min-w-0 text-[11px] text-secondary mt-px">
+                                      <span className="truncate">{shortHint}</span>
+                                      <span className="shrink-0">·</span>
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          setPendingDeleteRuleId(null)
-                                        }
-                                        className="h-6 px-2 rounded-[var(--radius-sm)] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
+                                        onClick={() => toggleRuleExpanded(rule.id)}
+                                        className="text-accent hover:text-accent-hover cursor-pointer shrink-0 whitespace-nowrap"
                                       >
-                                        Отмена
+                                        {isExpanded ? "Свернуть ▾" : "Текст ▸"}
                                       </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setPendingDeleteRuleId(null);
-                                          const next =
-                                            gmDraft.hiddenRules.filter(
-                                              (r) => r.id !== rule.id
-                                            );
-                                          void persistGmConfig({
-                                            ...gmDraft,
-                                            hiddenRules: next,
-                                          });
-                                        }}
-                                        className="h-6 px-2 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer"
-                                      >
-                                        Удалить
-                                      </button>
-                                    </>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setPendingDeleteRuleId(rule.id)
-                                      }
-                                      className="h-6 px-2 rounded-[var(--radius-sm)] text-[11px] text-danger hover:bg-danger-subtle inline-flex items-center gap-1 transition-colors cursor-pointer"
-                                    >
-                                      <Trash2
-                                        className="w-3 h-3"
-                                        strokeWidth={1.6}
-                                      />
-                                      <span>Удалить правило</span>
-                                    </button>
-                                  )}
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <Toggle
+                                      size="sm"
+                                      ariaLabel={`Включить ${rule.title}`}
+                                      checked={rule.enabled}
+                                      onChange={(checked) => {
+                                        const next = [...gmDraft.hiddenRules];
+                                        next[idx] = { ...rule, enabled: checked };
+                                        void persistGmConfig({
+                                          ...gmDraft,
+                                          hiddenRules: next,
+                                        });
+                                      }}
+                                    />
+                                  </div>
                                 </div>
-                              )}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+
+                                <AnimatePresence initial={false}>
+                                  {isExpanded && (
+                                    <motion.div
+                                      initial={{ height: 0, opacity: 0 }}
+                                      animate={{ height: "auto", opacity: 1 }}
+                                      exit={{ height: 0, opacity: 0 }}
+                                      transition={SPRING_COLLAPSE}
+                                      className="overflow-hidden"
+                                    >
+                                      <div className="px-3 pb-3 pt-0.5 space-y-2">
+                                        {!rule.builtin && (
+                                          <input
+                                            type="text"
+                                            value={rule.title}
+                                            onChange={(e) => {
+                                              const next = [...gmDraft.hiddenRules];
+                                              next[idx] = {
+                                                ...rule,
+                                                title: e.target.value,
+                                              };
+                                              setGmDraft({ ...gmDraft, hiddenRules: next });
+                                            }}
+                                            onBlur={() => void persistGmConfig(gmDraft)}
+                                            placeholder="Название правила…"
+                                            className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary focus:outline-none"
+                                          />
+                                        )}
+                                        <textarea
+                                          rows={2}
+                                          value={rule.content}
+                                          onChange={(e) => {
+                                            const next = [...gmDraft.hiddenRules];
+                                            next[idx] = {
+                                              ...rule,
+                                              content: e.target.value,
+                                            };
+                                            setGmDraft({ ...gmDraft, hiddenRules: next });
+                                          }}
+                                          onBlur={() => void persistGmConfig(gmDraft)}
+                                          placeholder="Текст директивы для Мастера…"
+                                          className="w-full min-h-[60px] px-2.5 py-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                                        />
+                                        {!rule.builtin && (
+                                          <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                                            {pendingDeleteRuleId === rule.id ? (
+                                              <>
+                                                <span className="text-[11px] text-secondary mr-auto">
+                                                  Удалить правило?
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    setPendingDeleteRuleId(null)
+                                                  }
+                                                  className="h-6 px-2 rounded-[var(--radius-sm)] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
+                                                >
+                                                  Отмена
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setPendingDeleteRuleId(null);
+                                                    const next =
+                                                      gmDraft.hiddenRules.filter(
+                                                        (r) => r.id !== rule.id
+                                                      );
+                                                    void persistGmConfig({
+                                                      ...gmDraft,
+                                                      hiddenRules: next,
+                                                    });
+                                                  }}
+                                                  className="h-6 px-2 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer"
+                                                >
+                                                  Удалить
+                                                </button>
+                                              </>
+                                            ) : (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setPendingDeleteRuleId(rule.id)
+                                                }
+                                                className="h-6 px-2 rounded-[var(--radius-sm)] text-[11px] text-danger hover:bg-danger-subtle inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                              >
+                                                <Trash2
+                                                  className="w-3 h-3"
+                                                  strokeWidth={1.6}
+                                                />
+                                                <span>Удалить правило</span>
+                                              </button>
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </section>
           </div>
         )}

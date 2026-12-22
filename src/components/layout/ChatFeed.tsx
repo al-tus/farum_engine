@@ -11,7 +11,6 @@ import {
   Eye,
   EyeOff,
   Feather,
-  FileText,
   Loader2,
   Lock,
   MoreHorizontal,
@@ -504,10 +503,10 @@ function SceneDivider({
   }
 
   return (
-    <div className="my-4 first:mt-0 space-y-2">
-      <div className="py-2 border-y border-hairline flex items-center justify-between gap-3 flex-wrap">
+    <div className="my-5 first:mt-2 space-y-2.5">
+      <div className="pb-3 border-b border-white/[0.06] flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[11px] font-mono text-muted shrink-0">
+          <span className="px-1.5 py-0.5 rounded-[5px] bg-[#16161a] border border-hairline text-[10.5px] font-mono text-secondary shrink-0 leading-none">
             #{scene.orderIndex}
           </span>
           {isRenaming ? (
@@ -526,14 +525,14 @@ function SceneDivider({
                   setIsRenaming(false);
                 }
               }}
-              className="h-6 px-2 rounded-[4px] bg-elevated border border-accent text-[12.5px] font-medium text-primary focus:outline-none"
+              className="h-7 px-2 rounded-[6px] bg-[#131316] border border-accent text-[13.5px] font-semibold text-primary focus:outline-none"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsRenaming(true)}
               title="Нажмите, чтобы переименовать сцену"
-              className="text-[12.5px] font-medium text-primary hover:text-accent transition-colors duration-150 truncate cursor-pointer"
+              className="text-[13.5px] font-semibold text-primary hover:text-accent transition-colors duration-150 truncate cursor-pointer"
             >
               {scene.title}
             </button>
@@ -547,15 +546,14 @@ function SceneDivider({
             aria-expanded={showSummaryCard}
             className={[
               isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-              "rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer",
+              "rounded-[7px] border inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer",
               showSummaryCard
-                ? "bg-accent-subtle border-accent/40 text-accent"
+                ? "bg-accent-surface border-accent/35 text-accent"
                 : hasSavedSummary
-                  ? "bg-elevated border-hairline text-primary hover:border-white/20"
-                  : "bg-transparent border-hairline text-muted hover:text-primary",
+                  ? "bg-[#121215] border-hairline text-primary hover:border-white/20"
+                  : "bg-[#121215] border-hairline text-secondary hover:text-primary",
             ].join(" ")}
           >
-            <FileText className="w-3 h-3" strokeWidth={1.6} />
             <span>Сводка</span>
             {!showSummaryCard && hasSavedSummary && (
               <span
@@ -566,7 +564,7 @@ function SceneDivider({
             {!isSummaryMode && (
               <ChevronDown
                 className={[
-                  "w-3 h-3 transition-transform duration-150",
+                  "w-[13px] h-[13px] transition-transform duration-150",
                   showSummaryCard ? "rotate-180" : "",
                 ].join(" ")}
                 strokeWidth={1.7}
@@ -578,9 +576,9 @@ function SceneDivider({
             ariaLabel={`Режим контекста сцены ${scene.title}`}
             value={scene.contextMode as SceneContextMode}
             options={[
-              { value: "full", label: "Full" },
-              { value: "summary", label: "Summary" },
-              { value: "muted", label: "Muted" },
+              { value: "full", label: "Полностью" },
+              { value: "summary", label: "Сводка" },
+              { value: "muted", label: "Скрыто" },
             ]}
             onChange={(mode) =>
               void onUpdateScene(scene.id, { contextMode: mode })
@@ -654,7 +652,7 @@ function SceneDivider({
                   type="button"
                   disabled={isMerging}
                   onClick={() => void handleMerge()}
-                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-medium text-primary transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-7 px-3 rounded-[7px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-[#0a0a0a] transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isMerging ? "Объединение…" : "Объединить"}
                 </button>
@@ -1490,7 +1488,7 @@ export function ChatFeed() {
             {isUser ? (
               <span
                 aria-hidden="true"
-                className="w-1.5 h-3.5 rounded-[2px] bg-accent shrink-0"
+                className="w-[3px] h-[13px] rounded-full bg-accent shrink-0"
               />
             ) : isGmMode ? (
               <span className="w-5 h-5 rounded-[4px] bg-recessed border border-hairline flex items-center justify-center text-accent shrink-0">
@@ -1513,7 +1511,7 @@ export function ChatFeed() {
             </span>
 
             {!isCompact && showTimestamps && (
-              <span className="text-[11.5px] text-muted">
+              <span className="text-[11.5px] font-mono text-muted/80 tabular-nums">
                 {formatShortTime(message.createdAt)}
               </span>
             )}

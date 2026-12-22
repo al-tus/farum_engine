@@ -15,7 +15,6 @@ import {
   ChevronRight,
   Database,
   Download,
-  FolderOpen,
   Loader2,
   Plus,
   RefreshCw,
@@ -34,10 +33,15 @@ import { useBackgroundMusic } from "../../hooks/useBackgroundMusic";
 import { ACCEPT_CHAT_BUNDLE, ACCEPT_JSON_SETTINGS } from "../../lib/fileAccept";
 import { exportTextFile } from "../../lib/fileExport";
 import { isAndroidPlatform } from "../../lib/platform";
-import { formatBytes } from "../../lib/format";
+import { formatBytes, estimateTokens } from "../../lib/format";
+import { formatModelDisplayName } from "../../lib/modelBrand";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import { PersonaSettingsStrip } from "../personas/PersonaSettingsStrip";
+import { AssistantsSettingsSection } from "./AssistantsSettingsSection";
+import { PersonasSettingsSection } from "./PersonasSettingsSection";
+import { VoiceSettingsSection } from "./VoiceSettingsSection";
 import {
+  DEFAULT_SETTINGS,
   DEFAULT_SUGGESTIONS_PROMPT,
   GENERATION_PRESETS,
   GOOGLE_AI_STUDIO_PROFILE_TEMPLATE,
@@ -78,6 +82,7 @@ import {
 export type SettingsSectionId =
   | "general"
   | "appearance"
+  | "personas"
   | "connections"
   | "generation"
   | "prompts"
@@ -100,59 +105,69 @@ export const SETTINGS_SECTIONS: SettingsSectionMeta[] = [
     subtitle: "Основные",
     description: isAndroidPlatform()
       ? "Поведение ввода, автопрокрутки и подтверждений."
-      : "Поведение ввода, автопрокрутки, подтверждений и фоновой музыки.",
+      : "Поведение ввода, автопрокрутка, подтверждения и фоновая музыка.",
   },
   {
     id: "appearance",
     label: "Appearance",
-    subtitle: "Внешний вид и чтение",
+    subtitle: "Внешний вид",
     description:
       "Типографика ленты сообщений и дополнительные метаданные. Изменения применяются сразу.",
   },
   {
+    id: "personas",
+    label: "Personas",
+    subtitle: "Персоны",
+    description:
+      "Выберите персону по умолчанию или создайте новую. Каждый чат запоминает свою персону.",
+  },
+  {
     id: "connections",
     label: "Connections",
-    subtitle: "API и модели",
+    subtitle: "Подключения",
     description:
       "Профили OpenAI-совместимых провайдеров и локальных серверов вывода.",
   },
   {
     id: "generation",
     label: "Generation",
-    subtitle: "Параметры генерации",
+    subtitle: "Генерация",
     description: "Пресеты сэмплирования и тонкие параметры выборки токенов.",
   },
   {
     id: "prompts",
-    label: "Prompts & Persona",
-    subtitle: "Промпты и персона",
-    description: "Профиль пользователя и глобальные системные инструкции.",
+    label: "Prompts",
+    subtitle: "Системные промпты",
+    description:
+      "Глобальные директивы стиля и поведения, которые применяются поверх карточек и кампаний.",
   },
   {
     id: "assistants",
     label: "Assistants",
-    subtitle: "Архивариус и подсказки",
+    subtitle: "Ассистенты",
     description:
-      "Вспомогательные модели, подключения и правила для фонового Архивариуса и быстрых подсказок ответов.",
+      "Вспомогательные модели для фонового Архивариуса и быстрых подсказок ответов.",
   },
   {
     id: "voice",
     label: "Voice",
-    subtitle: "Озвучка (TTS)",
+    subtitle: "Голос",
     description:
-      "Озвучка сообщений в чате через системный синтезатор или OpenAI-совместимый TTS API.",
+      "Параметры речи, RP-фильтр, тест голоса и подключение локального TTS-сервера.",
   },
   {
     id: "keybindings",
     label: "Keybindings",
     subtitle: "Горячие клавиши",
-    description: "Системные сочетания клавиш для быстрой навигации.",
+    description:
+      "Системные сочетания клавиш для быстрой навигации по интерфейсу fatum.",
   },
   {
     id: "data",
     label: "Data",
-    subtitle: "Данные и сброс",
-    description: "Резервное копирование настроек, сброс и локальное хранилище.",
+    subtitle: "Данные и бэкапы",
+    description:
+      "Резервное копирование конфигурации, локальная база SQLite и сброс параметров.",
   },
 ];
 
@@ -283,8 +298,9 @@ interface KeybindingEntry {
 const KEYBINDINGS: KeybindingEntry[] = [
   { keys: ["Ctrl / Cmd", ","], action: "Открыть настройки", context: "Глобально" },
   { keys: ["Ctrl / Cmd", "N"], action: "Новый чат", context: "Глобально" },
+  { keys: ["Ctrl / Cmd", "K"], action: "Поиск и быстрые команды", context: "Глобально" },
   { keys: ["Ctrl / Cmd", "B"], action: "Свернуть или развернуть сайдбар", context: "Глобально" },
-  { keys: ["Esc"], action: "Закрыть модальное окно", context: "Модалки" },
+  { keys: ["Esc"], action: "Закрыть модальное окно", context: "Модальные окна" },
 ];
 
 type ConnectionTestState =
@@ -848,79 +864,75 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               "Директория с аудиофайлами (.mp3, .wav, .ogg, .flac, .m4a, .opus).",
             keywords: "папка музыка директория треки mp3 flac ogg wav m4a opus",
             render: (badge?: string) => (
-              <SettingRow
-                title="Папка с музыкой"
-                description="Директория с аудиофайлами (.mp3, .wav, .ogg, .flac, .m4a, .opus)."
-                categoryBadge={badge}
-                stacked
+              <div
+                className={[
+                  "px-[18px] py-3.5 transition-opacity duration-150",
+                  !settings.general.musicEnabled ? "opacity-50" : "",
+                ].join(" ")}
               >
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13.5px] font-medium text-primary">
+                        Папка с музыкой
+                      </span>
+                      {badge && (
+                        <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+                          {badge}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      title={musicFolderDisplay?.fullPath}
+                      className="text-[12px] font-mono text-muted truncate"
+                    >
+                      {musicFolderDisplay
+                        ? `${musicFolderDisplay.fullPath} · ${
+                            isScanningMusic
+                              ? "сканирование…"
+                              : `${musicTrackCount} треков`
+                          }`
+                        : "Папка не выбрана (.mp3, .wav, .ogg, .flac, .m4a, .opus)"}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {musicFolderDisplay && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMusicFolderError(null);
+                          updateSettings((prev) => ({
+                            ...prev,
+                            general: {
+                              ...prev.general,
+                              musicFolderPath: null,
+                            },
+                          }));
+                        }}
+                        title="Очистить папку с музыкой"
+                        aria-label="Очистить папку с музыкой"
+                        className="w-[30px] h-[30px] rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void handlePickMusicFolder()}
-                      className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer shrink-0"
+                      className="h-[30px] px-3 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
                     >
-                      <FolderOpen
-                        className="w-3.5 h-3.5 text-accent"
-                        strokeWidth={1.6}
-                      />
-                      <span>Выбрать папку</span>
+                      <span>Выбрать…</span>
                     </button>
-
-                    {musicFolderDisplay && (
-                      <div className="min-w-0 max-w-full flex-1 h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline flex items-center justify-between gap-2">
-                        <div className="min-w-0 flex items-center gap-2">
-                          <span
-                            title={musicFolderDisplay.fullPath}
-                            className="text-[12px] font-mono text-primary truncate"
-                          >
-                            {musicFolderDisplay.folderName}
-                          </span>
-                          <span
-                            title={musicFolderDisplay.fullPath}
-                            className="hidden sm:inline text-[11px] font-mono text-muted truncate"
-                          >
-                            {musicFolderDisplay.fullPath}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[11.5px] text-muted whitespace-nowrap">
-                            {isScanningMusic
-                              ? "Сканирование…"
-                              : `Найдено треков: ${musicTrackCount}`}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMusicFolderError(null);
-                              updateSettings((prev) => ({
-                                ...prev,
-                                general: {
-                                  ...prev.general,
-                                  musicFolderPath: null,
-                                },
-                              }));
-                            }}
-                            title="Очистить папку с музыкой"
-                            aria-label="Очистить папку с музыкой"
-                            className="w-5 h-5 rounded-[4px] flex items-center justify-center text-muted hover:text-accent hover:bg-elevated transition-colors duration-150 cursor-pointer"
-                          >
-                            <X className="w-3 h-3" strokeWidth={1.6} />
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </div>
-
-                  {(musicFolderError || musicScanError) && (
-                    <p className="text-[12px] text-accent">
-                      {musicFolderError ?? musicScanError}
-                    </p>
-                  )}
                 </div>
-              </SettingRow>
+
+                {(musicFolderError || musicScanError) && (
+                  <p className="mt-2 text-[12px] text-danger">
+                    {musicFolderError ?? musicScanError}
+                  </p>
+                )}
+              </div>
             ),
           },
           {
@@ -929,8 +941,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             sectionLabel: "General",
             groupTitle: "Фоновая музыка",
             title: "Громкость",
-            description:
-              "Уровень громкости фоновой музыки (0%–100%).",
+            description: "Уровень громкости фоновой музыки.",
             keywords: "громкость звук volume музыка тише громче без звука mute",
             render: (badge?: string) => (
               <SettingRow
@@ -938,43 +949,49 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 description={
                   settings.general.musicVolume === 0
                     ? "Без звука · воспроизведение на паузе."
-                    : "Уровень громкости фоновой музыки (0%–100%)."
+                    : "Уровень громкости фоновой музыки."
                 }
                 categoryBadge={badge}
+                dimmed={isVolumeDimmed}
               >
-                <div className="flex items-center gap-3">
-                  {settings.general.musicVolume === 0 && (
-                    <span className="text-[11px] font-medium text-accent whitespace-nowrap">
-                      Без звука
-                    </span>
-                  )}
-                  <div
-                    className={[
-                      "shrink-0 transition-opacity duration-150",
-                      isVolumeDimmed ? "opacity-50" : "opacity-100",
-                    ].join(" ")}
-                  >
-                    <SliderField
-                      ariaLabel="Громкость фоновой музыки"
-                      value={settings.general.musicVolume}
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="relative w-[120px] h-5 flex items-center">
+                    <div className="w-full h-1 rounded-full bg-[#222227] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-accent"
+                        style={{ width: `${settings.general.musicVolume}%` }}
+                      />
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="w-3 h-3 rounded-full bg-primary shadow-[0_1px_4px_rgba(0,0,0,0.6)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
+                      style={{ left: `${settings.general.musicVolume}%` }}
+                    />
+                    <input
+                      type="range"
                       min={0}
                       max={100}
                       step={1}
-                      unit="%"
-                      onChange={(val) =>
+                      value={settings.general.musicVolume}
+                      aria-label="Громкость фоновой музыки"
+                      onChange={(e) =>
                         updateSettings((prev) => ({
                           ...prev,
                           general: {
                             ...prev.general,
                             musicVolume: Math.max(
                               0,
-                              Math.min(100, Math.round(val))
+                              Math.min(100, Math.round(Number(e.target.value)))
                             ),
                           },
                         }))
                       }
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     />
                   </div>
+                  <span className="min-w-[34px] text-right text-[11.5px] font-mono text-muted tabular-nums">
+                    {settings.general.musicVolume}%
+                  </span>
                 </div>
               </SettingRow>
             ),
@@ -1509,8 +1526,8 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     // 5. Prompts & Persona
     {
       id: "prompts-user-persona",
-      section: "prompts",
-      sectionLabel: "Prompts & Persona",
+      section: "personas",
+      sectionLabel: "Персоны",
       groupTitle: "Персоны пользователя",
       title: "Персоны игрока",
       description:
@@ -2267,44 +2284,44 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "keybindings-table",
       section: "keybindings",
-      sectionLabel: "Keybindings",
-      groupTitle: "Сочетания клавиш",
+      sectionLabel: "Горячие клавиши",
+      groupTitle: "Навигация",
       title: "Горячие клавиши приложения",
       description: "Быстрые команды навигации по интерфейсу fatum.",
       keywords: "keybindings shortcuts горячие клавиши ctrl cmd esc",
-      render: (badge) => (
-        <SettingRow
-          title="Горячие клавиши приложения"
-          description="Быстрые команды навигации по интерфейсу fatum."
-          categoryBadge={badge}
-          stacked
-        >
-          <div className="rounded-[var(--radius-sm)] border border-hairline bg-recessed overflow-hidden divide-y divide-hairline">
-            {KEYBINDINGS.map((item) => (
-              <div
-                key={item.action}
-                className="px-3 py-2.5 flex items-center justify-between gap-4"
-              >
-                <div className="min-w-0">
-                  <div className="text-[13px] text-primary">{item.action}</div>
-                  <div className="text-[11px] text-muted">{item.context}</div>
+      render: () => (
+        <div className="divide-y divide-white/[0.06]">
+          {KEYBINDINGS.map((item) => (
+            <div
+              key={item.action}
+              className="px-[18px] py-3.5 flex items-center justify-between gap-4"
+            >
+              <div className="min-w-0">
+                <div className="text-[13.5px] font-medium text-primary">
+                  {item.action}
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  {item.keys.map((keyLabel, idx) => (
-                    <span key={keyLabel} className="inline-flex items-center gap-1">
-                      {idx > 0 && (
-                        <span className="text-[11px] text-muted">+</span>
-                      )}
-                      <kbd className="px-1.5 py-0.5 rounded-[4px] bg-elevated border border-hairline font-mono text-[11px] text-primary">
-                        {keyLabel}
-                      </kbd>
-                    </span>
-                  ))}
+                <div className="text-[12px] text-muted/80 mt-0.5">
+                  {item.context}
                 </div>
               </div>
-            ))}
-          </div>
-        </SettingRow>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {item.keys.map((keyLabel, idx) => (
+                  <span
+                    key={keyLabel}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    {idx > 0 && (
+                      <span className="text-[11px] text-muted/70">+</span>
+                    )}
+                    <kbd className="px-2 py-1 rounded-[6px] bg-[#16161A] border border-hairline font-mono text-[11px] text-[#D4D4D8]">
+                      {keyLabel}
+                    </kbd>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       ),
     },
 
@@ -2312,37 +2329,48 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "data-backup",
       section: "data",
-      sectionLabel: "Data",
+      sectionLabel: "Данные и бэкапы",
       groupTitle: "Экспорт и импорт",
       title: "Резервная копия конфигурации",
       description:
-        "Сохраните текущие настройки в JSON или восстановите из файла.",
+        "Сохраните настройки в JSON или восстановите из файла.",
       keywords: "export import json backup экспорт импорт настройки",
       render: (badge) => (
-        <SettingRow
-          title="Резервная копия конфигурации"
-          description="Сохраните текущие настройки в JSON или восстановите из файла."
-          categoryBadge={badge}
-          stacked
-        >
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-2 flex-wrap">
+        <div className="px-[18px] py-3.5 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-[13.5px] font-medium text-primary">
+                  Резервная копия конфигурации
+                </span>
+                {badge && (
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+                    {badge}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12.5px] text-muted">
+                Сохраните настройки в JSON или восстановите из файла.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
-                <span>Экспорт в JSON</span>
+                <span>Экспорт</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 px-3 rounded-[var(--radius-sm)] bg-recessed hover:bg-elevated border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
-                <span>Импорт из JSON</span>
+                <span>Импорт</span>
               </button>
 
               <input
@@ -2353,48 +2381,57 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 className="hidden"
               />
             </div>
-
-            {dataFeedback && (
-              <p
-                className={[
-                  "text-[12px]",
-                  dataFeedback.type === "error"
-                    ? "text-accent"
-                    : "text-muted",
-                ].join(" ")}
-              >
-                {dataFeedback.text}
-              </p>
-            )}
           </div>
-        </SettingRow>
+
+          {dataFeedback && (
+            <p
+              className={[
+                "text-[12px]",
+                dataFeedback.type === "error" ? "text-danger" : "text-accent",
+              ].join(" ")}
+            >
+              {dataFeedback.text}
+            </p>
+          )}
+        </div>
       ),
     },
     {
       id: "data-chat-bundle",
       section: "data",
-      sectionLabel: "Data",
+      sectionLabel: "Данные и бэкапы",
       groupTitle: "Экспорт и импорт",
-      title: "Импортировать чат / кампанию (.fatum.json)",
+      title: "Импорт чата или кампании (.fatum.json)",
       description:
-        "Восстанавливает одиночный чат с персонажем или полную GM-кампанию с Кодексом и секретами в виде новой независимой копии.",
+        "Восстанавливает диалог или GM-кампанию с Кодексом как новую копию.",
       keywords: "import chat bundle fatum.json кампания кодекс бэкап",
       render: (badge) => (
-        <SettingRow
-          title="Импортировать чат / кампанию (.fatum.json)"
-          description="Восстанавливает одиночный чат с персонажем или полную GM-кампанию с Кодексом и секретами в виде новой независимой копии."
-          categoryBadge={badge}
-          stacked
-        >
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
+        <div className="px-[18px] py-3.5 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-[13.5px] font-medium text-primary">
+                  Импорт чата или кампании (.fatum.json)
+                </span>
+                {badge && (
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+                    {badge}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12.5px] text-muted">
+                Восстанавливает диалог или GM-кампанию с Кодексом как новую копию.
+              </p>
+            </div>
+
+            <div className="shrink-0">
               <button
                 type="button"
                 onClick={() => chatBundleInputRef.current?.click()}
-                className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
-                <span>Импортировать чат / кампанию</span>
+                <Upload className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <span>Выбрать файл…</span>
               </button>
               <input
                 ref={chatBundleInputRef}
@@ -2422,20 +2459,19 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 className="hidden"
               />
             </div>
-            {bundleFeedback && (
-              <p
-                className={[
-                  "text-[12px]",
-                  bundleFeedback.type === "error"
-                    ? "text-accent"
-                    : "text-muted",
-                ].join(" ")}
-              >
-                {bundleFeedback.text}
-              </p>
-            )}
           </div>
-        </SettingRow>
+
+          {bundleFeedback && (
+            <p
+              className={[
+                "text-[12px]",
+                bundleFeedback.type === "error" ? "text-danger" : "text-accent",
+              ].join(" ")}
+            >
+              {bundleFeedback.text}
+            </p>
+          )}
+        </div>
       ),
     },
     {
@@ -2472,7 +2508,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     text: "Настройки сброшены к значениям по умолчанию",
                   });
                 }}
-                className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
+                className="h-8 px-3 rounded-[8px] bg-danger hover:bg-danger/90 text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
               >
                 Подтвердить сброс
               </button>
@@ -2481,9 +2517,9 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent-subtle hover:bg-accent text-accent hover:text-primary border border-accent/30 text-[12.5px] font-medium transition-colors duration-150 cursor-pointer"
+              className="h-8 px-3.5 rounded-[8px] bg-danger-subtle hover:bg-danger text-danger hover:text-primary border border-danger/35 text-[12px] font-medium transition-colors duration-150 cursor-pointer"
             >
-              Сбросить все настройки
+              Сбросить настройки
             </button>
           )}
         </SettingRow>
@@ -2492,22 +2528,13 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "data-sqlite-stats",
       section: "data",
-      sectionLabel: "Data",
-      groupTitle: "Локальное хранилище",
+      sectionLabel: "Данные и бэкапы",
+      groupTitle: "Локальная база данных (SQLite)",
       title: "Локальная база данных (SQLite)",
       description:
         "Состояние файла базы данных fatum.db и сохранённых записей на диске.",
       keywords: "sqlite database база данных хранилище tauri rust fatum.db",
-      render: (badge) => (
-        <SettingRow
-          title="Локальная база данных (SQLite)"
-          description="Состояние файла базы данных fatum.db и сохранённых записей на диске."
-          categoryBadge={badge}
-          stacked
-        >
-          <DbStatsPanel />
-        </SettingRow>
-      ),
+      render: () => <DbStatsPanel />,
     },
   ];
 }
@@ -2618,13 +2645,13 @@ function DbStatsPanel() {
   }
 
   return (
-    <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline p-3 space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <Database className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
+    <div>
+      <div className="px-[18px] py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Database className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />
           <span
             title={stats?.dbPath}
-            className="text-[12px] font-mono text-primary truncate"
+            className="text-[12px] font-mono text-primary/90 truncate"
           >
             {stats?.dbPath ?? "Загрузка пути к БД…"}
           </span>
@@ -2635,10 +2662,10 @@ function DbStatsPanel() {
           onClick={() => void loadStats()}
           disabled={loading}
           aria-label="Обновить статистику БД"
-          className="h-7 px-2 rounded-[4px] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+          className="h-7 px-2.5 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[11.5px] text-primary/85 hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
         >
           <RefreshCw
-            className={["w-3 h-3", loading ? "animate-spin" : ""].join(" ")}
+            className={["w-3 h-3 text-muted", loading ? "animate-spin" : ""].join(" ")}
             strokeWidth={1.6}
           />
           <span>Обновить</span>
@@ -2646,30 +2673,30 @@ function DbStatsPanel() {
       </div>
 
       {errMsg ? (
-        <p className="text-[12px] text-accent">{errMsg}</p>
+        <p className="px-[18px] pb-3 text-[12px] text-danger">{errMsg}</p>
       ) : (
-        <div className="grid grid-cols-4 gap-2">
-          <div className="rounded-[4px] bg-canvas border border-hairline px-2.5 py-2">
-            <div className="text-[10.5px] text-muted">Размер</div>
-            <div className="text-[12.5px] font-mono text-primary mt-0.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-white/[0.06] divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06]">
+          <div className="px-[18px] py-3">
+            <div className="text-[11px] text-muted">Размер</div>
+            <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
               {stats ? formatBytes(stats.fileSizeBytes) : "—"}
             </div>
           </div>
-          <div className="rounded-[4px] bg-canvas border border-hairline px-2.5 py-2">
-            <div className="text-[10.5px] text-muted">Чатов</div>
-            <div className="text-[12.5px] font-mono text-primary mt-0.5">
+          <div className="px-[18px] py-3">
+            <div className="text-[11px] text-muted">Чатов</div>
+            <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
               {stats ? stats.chatsCount : "—"}
             </div>
           </div>
-          <div className="rounded-[4px] bg-canvas border border-hairline px-2.5 py-2">
-            <div className="text-[10.5px] text-muted">Сообщений</div>
-            <div className="text-[12.5px] font-mono text-primary mt-0.5">
+          <div className="px-[18px] py-3">
+            <div className="text-[11px] text-muted">Сообщений</div>
+            <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
               {stats ? stats.messagesCount : "—"}
             </div>
           </div>
-          <div className="rounded-[4px] bg-canvas border border-hairline px-2.5 py-2">
-            <div className="text-[10.5px] text-muted">Персонажей</div>
-            <div className="text-[12.5px] font-mono text-primary mt-0.5">
+          <div className="px-[18px] py-3">
+            <div className="text-[11px] text-muted">Персонажей</div>
+            <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
               {stats ? stats.charactersCount : "—"}
             </div>
           </div>
@@ -2709,35 +2736,42 @@ function SamplerRow({
   const isActive = param.enabled && !forceDisabled;
 
   return (
-    <div className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-6">
-      <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="text-[13px] font-medium text-primary">{title}</span>
-          {!forceDisabled && (
-            <Toggle
-              ariaLabel={`Отправлять ${title}`}
-              checked={param.enabled}
-              onChange={onToggle}
-            />
-          )}
-          {!isActive && (
-            <span className="text-[11px] text-muted">
-              {forceDisabled ? "Не поддерживается" : "Не отправляется"}
+    <div className="px-[18px] py-3.5 flex items-center justify-between gap-6">
+      <div className="min-w-0 flex items-center gap-3">
+        {!forceDisabled && (
+          <Toggle
+            ariaLabel={`Отправлять ${title}`}
+            checked={param.enabled}
+            onChange={onToggle}
+          />
+        )}
+        <div
+          className={[
+            "min-w-0 space-y-0.5 transition-opacity duration-150",
+            isActive ? "opacity-100" : "opacity-50",
+          ].join(" ")}
+        >
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[13.5px] font-medium text-primary">
+              {title}
             </span>
-          )}
-          {categoryBadge && (
-            <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-medium">
-              {categoryBadge}
-            </span>
-          )}
+            {forceDisabled && (
+              <span className="text-[11px] text-muted">Не поддерживается</span>
+            )}
+            {categoryBadge && (
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+                {categoryBadge}
+              </span>
+            )}
+          </div>
+          <p className="text-[12px] leading-[1.45] text-muted">{description}</p>
         </div>
-        <p className="text-[12px] leading-[1.45] text-muted">{description}</p>
       </div>
 
       <div
         className={[
           "shrink-0 transition-opacity duration-150",
-          isActive ? "opacity-100" : "opacity-45 pointer-events-none",
+          isActive ? "opacity-100" : "opacity-35 pointer-events-none",
         ].join(" ")}
       >
         <SliderField
@@ -2770,10 +2804,42 @@ function GenerationModelBanner() {
   );
   const supported = activeCaps?.supportedParameters;
 
+  const applyPreset = (presetId: Exclude<GenerationPresetId, "custom">) => {
+    const preset = GENERATION_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    updateSettings((prev) => ({
+      ...prev,
+      generation: {
+        ...prev.generation,
+        activePresetId: preset.id,
+        contextLength:
+          prev.generation.autoSyncContext && activeCaps?.contextLength
+            ? activeCaps.contextLength
+            : preset.contextLength,
+        max_tokens: { ...preset.max_tokens },
+        temperature: { ...preset.temperature },
+        top_p: { ...preset.top_p },
+        min_p: { ...preset.min_p },
+        top_k: { ...preset.top_k },
+        repetition_penalty: { ...preset.repetition_penalty },
+        frequency_penalty: { ...preset.frequency_penalty },
+        presence_penalty: { ...preset.presence_penalty },
+      },
+    }));
+  };
+
+  const handleResetPreset = () => {
+    const target =
+      settings.generation.activePresetId === "custom"
+        ? "balanced"
+        : settings.generation.activePresetId;
+    applyPreset(target);
+  };
+
   const handleRefresh = async () => {
     const trimmedUrl = activeProfile.baseUrl.trim().replace(/\/+$/, "");
     if (!trimmedUrl) {
-      setRefreshError("Не указан Base URL в Connections");
+      setRefreshError("Не указан Base URL в Подключениях");
       return;
     }
 
@@ -2845,41 +2911,38 @@ function GenerationModelBanner() {
     settings.generation.contextLength === modelContext;
 
   return (
-    <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline p-3.5 space-y-2.5">
-      <div className="flex items-center justify-between gap-3">
+    <div className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden divide-y divide-white/[0.06]">
+      {/* Row 1: Active Model + Auto Sync Context */}
+      <div className="px-[18px] py-3.5 flex items-center justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <div className="text-[11px] text-muted">Активная модель</div>
-          <div className="text-[13px] font-mono text-primary truncate mt-0.5">
-            {activeProfile.modelId || "Модель не выбрана"}
+          <div className="text-[11.5px] text-muted">Активная модель</div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <span
+              title={activeProfile.modelId || undefined}
+              className="text-[13px] font-mono font-medium text-primary truncate"
+            >
+              {formatModelDisplayName(
+                activeProfile.modelId,
+                "Модель не выбрана"
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleRefresh()}
+              disabled={refreshing}
+              title="Обновить возможности модели"
+              aria-label="Обновить возможности модели"
+              className="w-6 h-6 rounded-[6px] hover:bg-[#1B1B1F] flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw
+                className={["w-3 h-3", refreshing ? "animate-spin" : ""].join(" ")}
+                strokeWidth={1.6}
+              />
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleRefresh()}
-          disabled={refreshing}
-          className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-60"
-        >
-          <RefreshCw
-            className={["w-3 h-3", refreshing ? "animate-spin" : ""].join(" ")}
-            strokeWidth={1.6}
-          />
-          <span>Обновить</span>
-        </button>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        {supported ? (
-          <span className="px-2 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[11px] font-medium">
-            Автоопределено ({supported.length} параметров)
-          </span>
-        ) : (
-          <span className="text-[11.5px] text-muted">
-            Провайдер не сообщает параметры — ручное управление
-          </span>
-        )}
-
-        <label className="inline-flex items-center gap-2 text-[11.5px] text-muted cursor-pointer">
+        <label className="inline-flex items-center gap-2.5 text-[12px] text-muted cursor-pointer shrink-0">
           <span>Автоподстройка контекста</span>
           <Toggle
             ariaLabel="Автоматически подстраивать контекст под лимит модели"
@@ -2901,39 +2964,737 @@ function GenerationModelBanner() {
         </label>
       </div>
 
-      {typeof modelContext === "number" && (
-        <div className="pt-2 border-t border-hairline flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-[11.5px] text-muted font-mono">
-            Контекст модели: {modelContext.toLocaleString("ru-RU")} токенов
-          </span>
+      {/* Row 2: Preset Pill Bar + Reset */}
+      <div className="px-[18px] py-3 flex items-center justify-between gap-3 flex-wrap">
+        <div className="inline-flex items-center p-[3px] rounded-[8px] bg-[#141417] border border-hairline gap-0.5 flex-wrap">
+          {GENERATION_PRESETS.map((preset) => {
+            const isActive = settings.generation.activePresetId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                title={preset.description}
+                onClick={() => applyPreset(preset.id)}
+                className={[
+                  "h-[26px] px-3 rounded-[6px] text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap",
+                  isActive
+                    ? "bg-accent-surface border border-accent/35 text-accent"
+                    : "border border-transparent text-muted hover:text-primary",
+                ].join(" ")}
+              >
+                {preset.name}
+              </button>
+            );
+          })}
+          {settings.generation.activePresetId === "custom" && (
+            <span className="h-[26px] px-3 rounded-[6px] bg-accent-surface border border-accent/35 text-accent text-[12px] font-medium inline-flex items-center">
+              Custom
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleResetPreset}
+          className="h-7 px-2.5 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+        >
+          <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+          <span>Сбросить</span>
+        </button>
+      </div>
+
+      {(refreshError || (typeof modelContext === "number" && !isAtModelMax)) && (
+        <div className="px-[18px] py-2.5 bg-[#0C0C0E] flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {supported && (
+              <span className="px-2 py-0.5 rounded-[5px] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
+                Автоопределено ({supported.length})
+              </span>
+            )}
+            {typeof modelContext === "number" && (
+              <span className="text-[11.5px] text-muted font-mono">
+                Лимит модели: {modelContext.toLocaleString("ru-RU")} tok
+              </span>
+            )}
+          </div>
+
+          {typeof modelContext === "number" && !isAtModelMax && (
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings((prev) => ({
+                  ...prev,
+                  generation: {
+                    ...prev.generation,
+                    contextLength: modelContext,
+                  },
+                }))
+              }
+              className="h-6 px-2.5 rounded-[6px] border border-accent/40 bg-accent-surface text-accent hover:bg-accent hover:text-[#0A0A0A] text-[11px] font-medium transition-colors duration-150 cursor-pointer"
+            >
+              Использовать макс.
+            </button>
+          )}
+
+          {refreshError && (
+            <p className="w-full text-[11.5px] text-danger">{refreshError}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ConnectionsSectionView() {
+  const { settings, updateSettings } = useSettings();
+  const [testState, setTestState] = useState<ConnectionTestState>({
+    status: "idle",
+  });
+  const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const activeProfile =
+    settings.connections.profiles.find(
+      (p) => p.id === settings.connections.activeProfileId
+    ) ?? settings.connections.profiles[0];
+
+  const hasGoogleAiProfile = settings.connections.profiles.some((p) =>
+    p.baseUrl.toLowerCase().includes("generativelanguage.googleapis.com")
+  );
+
+  useEffect(() => {
+    setTestState({ status: "idle" });
+    setLatencyMs(null);
+    setConfirmDelete(false);
+  }, [activeProfile.id]);
+
+  const updateActiveProfile = (patch: Partial<ApiProfile>) => {
+    updateSettings((prev) => ({
+      ...prev,
+      connections: {
+        ...prev.connections,
+        profiles: prev.connections.profiles.map((p) =>
+          p.id === activeProfile.id ? { ...p, ...patch } : p
+        ),
+      },
+    }));
+  };
+
+  const handleAddProfile = () => {
+    const newId = `profile-${Date.now()}`;
+    const newProfile: ApiProfile = {
+      id: newId,
+      name: `Профиль ${settings.connections.profiles.length + 1}`,
+      baseUrl: "http://localhost:11434/v1",
+      apiKey: "",
+      modelId: "",
+    };
+    updateSettings((prev) => ({
+      ...prev,
+      connections: {
+        activeProfileId: newId,
+        profiles: [...prev.connections.profiles, newProfile],
+      },
+    }));
+  };
+
+  const handleAddGoogleAiProfile = () => {
+    const nextProfile: ApiProfile = {
+      ...GOOGLE_AI_STUDIO_PROFILE_TEMPLATE,
+      id: `google-ai-studio-${Date.now()}`,
+    };
+    updateSettings((prev) => ({
+      ...prev,
+      connections: {
+        activeProfileId: nextProfile.id,
+        profiles: [...prev.connections.profiles, nextProfile],
+      },
+    }));
+  };
+
+  const handleDeleteActiveProfile = () => {
+    if (settings.connections.profiles.length <= 1) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    const remaining = settings.connections.profiles.filter(
+      (p) => p.id !== activeProfile.id
+    );
+    updateSettings((prev) => ({
+      ...prev,
+      connections: {
+        activeProfileId: remaining[0].id,
+        profiles: remaining,
+      },
+    }));
+    setConfirmDelete(false);
+  };
+
+  const handleTestConnection = async () => {
+    const trimmedUrl = activeProfile.baseUrl.trim().replace(/\/+$/, "");
+    if (!trimmedUrl) {
+      setTestState({ status: "error", message: "Укажите Base URL" });
+      return;
+    }
+    setTestState({ status: "testing" });
+    const startedAt = performance.now();
+    try {
+      let models: ModelCapabilities[];
+      if (isTauriRuntime()) {
+        models = await testConnection(trimmedUrl, activeProfile.apiKey);
+      } else {
+        const headers: Record<string, string> = {};
+        if (activeProfile.apiKey.trim()) {
+          headers.Authorization = `Bearer ${activeProfile.apiKey.trim()}`;
+        }
+        const res = await fetch(`${trimmedUrl}/models`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as {
+          data?: Array<{
+            id?: string;
+            context_length?: number;
+            max_context_length?: number;
+            supported_parameters?: string[];
+          }>;
+        };
+        models = (json.data ?? [])
+          .filter((m): m is typeof m & { id: string } => Boolean(m.id))
+          .map((m) => ({
+            id: m.id,
+            contextLength: m.context_length ?? m.max_context_length,
+            supportedParameters: Array.isArray(m.supported_parameters)
+              ? m.supported_parameters
+              : undefined,
+          }));
+      }
+
+      const elapsed = Math.max(1, Math.round(performance.now() - startedAt));
+      setLatencyMs(elapsed);
+
+      const nextModelId = activeProfile.modelId.trim()
+        ? activeProfile.modelId
+        : (models[0]?.id ?? "");
+
+      updateSettings((prev) => ({
+        ...prev,
+        connections: {
+          ...prev.connections,
+          profiles: prev.connections.profiles.map((p) =>
+            p.id === activeProfile.id
+              ? { ...p, cachedModels: models, modelId: nextModelId }
+              : p
+          ),
+        },
+      }));
+
+      setTestState({
+        status: "success",
+        message: `Подключено · ${elapsed} ms · ${models.length} моделей`,
+      });
+    } catch (err) {
+      setTestState({
+        status: "error",
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+
+  const cachedCount = activeProfile.cachedModels?.length ?? 0;
+  const statusDotClass =
+    testState.status === "error"
+      ? "bg-danger"
+      : testState.status === "success" || cachedCount > 0
+        ? "bg-[#4ade80]"
+        : "bg-muted/50";
+  const statusLine =
+    testState.status === "testing"
+      ? "Проверка соединения…"
+      : testState.status === "success"
+        ? testState.message
+        : testState.status === "error"
+          ? testState.message
+          : cachedCount > 0
+            ? `Готово · ${cachedCount} моделей${latencyMs ? ` · ${latencyMs} ms` : ""}`
+            : "Не проверено";
+
+  return (
+    <div className="space-y-6">
+      {/* Profiles Strip (Clean chips without trash icons) */}
+      <section className="space-y-2.5">
+        <h3 className="text-[13px] font-medium text-primary">
+          Активный профиль API
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          {settings.connections.profiles.map((profile) => {
+            const isActive = profile.id === activeProfile.id;
+            return (
+              <button
+                key={profile.id}
+                type="button"
+                data-press="card"
+                onClick={() =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    connections: {
+                      ...prev.connections,
+                      activeProfileId: profile.id,
+                    },
+                  }))
+                }
+                className={[
+                  "h-[34px] px-3 rounded-[8px] border text-[13px] inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer",
+                  isActive
+                    ? "bg-accent-surface border-accent/45 text-primary font-medium"
+                    : "bg-[#0E0E10] border-hairline hover:border-white/[0.18] text-muted hover:text-primary",
+                ].join(" ")}
+              >
+                {isActive && (
+                  <span className="w-[7px] h-[7px] rounded-full bg-accent shrink-0" />
+                )}
+                <span>{profile.name || "Без названия"}</span>
+              </button>
+            );
+          })}
 
           <button
             type="button"
-            disabled={isAtModelMax}
-            onClick={() =>
+            onClick={handleAddProfile}
+            className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-white/[0.16] hover:border-accent/45 text-[12.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
+            <span>Добавить</span>
+          </button>
+
+          {!hasGoogleAiProfile && (
+            <button
+              type="button"
+              onClick={handleAddGoogleAiProfile}
+              className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-accent/35 hover:border-accent/65 text-[12.5px] text-accent inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            >
+              <Sparkles className="w-3 h-3" strokeWidth={1.7} />
+              <span>Google AI Studio</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Selected Profile Configuration Card */}
+      <section className="space-y-2.5">
+        <h3 className="text-[13px] font-medium text-primary">
+          Конфигурация профиля
+        </h3>
+        <div className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden">
+          {/* Card Header: Status + Check Button */}
+          <div className="px-[18px] py-3.5 bg-[#111114] flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className={["w-2 h-2 rounded-full shrink-0", statusDotClass].join(
+                  " "
+                )}
+              />
+              <div className="min-w-0">
+                <div className="text-[13.5px] font-medium text-primary truncate">
+                  {activeProfile.name || "Без названия"}
+                </div>
+                <div
+                  className={[
+                    "text-[11.5px] font-mono truncate mt-0.5",
+                    testState.status === "error"
+                      ? "text-danger"
+                      : "text-muted",
+                  ].join(" ")}
+                >
+                  {statusLine}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleTestConnection()}
+              disabled={testState.status === "testing"}
+              className="h-[30px] px-3 rounded-[7px] bg-accent-surface hover:bg-accent/20 border border-accent/40 text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-60"
+            >
+              {testState.status === "testing" ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />
+              ) : (
+                <Wifi className="w-3.5 h-3.5" strokeWidth={1.7} />
+              )}
+              <span>Проверить соединение</span>
+            </button>
+          </div>
+
+          {/* Unified Form Fields */}
+          <div className="px-[18px] py-4 border-t border-white/[0.06] space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1.5">
+                <span className="block text-[11.5px] text-muted">
+                  Название профиля
+                </span>
+                <TextInput
+                  value={activeProfile.name}
+                  placeholder="Например, Local Llama"
+                  className="h-9 rounded-[8px] bg-[#141417]"
+                  onChange={(e) =>
+                    updateActiveProfile({ name: e.target.value })
+                  }
+                />
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="block text-[11.5px] text-muted">
+                  Модель (выбор или ручной ввод)
+                </span>
+                <TextInput
+                  list={`models-list-v2-${activeProfile.id}`}
+                  value={activeProfile.modelId}
+                  placeholder="gemini-3.5-flash-lite"
+                  className="h-9 rounded-[8px] bg-[#141417] font-mono text-[12.5px]"
+                  onChange={(e) =>
+                    updateActiveProfile({ modelId: e.target.value })
+                  }
+                />
+                <datalist id={`models-list-v2-${activeProfile.id}`}>
+                  {(activeProfile.cachedModels ?? []).map((model) => (
+                    <option key={model.id} value={model.id} />
+                  ))}
+                </datalist>
+              </label>
+            </div>
+
+            {cachedCount > 0 && (
+              <label className="block space-y-1.5">
+                <span className="block text-[11.5px] text-muted">
+                  Быстрый выбор из списка ({cachedCount})
+                </span>
+                <select
+                  value={
+                    (activeProfile.cachedModels ?? []).some(
+                      (m) => m.id === activeProfile.modelId
+                    )
+                      ? activeProfile.modelId
+                      : ""
+                  }
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      updateActiveProfile({ modelId: e.target.value });
+                    }
+                  }}
+                  className="w-full h-9 px-3 rounded-[8px] bg-[#141417] border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
+                >
+                  <option value="">Выбрать модель из списка…</option>
+                  {(activeProfile.cachedModels ?? []).map((model) => (
+                    <option key={model.id} value={model.id}>
+                      {formatModelDisplayName(model.id, model.id)}
+                      {model.contextLength
+                        ? ` (${Math.round(model.contextLength / 1024)}k)`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <label className="block space-y-1.5">
+              <span className="block text-[11.5px] text-muted">Base URL</span>
+              <TextInput
+                value={activeProfile.baseUrl}
+                placeholder="http://localhost:11434/v1"
+                className="h-9 rounded-[8px] bg-[#141417] font-mono text-[12.5px]"
+                onChange={(e) =>
+                  updateActiveProfile({ baseUrl: e.target.value })
+                }
+              />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="block text-[11.5px] text-muted">API Key</span>
+              <SecretInput
+                value={activeProfile.apiKey}
+                placeholder="sk-... (не требуется для локальных серверов)"
+                onChange={(e) =>
+                  updateActiveProfile({ apiKey: e.target.value })
+                }
+              />
+            </label>
+          </div>
+
+          {/* Quiet Card Footer for Delete */}
+          <div className="px-[18px] py-2.5 border-t border-white/[0.06] bg-[#0C0C0E] flex items-center justify-between gap-3">
+            <span className="text-[11.5px] text-muted/75">
+              Ключ хранится только локально на этом устройстве
+            </span>
+            {settings.connections.profiles.length > 1 && (
+              <button
+                type="button"
+                onClick={handleDeleteActiveProfile}
+                className={[
+                  "inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer shrink-0",
+                  confirmDelete
+                    ? "px-2.5 py-1 rounded-[6px] bg-danger text-primary font-medium"
+                    : "text-danger hover:text-danger/80",
+                ].join(" ")}
+              >
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span>
+                  {confirmDelete ? "Подтвердить удаление" : "Удалить профиль"}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function AppearancePreviewCard() {
+  const { settings } = useSettings();
+  const {
+    readingFontSize,
+    readingLineHeight,
+    showTimestamps,
+    showTokenCount,
+  } = settings.appearance;
+
+  return (
+    <div className="px-[18px] py-4 rounded-[12px] bg-[#0C0C0E] border border-white/[0.06] space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="w-[18px] h-[18px] rounded-[4px] bg-accent-surface border border-accent/35 text-accent text-[8.5px] font-semibold flex items-center justify-center">
+            НК
+          </span>
+          <span className="text-[12.5px] font-semibold text-primary">
+            Нора Корен
+          </span>
+          {showTimestamps && (
+            <span className="text-[11px] font-mono text-muted">13:24</span>
+          )}
+        </div>
+        <span className="text-[11px] font-mono text-muted">
+          Предпросмотр · {readingFontSize}px / {readingLineHeight.toFixed(2)}
+        </span>
+      </div>
+
+      <p
+        style={{
+          fontSize: `${readingFontSize}px`,
+          lineHeight: readingLineHeight,
+        }}
+        className="text-primary/70 italic"
+      >
+        Дождь за переплётами архива не утихает третий час.
+      </p>
+      <p
+        style={{
+          fontSize: `${readingFontSize}px`,
+          lineHeight: readingLineHeight,
+        }}
+        className="text-primary"
+      >
+        — Вы опоздали на последний паром с материка. Кто сказал вам спросить
+        папку с литерой «К»?
+      </p>
+      {showTokenCount && (
+        <div className="text-[11px] font-mono text-muted/75 pt-0.5">
+          ~38 tok
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PromptsTabbedView() {
+  const { settings, updateSettings } = useSettings();
+  const [promptTab, setPromptTab] = useState<"standard" | "gm">("standard");
+  const [showMatureText, setShowMatureText] = useState(false);
+
+  const isStandard = promptTab === "standard";
+  const currentPrompt = isStandard
+    ? settings.prompts.globalSystemPrompt
+    : settings.prompts.gmGlobalSystemPrompt;
+  const currentTokens = estimateTokens(currentPrompt.trim());
+  const matureTokens = estimateTokens(settings.prompts.maturePrompt.trim());
+
+  const handleResetPrompt = () => {
+    updateSettings((prev) => ({
+      ...prev,
+      prompts: {
+        ...prev.prompts,
+        ...(isStandard
+          ? { globalSystemPrompt: DEFAULT_SETTINGS.prompts.globalSystemPrompt }
+          : {
+              gmGlobalSystemPrompt:
+                DEFAULT_SETTINGS.prompts.gmGlobalSystemPrompt,
+            }),
+      },
+    }));
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Single Tabbed Prompt Card (1-on-1 | GM Mode) */}
+      <div className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden divide-y divide-white/[0.06]">
+        <div className="px-4 py-3 bg-[#111114] flex items-center justify-between gap-3 flex-wrap">
+          <SegmentedControl
+            ariaLabel="Режим системного промпта"
+            value={promptTab}
+            accentActive
+            options={[
+              { value: "standard", label: "Чаты 1-на-1" },
+              { value: "gm", label: "GM-режим" },
+            ]}
+            onChange={setPromptTab}
+          />
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="text-[11.5px] font-mono text-muted tabular-nums">
+              ~{currentTokens} tok
+            </span>
+            <button
+              type="button"
+              onClick={handleResetPrompt}
+              className="h-7 px-2.5 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+              <span>По умолчанию</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="p-4">
+          <TextArea
+            rows={9}
+            value={currentPrompt}
+            placeholder={
+              isStandard
+                ? "Введите общие инструкции для обычных диалогов 1-на-1…"
+                : "Вставьте общие правила стиля и ведения для всех GM-кампаний (необязательно)…"
+            }
+            className="min-h-[210px] p-3.5 rounded-[8px] font-mono text-[12.5px] leading-[1.65] bg-[#0A0A0C]"
+            onChange={(e) =>
               updateSettings((prev) => ({
                 ...prev,
-                generation: {
-                  ...prev.generation,
-                  contextLength: modelContext,
+                prompts: {
+                  ...prev.prompts,
+                  ...(isStandard
+                    ? { globalSystemPrompt: e.target.value }
+                    : { gmGlobalSystemPrompt: e.target.value }),
                 },
               }))
             }
-            className={[
-              "h-6 px-2.5 rounded-[4px] border text-[11px] font-medium transition-colors duration-150",
-              isAtModelMax
-                ? "border-hairline bg-canvas text-muted cursor-default"
-                : "border-accent/40 bg-accent-subtle text-accent hover:bg-accent hover:text-primary cursor-pointer",
-            ].join(" ")}
-          >
-            {isAtModelMax ? "Используется макс." : "Использовать макс."}
-          </button>
+          />
         </div>
-      )}
 
-      {refreshError && (
-        <p className="text-[11.5px] text-accent">{refreshError}</p>
-      )}
+        <div className="px-4 py-3 bg-[#0C0C0E] flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="text-[13px] font-medium text-primary">
+              Наследовать в GM-режиме
+            </div>
+            <div className="text-[12px] text-muted mt-0.5">
+              Добавлять базовый промпт 1-на-1 перед системными инструкциями
+              GM-кампании.
+            </div>
+          </div>
+          <Toggle
+            ariaLabel="Наследовать базовый промпт в GM-режиме"
+            checked={settings.prompts.useBasePromptInGm}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                prompts: {
+                  ...prev.prompts,
+                  useBasePromptInGm: checked,
+                },
+              }))
+            }
+          />
+        </div>
+      </div>
+
+      {/* 18+ Mode Card */}
+      <div className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden divide-y divide-white/[0.06]">
+        <div className="px-[18px] py-3.5 flex items-center justify-between gap-6">
+          <div className="min-w-0 space-y-0.5">
+            <div className="text-[13.5px] font-medium text-primary">
+              Режим 18+
+            </div>
+            <p className="text-[12.5px] text-muted leading-[1.45]">
+              Добавляет взрослую стилистическую инструкцию к системному промпту
+              для активной модели.
+            </p>
+          </div>
+          <Toggle
+            ariaLabel="Режим 18+"
+            checked={settings.prompts.matureModeEnabled}
+            onChange={(checked) =>
+              updateSettings((prev) => ({
+                ...prev,
+                prompts: {
+                  ...prev.prompts,
+                  matureModeEnabled: checked,
+                },
+              }))
+            }
+          />
+        </div>
+
+        <div className="bg-[#0C0C0E]">
+          <button
+            type="button"
+            onClick={() => setShowMatureText((v) => !v)}
+            className="w-full px-[18px] py-2.5 flex items-center justify-between gap-2 text-[12px] text-muted hover:text-primary transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <ChevronRight
+                className={[
+                  "w-3.5 h-3.5 transition-transform duration-150",
+                  showMatureText ? "rotate-90 text-accent" : "",
+                ].join(" ")}
+                strokeWidth={1.7}
+              />
+              <span>
+                {showMatureText
+                  ? "Скрыть текст инструкции"
+                  : "Показать текст инструкции"}
+              </span>
+            </span>
+            <span className="font-mono text-[11px] tabular-nums">
+              ~{matureTokens} tok
+            </span>
+          </button>
+
+          <AnimatePresence initial={false}>
+            {showMatureText && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={SPRING_COLLAPSE}
+                className="overflow-hidden"
+              >
+                <div className="px-[18px] pb-4">
+                  <TextArea
+                    rows={4}
+                    value={settings.prompts.maturePrompt}
+                    placeholder="Вставьте инструкцию для режима 18+…"
+                    className="font-mono text-[12.5px] bg-[#0A0A0C]"
+                    onChange={(e) =>
+                      updateSettings((prev) => ({
+                        ...prev,
+                        prompts: {
+                          ...prev.prompts,
+                          maturePrompt: e.target.value,
+                        },
+                      }))
+                    }
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
     </div>
   );
 }
@@ -2947,6 +3708,29 @@ export function SettingsSectionView({
 }) {
   const { settings } = useSettings();
   const [showUnsupported, setShowUnsupported] = useState(false);
+  const [openGenAccordions, setOpenGenAccordions] = useState<
+    Record<string, boolean>
+  >({});
+
+  if (sectionId === "personas") {
+    return <PersonasSettingsSection />;
+  }
+
+  if (sectionId === "connections") {
+    return <ConnectionsSectionView />;
+  }
+
+  if (sectionId === "prompts") {
+    return <PromptsTabbedView />;
+  }
+
+  if (sectionId === "assistants") {
+    return <AssistantsSettingsSection />;
+  }
+
+  if (sectionId === "voice") {
+    return <VoiceSettingsSection />;
+  }
 
   const activeProfile =
     settings.connections.profiles.find(
@@ -2982,36 +3766,133 @@ export function SettingsSectionView({
     groups.set(item.groupTitle, existing);
   }
 
+  let orderedGroupEntries = Array.from(groups.entries());
+
+  // Presets are now integrated into GenerationModelBanner (Card 1)
+  if (sectionId === "generation") {
+    orderedGroupEntries = orderedGroupEntries.filter(
+      ([title]) => title !== "Пресеты"
+    );
+  }
+
+  // Reorder Data groups so "Локальная база данных (SQLite)" sits above "Сброс"
+  if (sectionId === "data") {
+    const order = [
+      "Экспорт и импорт",
+      "Локальная база данных (SQLite)",
+      "Сброс",
+    ];
+    orderedGroupEntries.sort(
+      (a, b) => order.indexOf(a[0]) - order.indexOf(b[0])
+    );
+  }
+
+  const COLLAPSIBLE_GEN_GROUPS = new Set([
+    "Сэмплеры (RP и фильтрация)",
+    "Штрафы за повторы",
+  ]);
+
   return (
     <div className="space-y-6">
+      {sectionId === "appearance" && <AppearancePreviewCard />}
+
       {sectionId === "generation" && <GenerationModelBanner />}
 
-      {Array.from(groups.entries()).map(([groupTitle, groupItems]) => {
-        const isSuggestionsGroup =
-          sectionId === "assistants" &&
-          groupTitle === "ПОДСКАЗКИ ОТВЕТОВ (SUGGESTIONS)";
+      {orderedGroupEntries.map(([groupTitle, groupItems]) => {
+        if (
+          sectionId === "generation" &&
+          COLLAPSIBLE_GEN_GROUPS.has(groupTitle)
+        ) {
+          const isOpen = Boolean(openGenAccordions[groupTitle]);
+          const enabledCount = groupItems.filter(
+            (i) => i.samplerKey && settings.generation[i.samplerKey].enabled
+          ).length;
+          const subtitleHints =
+            groupTitle === "Сэмплеры (RP и фильтрация)"
+              ? "Top P · Min P · Top K"
+              : "Repetition · Frequency · Presence";
+
+          return (
+            <div
+              key={groupTitle}
+              className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenGenAccordions((prev) => ({
+                    ...prev,
+                    [groupTitle]: !prev[groupTitle],
+                  }))
+                }
+                aria-expanded={isOpen}
+                className="w-full px-[18px] py-3.5 flex items-center justify-between gap-3 hover:bg-[#141416] transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ChevronRight
+                    className={[
+                      "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
+                      isOpen ? "rotate-90 text-accent" : "",
+                    ].join(" ")}
+                    strokeWidth={1.7}
+                  />
+                  <span className="text-[13.5px] font-medium text-primary truncate">
+                    {groupTitle}
+                  </span>
+                  <span className="hidden sm:inline text-[12px] text-muted/75 truncate">
+                    {subtitleHints}
+                  </span>
+                </div>
+                <span
+                  className={[
+                    "px-2 py-0.5 rounded-[5px] text-[11px] font-medium shrink-0",
+                    enabledCount > 0
+                      ? "bg-accent-surface border border-accent/30 text-accent"
+                      : "bg-[#1B1B1F] text-muted",
+                  ].join(" ")}
+                >
+                  {enabledCount > 0 ? `${enabledCount} вкл` : "Все выкл"}
+                </span>
+              </button>
+
+              <AnimatePresence initial={false}>
+                {isOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={SPRING_COLLAPSE}
+                    className="overflow-hidden border-t border-white/[0.06] divide-y divide-white/[0.06]"
+                  >
+                    {groupItems.map((item) => (
+                      <div key={item.id}>{item.render()}</div>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        }
+
         return (
-          <div
+          <SettingGroup
             key={groupTitle}
-            className={
-              isSuggestionsGroup ? "pt-6 border-t border-hairline" : undefined
-            }
+            title={groupTitle}
+            danger={sectionId === "data" && groupTitle === "Сброс"}
           >
-            <SettingGroup title={groupTitle}>
-              {groupItems.map((item) => (
-                <div key={item.id}>{item.render()}</div>
-              ))}
-            </SettingGroup>
-          </div>
+            {groupItems.map((item) => (
+              <div key={item.id}>{item.render()}</div>
+            ))}
+          </SettingGroup>
         );
       })}
 
       {sectionId === "generation" && unsupportedItems.length > 0 && (
-        <section className="pt-2 border-t border-hairline">
+        <section className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden">
           <button
             type="button"
             onClick={() => setShowUnsupported((v) => !v)}
-            className="w-full py-2 flex items-center gap-2 text-left text-[12px] font-medium text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+            className="w-full px-[18px] py-3 flex items-center gap-2 text-left text-[12.5px] font-medium text-muted hover:text-primary hover:bg-[#141416] transition-colors duration-150 cursor-pointer"
           >
             {showUnsupported ? (
               <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -3024,7 +3905,7 @@ export function SettingsSectionView({
           </button>
 
           {showUnsupported && (
-            <div className="mt-2 pl-2 border-l border-hairline divide-y divide-hairline">
+            <div className="border-t border-white/[0.06] divide-y divide-white/[0.06]">
               {unsupportedItems.map((item) => {
                 const meta = SAMPLER_CONFIGS.find(
                   (c) => c.key === item.samplerKey

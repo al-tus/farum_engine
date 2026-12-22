@@ -117,22 +117,22 @@ export function ComposerPersonaSwitcher() {
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={SPRING_POP}
             style={{ transformOrigin: "bottom left" }}
-            className="absolute bottom-full left-0 mb-2.5 w-[248px] rounded-xl border border-hairline bg-surface/95 backdrop-blur-md shadow-[0_14px_38px_rgba(0,0,0,0.62)] overflow-hidden z-40"
+            className="absolute bottom-full left-0 mb-2.5 w-[288px] rounded-[12px] border border-hairline bg-surface shadow-[0_14px_38px_rgba(0,0,0,0.68)] overflow-hidden z-40"
           >
             {/* Top block: All Personas + compact '+' */}
-            <div className="flex items-center gap-1 p-1.5 border-b border-hairline/80 bg-recessed/50">
+            <div className="flex items-center gap-1.5 p-2 border-b border-hairline">
               <button
                 type="button"
                 onClick={() => {
                   setIsOpen(false);
                   setIsGalleryOpen(true);
                 }}
-                className="flex-1 h-8 px-2.5 rounded-lg hover:bg-white/[0.06] flex items-center gap-2 text-[12px] text-secondary hover:text-primary transition-colors cursor-pointer"
+                className="flex-1 h-8 px-2 rounded-lg hover:bg-[#1B1B1F] flex items-center gap-2 text-[12.5px] text-primary/90 hover:text-primary transition-colors cursor-pointer"
               >
                 <MoreHorizontal className="w-3.5 h-3.5 text-muted" strokeWidth={1.8} />
-                <span className="truncate">Все персоны</span>
+                <span className="truncate font-medium">Все персоны</span>
                 {personas.length > 0 && (
-                  <span className="ml-auto text-[10.5px] font-mono text-muted">
+                  <span className="text-[11px] font-mono text-muted">
                     {personas.length}
                   </span>
                 )}
@@ -149,24 +149,24 @@ export function ComposerPersonaSwitcher() {
                 }}
                 title="Создать новую персону"
                 aria-label="Создать новую персону"
-                className="w-8 h-8 rounded-lg border border-hairline hover:border-accent/50 bg-surface/70 hover:bg-accent-subtle/30 flex items-center justify-center text-muted hover:text-accent transition-colors cursor-pointer shrink-0"
+                className="w-7 h-7 rounded-lg border border-hairline hover:border-accent/45 bg-[#1B1B1F] hover:bg-accent-surface flex items-center justify-center text-muted hover:text-accent transition-colors cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
               </button>
             </div>
 
             {/* Up to 3 most recently used personas */}
-            <div className="p-1.5 space-y-0.5">
+            <div className="p-1.5 space-y-1">
               {recentPersonas.map((persona) => {
                 const isActive = persona.id === activePersona?.id;
                 return (
                   <div
                     key={persona.id}
                     className={[
-                      "group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors",
+                      "group flex items-center gap-2 rounded-[9px] px-2.5 py-2 border transition-colors",
                       isActive
-                        ? "bg-accent-subtle/40 text-primary"
-                        : "hover:bg-white/[0.05] text-secondary hover:text-primary",
+                        ? "bg-accent-surface border-accent/35 text-primary"
+                        : "border-transparent hover:bg-[#1B1B1F] text-primary/85 hover:text-primary",
                     ].join(" ")}
                   >
                     <button
@@ -174,17 +174,24 @@ export function ComposerPersonaSwitcher() {
                       onClick={() => void handleSelectPersona(persona)}
                       className="flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
                     >
-                      <PersonaAvatarCircle
-                        name={persona.name}
-                        avatarPath={persona.avatarPath}
-                        size="xs"
-                      />
+                      <span
+                        className={[
+                          "rounded-full shrink-0",
+                          isActive ? "ring-1 ring-accent/50" : "",
+                        ].join(" ")}
+                      >
+                        <PersonaAvatarCircle
+                          name={persona.name}
+                          avatarPath={persona.avatarPath}
+                          size="xs"
+                        />
+                      </span>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[12.5px] font-medium leading-tight truncate">
+                        <div className="text-[13px] font-medium leading-tight truncate">
                           {persona.name}
                         </div>
                         {persona.privateNote && (
-                          <div className="text-[10.5px] text-muted leading-tight truncate mt-0.5">
+                          <div className="text-[11px] text-muted leading-tight truncate mt-0.5">
                             {persona.privateNote}
                           </div>
                         )}

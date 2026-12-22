@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
+  AlertCircle,
   BookMarked,
   BookOpen,
   Check,
@@ -23,6 +24,7 @@ import {
   Plus,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Type,
   UserRound,
@@ -47,6 +49,7 @@ interface ChatHeaderProps {
   onOpenCodex?: () => void;
   onOpenStylePassport?: () => void;
   onOpenArchivistReview?: () => void;
+  onOpenArchivistSettings?: () => void;
   onOpenSettings?: () => void;
   onOpenVoiceSettings?: () => void;
   onOpenGenerationSettings?: () => void;
@@ -82,6 +85,7 @@ export function ChatHeader({
   onOpenCodex,
   onOpenStylePassport,
   onOpenArchivistReview,
+  onOpenArchivistSettings,
   onOpenSettings,
   onOpenVoiceSettings,
   onOpenGenerationSettings,
@@ -109,6 +113,9 @@ export function ChatHeader({
     contextPreview,
     isArchivingActiveChat,
     pendingPatchesCount,
+    archivistError,
+    clearArchivistError,
+    runArchivist,
     renameChat,
     deleteChat,
     exportChat,
@@ -1697,6 +1704,7 @@ export function ChatHeader({
   }
 
   return (
+    <>
     <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3">
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
         {isCompact && onOpenSidebar && (
@@ -1736,21 +1744,6 @@ export function ChatHeader({
 
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <AnimatePresence>
-          {isGmMode && isArchivingActiveChat && (
-            <motion.span
-              key="archivist-spinner"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={SPRING_POP}
-              title="Архивариус анализирует новые события…"
-              className="h-7 px-2 rounded-md border border-hairline bg-recessed text-[11px] font-mono text-muted inline-flex items-center gap-1.5"
-            >
-              <Loader2 className="w-3 h-3 animate-spin text-accent" strokeWidth={1.6} />
-              <span className="hidden sm:inline">Архив…</span>
-            </motion.span>
-          )}
-
           {isGmMode && pendingPatchesCount > 0 && onOpenArchivistReview && (
             <motion.button
               key="archivist-badge"
@@ -1771,6 +1764,26 @@ export function ChatHeader({
             </motion.button>
           )}
         </AnimatePresence>
+
+        {isGmMode && (
+          <button
+            type="button"
+            disabled={isArchivingActiveChat}
+            onClick={() => void runArchivist({ type: "sinceLastSync" })}
+            title="Синхронизировать память Архивариуса"
+            aria-label="Синхронизировать память Архивариуса"
+            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[12px] text-[#d4d4d8] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-55"
+          >
+            {isArchivingActiveChat ? (
+              <Loader2 className="w-[13px] h-[13px] animate-spin text-accent shrink-0" strokeWidth={1.6} />
+            ) : (
+              <Sparkles className="w-[13px] h-[13px] text-secondary shrink-0" strokeWidth={1.6} />
+            )}
+            <span className="hidden md:inline">
+              {isArchivingActiveChat ? "Синхронизация…" : "Синхронизировать"}
+            </span>
+          </button>
+        )}
 
         {isStoryMode && onOpenStylePassport && (
           <button
@@ -1832,5 +1845,36 @@ export function ChatHeader({
         </button>
       </div>
     </header>
+
+    {isGmMode && archivistError && (
+      <div
+        role="alert"
+        className="shrink-0 border-b border-danger/35 bg-danger-subtle px-3 sm:px-4 py-2 flex items-center justify-between gap-3"
+      >
+        <div className="flex items-center gap-2 min-w-0 text-[12px] text-primary">
+          <AlertCircle className="w-3.5 h-3.5 text-danger shrink-0" strokeWidth={1.7} />
+          <span className="truncate">{archivistError}</span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenArchivistSettings && (
+            <button
+              type="button"
+              onClick={onOpenArchivistSettings}
+              className="h-6 px-2 rounded-[var(--radius-sm)] bg-surface border border-danger/35 text-[11px] text-primary hover:border-danger/60 cursor-pointer"
+            >
+              Настроить Архивариуса
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={clearArchivistError}
+            className="h-6 px-2 rounded-[var(--radius-sm)] text-[11px] text-secondary hover:text-primary cursor-pointer"
+          >
+            Скрыть
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

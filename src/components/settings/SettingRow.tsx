@@ -5,6 +5,7 @@ interface SettingRowProps {
   description?: string;
   categoryBadge?: string;
   stacked?: boolean;
+  dimmed?: boolean;
   children: ReactNode;
 }
 
@@ -13,24 +14,30 @@ export function SettingRow({
   description,
   categoryBadge,
   stacked = false,
+  dimmed = false,
   children,
 }: SettingRowProps) {
   if (stacked) {
     return (
-      <div className="py-3.5 first:pt-0 last:pb-0 space-y-2.5">
+      <div
+        className={[
+          "px-[18px] py-3.5 space-y-2.5 transition-opacity duration-150",
+          dimmed ? "opacity-45 pointer-events-none" : "",
+        ].join(" ")}
+      >
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium text-primary">
+            <span className="text-[13.5px] font-medium text-primary">
               {title}
             </span>
             {categoryBadge && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-medium">
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
                 {categoryBadge}
               </span>
             )}
           </div>
           {description && (
-            <p className="text-[12px] leading-[1.45] text-muted">
+            <p className="text-[12.5px] leading-[1.45] text-muted">
               {description}
             </p>
           )}
@@ -41,18 +48,27 @@ export function SettingRow({
   }
 
   return (
-    <div className="py-3.5 first:pt-0 last:pb-0 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <div
+      className={[
+        "px-[18px] py-3.5 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 transition-opacity duration-150",
+        dimmed ? "opacity-45 pointer-events-none" : "",
+      ].join(" ")}
+    >
       <div className="min-w-0 space-y-0.5">
         <div className="flex items-center gap-2">
-          <span className="text-[13px] font-medium text-primary">{title}</span>
+          <span className="text-[13.5px] font-medium text-primary">
+            {title}
+          </span>
           {categoryBadge && (
-            <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-medium">
+            <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
               {categoryBadge}
             </span>
           )}
         </div>
         {description && (
-          <p className="text-[12px] leading-[1.45] text-muted">{description}</p>
+          <p className="text-[12.5px] leading-[1.45] text-muted">
+            {description}
+          </p>
         )}
       </div>
       <div className="w-full sm:w-auto sm:shrink-0">{children}</div>
@@ -62,18 +78,35 @@ export function SettingRow({
 
 interface SettingGroupProps {
   title?: string;
+  danger?: boolean;
   children: ReactNode;
 }
 
-export function SettingGroup({ title, children }: SettingGroupProps) {
+export function SettingGroup({
+  title,
+  danger = false,
+  children,
+}: SettingGroupProps) {
   return (
-    <section className="space-y-3">
+    <section className="space-y-2.5">
       {title && (
-        <h3 className="text-[11px] font-medium uppercase tracking-wider text-muted pb-1 border-b border-hairline">
+        <h3
+          className={[
+            "text-[13px] font-medium",
+            danger ? "text-danger" : "text-primary",
+          ].join(" ")}
+        >
           {title}
         </h3>
       )}
-      <div className="divide-y divide-hairline">{children}</div>
+      <div
+        className={[
+          "rounded-[12px] bg-[#0E0E10] border divide-y divide-white/[0.06] overflow-hidden",
+          danger ? "border-danger/30" : "border-hairline",
+        ].join(" ")}
+      >
+        {children}
+      </div>
     </section>
   );
 }

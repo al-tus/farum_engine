@@ -8,7 +8,7 @@ use uuid::Uuid;
 use crate::commands::settings::read_settings_from_dir;
 use crate::error::AppError;
 
-const LATEST_SCHEMA_VERSION: i32 = 8;
+const LATEST_SCHEMA_VERSION: i32 = 9;
 
 pub fn init_db(app_data_dir: &Path) -> Result<(Connection, PathBuf), AppError> {
     fs::create_dir_all(app_data_dir)?;
@@ -155,6 +155,10 @@ pub(crate) fn apply_migrations(conn: &mut Connection) -> Result<(), AppError> {
         apply_v8_story_editor_schema(conn)?;
     }
 
+    if current_version < 9 {
+        apply_v9_chat_pin_schema(conn)?;
+    }
+
     Ok(())
 }
 
@@ -263,6 +267,16 @@ pub(crate) fn apply_v8_story_editor_schema(conn: &mut Connection) -> Result<(), 
             ON story_ai_spans(chat_id, scene_id);
         ",
     )?;
+
+    tx.pragma_update(None, "user_version", 8)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub(crate) fn apply_v9_chat_pin_schema(conn: &mut Connection) -> Result<(), AppError> {
+    let tx = conn.transaction()?;
+
+    ensure_column(&tx, "chats", "is_pinned", "INTEGER NOT NULL DEFAULT 0")?;
 
     tx.pragma_update(None, "user_version", LATEST_SCHEMA_VERSION)?;
     tx.commit()?;

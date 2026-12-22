@@ -111,12 +111,12 @@ export function ReplySuggestionsOverlay({
               className="absolute inset-0"
             />
 
-            {/* 2. Subtle terracotta corona at the base */}
+            {/* 2. Subtle brass ambient glow at the base */}
             <div
               style={{
                 background: isLoading
-                  ? "radial-gradient(56% 40% at 50% 100%, rgba(219, 90, 66, 0.095) 0%, rgba(219, 90, 66, 0) 100%)"
-                  : "radial-gradient(56% 40% at 50% 100%, rgba(219, 90, 66, 0.08) 0%, rgba(219, 90, 66, 0) 100%)",
+                  ? "radial-gradient(56% 42% at 50% 100%, rgba(200, 164, 100, 0.14) 0%, rgba(200, 164, 100, 0) 100%)"
+                  : "radial-gradient(56% 42% at 50% 100%, rgba(200, 164, 100, 0.11) 0%, rgba(200, 164, 100, 0) 100%)",
               }}
               className={[
                 "absolute inset-0 transition-opacity duration-300",

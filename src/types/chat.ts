@@ -62,6 +62,7 @@ export interface ChatSummary {
   characterAvatarPath: string | null;
   lastMessagePreview: string | null;
   messageCount: number;
+  isPinned?: boolean;
   createdAt: string;
   updatedAt: string;
 }

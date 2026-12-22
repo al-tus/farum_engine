@@ -4,12 +4,13 @@ import { getInitials } from "../../lib/format";
 interface CharacterAvatarProps {
   name: string;
   avatarPath?: string | null;
-  size?: "xs" | "sm" | "md" | "lg";
+  size?: "xs" | "compact" | "sm" | "md" | "lg";
   active?: boolean;
 }
 
 const SIZE_CLASSES = {
   xs: "w-5 h-5 text-[10px] rounded-[4px]",
+  compact: "w-[26px] h-[26px] text-[10.5px] rounded-[6px]",
   sm: "w-8 h-8 text-[11px] rounded-[var(--radius-sm)]",
   md: "w-10 h-10 text-[13px] rounded-[var(--radius-sm)]",
   lg: "w-12 h-12 text-[14px] rounded-[var(--radius-md)]",

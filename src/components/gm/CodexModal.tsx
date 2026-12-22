@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
+  ChevronRight,
   Eye,
   ImagePlus,
   Link2,
@@ -33,13 +34,14 @@ import {
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
 import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { applyMessageMacros } from "../../lib/macros";
-import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
+import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import {
   getToneMeta,
   normalizeRelationshipTone,
@@ -341,6 +343,16 @@ export function CodexModal({
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isAiImportOpen, setIsAiImportOpen] = useState(false);
+  const [isNpcAppearanceOpen, setIsNpcAppearanceOpen] = useState(false);
+  const [confirmDeleteEntry, setConfirmDeleteEntry] = useState(false);
+  const [isDeletingEntry, setIsDeletingEntry] = useState(false);
+  const [confirmDeleteEncounterId, setConfirmDeleteEncounterId] = useState<
+    string | null
+  >(null);
+  const [confirmDeleteLinkId, setConfirmDeleteLinkId] = useState<string | null>(
+    null
+  );
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const existingEditAvatarUrl = useAvatarUrl(draft?.avatarPath);
   const displayedEditAvatarUrl =
@@ -395,6 +407,10 @@ export function CodexModal({
       setIsDraggingAvatar(false);
       setErrorMsg(null);
       setSaveFeedback(null);
+      setIsNpcAppearanceOpen(false);
+      setConfirmDeleteEntry(false);
+      setConfirmDeleteEncounterId(null);
+      setConfirmDeleteLinkId(null);
       if (entry.entryType === "location" && preferDossier) {
         setLocationTab("dossier");
       } else if (entry.entryType !== "location") {
@@ -430,6 +446,10 @@ export function CodexModal({
       setEncounterLogs([]);
       setErrorMsg(null);
       setSaveFeedback(null);
+      setIsNpcAppearanceOpen(false);
+      setConfirmDeleteEntry(false);
+      setConfirmDeleteEncounterId(null);
+      setConfirmDeleteLinkId(null);
     },
     [activeChatId]
   );
@@ -486,6 +506,8 @@ export function CodexModal({
 
   const isCompact = useCompactLayout();
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
+
+  useDialogFocusTrap(isOpen && !isCompact && !isAiImportOpen, dialogRef);
 
   useEffect(() => {
     if (!isOpen) {
@@ -780,13 +802,22 @@ export function CodexModal({
   };
 
   const handleDelete = async () => {
-    if (!draft?.id) return;
-    await removeCodexEntry(draft.id);
-    const remaining = codexEntries.filter((e) => e.id !== draft.id);
-    if (remaining.length > 0) {
-      selectExistingEntry(remaining[0], true);
-    } else {
-      startNewEntry(categoryFilter === "all" ? "npc" : categoryFilter);
+    if (!draft?.id || isDeletingEntry) return;
+    setIsDeletingEntry(true);
+    setErrorMsg(null);
+    try {
+      await removeCodexEntry(draft.id);
+      setConfirmDeleteEntry(false);
+      const remaining = codexEntries.filter((e) => e.id !== draft.id);
+      if (remaining.length > 0) {
+        selectExistingEntry(remaining[0], true);
+      } else {
+        startNewEntry(categoryFilter === "all" ? "npc" : categoryFilter);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsDeletingEntry(false);
     }
   };
 
@@ -824,8 +855,24 @@ export function CodexModal({
 
   const handleUnlink = async (linkId: string) => {
     if (!draft) return;
-    await removeCodexLink(linkId);
-    await loadEntryDetails(draft);
+    try {
+      await removeCodexLink(linkId);
+      setConfirmDeleteLinkId(null);
+      await loadEntryDetails(draft);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleRemoveEncounter = async (logId: string) => {
+    if (!draft) return;
+    try {
+      await removeEncounterLog(logId);
+      setConfirmDeleteEncounterId(null);
+      await loadEntryDetails(draft);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const handleAddEncounter = async () => {
@@ -900,6 +947,8 @@ export function CodexModal({
           }}
         >
           <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="Живой Кодекс кампании"
@@ -1047,17 +1096,6 @@ export function CodexModal({
               <span className="text-[15px] font-semibold text-primary truncate">
                 {draft?.name.trim() || "Новая запись Кодекса"}
               </span>
-              {draft?.updatedByAi && draft.id && (
-                <button
-                  type="button"
-                  onClick={() => void acknowledgeAiUpdate(draft.id)}
-                  title="Карточка обновлена Архивариусом — нажмите, чтобы подтвердить"
-                  className="h-6 px-2 rounded-[4px] bg-accent-subtle border border-accent/30 text-[11px] font-mono text-accent inline-flex items-center gap-1 cursor-pointer shrink-0"
-                >
-                  <Sparkles className="w-3 h-3" strokeWidth={1.6} />
-                  <span>Обновлено Архивариусом · Подтвердить</span>
-                </button>
-              )}
               {saveFeedback && (
                 <span className="text-[11px] font-mono text-emerald-400 inline-flex items-center gap-1 shrink-0">
                   <Check className="w-3 h-3" strokeWidth={1.8} />
@@ -1194,15 +1232,42 @@ export function CodexModal({
               )}
 
               {draft?.id && (
-                <button
-                  type="button"
-                  onClick={() => void handleDelete()}
-                  title="Удалить запись"
-                  className="w-7 h-7 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:border-accent text-muted hover:text-accent inline-flex items-center justify-center cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                </button>
+                confirmDeleteEntry ? (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="text-[11px] text-secondary hidden sm:inline">
+                      Удалить?
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isDeletingEntry}
+                      onClick={() => setConfirmDeleteEntry(false)}
+                      className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline bg-recessed text-[11px] text-secondary hover:text-primary cursor-pointer disabled:opacity-50"
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeletingEntry}
+                      onClick={() => void handleDelete()}
+                      className="h-7 px-2 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer disabled:opacity-50"
+                    >
+                      {isDeletingEntry ? "…" : "Удалить"}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteEntry(true)}
+                    aria-label="Удалить запись"
+                    title="Удалить запись"
+                    className="w-7 h-7 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:border-danger/50 text-muted hover:text-danger inline-flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  </button>
+                )
               )}
+
+              <span aria-hidden="true" className="w-px h-4 bg-hairline mx-0.5 shrink-0" />
 
               <button
                 type="button"
@@ -1216,7 +1281,10 @@ export function CodexModal({
           </header>
 
           {errorMsg && (
-            <div className="mx-5 mt-3 px-3 py-2 rounded-[var(--radius-sm)] border border-accent/40 bg-accent-subtle text-[12px] text-accent">
+            <div
+              role="alert"
+              className="mx-5 mt-3 px-3 py-2 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[12px] text-danger"
+            >
               {errorMsg}
             </div>
           )}
@@ -1238,6 +1306,21 @@ export function CodexModal({
                   transition={FADE_CRISP}
                   className="space-y-5"
                 >
+                  {draft.updatedByAi && draft.id && (
+                    <div className="rounded-[var(--radius-md)] border border-accent/30 bg-accent-subtle px-3 py-2 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0 text-[12px] text-accent">
+                        <Sparkles className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                        <span className="truncate">Карточка обновлена Архивариусом</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void acknowledgeAiUpdate(draft.id)}
+                        className="h-6 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/40 hover:bg-accent/20 text-[11.5px] font-medium text-accent shrink-0 cursor-pointer transition-colors"
+                      >
+                        Подтвердить
+                      </button>
+                    </div>
+                  )}
             {isExistingLocationDossier && dossier ? (
               /* LOCATION DOSSIER VIEW */
               <>
@@ -1325,6 +1408,7 @@ export function CodexModal({
                     {availableNpcsForLocation.length > 0 && (
                       <div className="flex items-center gap-1.5">
                         <select
+                          aria-label="Выбрать NPC для привязки к локации"
                           value={linkTargetId}
                           onChange={(e) => setLinkTargetId(e.target.value)}
                           className="h-7 px-2 rounded-[var(--radius-sm)] bg-recessed border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
@@ -1847,39 +1931,81 @@ export function CodexModal({
                       <div className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
                         Статика · Паспорт NPC
                       </div>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
-                        {(
-                          [
-                            ["role", "Роль / статус"],
-                            ["gender", "Пол"],
-                            ["age", "Возраст"],
-                            ["height", "Рост"],
-                            ["build", "Телосложение"],
-                            ["hair", "Волосы"],
-                            ["eyes", "Глаза"],
-                            ["distinctiveFeatures", "Особые приметы"],
-                            ["voiceAndManner", "Речь и манеры"],
-                          ] as [keyof NpcStaticTraits, string][]
-                        ).map(([field, label]) => (
-                          <label key={field} className="block space-y-1">
-                            <span className="block text-[11px] text-muted">
-                              {label}
-                            </span>
-                            <TextInput
-                              value={(npcStatic[field] as string) ?? ""}
-                              onChange={(e) =>
-                                setDraft({
-                                  ...draft,
-                                  staticTraits: {
-                                    ...npcStatic,
-                                    [field]: e.target.value,
-                                  },
-                                })
-                              }
-                            />
-                          </label>
-                        ))}
-                      </div>
+                      {(() => {
+                        const appearanceFields: [keyof NpcStaticTraits, string][] = [
+                          ["role", "Роль / статус"],
+                          ["gender", "Пол"],
+                          ["age", "Возраст"],
+                          ["height", "Рост"],
+                          ["build", "Телосложение"],
+                          ["hair", "Волосы"],
+                          ["eyes", "Глаза"],
+                          ["distinctiveFeatures", "Особые приметы"],
+                          ["voiceAndManner", "Речь и манеры"],
+                        ];
+                        const filledAppearanceCount = appearanceFields.filter(
+                          ([field]) => String(npcStatic[field] ?? "").trim().length > 0
+                        ).length;
+                        return (
+                          <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas/50 overflow-hidden">
+                            <button
+                              type="button"
+                              aria-expanded={isNpcAppearanceOpen}
+                              onClick={() => setIsNpcAppearanceOpen((v) => !v)}
+                              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-elevated/50 transition-colors cursor-pointer"
+                            >
+                              <span className="flex items-center gap-1.5 min-w-0 text-[12px] font-medium text-primary">
+                                <ChevronRight
+                                  className={[
+                                    "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
+                                    isNpcAppearanceOpen ? "rotate-90" : "",
+                                  ].join(" ")}
+                                  strokeWidth={1.7}
+                                />
+                                <span className="truncate">
+                                  Внешность и паспортные данные
+                                </span>
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline font-mono text-[10.5px] text-muted tabular-nums shrink-0">
+                                {filledAppearanceCount}/9
+                              </span>
+                            </button>
+                            <AnimatePresence initial={false}>
+                              {isNpcAppearanceOpen && (
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: "auto", opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
+                                  transition={SPRING_COLLAPSE}
+                                  className="overflow-hidden"
+                                >
+                                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 px-3 pb-3 pt-2 border-t border-hairline">
+                                    {appearanceFields.map(([field, label]) => (
+                                      <label key={field} className="block space-y-1">
+                                        <span className="block text-[11px] text-muted">
+                                          {label}
+                                        </span>
+                                        <TextInput
+                                          value={(npcStatic[field] as string) ?? ""}
+                                          onChange={(e) =>
+                                            setDraft({
+                                              ...draft,
+                                              staticTraits: {
+                                                ...npcStatic,
+                                                [field]: e.target.value,
+                                              },
+                                            })
+                                          }
+                                        />
+                                      </label>
+                                    ))}
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        );
+                      })()}
 
                       <label className="block space-y-1">
                         <span className="block text-[11px] text-muted">
@@ -2119,6 +2245,7 @@ export function CodexModal({
 
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                           <select
+                            aria-label="Локация встречи"
                             value={encLocationId}
                             onChange={(e) => setEncLocationId(e.target.value)}
                             className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none"
@@ -2132,6 +2259,7 @@ export function CodexModal({
                           </select>
 
                           <select
+                            aria-label="Тон встречи"
                             value={encTone}
                             onChange={(e) =>
                               setEncTone(e.target.value as RelationshipTone)
@@ -2194,17 +2322,40 @@ export function CodexModal({
                                       {resolveDisplayMacro(log.outcome, draft?.name)}
                                     </div>
                                   </div>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      void removeEncounterLog(log.id).then(() =>
-                                        loadEntryDetails(draft)
-                                      )
-                                    }
-                                    className="text-muted hover:text-accent cursor-pointer shrink-0"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+                                  {confirmDeleteEncounterId === log.id ? (
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setConfirmDeleteEncounterId(null)
+                                        }
+                                        className="h-6 px-1.5 rounded-[var(--radius-sm)] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
+                                      >
+                                        Отмена
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          void handleRemoveEncounter(log.id)
+                                        }
+                                        className="h-6 px-1.5 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer"
+                                      >
+                                        Удалить
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      aria-label="Удалить запись о встрече"
+                                      title="Удалить запись о встрече"
+                                      onClick={() =>
+                                        setConfirmDeleteEncounterId(log.id)
+                                      }
+                                      className="text-muted hover:text-danger transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
                                 </div>
                               );
                             })}
@@ -2454,13 +2605,34 @@ export function CodexModal({
                                   </span>
                                 )}
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => void handleUnlink(l.id)}
-                                className="text-muted hover:text-accent cursor-pointer shrink-0"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              {confirmDeleteLinkId === l.id ? (
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteLinkId(null)}
+                                    className="h-6 px-1.5 rounded-[var(--radius-sm)] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
+                                  >
+                                    Отмена
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleUnlink(l.id)}
+                                    className="h-6 px-1.5 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer"
+                                  >
+                                    Удалить
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  aria-label="Удалить связь"
+                                  title="Удалить связь"
+                                  onClick={() => setConfirmDeleteLinkId(l.id)}
+                                  className="text-muted hover:text-danger transition-colors cursor-pointer shrink-0"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </div>
                           );
                         })}
@@ -2470,6 +2642,7 @@ export function CodexModal({
                     {availableLinkTargets.length > 0 && (
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                         <select
+                          aria-label="Тип связи"
                           value={linkRelationType}
                           onChange={(e) => setLinkRelationType(e.target.value)}
                           className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none"
@@ -2481,6 +2654,7 @@ export function CodexModal({
                           ))}
                         </select>
                         <select
+                          aria-label="Связанная запись Кодекса"
                           value={linkTargetId}
                           onChange={(e) => setLinkTargetId(e.target.value)}
                           className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none"

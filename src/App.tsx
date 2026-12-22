@@ -126,17 +126,51 @@ export function App() {
     }
   };
 
-  const toggleStoryInspector = () => {
+  const applyOpenSidebarGuards = () => {
+    if (isCompact) return;
+    setIsStoryZenMode(false);
+    if (window.innerWidth < 1280) {
+      setIsInspectorOpen(false);
+    }
+    if (activeChat?.mode === "story" && window.innerWidth < 1180) {
+      setIsStoryOutlineOpen(false);
+    }
+  };
+
+  const openSidebar = () => {
+    applyOpenSidebarGuards();
+    setIsSidebarOpen(true);
+  };
+
+  const toggleSidebar = () => {
+    setIsSidebarOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        applyOpenSidebarGuards();
+      }
+      return next;
+    });
+  };
+
+  const applyOpenInspectorGuards = (mode?: ChatMode | null) => {
+    if (isCompact) return;
+    const targetMode = mode ?? activeChat?.mode;
+    if (targetMode === "story") {
+      setIsStoryZenMode(false);
+      if (window.innerWidth < 1120) {
+        setIsStoryOutlineOpen(false);
+      }
+    }
+    if (window.innerWidth < 1280) {
+      setIsSidebarOpen(false);
+    }
+  };
+
+  const toggleInspector = () => {
     setIsInspectorOpen((prev) => {
       const next = !prev;
-      if (next && !isCompact && activeChat?.mode === "story") {
-        setIsStoryZenMode(false);
-        if (window.innerWidth < 1280) {
-          setIsSidebarOpen(false);
-        }
-        if (window.innerWidth < 1120) {
-          setIsStoryOutlineOpen(false);
-        }
+      if (next) {
+        applyOpenInspectorGuards();
       }
       return next;
     });
@@ -192,28 +226,16 @@ export function App() {
   const openXRay = () => {
     if (activeChat?.mode === "story") {
       setStoryInspectorTab("xray");
-      setIsStoryZenMode(false);
-      if (!isCompact && window.innerWidth < 1280) {
-        setIsSidebarOpen(false);
-      }
-      if (!isCompact && window.innerWidth < 1120) {
-        setIsStoryOutlineOpen(false);
-      }
     } else {
       setGmInspectorTab("xray");
     }
+    applyOpenInspectorGuards();
     setIsInspectorOpen(true);
   };
 
   const openStylePassport = () => {
     setStoryInspectorTab("style");
-    setIsStoryZenMode(false);
-    if (!isCompact && window.innerWidth < 1280) {
-      setIsSidebarOpen(false);
-    }
-    if (!isCompact && window.innerWidth < 1120) {
-      setIsStoryOutlineOpen(false);
-    }
+    applyOpenInspectorGuards("story");
     setIsInspectorOpen(true);
   };
 
@@ -227,6 +249,7 @@ export function App() {
         void selectChat(chatId);
       }
       setGmInspectorTab("screen");
+      applyOpenInspectorGuards("gm");
       setIsInspectorOpen(true);
       return;
     }
@@ -236,6 +259,7 @@ export function App() {
         void selectChat(chatId);
       }
       setStoryInspectorTab("style");
+      applyOpenInspectorGuards("story");
       setIsInspectorOpen(true);
       return;
     }
@@ -263,14 +287,14 @@ export function App() {
     }
   }, [isCompact]);
 
-  // Keep Story manuscript column uncrushed when window is resized narrower with Inspector open
+  // Keep main column uncrushed when window is resized narrower with Inspector open
   useEffect(() => {
-    if (isCompact || activeChat?.mode !== "story" || !isInspectorOpen) return;
+    if (isCompact || !isInspectorOpen) return;
     const handleResize = () => {
       if (window.innerWidth < 1280) {
         setIsSidebarOpen(false);
       }
-      if (window.innerWidth < 1120) {
+      if (activeChat?.mode === "story" && window.innerWidth < 1120) {
         setIsStoryOutlineOpen(false);
       }
     };
@@ -304,8 +328,7 @@ export function App() {
       } else if (key === "b" || e.code === "KeyB") {
         if (isEditingText && activeChat?.mode === "story") return;
         e.preventDefault();
-        setIsStoryZenMode(false);
-        setIsSidebarOpen((prev) => !prev);
+        toggleSidebar();
       } else if (key === "k" || e.code === "KeyK") {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
@@ -398,7 +421,7 @@ export function App() {
       <Sidebar
         isOpen={isSidebarOpen}
         isCompact={isCompact}
-        onToggleCollapse={() => setIsSidebarOpen((v) => !v)}
+        onToggleCollapse={toggleSidebar}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         onOpenLibrary={() => setLibraryModalState({ isOpen: true })}
         onOpenCreateCampaign={() => setIsCampaignModalOpen(true)}
@@ -413,17 +436,14 @@ export function App() {
           <>
             <ChatHeader
               isCompact={isCompact}
-              onOpenSidebar={() => setIsSidebarOpen(true)}
+              onOpenSidebar={openSidebar}
               isInspectorOpen={isInspectorOpen}
-              onToggleInspector={
-                isStoryMode
-                  ? toggleStoryInspector
-                  : () => setIsInspectorOpen((v) => !v)
-              }
+              onToggleInspector={toggleInspector}
               onOpenXRay={openXRay}
               onOpenCodex={() => openCodex()}
               onOpenStylePassport={openStylePassport}
               onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
+              onOpenArchivistSettings={() => openSettings("assistants")}
               onOpenSettings={() => openSettings("general")}
               onOpenVoiceSettings={() => openSettings("voice")}
               onOpenGenerationSettings={() => openSettings("generation")}
@@ -562,6 +582,7 @@ export function App() {
           onOpenCodex={openCodex}
           onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
           onOpenArchivistSettings={() => openSettings("assistants")}
+          hideArchivistErrorBanner
           onEditCharacter={(characterId) =>
             setLibraryModalState({ isOpen: true, editCharacterId: characterId })
           }

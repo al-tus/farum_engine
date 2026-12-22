@@ -199,6 +199,10 @@ export function renameChat(chatId: string, title: string): Promise<void> {
   return callIpc<void>("rename_chat", { chatId, title });
 }
 
+export function togglePinChat(chatId: string, pinned: boolean): Promise<void> {
+  return callIpc<void>("toggle_pin_chat", { chatId, pinned });
+}
+
 export function deleteChat(chatId: string): Promise<void> {
   return callIpc<void>("delete_chat", { chatId });
 }

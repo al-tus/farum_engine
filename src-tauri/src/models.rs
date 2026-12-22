@@ -262,6 +262,8 @@ pub struct ChatSummary {
     pub character_avatar_path: Option<String>,
     pub last_message_preview: Option<String>,
     pub message_count: i64,
+    #[serde(default)]
+    pub is_pinned: bool,
     pub created_at: String,
     pub updated_at: String,
 }

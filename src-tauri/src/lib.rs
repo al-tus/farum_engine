@@ -84,6 +84,7 @@ pub fn run() {
             commands::chats::list_chats,
             commands::chats::create_chat,
             commands::chats::rename_chat,
+            commands::chats::toggle_pin_chat,
             commands::chats::delete_chat,
             commands::chats::get_chat_messages,
             commands::chats::add_message,

@@ -63,6 +63,7 @@ interface InspectorDrawerProps {
   ) => void;
   onOpenArchivistReview?: () => void;
   onOpenArchivistSettings?: () => void;
+  hideArchivistErrorBanner?: boolean;
   onEditCharacter?: (characterId: string) => void;
   onOpenConnectionsSettings?: () => void;
   onOpenGenerationSettings: () => void;
@@ -80,6 +81,7 @@ export function InspectorDrawer({
   onOpenCodex,
   onOpenArchivistReview,
   onOpenArchivistSettings,
+  hideArchivistErrorBanner = false,
   onEditCharacter,
   onOpenConnectionsSettings,
   onOpenGenerationSettings,
@@ -321,6 +323,7 @@ export function InspectorDrawer({
       onOpenCodex={(entryId, createType) => onOpenCodex?.(entryId, createType)}
       onOpenArchivistReview={onOpenArchivistReview}
       onOpenArchivistSettings={onOpenArchivistSettings}
+      hideArchivistErrorBanner={hideArchivistErrorBanner}
       onOpenGenerationSettings={onOpenGenerationSettings}
     />
   ) : isStoryMode ? (

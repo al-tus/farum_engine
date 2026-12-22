@@ -24,7 +24,7 @@ type SettingsUpdater =
   | Partial<AppSettings>
   | ((prev: AppSettings) => AppSettings);
 
-interface SettingsContextValue {
+export interface SettingsContextValue {
   settings: AppSettings;
   isLoaded: boolean;
   updateSettings: (updater: SettingsUpdater) => void;
@@ -34,7 +34,7 @@ interface SettingsContextValue {
   importSettings: (json: string) => void;
 }
 
-const SettingsContext = createContext<SettingsContextValue | null>(null);
+export const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(() =>
