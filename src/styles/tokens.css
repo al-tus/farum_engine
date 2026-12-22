@@ -27,6 +27,24 @@
   --danger: #D2675F;
   --danger-subtle: rgba(210, 103, 95, 0.14);
 
+  /* Shared control tokens (cool defaults; overridden in .story-studio) */
+  --control-track-off: #242429;
+  --control-border-off: rgba(255, 255, 255, 0.08);
+  --control-border-off-hover: rgba(255, 255, 255, 0.18);
+  --control-thumb-off: #D4D4D8;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: #141417;
+  --seg-pill-bg: #222227;
+  --seg-pill-border: rgba(255, 255, 255, 0.08);
+
+  /* Shared inspector chrome tokens (cool defaults; overridden in .story-studio) */
+  --inspector-rail-bg: var(--bg-recessed);
+  --inspector-surface: var(--bg-surface);
+  --inspector-surface-hover: #18181C;
+  --inspector-border: var(--border-hairline);
+  --inspector-ink: var(--text-primary);
+  --inspector-ink-muted: var(--text-secondary);
+
   /* Typography */
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   --font-serif: "Literata", Georgia, "Times New Roman", serif;
@@ -36,7 +54,7 @@
 
   /* Spacing & Layout */
   --sidebar-width: 250px;
-  --inspector-width: 280px;
+  --inspector-width: 320px;
   --header-height: 48px;
   --reading-max-width: 720px;
 

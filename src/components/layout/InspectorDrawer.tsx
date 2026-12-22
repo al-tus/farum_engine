@@ -26,6 +26,10 @@ import {
 import type { CodexEntryType } from "../../types";
 import { InspectorGmConsole, type GmInspectorTab } from "../gm";
 import {
+  InspectorGenerationFooter,
+  InspectorSectionHeader,
+} from "../inspector";
+import {
   MobileCharacterInspectorSheet,
   MobileGmInspectorSheet,
   MobileStoryInspectorSheet,
@@ -93,6 +97,10 @@ export function InspectorDrawer({
   } = useChat();
   const { settings } = useSettings();
   const { generation } = settings;
+  const activeProfile =
+    settings.connections.profiles.find(
+      (p) => p.id === settings.connections.activeProfileId
+    ) ?? settings.connections.profiles[0];
 
   const isGmMode = activeChat?.mode === "gm";
   const isStoryMode = activeChat?.mode === "story";
@@ -114,6 +122,7 @@ export function InspectorDrawer({
   const rightColRef = useRef<HTMLDivElement>(null);
   const headerTextRef = useRef<HTMLDivElement>(null);
   const measureContainerRef = useRef<HTMLDivElement>(null);
+  const tagSlotContainerRef = useRef<HTMLDivElement>(null);
 
   const characterTags = useMemo(
     () => activeCharacter?.tags ?? [],
@@ -178,6 +187,12 @@ export function InspectorDrawer({
         return;
       }
 
+      const slotWidth =
+        tagSlotContainerRef.current?.getBoundingClientRect().width ?? 0;
+      if (slotWidth > 0) {
+        measureEl.style.width = `${slotWidth}px`;
+      }
+
       const tagRects = children.map((el) => el.getBoundingClientRect());
       const rowHeight = Math.max(
         18,
@@ -239,6 +254,7 @@ export function InspectorDrawer({
     if (portraitRef.current) ro.observe(portraitRef.current);
     if (rightColRef.current) ro.observe(rightColRef.current);
     if (headerTextRef.current) ro.observe(headerTextRef.current);
+    if (tagSlotContainerRef.current) ro.observe(tagSlotContainerRef.current);
 
     return () => ro.disconnect();
   }, [
@@ -291,8 +307,6 @@ export function InspectorDrawer({
     }
   };
 
-  const targetWidth = isStoryMode ? 308 : isGmMode ? 340 : 296;
-
   const inspectorInnerContent = isGmMode ? (
     <InspectorGmConsole
       activeTab={activeGmTab}
@@ -311,27 +325,29 @@ export function InspectorDrawer({
       onOpenGenerationSettings={onOpenGenerationSettings}
     />
   ) : (
-    <div className="w-full h-full overflow-y-auto overflow-x-hidden flex flex-col">
+    <div className="w-full h-full flex flex-col bg-recessed overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
                   {/* Character summary */}
-                  <section className="p-4 border-b border-hairline space-y-3.5 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                  <section className="px-3.5 py-3 border-b border-hairline space-y-3 min-w-0">
+                    <InspectorSectionHeader
+                      icon={
                         <UserRound className="w-3.5 h-3.5" strokeWidth={1.6} />
-                        <span>Персонаж</span>
-                      </div>
-
-                      {activeCharacter && !isEditing && (
-                        <button
-                          type="button"
-                          onClick={startEditing}
-                          aria-label="Редактировать персонажа"
-                          title="Быстрое редактирование"
-                          className="w-6 h-6 rounded-[4px] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
-                        >
-                          <Pencil className="w-3 h-3" strokeWidth={1.6} />
-                        </button>
-                      )}
-                    </div>
+                      }
+                      title="Персонаж"
+                      action={
+                        activeCharacter && !isEditing ? (
+                          <button
+                            type="button"
+                            onClick={startEditing}
+                            aria-label="Редактировать персонажа"
+                            title="Быстрое редактирование"
+                            className="w-6 h-6 rounded-[4px] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" strokeWidth={1.6} />
+                          </button>
+                        ) : undefined
+                      }
+                    />
 
                     {activeCharacter ? (
                       <>
@@ -340,7 +356,7 @@ export function InspectorDrawer({
                           <div
                             ref={measureContainerRef}
                             aria-hidden="true"
-                            className="fixed left-[-9999px] top-0 invisible pointer-events-none flex flex-wrap gap-1.5 w-[264px]"
+                            className="fixed left-[-9999px] top-0 invisible pointer-events-none flex flex-wrap gap-1.5"
                           >
                             {activeCharacter.tags.map((tag, idx) => (
                               <span
@@ -354,7 +370,7 @@ export function InspectorDrawer({
                         )}
 
                         {/* Two-column Hero Header: 3:4 Portrait + Name/Tagline/Side Tag Slot */}
-                        <div>
+                        <div ref={tagSlotContainerRef}>
                           <div className="flex gap-3.5 items-stretch">
                             <div
                               ref={portraitRef}
@@ -676,10 +692,8 @@ export function InspectorDrawer({
 
                   {/* Active Persona in Chat */}
                   {!isEditing && activeChat && (
-                    <section className="p-4 border-b border-hairline space-y-2 min-w-0">
-                      <div className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                        Ваша персона в чате
-                      </div>
+                    <section className="px-3.5 py-3 border-b border-hairline space-y-2.5 min-w-0">
+                      <InspectorSectionHeader title="Ваша персона в чате" />
 
                       <div className="space-y-1.5">
                         <button
@@ -809,20 +823,20 @@ export function InspectorDrawer({
                             type="button"
                             onClick={() => setIsSystemPromptOpen((v) => !v)}
                             aria-expanded={isSystemPromptOpen}
-                            className="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#141416] transition-colors cursor-pointer"
+                            className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#141416] transition-colors cursor-pointer"
                           >
-                            <span className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted min-w-0">
+                            <span className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--inspector-ink)] min-w-0">
                               <ChevronRight
                                 className={[
                                   "w-3.5 h-3.5 shrink-0 transition-transform duration-150",
                                   isSystemPromptOpen
                                     ? "rotate-90 text-accent"
-                                    : "",
+                                    : "text-[var(--inspector-ink-muted)]",
                                 ].join(" ")}
                                 strokeWidth={1.7}
                               />
                               <Sparkles
-                                className="w-3.5 h-3.5 shrink-0"
+                                className="w-3.5 h-3.5 shrink-0 text-[var(--inspector-ink-muted)]"
                                 strokeWidth={1.6}
                               />
                               <span className="truncate">Системный промпт</span>
@@ -841,7 +855,7 @@ export function InspectorDrawer({
                                 transition={SPRING_COLLAPSE}
                                 className="overflow-hidden"
                               >
-                                <div className="px-4 pb-3.5">
+                                <div className="px-3.5 pb-3">
                                   <div className="rounded-[8px] bg-surface border border-hairline p-2.5 text-[12px] leading-[1.55] text-muted max-h-44 overflow-y-auto overflow-x-hidden whitespace-pre-wrap [overflow-wrap:anywhere]">
                                     {resolvedSystemPrompt || "—"}
                                   </div>
@@ -890,14 +904,16 @@ export function InspectorDrawer({
                     const isNearLimit = maxCtx > 0 && estimatedUsed / maxCtx >= 0.88;
 
                     return (
-                      <section className="p-4 space-y-3">
-                        <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted">
-                          <SlidersHorizontal
-                            className="w-3.5 h-3.5"
-                            strokeWidth={1.6}
-                          />
-                          <span>Контекст и параметры</span>
-                        </div>
+                      <section className="px-3.5 py-3 space-y-2.5">
+                        <InspectorSectionHeader
+                          icon={
+                            <SlidersHorizontal
+                              className="w-3.5 h-3.5"
+                              strokeWidth={1.6}
+                            />
+                          }
+                          title="Контекст и параметры"
+                        />
 
                         <div className="rounded-[9px] bg-surface border border-hairline px-3 py-2.5 space-y-2">
                           <div className="flex items-center justify-between gap-2 text-[11.5px]">
@@ -947,18 +963,16 @@ export function InspectorDrawer({
                             </div>
                           </div>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={onOpenGenerationSettings}
-                          className="w-full h-8 px-2.5 rounded-[8px] bg-[#161618] hover:bg-[#1B1B1F] border border-hairline hover:border-accent/35 text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
-                        >
-                          Параметры генерации…
-                        </button>
                       </section>
                     );
                   })()}
-                </div>
+      </div>
+      <InspectorGenerationFooter
+        modelId={activeProfile?.modelId}
+        temperature={generation.temperature}
+        onOpenSettings={onOpenGenerationSettings}
+      />
+    </div>
   );
 
   return (
@@ -1007,12 +1021,12 @@ export function InspectorDrawer({
                     ? "Консоль Мастера"
                     : "Инспектор персонажа и параметров"
               }
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: targetWidth, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
+              initial={{ width: "0px", opacity: 0 }}
+              animate={{ width: "var(--inspector-width)", opacity: 1 }}
+              exit={{ width: "0px", opacity: 0 }}
               transition={SPRING_PANEL}
               className={[
-                "shrink-0 border-l flex flex-col overflow-hidden",
+                "h-full shrink-0 border-l flex flex-col overflow-hidden",
                 isStoryMode
                   ? "bg-story-rail border-story-border"
                   : "bg-recessed border-hairline",
@@ -1023,13 +1037,7 @@ export function InspectorDrawer({
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: 12, opacity: 0 }}
                 transition={SPRING_PANEL}
-                className={
-                  isStoryMode
-                    ? "w-[308px] shrink-0 h-full flex flex-col"
-                    : isGmMode
-                      ? "w-[340px] shrink-0 h-full flex flex-col"
-                      : "w-[296px] shrink-0 h-full flex flex-col"
-                }
+                className="w-[calc(var(--inspector-width)-1px)] shrink-0 h-full flex flex-col"
               >
                 {inspectorInnerContent}
               </motion.div>

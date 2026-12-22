@@ -2,28 +2,26 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
+  AlertCircle,
   Anchor,
   BookMarked,
-  BookOpen,
   Check,
+  ChevronDown,
   ChevronRight,
-  Compass,
-  Eye,
   EyeOff,
   Loader2,
+  Lock,
   Plus,
   RefreshCw,
-  ShieldAlert,
-  SlidersHorizontal,
+  Search,
   Sparkles,
   Trash2,
-  UserPlus,
   X,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { applyMessageMacros } from "../../lib/macros";
-import { SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
+import { SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
 import {
   createDefaultGmConfig,
   createDefaultWorldState,
@@ -34,7 +32,12 @@ import {
   type NpcDynamicState,
   type WorldState,
 } from "../../types";
-import { SecretField, TextArea, TextInput, Toggle } from "../ui";
+import {
+  InspectorGenerationFooter,
+  InspectorSectionHeader,
+  InspectorTabs,
+} from "../inspector";
+import { Toggle } from "../ui";
 
 export type GmInspectorTab = "scene" | "codex" | "screen" | "xray";
 
@@ -50,23 +53,31 @@ interface InspectorGmConsoleProps {
   onOpenGenerationSettings: () => void;
 }
 
-const TABS: { id: GmInspectorTab; label: string }[] = [
+const TABS: { id: "scene" | "screen" | "xray"; label: string }[] = [
   { id: "scene", label: "Сцена" },
-  { id: "codex", label: "Кодекс" },
   { id: "screen", label: "Ширма" },
   { id: "xray", label: "X-Ray" },
 ];
 
-const CATEGORY_COLOR: Record<string, string> = {
-  system: "bg-zinc-400",
-  world_state: "bg-sky-500",
-  lore: "bg-emerald-500",
-  lore_mentions: "bg-teal-400",
-  lore_radar: "bg-zinc-500",
-  scenes: "bg-amber-500",
-  pinned: "bg-violet-400",
-  history: "bg-accent",
-  scratchpad: "bg-rose-400",
+const ENTRY_TYPE_RU: Record<CodexEntryType, string> = {
+  npc: "NPC",
+  location: "Локация",
+  faction: "Фракция",
+  lore: "Лор",
+  item: "Предмет",
+  other: "Другое",
+};
+
+const CATEGORY_HEX: Record<string, string> = {
+  system: "#7a7a82",
+  world_state: "#6b8cae",
+  lore: "#63a696",
+  lore_mentions: "#63a696",
+  lore_radar: "#52525b",
+  scenes: "#8b7a5a",
+  pinned: "#7d7496",
+  history: "var(--accent)",
+  scratchpad: "#a6706c",
 };
 
 const SECRET_TOKEN = "__FATUM_SECRET_PLACEHOLDER__";
@@ -149,23 +160,30 @@ export function InspectorGmConsole({
 
   // Local drafts synced with store
   const [hudDraft, setHudDraft] = useState<WorldState>(createDefaultWorldState);
+  const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
+  const [showInventoryInput, setShowInventoryInput] = useState(false);
+  const [showQuestInput, setShowQuestInput] = useState(false);
   const [newItemInput, setNewItemInput] = useState("");
   const [newQuestInput, setNewQuestInput] = useState("");
   const [hudSavedNotice, setHudSavedNotice] = useState(false);
 
-  // Quick NPC creation inside Scene tab
+  // Active Cast filter, search & quick NPC creation
+  const [castFilter, setCastFilter] = useState<"active" | "all">("active");
+  const [isCastSearchOpen, setIsCastSearchOpen] = useState(false);
   const [showQuickNpc, setShowQuickNpc] = useState(false);
   const [quickNpcName, setQuickNpcName] = useState("");
   const [quickNpcRole, setQuickNpcRole] = useState("");
 
-  // Codex mini tab search & filter
+  // Codex search
   const [codexSearch, setCodexSearch] = useState("");
-  const [codexFilter, setCodexFilter] = useState<"all" | CodexEntryType>("all");
 
   // GM Screen (Scratchpad + Hidden rules)
   const [scratchDraft, setScratchDraft] = useState("");
+  const [isScratchRevealed, setIsScratchRevealed] = useState(false);
   const [scratchSavedNotice, setScratchSavedNotice] = useState(false);
   const [gmDraft, setGmDraft] = useState<GmConfig>(createDefaultGmConfig);
+  const [isMasterPromptOpen, setIsMasterPromptOpen] = useState(false);
+  const [expandedRuleIds, setExpandedRuleIds] = useState<string[]>([]);
   const [gmSavedNotice, setGmSavedNotice] = useState(false);
 
   // X-Ray expanded blocks & spoiler shield
@@ -174,8 +192,14 @@ export function InspectorGmConsole({
   );
   const [hideSecretsInXRay, setHideSecretsInXRay] = useState(true);
 
+  const effectiveTab: "scene" | "screen" | "xray" =
+    activeTab === "codex" ? "scene" : activeTab;
+
   useEffect(() => {
     setHudDraft(worldState);
+    setIsLocationPickerOpen(false);
+    setShowInventoryInput(false);
+    setShowQuestInput(false);
   }, [activeChat?.id, worldState]);
 
   useEffect(() => {
@@ -183,16 +207,20 @@ export function InspectorGmConsole({
   }, [activeChat?.id, gmScratchpad]);
 
   useEffect(() => {
+    setIsScratchRevealed(false);
+    setIsMasterPromptOpen(false);
+    setExpandedRuleIds([]);
+    setCastFilter("active");
+    setIsCastSearchOpen(false);
+    setCodexSearch("");
+  }, [activeChat?.id]);
+
+  useEffect(() => {
     setGmDraft(activeChat?.gmConfig ?? createDefaultGmConfig());
   }, [activeChat?.id, activeChat?.gmConfig]);
 
   const locations = useMemo(
     () => codexEntries.filter((e) => e.entryType === "location"),
-    [codexEntries]
-  );
-
-  const npcs = useMemo(
-    () => codexEntries.filter((e) => e.entryType === "npc"),
     [codexEntries]
   );
 
@@ -208,22 +236,16 @@ export function InspectorGmConsole({
     [codexEntries, worldState.currentLocationId]
   );
 
-  const inactiveNpcs = useMemo(
-    () => npcs.filter((e) => !e.isActiveInScene),
-    [npcs]
-  );
-
-  const filteredCodex = useMemo(() => {
+  const displayedCastEntries = useMemo(() => {
+    const base = castFilter === "active" ? activeCastEntries : codexEntries;
     const q = codexSearch.trim().toLowerCase();
-    return codexEntries.filter((e) => {
-      if (codexFilter !== "all" && e.entryType !== codexFilter) return false;
-      if (!q) return true;
-      return (
+    if (!q) return base;
+    return base.filter(
+      (e) =>
         e.name.toLowerCase().includes(q) ||
         e.aliases.some((a) => a.toLowerCase().includes(q))
-      );
-    });
-  }, [codexEntries, codexFilter, codexSearch]);
+    );
+  }, [activeCastEntries, castFilter, codexEntries, codexSearch]);
 
   const persistHud = async (next: WorldState) => {
     setHudDraft(next);
@@ -291,17 +313,25 @@ export function InspectorGmConsole({
   };
 
   const handleAddRule = () => {
+    const id = `rule_${Date.now()}`;
     const nextRule = {
-      id: `rule_${Date.now()}`,
+      id,
       title: "Новое правило",
       content: "",
       enabled: true,
       builtin: false,
     };
+    setExpandedRuleIds((prev) => [...prev, id]);
     void persistGmConfig({
       ...gmDraft,
       hiddenRules: [...gmDraft.hiddenRules, nextRule],
     });
+  };
+
+  const toggleRuleExpanded = (ruleId: string) => {
+    setExpandedRuleIds((prev) =>
+      prev.includes(ruleId) ? prev.filter((id) => id !== ruleId) : [...prev, ruleId]
+    );
   };
 
   const toggleBlock = (id: string) => {
@@ -316,92 +346,85 @@ export function InspectorGmConsole({
     contextLimit > 0
       ? Math.min(100, Math.round((totalTokens / contextLimit) * 100))
       : 0;
+  const masterPromptTokens = Math.max(
+    0,
+    Math.ceil(gmDraft.systemPrompt.trim().length / 4)
+  );
+  const enabledRulesCount = gmDraft.hiddenRules.filter((r) => r.enabled).length;
 
   return (
     <div className="w-full h-full flex flex-col bg-recessed overflow-hidden">
-      {/* Top Tabs — unified pill style aligned with h-12 ChatHeader */}
-      <nav
-        aria-label="Консоль Мастера"
-        className="h-12 px-2.5 border-b border-hairline flex items-center gap-1 shrink-0"
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
+      {/* Unified 3-Tab Segmented Switcher + Sync Row */}
+      <InspectorTabs
+        tabs={TABS}
+        activeTab={effectiveTab}
+        onChangeTab={onChangeTab}
+        ariaLabel="Консоль Мастера"
+        idPrefix="gm-inspector"
+        layoutId="gm-inspector-tab-pill"
+        belowTrack={
+          <div className="flex items-center gap-1.5">
             <button
-              key={tab.id}
               type="button"
-              onClick={() => onChangeTab(tab.id)}
-              className={[
-                "relative flex-1 h-8 rounded-[var(--radius-sm)] text-[12px] font-medium transition-colors duration-150 cursor-pointer",
-                isActive ? "text-primary" : "text-muted hover:text-primary",
-              ].join(" ")}
+              disabled={isArchivingActiveChat}
+              onClick={() => void runArchivist({ type: "sinceLastSync" })}
+              className="flex-1 h-7 px-2.5 rounded-[7px] bg-[#111114] border border-hairline hover:border-accent/40 text-[11.5px] text-[#d4d4d8] hover:text-primary inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 min-w-0"
             >
-              {isActive && (
-                <motion.span
-                  layoutId="gm-inspector-tab-pill"
-                  transition={SPRING_TAB}
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-[var(--radius-sm)] bg-elevated border border-hairline pointer-events-none"
-                />
+              {isArchivingActiveChat ? (
+                <Loader2 className="w-[13px] h-[13px] animate-spin text-accent shrink-0" strokeWidth={1.6} />
+              ) : (
+                <Sparkles className="w-[13px] h-[13px] text-secondary shrink-0" strokeWidth={1.6} />
               )}
-              <span className="relative z-10">{tab.label}</span>
+              <span className="truncate">
+                {isArchivingActiveChat ? "Синхронизация…" : "Синхронизировать"}
+              </span>
             </button>
-          );
-        })}
-      </nav>
 
-      {/* Archivist Memory Sync Bar */}
-      <div className="px-3 py-2 border-b border-hairline bg-recessed flex items-center justify-between gap-2 shrink-0">
-        <button
-          type="button"
-          disabled={isArchivingActiveChat}
-          onClick={() => void runArchivist({ type: "sinceLastSync" })}
-          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-60"
-        >
-          {isArchivingActiveChat ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" strokeWidth={1.6} />
-          ) : (
-            <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
-          )}
-          <span>
-            {isArchivingActiveChat ? "Синхронизация…" : "Синхронизировать память"}
-          </span>
-        </button>
-
-        <AnimatePresence>
-          {pendingPatchesCount > 0 && onOpenArchivistReview && (
-            <motion.button
-              key="gm-console-archivist-badge"
-              type="button"
-              data-press="none"
-              onClick={onOpenArchivistReview}
-              initial={{ opacity: 0, scale: 0.88 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.88 }}
-              whileTap={{ scale: 0.95 }}
-              transition={SPRING_POP}
-              className="h-7 px-2 rounded-[var(--radius-sm)] border border-accent/40 bg-accent-subtle text-accent text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
-            >
-              <BookMarked className="w-3 h-3" strokeWidth={1.6} />
-              <span>Память: +{pendingPatchesCount}</span>
-            </motion.button>
-          )}
-        </AnimatePresence>
-      </div>
+            <AnimatePresence>
+              {pendingPatchesCount > 0 && onOpenArchivistReview && (
+                <motion.button
+                  key="gm-console-archivist-badge"
+                  type="button"
+                  data-press="none"
+                  onClick={onOpenArchivistReview}
+                  initial={{ opacity: 0, scale: 0.88 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.88 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={SPRING_POP}
+                  className="h-7 px-2.5 rounded-[7px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                >
+                  <BookMarked className="w-3 h-3" strokeWidth={1.6} />
+                  <span>Память: +{pendingPatchesCount}</span>
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </div>
+        }
+      />
 
       {/* Tab Content */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden">
-        {archivistError && (activeTab === "scene" || activeTab === "codex") && (
-          <div className="m-3 mb-0 rounded-[var(--radius-sm)] border border-accent/40 bg-accent-subtle p-2.5 space-y-2">
-            <div className="text-[11.5px] text-primary leading-snug">
-              {archivistError}
+      <div
+        role="tabpanel"
+        id={`gm-inspector-panel-${effectiveTab}`}
+        aria-labelledby={`gm-inspector-tab-${effectiveTab}`}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col"
+      >
+        {archivistError && effectiveTab === "scene" && (
+          <div className="mx-3.5 mt-3 rounded-[9px] border border-danger/35 bg-danger-subtle p-2.5 space-y-2 shrink-0">
+            <div className="flex items-start gap-2 text-[11.5px] text-primary leading-snug">
+              <AlertCircle
+                className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5"
+                strokeWidth={1.7}
+              />
+              <span>{archivistError}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pl-5.5">
               {onOpenArchivistSettings && (
                 <button
                   type="button"
                   onClick={onOpenArchivistSettings}
-                  className="h-6 px-2 rounded-[4px] bg-canvas border border-hairline text-[11px] text-accent hover:border-accent cursor-pointer"
+                  className="h-6 px-2 rounded-[5px] bg-[#16161a] border border-danger/35 text-[11px] text-primary hover:border-danger/60 cursor-pointer"
                 >
                   Настроить Архивариуса
                 </button>
@@ -409,131 +432,194 @@ export function InspectorGmConsole({
               <button
                 type="button"
                 onClick={clearArchivistError}
-                className="h-6 px-2 rounded-[4px] text-[11px] text-muted hover:text-primary cursor-pointer"
+                className="h-6 px-2 rounded-[5px] text-[11px] text-secondary hover:text-primary cursor-pointer"
               >
                 Скрыть
               </button>
             </div>
           </div>
         )}
-        {activeTab === "scene" && (
-          <div className="divide-y divide-hairline">
+
+        {/* TAB 1: Сцена (HUD & Active Cast) — Screen 22 */}
+        {effectiveTab === "scene" && (
+          <div className="flex-1 flex flex-col divide-y divide-white/[0.06]">
             {/* World State HUD */}
-            <section className="p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                  <Compass className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
-                  <span>World State HUD</span>
-                </div>
-                {hudSavedNotice && (
-                  <span className="text-[11px] font-mono text-accent">
-                    Сохранено
-                  </span>
-                )}
-              </div>
+            <section className="px-3.5 py-3 flex flex-col gap-2.5 shrink-0">
+              <InspectorSectionHeader
+                title="Состояние мира"
+                action={
+                  hudSavedNotice ? (
+                    <span className="text-[11px] text-accent">Сохранено</span>
+                  ) : undefined
+                }
+              />
 
-              {locations.length > 0 && (
-                <label className="block space-y-1">
-                  <span className="block text-[11px] text-muted">
-                    Локация из Кодекса
-                  </span>
-                  <select
-                    value={hudDraft.currentLocationId ?? ""}
-                    onChange={(e) => {
-                      const locId = e.target.value || null;
-                      const locObj = locations.find((l) => l.id === locId);
-                      void persistHud({
-                        ...hudDraft,
-                        currentLocationId: locId,
-                        currentLocationName: locObj
-                          ? locObj.name
-                          : hudDraft.currentLocationName,
-                      });
-                    }}
-                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary focus:outline-none"
+              {/* Compact Unified HUD Card (No duplicate location input!) */}
+              <div className="rounded-[9px] bg-canvas border border-hairline px-3 py-2.5 flex flex-col gap-[9px]">
+                <div>
+                  <button
+                    type="button"
+                    aria-expanded={isLocationPickerOpen}
+                    onClick={() => setIsLocationPickerOpen((v) => !v)}
+                    className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
                   >
-                    <option value="">Без привязки</option>
-                    {locations.map((loc) => (
-                      <option key={loc.id} value={loc.id}>
-                        {loc.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] text-[#6c6c73]">Локация</div>
+                      <div className="text-[13px] font-medium text-primary group-hover:text-accent transition-colors truncate mt-px">
+                        {hudDraft.currentLocationName.trim() || "Не указана"}
+                      </div>
+                    </div>
+                    <ChevronDown
+                      className={[
+                        "w-[13px] h-[13px] text-secondary shrink-0 transition-transform duration-150",
+                        isLocationPickerOpen ? "rotate-180 text-accent" : "",
+                      ].join(" ")}
+                      strokeWidth={1.7}
+                    />
+                  </button>
 
-              <label className="block space-y-1">
-                <span className="block text-[11px] text-muted">
-                  Название текущей локации
-                </span>
-                <TextInput
-                  value={hudDraft.currentLocationName}
-                  onChange={(e) =>
-                    setHudDraft({
-                      ...hudDraft,
-                      currentLocationName: e.target.value,
-                    })
-                  }
-                  onBlur={() => void persistHud(hudDraft)}
-                  placeholder="Напр.: Таверна «Старый маяк»"
-                />
-              </label>
+                  <AnimatePresence initial={false}>
+                    {isLocationPickerOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={SPRING_COLLAPSE}
+                        className="overflow-hidden"
+                      >
+                        <div className="pt-2 flex flex-col gap-1.5">
+                          {locations.length > 0 && (
+                            <select
+                              value={hudDraft.currentLocationId ?? ""}
+                              onChange={(e) => {
+                                const locId = e.target.value || null;
+                                const locObj = locations.find(
+                                  (l) => l.id === locId
+                                );
+                                void persistHud({
+                                  ...hudDraft,
+                                  currentLocationId: locId,
+                                  currentLocationName: locObj
+                                    ? locObj.name
+                                    : hudDraft.currentLocationName,
+                                });
+                              }}
+                              className="w-full h-7 px-2 rounded-[6px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary focus:outline-none"
+                            >
+                              <option value="">Без привязки к Кодексу</option>
+                              {locations.map((loc) => (
+                                <option key={loc.id} value={loc.id}>
+                                  {loc.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          <input
+                            type="text"
+                            value={hudDraft.currentLocationName}
+                            onChange={(e) =>
+                              setHudDraft({
+                                ...hudDraft,
+                                currentLocationName: e.target.value,
+                              })
+                            }
+                            onBlur={() => void persistHud(hudDraft)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                void persistHud(hudDraft);
+                                setIsLocationPickerOpen(false);
+                              }
+                            }}
+                            placeholder="Название локации…"
+                            className="w-full h-7 px-2 rounded-[6px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary placeholder:text-[#6c6c73] focus:outline-none"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block space-y-1">
-                  <span className="block text-[11px] text-muted">Дата / день</span>
-                  <TextInput
-                    value={hudDraft.dateLabel}
+                <div className="h-px bg-white/[0.06]" />
+
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block min-w-0">
+                    <span className="block text-[10.5px] text-[#6c6c73]">
+                      Дата / день
+                    </span>
+                    <input
+                      type="text"
+                      value={hudDraft.dateLabel}
+                      onChange={(e) =>
+                        setHudDraft({ ...hudDraft, dateLabel: e.target.value })
+                      }
+                      onBlur={() => void persistHud(hudDraft)}
+                      placeholder="День 1"
+                      className="w-full bg-transparent text-[12px] text-[#d4d4d8] placeholder:text-[#6c6c73] focus:outline-none focus:text-primary mt-px truncate"
+                    />
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="block text-[10.5px] text-[#6c6c73]">
+                      Время суток
+                    </span>
+                    <input
+                      type="text"
+                      value={hudDraft.timeOfDay}
+                      onChange={(e) =>
+                        setHudDraft({ ...hudDraft, timeOfDay: e.target.value })
+                      }
+                      onBlur={() => void persistHud(hudDraft)}
+                      placeholder="Поздний вечер"
+                      className="w-full bg-transparent text-[12px] text-[#d4d4d8] placeholder:text-[#6c6c73] focus:outline-none focus:text-primary mt-px truncate"
+                    />
+                  </label>
+                </div>
+
+                <div className="h-px bg-white/[0.06]" />
+
+                <label className="block min-w-0">
+                  <span className="block text-[10.5px] text-[#6c6c73]">
+                    Состояние протагониста
+                  </span>
+                  <input
+                    type="text"
+                    value={hudDraft.protagonistStatus}
                     onChange={(e) =>
-                      setHudDraft({ ...hudDraft, dateLabel: e.target.value })
+                      setHudDraft({
+                        ...hudDraft,
+                        protagonistStatus: e.target.value,
+                      })
                     }
                     onBlur={() => void persistHud(hudDraft)}
-                    placeholder="День 1"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="block text-[11px] text-muted">Время суток</span>
-                  <TextInput
-                    value={hudDraft.timeOfDay}
-                    onChange={(e) =>
-                      setHudDraft({ ...hudDraft, timeOfDay: e.target.value })
-                    }
-                    onBlur={() => void persistHud(hudDraft)}
-                    placeholder="Поздний вечер"
+                    placeholder="Здоров, насторожён…"
+                    className="w-full bg-transparent text-[12px] text-[#b8b8c0] placeholder:text-[#6c6c73] focus:outline-none focus:text-primary mt-0.5 truncate"
                   />
                 </label>
               </div>
 
-              <label className="block space-y-1">
-                <span className="block text-[11px] text-muted">
-                  Состояние протагониста
-                </span>
-                <TextInput
-                  value={hudDraft.protagonistStatus}
-                  onChange={(e) =>
-                    setHudDraft({
-                      ...hudDraft,
-                      protagonistStatus: e.target.value,
-                    })
-                  }
-                  onBlur={() => void persistHud(hudDraft)}
-                  placeholder="Здоров, уставший, скрытный…"
-                />
-              </label>
-
-              {/* Inventory chips */}
-              <div className="space-y-1.5">
-                <span className="block text-[11px] text-muted">Инвентарь</span>
+              {/* Compact Inventory Chips with inline + */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-secondary">Инвентарь</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowInventoryInput((v) => !v)}
+                    className="text-[11px] text-accent hover:text-accent-hover transition-colors cursor-pointer"
+                  >
+                    {showInventoryInput ? "Скрыть" : "+ Добавить"}
+                  </button>
+                </div>
                 {hudDraft.inventory.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-[5px]">
                     {hudDraft.inventory.map((item, idx) => (
                       <span
                         key={`${item}-${idx}`}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-canvas border border-hairline text-[11.5px] text-primary"
+                        className="inline-flex items-center gap-[5px] px-2 py-0.5 rounded-full bg-[#16161a] border border-hairline text-[11px] text-[#d4d4d8]"
                       >
-                        <span>{item}</span>
+                        <span className="max-w-[200px] truncate">{item}</span>
                         <button
                           type="button"
+                          aria-label={`Убрать ${item}`}
                           onClick={() =>
                             void persistHud({
                               ...hudDraft,
@@ -542,65 +628,84 @@ export function InspectorGmConsole({
                               ),
                             })
                           }
-                          className="text-muted hover:text-accent cursor-pointer"
+                          className="text-[#6c6c73] hover:text-danger transition-colors cursor-pointer leading-none"
                         >
-                          <X className="w-3 h-3" />
+                          ×
                         </button>
                       </span>
                     ))}
                   </div>
                 )}
-                <div className="flex gap-1.5">
-                  <TextInput
-                    value={newItemInput}
-                    onChange={(e) => setNewItemInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && newItemInput.trim()) {
-                        e.preventDefault();
+                {showInventoryInput && (
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={newItemInput}
+                      onChange={(e) => setNewItemInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && newItemInput.trim()) {
+                          e.preventDefault();
+                          const val = newItemInput.trim();
+                          setNewItemInput("");
+                          setShowInventoryInput(false);
+                          void persistHud({
+                            ...hudDraft,
+                            inventory: [...hudDraft.inventory, val],
+                          });
+                        } else if (e.key === "Escape") {
+                          setShowInventoryInput(false);
+                        }
+                      }}
+                      placeholder="Добавить предмет…"
+                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[7px] bg-[#131316] border border-hairline focus:border-accent/55 text-[11.5px] text-primary placeholder:text-[#6c6c73] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={!newItemInput.trim()}
+                      onClick={() => {
+                        if (!newItemInput.trim()) return;
                         const val = newItemInput.trim();
                         setNewItemInput("");
+                        setShowInventoryInput(false);
                         void persistHud({
                           ...hudDraft,
                           inventory: [...hudDraft.inventory, val],
                         });
-                      }
-                    }}
-                    placeholder="Добавить предмет…"
-                  />
-                  <button
-                    type="button"
-                    disabled={!newItemInput.trim()}
-                    onClick={() => {
-                      if (!newItemInput.trim()) return;
-                      const val = newItemInput.trim();
-                      setNewItemInput("");
-                      void persistHud({
-                        ...hudDraft,
-                        inventory: [...hudDraft.inventory, val],
-                      });
-                    }}
-                    className="h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline text-primary disabled:opacity-40 cursor-pointer shrink-0"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                      }}
+                      className="h-7 px-2 rounded-[7px] bg-accent-surface border border-accent/35 text-accent disabled:opacity-40 cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {/* Active Quests */}
-              <div className="space-y-1.5">
-                <span className="block text-[11px] text-muted">
-                  Активные цели / квесты
-                </span>
+              {/* Compact Goals Chips with inline + */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-secondary">
+                    Активные цели
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowQuestInput((v) => !v)}
+                    className="text-[11px] text-accent hover:text-accent-hover transition-colors cursor-pointer"
+                  >
+                    {showQuestInput ? "Скрыть" : "+ Цель"}
+                  </button>
+                </div>
                 {hudDraft.activeQuests.length > 0 && (
-                  <div className="space-y-1">
+                  <div className="flex flex-wrap gap-[5px]">
                     {hudDraft.activeQuests.map((quest, idx) => (
-                      <div
+                      <span
                         key={`${quest}-${idx}`}
-                        className="px-2.5 py-1 rounded-[var(--radius-sm)] bg-canvas border border-hairline flex items-center justify-between gap-2 text-[11.5px] text-primary"
+                        className="inline-flex items-center gap-[5px] max-w-full px-2 py-0.5 rounded-full bg-[#16161a] border border-hairline text-[11px] text-[#d4d4d8]"
                       >
                         <span className="truncate">{quest}</span>
                         <button
                           type="button"
+                          aria-label={`Убрать цель ${quest}`}
                           onClick={() =>
                             void persistHud({
                               ...hudDraft,
@@ -609,67 +714,150 @@ export function InspectorGmConsole({
                               ),
                             })
                           }
-                          className="text-muted hover:text-accent cursor-pointer shrink-0"
+                          className="text-[#6c6c73] hover:text-danger transition-colors cursor-pointer leading-none shrink-0"
                         >
-                          <X className="w-3 h-3" />
+                          ×
                         </button>
-                      </div>
+                      </span>
                     ))}
                   </div>
                 )}
-                <div className="flex gap-1.5">
-                  <TextInput
-                    value={newQuestInput}
-                    onChange={(e) => setNewQuestInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && newQuestInput.trim()) {
-                        e.preventDefault();
+                {showQuestInput && (
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={newQuestInput}
+                      onChange={(e) => setNewQuestInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && newQuestInput.trim()) {
+                          e.preventDefault();
+                          const val = newQuestInput.trim();
+                          setNewQuestInput("");
+                          setShowQuestInput(false);
+                          void persistHud({
+                            ...hudDraft,
+                            activeQuests: [...hudDraft.activeQuests, val],
+                          });
+                        } else if (e.key === "Escape") {
+                          setShowQuestInput(false);
+                        }
+                      }}
+                      placeholder="Добавить цель…"
+                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[7px] bg-[#131316] border border-hairline focus:border-accent/55 text-[11.5px] text-primary placeholder:text-[#6c6c73] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={!newQuestInput.trim()}
+                      onClick={() => {
+                        if (!newQuestInput.trim()) return;
                         const val = newQuestInput.trim();
                         setNewQuestInput("");
+                        setShowQuestInput(false);
                         void persistHud({
                           ...hudDraft,
                           activeQuests: [...hudDraft.activeQuests, val],
                         });
-                      }
-                    }}
-                    placeholder="Добавить цель…"
-                  />
-                  <button
-                    type="button"
-                    disabled={!newQuestInput.trim()}
-                    onClick={() => {
-                      if (!newQuestInput.trim()) return;
-                      const val = newQuestInput.trim();
-                      setNewQuestInput("");
-                      void persistHud({
-                        ...hudDraft,
-                        activeQuests: [...hudDraft.activeQuests, val],
-                      });
-                    }}
-                    className="h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline text-primary disabled:opacity-40 cursor-pointer shrink-0"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                      }}
+                      className="h-7 px-2 rounded-[7px] bg-accent-surface border border-accent/35 text-accent disabled:opacity-40 cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
             </section>
 
-            {/* Active Cast ("Who is in the room") */}
-            <section className="p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                  <Eye className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
-                  <span>В сцене ({activeCastEntries.length})</span>
+            {/* Active Cast + Quick Codex Filter */}
+            <section className="px-3.5 py-3 flex-1 flex flex-col gap-[9px]">
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="inline-flex items-center p-[2px] rounded-[7px] bg-[#141417] border border-hairline gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    aria-pressed={castFilter === "active"}
+                    onClick={() => setCastFilter("active")}
+                    className={[
+                      "relative h-[22px] px-2 rounded-[5px] text-[11px] transition-colors cursor-pointer whitespace-nowrap",
+                      castFilter === "active"
+                        ? "bg-[#25252b] text-primary font-medium"
+                        : "text-secondary hover:text-primary",
+                    ].join(" ")}
+                  >
+                    В сцене · {activeCastEntries.length}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={castFilter === "all"}
+                    onClick={() => setCastFilter("all")}
+                    className={[
+                      "relative h-[22px] px-2 rounded-[5px] text-[11px] transition-colors cursor-pointer whitespace-nowrap",
+                      castFilter === "all"
+                        ? "bg-[#25252b] text-primary font-medium"
+                        : "text-secondary hover:text-primary",
+                    ].join(" ")}
+                  >
+                    Все · {codexEntries.length}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowQuickNpc((v) => !v)}
-                  className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-[11px] text-primary inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
-                >
-                  <UserPlus className="w-3 h-3 text-accent" strokeWidth={1.7} />
-                  <span>NPC</span>
-                </button>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    title="Поиск по Кодексу"
+                    aria-label="Поиск по Кодексу"
+                    onClick={() => setIsCastSearchOpen((v) => !v)}
+                    className={[
+                      "w-6 h-6 rounded-[6px] border inline-flex items-center justify-center transition-colors cursor-pointer",
+                      isCastSearchOpen || codexSearch.trim()
+                        ? "bg-accent-surface border-accent/35 text-accent"
+                        : "bg-[#111114] border-white/[0.06] text-secondary hover:text-primary",
+                    ].join(" ")}
+                  >
+                    <Search className="w-[13px] h-[13px]" strokeWidth={1.6} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Добавить сущность"
+                    aria-label="Добавить сущность"
+                    onClick={() => setShowQuickNpc((v) => !v)}
+                    className="w-6 h-6 rounded-[6px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent inline-flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-[13px] h-[13px]" strokeWidth={1.8} />
+                  </button>
+                </div>
               </div>
+
+              <AnimatePresence initial={false}>
+                {(isCastSearchOpen || codexSearch.trim()) && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={SPRING_COLLAPSE}
+                    className="overflow-hidden"
+                  >
+                    <div className="flex items-center gap-1.5 h-7 px-2.5 rounded-[7px] bg-[#131316] border border-hairline focus-within:border-accent/55">
+                      <input
+                        type="text"
+                        autoFocus={isCastSearchOpen}
+                        value={codexSearch}
+                        onChange={(e) => setCodexSearch(e.target.value)}
+                        placeholder="Поиск по Кодексу…"
+                        className="flex-1 min-w-0 bg-transparent text-[11.5px] text-primary placeholder:text-[#6c6c73] focus:outline-none"
+                      />
+                      {codexSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setCodexSearch("")}
+                          className="text-[#6c6c73] hover:text-primary cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <AnimatePresence initial={false}>
                 {showQuickNpc && (
@@ -680,14 +868,17 @@ export function InspectorGmConsole({
                     transition={SPRING_COLLAPSE}
                     className="overflow-hidden"
                   >
-                    <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas p-2.5 space-y-2">
-                      <TextInput
+                    <div className="rounded-[10px] border border-hairline bg-[#0e0e10] p-2.5 space-y-2">
+                      <input
+                        type="text"
                         value={quickNpcName}
                         onChange={(e) => setQuickNpcName(e.target.value)}
                         placeholder="Имя NPC…"
                         autoFocus
+                        className="w-full h-7 px-2.5 rounded-[6px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary placeholder:text-[#6c6c73] focus:outline-none"
                       />
-                      <TextInput
+                      <input
+                        type="text"
                         value={quickNpcRole}
                         onChange={(e) => setQuickNpcRole(e.target.value)}
                         placeholder="Роль (опционально)…"
@@ -697,36 +888,64 @@ export function InspectorGmConsole({
                             void handleCreateQuickNpc();
                           }
                         }}
+                        className="w-full h-7 px-2.5 rounded-[6px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary placeholder:text-[#6c6c73] focus:outline-none"
                       />
-                      <div className="flex justify-end gap-1.5">
+                      <div className="flex items-center justify-between gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setShowQuickNpc(false)}
-                          className="h-6 px-2 rounded-[4px] border border-hairline text-[11px] text-muted hover:text-primary cursor-pointer"
+                          onClick={() => {
+                            setShowQuickNpc(false);
+                            onOpenCodex(null, "npc");
+                          }}
+                          className="text-[11px] text-secondary hover:text-accent cursor-pointer transition-colors"
                         >
-                          Отмена
+                          Открыть Кодекс
                         </button>
-                        <button
-                          type="button"
-                          disabled={!quickNpcName.trim()}
-                          onClick={() => void handleCreateQuickNpc()}
-                          className="h-6 px-2.5 rounded-[4px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11px] font-medium text-primary cursor-pointer"
-                        >
-                          Добавить
-                        </button>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setShowQuickNpc(false)}
+                            className="h-6 px-2 rounded-[6px] bg-[#16161a] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
+                          >
+                            Отмена
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!quickNpcName.trim()}
+                            onClick={() => void handleCreateQuickNpc()}
+                            className="h-6 px-2.5 rounded-[6px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11px] font-semibold text-[#0a0a0a] cursor-pointer"
+                          >
+                            Добавить
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              {activeCastEntries.length === 0 ? (
-                <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-3 py-4 text-center text-[12px] text-muted">
-                  В текущей сцене никого из Кодекса нет.
+              {displayedCastEntries.length === 0 ? (
+                <div className="rounded-[12px] border border-hairline bg-[#0e0e10] px-3 py-5 text-center space-y-2">
+                  <div className="text-[12px] text-secondary">
+                    {codexSearch.trim()
+                      ? "Ничего не найдено по запросу."
+                      : castFilter === "active"
+                        ? "В текущей сцене никого из Кодекса нет."
+                        : "Записи не найдены."}
+                  </div>
+                  {codexSearch.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setCodexSearch("")}
+                      className="text-[11.5px] text-accent hover:underline cursor-pointer"
+                    >
+                      Сбросить поиск
+                    </button>
+                  )}
                 </div>
               ) : (
-                <div className="space-y-1.5">
-                  {activeCastEntries.map((entry) => {
+                <div className="rounded-[12px] bg-[#0e0e10] border border-hairline overflow-hidden">
+                  {displayedCastEntries.map((entry) => {
                     const npcDyn =
                       entry.entryType === "npc"
                         ? (entry.dynamicState as Partial<NpcDynamicState>)
@@ -737,36 +956,43 @@ export function InspectorGmConsole({
                     const effectiveStatus = npcDyn
                       ? formatEffectiveNpcStatus(npcDyn)
                       : "";
+                    const typeLabel =
+                      ENTRY_TYPE_RU[entry.entryType] ?? entry.entryType;
+                    const isPinnedAlways = entry.alwaysInclude;
+                    const isCurrentLocOnly =
+                      !isPinnedAlways &&
+                      !entry.isActiveInScene &&
+                      worldState.currentLocationId === entry.id;
 
                     return (
                       <div
                         key={entry.id}
-                        className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-2.5 py-2 flex items-center justify-between gap-2"
+                        className="px-3 py-[9px] border-t border-white/[0.06] first:border-t-0 flex items-center justify-between gap-2.5"
                       >
                         <button
                           type="button"
                           onClick={() => onOpenCodex(entry.id)}
                           className="text-left min-w-0 flex-1 cursor-pointer group"
                         >
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[12.5px] font-medium text-primary group-hover:text-accent truncate">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-[12.5px] font-medium text-primary group-hover:text-accent transition-colors truncate">
                               {entry.name}
                             </span>
                             {entry.updatedByAi && (
                               <Sparkles className="w-3 h-3 text-accent shrink-0" />
                             )}
                           </div>
-                          <div className="text-[10.5px] font-mono text-muted flex items-center gap-1 truncate">
+                          <div className="text-[11px] text-secondary mt-px flex items-center gap-1 truncate">
                             <span className="shrink-0">
-                              {entry.entryType}
-                              {entry.alwaysInclude ? " · всегда" : ""}
+                              {typeLabel}
+                              {entry.alwaysInclude ? " · всегда в контексте" : ""}
                             </span>
-                            {entry.entryType === "npc" && (
+                            {entry.entryType === "npc" && effectiveStatus && (
                               <>
                                 <span>·</span>
                                 {isAnchored && (
                                   <Anchor
-                                    className="w-[11px] h-[11px] text-muted shrink-0"
+                                    className="w-[10px] h-[10px] text-secondary shrink-0"
                                     strokeWidth={1.7}
                                   />
                                 )}
@@ -782,534 +1008,449 @@ export function InspectorGmConsole({
                           </div>
                         </button>
 
-                        <Toggle
-                          ariaLabel={`В сцене: ${entry.name}`}
-                          checked={entry.isActiveInScene}
-                          onChange={(checked) =>
-                            void toggleEntryActiveInScene(entry.id, checked)
-                          }
-                        />
+                        {isPinnedAlways ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenCodex(entry.id)}
+                            title="Всегда включено в контекст. Изменить можно в Кодексе."
+                            className="px-2 py-0.5 rounded-[5px] bg-accent-subtle border border-accent/35 text-[10.5px] font-medium text-accent shrink-0 cursor-pointer hover:bg-accent-surface transition-colors"
+                          >
+                            Всегда
+                          </button>
+                        ) : isCurrentLocOnly ? (
+                          <span
+                            title="Включено как текущая локация сцены"
+                            className="px-2 py-0.5 rounded-[5px] bg-[#16161a] border border-hairline text-[10.5px] text-secondary shrink-0"
+                          >
+                            Локация
+                          </span>
+                        ) : (
+                          <Toggle
+                            size="sm"
+                            ariaLabel={`В сцене: ${entry.name}`}
+                            checked={entry.isActiveInScene}
+                            onChange={(checked) =>
+                              void toggleEntryActiveInScene(entry.id, checked)
+                            }
+                          />
+                        )}
                       </div>
                     );
                   })}
                 </div>
               )}
-
-              {inactiveNpcs.length > 0 && (
-                <label className="block space-y-1 pt-1">
-                  <span className="block text-[11px] text-muted">
-                    Быстро ввести NPC в сцену
-                  </span>
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        void toggleEntryActiveInScene(e.target.value, true);
-                      }
-                    }}
-                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
-                  >
-                    <option value="">Выбрать NPC из Кодекса…</option>
-                    {inactiveNpcs.map((npc) => (
-                      <option key={npc.id} value={npc.id}>
-                        {npc.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
             </section>
           </div>
         )}
 
-        {activeTab === "codex" && (
-          <div className="p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onOpenCodex()}
-                className="flex-1 h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-white text-[12px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5" strokeWidth={1.7} />
-                <span>Открыть Кодекс</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenCodex(
-                    null,
-                    codexFilter === "all" ? "npc" : codexFilter
-                  )
+        {/* TAB 2: Ширма (Fog of War) — Screen 24 */}
+        {effectiveTab === "screen" && (
+          <div className="flex-1 flex flex-col divide-y divide-white/[0.06]">
+            {/* Section 1: Fog of War Secret Scratchpad */}
+            <section className="px-3.5 py-3 flex flex-col gap-[9px] shrink-0">
+              <InspectorSectionHeader
+                tone="accent"
+                icon={<Lock className="w-3.5 h-3.5" strokeWidth={1.7} />}
+                title="Ширма ГМа"
+                action={
+                  scratchSavedNotice ? (
+                    <span className="text-[11px] text-accent">Сохранено</span>
+                  ) : undefined
                 }
-                title="Создать запись"
-                className="h-8 w-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-accent text-primary inline-flex items-center justify-center cursor-pointer shrink-0"
-              >
-                <Plus className="w-4 h-4 text-accent" />
-              </button>
-            </div>
+              />
 
-            <TextInput
-              value={codexSearch}
-              onChange={(e) => setCodexSearch(e.target.value)}
-              placeholder="Поиск по Кодексу…"
-            />
+              <p className="text-[11.5px] leading-[1.45] text-secondary">
+                Секретный блокнот Мастера. Подставляется перед ответом модели и скрыт от игрока.
+              </p>
 
-            <div className="flex flex-wrap gap-1">
-              {(
-                [
-                  ["all", "Все"],
-                  ["npc", "NPC"],
-                  ["location", "Локации"],
-                  ["faction", "Фракции"],
-                  ["lore", "Лор"],
-                ] as ["all" | CodexEntryType, string][]
-              ).map(([id, label]) => {
-                const isActive = codexFilter === id;
-                return (
+              {!isScratchRevealed ? (
+                <button
+                  type="button"
+                  onClick={() => setIsScratchRevealed(true)}
+                  className="h-[82px] w-full rounded-[9px] bg-[#0d0d10] border border-dashed border-white/[0.14] hover:border-accent/45 flex items-center justify-center gap-2 text-[12px] text-secondary hover:text-primary transition-colors cursor-pointer"
+                >
+                  <Lock className="w-3 h-3 shrink-0" strokeWidth={1.7} />
+                  <span>Скрытый секрет · Нажмите, чтобы открыть</span>
+                </button>
+              ) : (
+                <div className="space-y-2">
+                  <textarea
+                    rows={6}
+                    autoFocus
+                    value={scratchDraft}
+                    onChange={(e) => setScratchDraft(e.target.value)}
+                    onBlur={() => void persistScratchpad(scratchDraft)}
+                    placeholder="Тайные мотивы, предстоящие засады, триггеры, секреты сцены…"
+                    className="w-full min-h-[126px] px-3 py-2.5 rounded-[9px] bg-[#0d0d10] border border-accent/35 focus:border-accent text-[12px] leading-[1.5] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsScratchRevealed(false)}
+                      className="text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <EyeOff className="w-3 h-3" strokeWidth={1.7} />
+                      <span>Скрыть</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void persistScratchpad(scratchDraft)}
+                      className="h-7 px-2.5 rounded-[7px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[11.5px] font-medium text-accent transition-colors cursor-pointer"
+                    >
+                      Сохранить
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Section 2: Campaign Directives */}
+            <section className="px-3.5 py-3 flex flex-col gap-[9px] shrink-0">
+              <InspectorSectionHeader
+                title="Директивы кампании"
+                action={
+                  gmSavedNotice ? (
+                    <span className="text-[11px] text-accent">Сохранено</span>
+                  ) : undefined
+                }
+              />
+
+              <div className="rounded-[12px] bg-[#0e0e10] border border-hairline overflow-hidden">
+                <div>
                   <button
-                    key={id}
                     type="button"
-                    onClick={() => setCodexFilter(id)}
-                    className={[
-                      "relative px-2 py-0.5 rounded-[4px] text-[11px] transition-colors duration-150 cursor-pointer",
-                      isActive
-                        ? "text-accent font-medium"
-                        : "bg-canvas border border-hairline text-muted hover:text-primary",
-                    ].join(" ")}
+                    aria-expanded={isMasterPromptOpen}
+                    onClick={() => setIsMasterPromptOpen((v) => !v)}
+                    className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#141418] transition-colors cursor-pointer"
                   >
-                    {isActive && (
-                      <motion.span
-                        layoutId="gm-codex-filter-pill"
-                        transition={SPRING_TAB}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-[4px] bg-accent-subtle border border-accent/40 pointer-events-none"
+                    <div className="flex items-center gap-[7px] min-w-0 text-[12.5px] font-medium text-primary">
+                      <ChevronRight
+                        className={[
+                          "w-[13px] h-[13px] text-secondary shrink-0 transition-transform duration-150",
+                          isMasterPromptOpen ? "rotate-90" : "",
+                        ].join(" ")}
+                        strokeWidth={1.7}
                       />
-                    )}
-                    <span className="relative z-10">{label}</span>
+                      <span className="truncate">Системный промпт Мастера</span>
+                    </div>
+                    <span className="px-1.5 py-0.5 rounded-[5px] bg-[#16161a] border border-hairline font-mono text-[10.5px] text-secondary shrink-0 tabular-nums">
+                      ~{masterPromptTokens} tok
+                    </span>
                   </button>
-                );
-              })}
-            </div>
 
-            {filteredCodex.length === 0 ? (
-              <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-3 py-6 text-center text-[12px] text-muted">
-                Ничего не найдено
+                  <AnimatePresence initial={false}>
+                    {isMasterPromptOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={SPRING_COLLAPSE}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-3 pb-3 pt-0.5">
+                          <textarea
+                            rows={4}
+                            value={gmDraft.systemPrompt}
+                            onChange={(e) =>
+                              setGmDraft({
+                                ...gmDraft,
+                                systemPrompt: e.target.value,
+                              })
+                            }
+                            onBlur={() => void persistGmConfig(gmDraft)}
+                            placeholder="Сеттинг, тон, формат…"
+                            className="w-full min-h-[88px] px-2.5 py-2 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                <div className="px-3 py-2.5 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                  <span className="text-[12.5px] text-secondary">
+                    TTL OOC (ходов)
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={gmDraft.defaultOocTtl}
+                    onChange={(e) => {
+                      const nextTtl = Math.max(
+                        1,
+                        Math.min(20, Number(e.target.value) || 2)
+                      );
+                      void persistGmConfig({
+                        ...gmDraft,
+                        defaultOocTtl: nextTtl,
+                      });
+                    }}
+                    className="w-12 h-[26px] rounded-[6px] bg-[#141417] border border-hairline focus:border-accent font-mono text-[12px] text-primary text-center focus:outline-none"
+                  />
+                </div>
               </div>
-            ) : (
-              <div className="space-y-1.5">
-                {filteredCodex.map((entry) => {
-                  const npcDyn =
-                    entry.entryType === "npc"
-                      ? (entry.dynamicState as Partial<NpcDynamicState>)
-                      : null;
-                  const isAnchored =
-                    npcDyn?.statusPersistence === "anchored" &&
-                    Boolean((npcDyn.status ?? "").trim());
-                  const effectiveStatus = npcDyn
-                    ? formatEffectiveNpcStatus(npcDyn)
-                    : "";
+            </section>
+
+            {/* Section 3: Compact Hidden Director Rules */}
+            <section className="px-3.5 py-3 flex-1 flex flex-col gap-[9px]">
+              <InspectorSectionHeader
+                title={`Скрытые правила (${enabledRulesCount}/${gmDraft.hiddenRules.length})`}
+                action={
+                  <button
+                    type="button"
+                    onClick={handleAddRule}
+                    className="text-[11.5px] text-accent hover:text-accent-hover transition-colors cursor-pointer"
+                  >
+                    + Добавить
+                  </button>
+                }
+              />
+
+              <div className="rounded-[12px] bg-[#0e0e10] border border-hairline overflow-hidden">
+                {gmDraft.hiddenRules.map((rule, idx) => {
+                  const isExpanded = expandedRuleIds.includes(rule.id);
+                  const shortHint = rule.content.trim() || "Пустое правило";
 
                   return (
                     <div
-                      key={entry.id}
-                      className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-2.5 py-2 flex items-center justify-between gap-2"
+                      key={rule.id}
+                      className="border-t border-white/[0.06] first:border-t-0"
                     >
-                      <button
-                        type="button"
-                        onClick={() => onOpenCodex(entry.id)}
-                        className="text-left min-w-0 flex-1 cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          {entry.updatedByAi && (
-                            <span
-                              title="Обновлено Архивариусом"
-                              className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
-                            />
-                          )}
-                          <span className="text-[12.5px] font-medium text-primary group-hover:text-accent truncate">
-                            {entry.name}
-                          </span>
+                      <div className="px-3 py-[9px] flex items-center justify-between gap-2.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[12px] font-medium text-primary truncate">
+                            {rule.title}
+                          </div>
+                          <div className="flex items-center gap-1 min-w-0 text-[11px] text-secondary mt-px">
+                            <span className="truncate">{shortHint}</span>
+                            <span className="shrink-0">·</span>
+                            <button
+                              type="button"
+                              onClick={() => toggleRuleExpanded(rule.id)}
+                              className="text-accent hover:text-accent-hover cursor-pointer shrink-0 whitespace-nowrap"
+                            >
+                              {isExpanded ? "Свернуть ▾" : "Текст ▸"}
+                            </button>
+                          </div>
                         </div>
-                        <div className="text-[10.5px] font-mono text-muted flex items-center gap-1 truncate">
-                          <span className="shrink-0">
-                            {entry.entryType}
-                            {entry.aliases.length > 0
-                              ? ` · ${entry.aliases.join(", ")}`
-                              : ""}
-                          </span>
-                          {entry.entryType === "npc" && (
-                            <>
-                              <span>·</span>
-                              {isAnchored && (
-                                <Anchor
-                                  className="w-[11px] h-[11px] text-muted shrink-0"
-                                  strokeWidth={1.7}
-                                />
-                              )}
-                              <span className="truncate">
-                                {applyMessageMacros(
-                                  effectiveStatus,
-                                  entry.name,
-                                  displayUserName
-                                )}
-                              </span>
-                            </>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {!rule.builtin && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = gmDraft.hiddenRules.filter(
+                                  (r) => r.id !== rule.id
+                                );
+                                void persistGmConfig({
+                                  ...gmDraft,
+                                  hiddenRules: next,
+                                });
+                              }}
+                              aria-label="Удалить правило"
+                              className="text-danger hover:opacity-80 cursor-pointer p-0.5"
+                            >
+                              <Trash2 className="w-3 h-3" strokeWidth={1.6} />
+                            </button>
                           )}
-                        </div>
-                      </button>
-
-                      <Toggle
-                        ariaLabel={`В сцене: ${entry.name}`}
-                        checked={entry.isActiveInScene}
-                        onChange={(checked) =>
-                          void toggleEntryActiveInScene(entry.id, checked)
-                        }
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === "screen" && (
-          <div className="divide-y divide-hairline">
-            {/* Fog of War / GM Scratchpad */}
-            <section className="p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-accent">
-                  <ShieldAlert className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  <span>Ширма ГМа (Fog of War)</span>
-                </div>
-                {scratchSavedNotice && (
-                  <span className="text-[11px] font-mono text-accent">
-                    Сохранено
-                  </span>
-                )}
-              </div>
-
-              <p className="text-[11px] text-muted leading-snug">
-                Секретный блокнот Мастера. Подставляется последним системным блоком перед ответом LLM и скрыт от игрока.
-              </p>
-
-              <SecretField
-                rows={7}
-                showTokenHint
-                focusStatusText={scratchSavedNotice ? "Сохранено" : undefined}
-                value={scratchDraft}
-                onChange={setScratchDraft}
-                onBlur={() => void persistScratchpad(scratchDraft)}
-                resetKey={`${activeChat?.id}:${activeTab}`}
-                placeholder="Тайные мотивы, предстоящие засады, триггеры, секреты сцены…"
-                className="border-accent/30"
-              />
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => void persistScratchpad(scratchDraft)}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] text-primary cursor-pointer"
-                >
-                  Сохранить заметки
-                </button>
-              </div>
-            </section>
-
-            {/* Campaign Prompt & Hidden Rules */}
-            <section className="p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                  Директивы кампании
-                </span>
-                {gmSavedNotice && (
-                  <span className="text-[11px] font-mono text-accent">
-                    Сохранено
-                  </span>
-                )}
-              </div>
-
-              <label className="block space-y-1">
-                <span className="block text-[11px] text-muted">
-                  Системный промпт Мастера
-                </span>
-                <TextArea
-                  rows={4}
-                  autoGrow
-                  maxAutoHeight={200}
-                  showTokenHint
-                  focusStatusText={gmSavedNotice ? "Сохранено" : undefined}
-                  value={gmDraft.systemPrompt}
-                  onChange={(e) =>
-                    setGmDraft({ ...gmDraft, systemPrompt: e.target.value })
-                  }
-                  onBlur={() => void persistGmConfig(gmDraft)}
-                  placeholder="Сеттинг, тон, формат…"
-                  className="text-[12px]"
-                />
-              </label>
-
-              <label className="flex items-center justify-between gap-2">
-                <span className="text-[11.5px] text-muted">
-                  TTL OOC (ходов)
-                </span>
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={gmDraft.defaultOocTtl}
-                  onChange={(e) => {
-                    const nextTtl = Math.max(
-                      1,
-                      Math.min(20, Number(e.target.value) || 2)
-                    );
-                    void persistGmConfig({
-                      ...gmDraft,
-                      defaultOocTtl: nextTtl,
-                    });
-                  }}
-                  className="w-16 h-7 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right focus:outline-none"
-                />
-              </label>
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                  Скрытые правила
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAddRule}
-                  className="h-6 px-2 rounded-[4px] border border-hairline bg-elevated text-[11px] text-primary inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>Добавить</span>
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                {gmDraft.hiddenRules.map((rule, idx) => (
-                  <div
-                    key={rule.id}
-                    className="rounded-[var(--radius-sm)] bg-canvas border border-hairline p-2.5 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      {rule.builtin ? (
-                        <span className="text-[12px] font-medium text-primary truncate">
-                          {rule.title}
-                        </span>
-                      ) : (
-                        <TextInput
-                          value={rule.title}
-                          onChange={(e) => {
-                            const next = [...gmDraft.hiddenRules];
-                            next[idx] = { ...rule, title: e.target.value };
-                            setGmDraft({ ...gmDraft, hiddenRules: next });
-                          }}
-                          onBlur={() => void persistGmConfig(gmDraft)}
-                          className="h-6 px-1.5 text-[12px]"
-                        />
-                      )}
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {!rule.builtin && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = gmDraft.hiddenRules.filter(
-                                (r) => r.id !== rule.id
-                              );
+                          <Toggle
+                            size="sm"
+                            ariaLabel={`Включить ${rule.title}`}
+                            checked={rule.enabled}
+                            onChange={(checked) => {
+                              const next = [...gmDraft.hiddenRules];
+                              next[idx] = { ...rule, enabled: checked };
                               void persistGmConfig({
                                 ...gmDraft,
                                 hiddenRules: next,
                               });
                             }}
-                            aria-label="Удалить правило"
-                            className="text-muted hover:text-accent cursor-pointer"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        )}
-                        <Toggle
-                          ariaLabel={`Включить ${rule.title}`}
-                          checked={rule.enabled}
-                          onChange={(checked) => {
-                            const next = [...gmDraft.hiddenRules];
-                            next[idx] = { ...rule, enabled: checked };
-                            void persistGmConfig({
-                              ...gmDraft,
-                              hiddenRules: next,
-                            });
-                          }}
-                        />
+                          />
+                        </div>
                       </div>
+
+                      <AnimatePresence initial={false}>
+                        {isExpanded && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={SPRING_COLLAPSE}
+                            className="overflow-hidden"
+                          >
+                            <div className="px-3 pb-3 pt-0.5 space-y-2">
+                              {!rule.builtin && (
+                                <input
+                                  type="text"
+                                  value={rule.title}
+                                  onChange={(e) => {
+                                    const next = [...gmDraft.hiddenRules];
+                                    next[idx] = {
+                                      ...rule,
+                                      title: e.target.value,
+                                    };
+                                    setGmDraft({ ...gmDraft, hiddenRules: next });
+                                  }}
+                                  onBlur={() => void persistGmConfig(gmDraft)}
+                                  placeholder="Название правила…"
+                                  className="w-full h-7 px-2.5 rounded-[7px] bg-[#131316] border border-hairline focus:border-accent/55 text-[12px] text-primary focus:outline-none"
+                                />
+                              )}
+                              <textarea
+                                rows={2}
+                                value={rule.content}
+                                onChange={(e) => {
+                                  const next = [...gmDraft.hiddenRules];
+                                  next[idx] = {
+                                    ...rule,
+                                    content: e.target.value,
+                                  };
+                                  setGmDraft({ ...gmDraft, hiddenRules: next });
+                                }}
+                                onBlur={() => void persistGmConfig(gmDraft)}
+                                placeholder="Текст директивы для Мастера…"
+                                className="w-full min-h-[60px] px-2.5 py-2 rounded-[7px] bg-[#131316] border border-hairline focus:border-accent/55 text-[11.5px] leading-[1.45] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y"
+                              />
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
-
-                    <TextArea
-                      rows={2}
-                      autoGrow
-                      maxAutoHeight={120}
-                      value={rule.content}
-                      onChange={(e) => {
-                        const next = [...gmDraft.hiddenRules];
-                        next[idx] = { ...rule, content: e.target.value };
-                        setGmDraft({ ...gmDraft, hiddenRules: next });
-                      }}
-                      onBlur={() => void persistGmConfig(gmDraft)}
-                      className="text-[11.5px]"
-                    />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
-            </section>
-
-            {/* Quick Generation Summary */}
-            <section className="p-4 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.6} />
-                <span>Модель</span>
-              </div>
-              <div className="rounded-md bg-canvas border border-hairline px-2.5 py-2 flex items-center justify-between gap-2">
-                <span className="text-[12px] font-mono text-primary truncate">
-                  {activeProfile?.modelId || "Не выбрана"}
-                </span>
-                <span className="text-[11px] font-mono text-muted shrink-0">
-                  T={generation.temperature.enabled ? generation.temperature.value.toFixed(2) : "—"}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenGenerationSettings}
-                className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
-              >
-                Параметры генерации…
-              </button>
             </section>
           </div>
         )}
 
-        {activeTab === "xray" && (
-          <div className="p-4 space-y-4">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                <Activity className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
-                <span>Context X-Ray</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={hideSecretsInXRay}
-                  onClick={() => setHideSecretsInXRay((v) => !v)}
-                  title="Скрывать [GM SECRET] и блок За ширмой Мастера"
-                  className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer select-none"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={[
-                      "w-3.5 h-3.5 rounded-[3px] border flex items-center justify-center transition-colors duration-150",
-                      hideSecretsInXRay
-                        ? "bg-accent border-accent text-primary"
-                        : "bg-recessed border-hairline",
-                    ].join(" ")}
+        {/* TAB 3: X-Ray (Контекст) — Screen 23 */}
+        {effectiveTab === "xray" && (
+          <div className="px-3.5 py-3 flex-1 flex flex-col gap-3 min-h-0">
+            <InspectorSectionHeader
+              icon={<Activity className="w-3.5 h-3.5" strokeWidth={1.7} />}
+              title="Состав контекста"
+              action={
+                <>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={hideSecretsInXRay}
+                    onClick={() => setHideSecretsInXRay((v) => !v)}
+                    title="Скрывать [GM SECRET] и блок За ширмой Мастера"
+                    className="text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer select-none"
                   >
-                    {hideSecretsInXRay ? (
-                      <Check className="w-2.5 h-2.5" strokeWidth={2.2} />
-                    ) : (
-                      <EyeOff className="w-2.5 h-2.5 text-muted" />
-                    )}
-                  </span>
-                  <span>Скрывать секреты</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isLoadingPreview}
-                  onClick={() => void refreshContextPreview()}
-                  className="h-6 px-2 rounded-[4px] border border-hairline bg-canvas hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer disabled:opacity-50"
-                >
-                  <RefreshCw
-                    className={[
-                      "w-3 h-3",
-                      isLoadingPreview ? "animate-spin" : "",
-                    ].join(" ")}
-                    strokeWidth={1.6}
-                  />
-                  <span>Обновить</span>
-                </button>
-              </div>
-            </div>
+                    <span
+                      aria-hidden="true"
+                      className={[
+                        "w-3 h-3 rounded-[3px] border flex items-center justify-center transition-colors",
+                        hideSecretsInXRay
+                          ? "bg-accent border-accent text-[#0a0a0a]"
+                          : "bg-[#141417] border-hairline",
+                      ].join(" ")}
+                    >
+                      {hideSecretsInXRay && (
+                        <Check className="w-2.5 h-2.5" strokeWidth={2.6} />
+                      )}
+                    </span>
+                    <span>Скрыть секреты</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isLoadingPreview}
+                    onClick={() => void refreshContextPreview()}
+                    title="Обновить снимок контекста"
+                    aria-label="Обновить снимок контекста"
+                    className="w-[22px] h-[22px] rounded-[6px] text-secondary hover:text-primary hover:bg-[#16161a] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45"
+                  >
+                    <RefreshCw
+                      className={[
+                        "w-[13px] h-[13px]",
+                        isLoadingPreview ? "animate-spin" : "",
+                      ].join(" ")}
+                      strokeWidth={1.7}
+                    />
+                  </button>
+                </>
+              }
+            />
 
-            {/* Summary & Segmented Progress Bar */}
-            <div className="rounded-[var(--radius-md)] border border-hairline bg-canvas p-3 space-y-2">
-              <div className="flex items-baseline justify-between text-[12px]">
-                <span className="text-muted">Собранный контекст</span>
-                <span className="font-mono text-primary">
+            {/* Summary & Muted Multi-Segment Progress Bar */}
+            <div className="rounded-[9px] border border-hairline bg-canvas p-3 flex flex-col gap-[9px]">
+              <div className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="text-secondary">Собранный контекст</span>
+                <span className="font-mono text-primary tabular-nums">
                   {hasContextPreview ? formatCompactTokens(totalTokens) : "—"} /{" "}
                   {formatCompactTokens(contextLimit)}
-                  {hasContextPreview ? (
-                    <span className="text-muted"> ({fillPct}%)</span>
-                  ) : null}
+                  {hasContextPreview && (
+                    <span className="text-[#6c6c73]"> ({fillPct}%)</span>
+                  )}
                 </span>
               </div>
 
-              <div className="h-1.5 w-full rounded-full bg-elevated overflow-hidden flex">
+              <div className="h-1.5 w-full rounded-full bg-[#1a1a1f] overflow-hidden flex gap-[2px]">
                 {(contextPreview?.blocks ?? []).map((block) => {
                   const widthPct =
                     contextLimit > 0
                       ? Math.max(
-                          1,
+                          1.5,
                           (block.estimatedTokens / contextLimit) * 100
                         )
                       : 0;
-                  const barColor =
-                    CATEGORY_COLOR[block.category] ?? "bg-zinc-400";
+                  const barBg = CATEGORY_HEX[block.category] ?? "#7a7a82";
                   return (
                     <div
                       key={block.id}
-                      style={{ width: `${widthPct}%` }}
+                      style={{
+                        width: `${widthPct}%`,
+                        background: barBg,
+                      }}
                       title={`${block.label}: ~${block.estimatedTokens} tok`}
-                      className={[barColor, "h-full transition-all duration-300"].join(" ")}
+                      className="h-full transition-all duration-300"
                     />
                   );
                 })}
               </div>
             </div>
 
-            {/* Raw Block Accordion */}
-            <div className="space-y-1.5">
-              {(contextPreview?.blocks ?? []).length === 0 ? (
-                <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas px-3 py-5 text-center text-[12px] text-muted">
-                  Блоки контекста пока пусты.
-                </div>
-              ) : (
-                contextPreview?.blocks.map((block) => {
+            {/* Collapsible Section List */}
+            {(contextPreview?.blocks ?? []).length === 0 ? (
+              <div className="rounded-[12px] border border-hairline bg-[#0e0e10] px-3 py-5 text-center text-[12px] text-secondary">
+                Блоки контекста пока пусты.
+              </div>
+            ) : (
+              <div className="rounded-[12px] border border-hairline bg-[#0e0e10] overflow-hidden">
+                {contextPreview?.blocks.map((block) => {
                   const isExpanded = Boolean(expandedBlocks[block.id]);
-                  const dotColor =
-                    CATEGORY_COLOR[block.category] ?? "bg-zinc-400";
+                  const dotBg = CATEGORY_HEX[block.category] ?? "#7a7a82";
                   return (
                     <div
                       key={block.id}
-                      className="rounded-[var(--radius-sm)] border border-hairline bg-canvas overflow-hidden"
+                      className="border-t border-white/[0.06] first:border-t-0"
                     >
                       <button
                         type="button"
+                        aria-expanded={isExpanded}
                         onClick={() => toggleBlock(block.id)}
-                        className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-elevated/50 transition-colors cursor-pointer"
+                        className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#141418] transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-[7px] min-w-0">
                           <ChevronRight
-                            className={`w-3 h-3 text-muted shrink-0 transition-transform ${
-                              isExpanded ? "rotate-90" : ""
-                            }`}
-                            strokeWidth={1.6}
+                            className={[
+                              "w-[13px] h-[13px] text-[#6c6c73] shrink-0 transition-transform duration-150",
+                              isExpanded ? "rotate-90" : "",
+                            ].join(" ")}
+                            strokeWidth={1.7}
                           />
                           <span
-                            className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`}
+                            style={{ background: dotBg }}
+                            className="w-[7px] h-[7px] rounded-full shrink-0"
                           />
-                          <span className="text-[12px] text-primary truncate">
+                          <span className="text-[12px] text-[#d4d4d8] truncate">
                             {block.label}
                           </span>
                         </div>
-                        <span className="text-[11px] font-mono text-muted shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-[5px] bg-[#16161a] border border-hairline font-mono text-[10.5px] text-secondary shrink-0 tabular-nums">
                           ~{block.estimatedTokens}
                         </span>
                       </button>
@@ -1323,18 +1464,20 @@ export function InspectorGmConsole({
                             transition={SPRING_COLLAPSE}
                             className="overflow-hidden"
                           >
-                            <div className="px-3 py-2.5 border-t border-hairline bg-recessed/60 text-[11.5px] leading-[1.55] font-mono text-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
+                            <div className="px-3 py-2.5 border-t border-white/[0.06] bg-[#0a0a0c] text-[11.5px] leading-[1.55] font-mono text-secondary whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
                               {hideSecretsInXRay
-                                ? maskSecretsForXRay(block).map((part, idx, arr) => (
-                                    <span key={idx}>
-                                      {part}
-                                      {idx < arr.length - 1 && (
-                                        <span className="inline-block px-1.5 py-0.5 mx-0.5 rounded-[4px] bg-elevated border border-hairline text-muted text-[10.5px] select-none [filter:blur(0.6px)]">
-                                          [Секрет ГМа скрыт]
-                                        </span>
-                                      )}
-                                    </span>
-                                  ))
+                                ? maskSecretsForXRay(block).map(
+                                    (part, idx, arr) => (
+                                      <span key={idx}>
+                                        {part}
+                                        {idx < arr.length - 1 && (
+                                          <span className="inline-block px-1.5 py-0.5 mx-0.5 rounded-[4px] bg-[#16161a] border border-hairline text-secondary text-[10.5px] select-none [filter:blur(0.6px)]">
+                                            [Секрет ГМа скрыт]
+                                          </span>
+                                        )}
+                                      </span>
+                                    )
+                                  )
                                 : block.content}
                             </div>
                           </motion.div>
@@ -1342,35 +1485,19 @@ export function InspectorGmConsole({
                       </AnimatePresence>
                     </div>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
 
-            {/* Model summary */}
-            <div className="pt-2 border-t border-hairline space-y-2.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.6} />
-                <span>Модель</span>
-              </div>
-              <div className="rounded-md bg-canvas border border-hairline px-2.5 py-2 flex items-center justify-between gap-2">
-                <span className="text-[12px] font-mono text-primary truncate">
-                  {activeProfile?.modelId || "Не выбрана"}
-                </span>
-                <span className="text-[11px] font-mono text-muted shrink-0">
-                  T={generation.temperature.enabled ? generation.temperature.value.toFixed(2) : "—"}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenGenerationSettings}
-                className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
-              >
-                Параметры генерации…
-              </button>
-            </div>
           </div>
         )}
       </div>
+
+      <InspectorGenerationFooter
+        modelId={activeProfile?.modelId}
+        temperature={generation.temperature}
+        onOpenSettings={onOpenGenerationSettings}
+      />
     </div>
   );
 }

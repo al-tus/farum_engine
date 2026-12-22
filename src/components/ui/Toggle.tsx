@@ -6,10 +6,17 @@ interface ToggleProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   ariaLabel?: string;
+  size?: "sm" | "md";
 }
 
-export function Toggle({ checked, onChange, ariaLabel }: ToggleProps) {
+export function Toggle({
+  checked,
+  onChange,
+  ariaLabel,
+  size = "md",
+}: ToggleProps) {
   const [isPressed, setIsPressed] = useState(false);
+  const isSmall = size === "sm";
 
   return (
     <button
@@ -24,16 +31,27 @@ export function Toggle({ checked, onChange, ariaLabel }: ToggleProps) {
       onPointerLeave={() => setIsPressed(false)}
       onClick={() => onChange(!checked)}
       className={[
-        "relative w-9 h-5 px-[2px] rounded-[var(--radius-sm)] border flex items-center transition-colors duration-150 cursor-pointer shrink-0",
-        checked ? "justify-end bg-accent border-accent" : "justify-start bg-elevated border-hairline hover:border-primary/20",
+        "relative rounded-full border flex items-center transition-colors duration-150 cursor-pointer shrink-0",
+        isSmall ? "w-8 h-[18px] px-[2.5px]" : "w-9 h-5 px-[3px]",
+        checked
+          ? "justify-end bg-accent border-accent"
+          : "justify-start bg-[var(--control-track-off)] border-[var(--control-border-off)] hover:border-[var(--control-border-off-hover)]",
       ].join(" ")}
     >
       <motion.span
         layout
         aria-hidden="true"
-        animate={{ width: isPressed ? 17 : 14 }}
+        animate={{
+          width: isSmall ? (isPressed ? 14 : 12) : isPressed ? 16 : 14,
+        }}
         transition={SPRING_TACTILE}
-        className="block h-3.5 rounded-[3px] bg-primary"
+        className={[
+          "block rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.45)]",
+          isSmall ? "h-3" : "h-3.5",
+          checked
+            ? "bg-[var(--control-thumb-on)]"
+            : "bg-[var(--control-thumb-off)]",
+        ].join(" ")}
       />
     </button>
   );

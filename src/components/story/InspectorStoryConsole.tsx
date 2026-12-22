@@ -3,12 +3,12 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
   BookOpen,
+  ChevronDown,
   ChevronRight,
   Feather,
   Loader2,
   Plus,
   RefreshCw,
-  SlidersHorizontal,
   Sparkles,
   UserPlus,
 } from "lucide-react";
@@ -25,6 +25,11 @@ import {
   type StoryConfig,
   type WorldState,
 } from "../../types";
+import {
+  InspectorGenerationFooter,
+  InspectorSectionHeader,
+  InspectorTabs,
+} from "../inspector";
 import { SegmentedControl, TextArea, TextInput, Toggle } from "../ui";
 
 export type StoryInspectorTab = "style" | "chapter" | "codex" | "xray";
@@ -60,13 +65,15 @@ function getCodexTypeLabel(type: CodexEntryType): string {
   return CODEX_TYPE_LABELS[type] ?? type;
 }
 
-const CATEGORY_COLOR: Record<string, string> = {
-  system: "bg-zinc-400",
-  world_state: "bg-sky-500",
-  lore: "bg-emerald-500",
-  lore_mentions: "bg-teal-400",
-  scenes: "bg-amber-500",
-  history: "bg-accent",
+const CATEGORY_HEX: Record<string, string> = {
+  system: "#8a857e",
+  world_state: "#6b8cae",
+  lore: "#63a696",
+  lore_mentions: "#63a696",
+  lore_radar: "#6e6a64",
+  scenes: "#9c8459",
+  pinned: "#8b7f9e",
+  history: "var(--accent)",
 };
 
 function formatCompactTokens(n: number): string {
@@ -115,6 +122,7 @@ export function InspectorStoryConsole({
 
   const [hudDraft, setHudDraft] = useState<WorldState>(createDefaultWorldState);
   const [hudSavedNotice, setHudSavedNotice] = useState(false);
+  const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
   const [chapterSummaryDraft, setChapterSummaryDraft] = useState("");
   const [chapterSummarySavedNotice, setChapterSummarySavedNotice] =
     useState(false);
@@ -136,6 +144,7 @@ export function InspectorStoryConsole({
 
   useEffect(() => {
     setHudDraft(worldState);
+    setIsLocationPickerOpen(false);
   }, [activeChat?.id, worldState]);
 
   const activeChapter = useMemo(() => {
@@ -272,64 +281,35 @@ export function InspectorStoryConsole({
   return (
     <div className="story-studio w-full h-full flex flex-col bg-story-rail text-story-ink overflow-hidden">
       {/* Top Tabs */}
-      <div
-        role="tablist"
-        aria-label="Разделы инспектора Истории"
-        className="h-12 px-2.5 border-b border-story-border flex items-center gap-1 shrink-0"
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              id={`story-inspector-tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`story-inspector-panel-${tab.id}`}
-              onClick={() => onChangeTab(tab.id)}
-              className={[
-                "relative flex-1 h-8 rounded-[var(--radius-sm)] text-[12px] font-medium transition-colors duration-150 cursor-pointer",
-                isActive
-                  ? "text-story-ink"
-                  : "text-story-ink-muted hover:text-story-ink",
-              ].join(" ")}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="story-inspector-tab-pill"
-                  transition={SPRING_TAB}
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-[var(--radius-sm)] bg-story-surface border border-story-border pointer-events-none"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <InspectorTabs
+        tabs={TABS}
+        activeTab={activeTab}
+        onChangeTab={onChangeTab}
+        ariaLabel="Разделы инспектора Истории"
+        idPrefix="story-inspector"
+        layoutId="story-inspector-tab-pill"
+      />
 
       {/* Tab Body */}
       <div
         role="tabpanel"
         id={`story-inspector-panel-${activeTab}`}
         aria-labelledby={`story-inspector-tab-${activeTab}`}
-        className="flex-1 overflow-y-auto overflow-x-hidden"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
       >
         {activeTab === "style" && (
           <div className="divide-y divide-story-border">
-            <section className="p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[12px] font-medium text-accent">
-                  <Feather className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  <span>Стилевой паспорт</span>
-                </div>
-                {styleSavedNotice && (
-                  <span className="text-[11px] text-accent">
-                    Сохранено
-                  </span>
-                )}
-              </div>
+            <section className="px-3.5 py-3 space-y-2.5">
+              <InspectorSectionHeader
+                tone="accent"
+                icon={<Feather className="w-3.5 h-3.5" strokeWidth={1.6} />}
+                title="Стилевой паспорт"
+                action={
+                  styleSavedNotice ? (
+                    <span className="text-[11px] text-accent">Сохранено</span>
+                  ) : undefined
+                }
+              />
 
               <label className="block space-y-1">
                 <span className="block text-[11px] text-story-ink-muted">
@@ -409,10 +389,8 @@ export function InspectorStoryConsole({
             </section>
 
             {/* Default Narrative POV */}
-            <section className="p-3.5 space-y-2.5">
-              <span className="block text-[12px] font-medium text-story-ink">
-                Повествование по умолчанию
-              </span>
+            <section className="px-3.5 py-3 space-y-2.5">
+              <InspectorSectionHeader title="Повествование по умолчанию" />
 
               <label className="block space-y-1">
                 <span className="block text-[11px] text-story-ink-muted">
@@ -478,14 +456,14 @@ export function InspectorStoryConsole({
         {activeTab === "chapter" && (
           <div className="divide-y divide-story-border">
             {/* Chapter POV overrides */}
-            <section className="p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-medium text-story-ink truncate">
-                  {activeChapter
+            <section className="px-3.5 py-3 space-y-2.5">
+              <InspectorSectionHeader
+                title={
+                  activeChapter
                     ? `Глава ${activeChapter.orderIndex} · ${activeChapter.title}`
-                    : "Текущая глава"}
-                </span>
-              </div>
+                    : "Текущая глава"
+                }
+              />
 
               {activeChapter ? (
                 <>
@@ -579,15 +557,15 @@ export function InspectorStoryConsole({
 
             {/* Chapter Memory & Summary */}
             {activeChapter && (
-              <section className="p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-medium text-story-ink">
-                    Память и сводка
-                  </span>
-                  {chapterSummarySavedNotice && (
-                    <span className="text-[11px] text-accent">Сохранено</span>
-                  )}
-                </div>
+              <section className="px-3.5 py-3 space-y-2.5">
+                <InspectorSectionHeader
+                  title="Память и сводка"
+                  action={
+                    chapterSummarySavedNotice ? (
+                      <span className="text-[11px] text-accent">Сохранено</span>
+                    ) : undefined
+                  }
+                />
 
                 <SegmentedControl<SceneContextMode>
                   ariaLabel={`Режим памяти главы ${activeChapter.title}`}
@@ -647,112 +625,153 @@ export function InspectorStoryConsole({
             )}
 
             {/* Chapter Location & Time */}
-            <section className="p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-medium text-story-ink">
-                  Место и время действия
-                </span>
-                {hudSavedNotice && (
-                  <span className="text-[11px] text-accent">
-                    Сохранено
-                  </span>
-                )}
-              </div>
+            <section className="px-3.5 py-3 space-y-2.5">
+              <InspectorSectionHeader
+                title="Место и время действия"
+                action={
+                  hudSavedNotice ? (
+                    <span className="text-[11px] text-accent">Сохранено</span>
+                  ) : undefined
+                }
+              />
 
-              {locations.length > 0 && (
-                <label className="block space-y-1">
-                  <span className="block text-[11px] text-story-ink-muted">
-                    Локация из Кодекса
-                  </span>
-                  <select
-                    value={hudDraft.currentLocationId ?? ""}
-                    onChange={(e) => {
-                      const locId = e.target.value || null;
-                      const loc = locations.find((l) => l.id === locId);
-                      void persistHud({
-                        ...hudDraft,
-                        currentLocationId: locId,
-                        currentLocationName:
-                          loc?.name ?? hudDraft.currentLocationName,
-                      });
-                    }}
-                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
+              <div className="rounded-[var(--radius-md)] bg-story-desk border border-story-border px-3 py-2.5 flex flex-col gap-2">
+                <div>
+                  <button
+                    type="button"
+                    aria-expanded={isLocationPickerOpen}
+                    onClick={() => setIsLocationPickerOpen((v) => !v)}
+                    className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
                   >
-                    <option value="">Без привязки к Кодексу</option>
-                    {locations.map((loc) => (
-                      <option key={loc.id} value={loc.id}>
-                        {loc.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] text-story-ink-muted">
+                        Локация
+                      </div>
+                      <div className="text-[12.5px] font-medium text-story-ink group-hover:text-accent transition-colors truncate mt-px">
+                        {hudDraft.currentLocationName.trim() || "Не указана"}
+                      </div>
+                    </div>
+                    <ChevronDown
+                      className={[
+                        "w-3.5 h-3.5 text-story-ink-muted shrink-0 transition-transform duration-150",
+                        isLocationPickerOpen ? "rotate-180 text-accent" : "",
+                      ].join(" ")}
+                      strokeWidth={1.7}
+                    />
+                  </button>
 
-              <label className="block space-y-1">
-                <span className="block text-[11px] text-story-ink-muted">
-                  Название локации
-                </span>
-                <TextInput
-                  value={hudDraft.currentLocationName}
-                  onChange={(e) =>
-                    setHudDraft({
-                      ...hudDraft,
-                      currentLocationName: e.target.value,
-                    })
-                  }
-                  onBlur={() => void persistHud(hudDraft)}
-                  placeholder="Например, Северный причал"
-                  className="bg-story-desk border-story-border text-story-ink"
-                />
-              </label>
+                  <AnimatePresence initial={false}>
+                    {isLocationPickerOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={SPRING_COLLAPSE}
+                        className="overflow-hidden"
+                      >
+                        <div className="pt-2 space-y-1.5">
+                          {locations.length > 0 && (
+                            <select
+                              value={hudDraft.currentLocationId ?? ""}
+                              onChange={(e) => {
+                                const locId = e.target.value || null;
+                                const loc = locations.find(
+                                  (l) => l.id === locId
+                                );
+                                void persistHud({
+                                  ...hudDraft,
+                                  currentLocationId: locId,
+                                  currentLocationName:
+                                    loc?.name ?? hudDraft.currentLocationName,
+                                });
+                              }}
+                              className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-surface border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
+                            >
+                              <option value="">Без привязки к Кодексу</option>
+                              {locations.map((loc) => (
+                                <option key={loc.id} value={loc.id}>
+                                  {loc.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          <TextInput
+                            value={hudDraft.currentLocationName}
+                            onChange={(e) =>
+                              setHudDraft({
+                                ...hudDraft,
+                                currentLocationName: e.target.value,
+                              })
+                            }
+                            onBlur={() => void persistHud(hudDraft)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                void persistHud(hudDraft);
+                                setIsLocationPickerOpen(false);
+                              }
+                            }}
+                            placeholder="Например, Северный причал"
+                            className="bg-story-surface border-story-border text-story-ink"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block space-y-1">
-                  <span className="block text-[11px] text-story-ink-muted">
-                    Время суток
-                  </span>
-                  <TextInput
-                    value={hudDraft.timeOfDay}
-                    onChange={(e) =>
-                      setHudDraft({ ...hudDraft, timeOfDay: e.target.value })
-                    }
-                    onBlur={() => void persistHud(hudDraft)}
-                    placeholder="Сумерки"
-                    className="bg-story-desk border-story-border text-story-ink"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="block text-[11px] text-story-ink-muted">
-                    Дата / период
-                  </span>
-                  <TextInput
-                    value={hudDraft.dateLabel}
-                    onChange={(e) =>
-                      setHudDraft({ ...hudDraft, dateLabel: e.target.value })
-                    }
-                    onBlur={() => void persistHud(hudDraft)}
-                    placeholder="14 октября"
-                    className="bg-story-desk border-story-border text-story-ink"
-                  />
-                </label>
+                <div className="h-px bg-story-border" />
+
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block min-w-0">
+                    <span className="block text-[10.5px] text-story-ink-muted">
+                      Время суток
+                    </span>
+                    <input
+                      type="text"
+                      value={hudDraft.timeOfDay}
+                      onChange={(e) =>
+                        setHudDraft({ ...hudDraft, timeOfDay: e.target.value })
+                      }
+                      onBlur={() => void persistHud(hudDraft)}
+                      placeholder="Сумерки"
+                      className="w-full bg-transparent text-[12px] text-story-ink placeholder:text-story-ink-muted/70 focus:outline-none mt-px truncate"
+                    />
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="block text-[10.5px] text-story-ink-muted">
+                      Дата / период
+                    </span>
+                    <input
+                      type="text"
+                      value={hudDraft.dateLabel}
+                      onChange={(e) =>
+                        setHudDraft({ ...hudDraft, dateLabel: e.target.value })
+                      }
+                      onBlur={() => void persistHud(hudDraft)}
+                      placeholder="14 октября"
+                      className="w-full bg-transparent text-[12px] text-story-ink placeholder:text-story-ink-muted/70 focus:outline-none mt-px truncate"
+                    />
+                  </label>
+                </div>
               </div>
             </section>
 
             {/* Active Characters & Entities in Chapter */}
-            <section className="p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-medium text-story-ink">
-                  В главе ({activeCastEntries.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowQuickChar((v) => !v)}
-                  className="h-6 px-2 rounded-[5px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <UserPlus className="w-3 h-3 text-accent" strokeWidth={1.7} />
-                  <span>Персонаж</span>
-                </button>
-              </div>
+            <section className="px-3.5 py-3 space-y-2.5">
+              <InspectorSectionHeader
+                title={`В главе (${activeCastEntries.length})`}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickChar((v) => !v)}
+                    className="h-6 px-2 rounded-[5px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <UserPlus className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                    <span>Персонаж</span>
+                  </button>
+                }
+              />
 
               <AnimatePresence initial={false}>
                 {showQuickChar && (
@@ -811,7 +830,7 @@ export function InspectorStoryConsole({
                   контекст главы.
                 </p>
               ) : (
-                <div className="space-y-1.5">
+                <div className="rounded-[var(--radius-md)] border border-story-border bg-story-desk divide-y divide-story-border overflow-hidden">
                   {activeCastEntries.map((entry) => {
                     const isPinnedAlways = entry.alwaysInclude;
                     const isCurrentLocOnly =
@@ -821,7 +840,7 @@ export function InspectorStoryConsole({
                     return (
                       <div
                         key={entry.id}
-                        className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk px-2.5 py-2 flex items-center justify-between gap-2"
+                        className="px-3 py-2 flex items-center justify-between gap-2"
                       >
                         <button
                           type="button"
@@ -894,7 +913,7 @@ export function InspectorStoryConsole({
         )}
 
         {activeTab === "codex" && (
-          <div className="p-3.5 space-y-3">
+          <div className="px-3.5 py-3 space-y-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -997,11 +1016,11 @@ export function InspectorStoryConsole({
                 )}
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div className="rounded-[var(--radius-md)] border border-story-border bg-story-desk divide-y divide-story-border overflow-hidden">
                 {filteredCodex.map((entry) => (
                   <div
                     key={entry.id}
-                    className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk px-2.5 py-2 flex items-center justify-between gap-2"
+                    className="px-3 py-2 flex items-center justify-between gap-2"
                   >
                     <button
                       type="button"
@@ -1045,126 +1064,136 @@ export function InspectorStoryConsole({
         )}
 
         {activeTab === "xray" && (
-          <div className="p-3.5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-story-ink">
-                <Activity className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
-                <span>Состав контекста</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => void refreshContextPreview()}
-                disabled={isLoadingPreview}
-                className="h-6 px-2 rounded-[5px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`w-3 h-3 ${isLoadingPreview ? "animate-spin" : ""}`}
+          <div className="min-h-full px-3.5 py-3 flex flex-col gap-3">
+            <InspectorSectionHeader
+              icon={
+                <Activity
+                  className="w-3.5 h-3.5 text-accent"
                   strokeWidth={1.6}
                 />
-                <span>Обновить</span>
-              </button>
-            </div>
+              }
+              title="Состав контекста"
+              action={
+                <button
+                  type="button"
+                  onClick={() => void refreshContextPreview()}
+                  disabled={isLoadingPreview}
+                  className="h-6 px-2 rounded-[5px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`w-3 h-3 ${isLoadingPreview ? "animate-spin" : ""}`}
+                    strokeWidth={1.6}
+                  />
+                  <span>Обновить</span>
+                </button>
+              }
+            />
 
             <div className="rounded-[var(--radius-md)] border border-story-border bg-story-desk p-3 space-y-2">
-              <div className="flex items-baseline justify-between text-[12px]">
+              <div className="flex items-baseline justify-between gap-2 text-[12px]">
                 <span className="text-story-ink-muted">Собранный контекст</span>
                 <span className="font-mono tabular-nums text-story-ink">
                   {formatCompactTokens(totalTokens)} /{" "}
                   {formatCompactTokens(contextLimit)}
+                  <span className="text-story-ink-muted">
+                    {" "}
+                    ({Math.round(usagePct)}%)
+                  </span>
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-story-surface overflow-hidden">
-                <div
-                  className="h-full bg-accent transition-all duration-300"
-                  style={{ width: `${usagePct}%` }}
-                />
+              <div className="h-1.5 w-full rounded-full bg-story-surface overflow-hidden flex gap-[2px]">
+                {(contextPreview?.blocks ?? []).map((block) => {
+                  const widthPct =
+                    contextLimit > 0
+                      ? Math.max(
+                          1.5,
+                          (block.estimatedTokens / contextLimit) * 100
+                        )
+                      : 0;
+                  const barBg = CATEGORY_HEX[block.category] ?? "#8a857e";
+                  return (
+                    <div
+                      key={block.id}
+                      style={{
+                        width: `${widthPct}%`,
+                        background: barBg,
+                      }}
+                      title={`${block.label}: ~${block.estimatedTokens} tok`}
+                      className="h-full transition-all duration-300"
+                    />
+                  );
+                })}
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              {(contextPreview?.blocks ?? []).map((block) => {
-                const isExpanded = Boolean(expandedBlocks[block.id]);
-                const dotColor = CATEGORY_COLOR[block.category] ?? "bg-zinc-400";
-                return (
-                  <div
-                    key={block.id}
-                    className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk overflow-hidden"
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={isExpanded}
-                      onClick={() =>
-                        setExpandedBlocks((prev) => ({
-                          ...prev,
-                          [block.id]: !prev[block.id],
-                        }))
-                      }
-                      className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-story-surface transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <ChevronRight
-                          className={`w-3 h-3 text-story-ink-muted shrink-0 transition-transform ${
-                            isExpanded ? "rotate-90" : ""
-                          }`}
-                          strokeWidth={1.6}
-                        />
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`}
-                        />
-                        <span className="text-[12px] text-story-ink truncate">
-                          {block.label}
+            {(contextPreview?.blocks ?? []).length > 0 && (
+              <div className="rounded-[var(--radius-md)] border border-story-border bg-story-desk divide-y divide-story-border overflow-hidden">
+                {contextPreview?.blocks.map((block) => {
+                  const isExpanded = Boolean(expandedBlocks[block.id]);
+                  const dotBg = CATEGORY_HEX[block.category] ?? "#8a857e";
+                  return (
+                    <div key={block.id}>
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setExpandedBlocks((prev) => ({
+                            ...prev,
+                            [block.id]: !prev[block.id],
+                          }))
+                        }
+                        className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-story-surface transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <ChevronRight
+                            className={`w-3 h-3 text-story-ink-muted shrink-0 transition-transform ${
+                              isExpanded ? "rotate-90" : ""
+                            }`}
+                            strokeWidth={1.6}
+                          />
+                          <span
+                            style={{ background: dotBg }}
+                            className="w-2 h-2 rounded-full shrink-0"
+                          />
+                          <span className="text-[12px] text-story-ink truncate">
+                            {block.label}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-mono tabular-nums text-story-ink-muted shrink-0">
+                          ~{block.estimatedTokens}
                         </span>
-                      </div>
-                      <span className="text-[11px] font-mono tabular-nums text-story-ink-muted shrink-0">
-                        ~{block.estimatedTokens}
-                      </span>
-                    </button>
+                      </button>
 
-                    <AnimatePresence initial={false}>
-                      {isExpanded && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={SPRING_COLLAPSE}
-                          className="overflow-hidden"
-                        >
-                          <div className="px-3 py-2.5 border-t border-story-border bg-story-rail/70 text-[11.5px] leading-[1.55] font-mono text-story-ink-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
-                            {block.content}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-            </div>
+                      <AnimatePresence initial={false}>
+                        {isExpanded && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={SPRING_COLLAPSE}
+                            className="overflow-hidden"
+                          >
+                            <div className="px-3 py-2.5 border-t border-story-border bg-story-rail/70 text-[11.5px] leading-[1.55] font-mono text-story-ink-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
+                              {block.content}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
-            {/* Model summary */}
-            <div className="pt-2.5 border-t border-story-border space-y-2.5">
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-story-ink">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-story-ink-muted" strokeWidth={1.6} />
-                <span>Модель</span>
-              </div>
-              <div className="rounded-[var(--radius-sm)] bg-story-desk border border-story-border px-2.5 py-2 flex items-center justify-between gap-2">
-                <span className="text-[12px] font-mono text-story-ink truncate">
-                  {activeProfile?.modelId || "Не выбрана"}
-                </span>
-                <span className="text-[11px] font-mono tabular-nums text-story-ink-muted shrink-0">
-                  T={generation.temperature.enabled ? generation.temperature.value.toFixed(2) : "—"}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenGenerationSettings}
-                className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-surface hover:bg-story-surface-hover border border-story-border text-[12px] font-medium text-story-ink transition-colors duration-150 cursor-pointer"
-              >
-                Параметры генерации…
-              </button>
-            </div>
           </div>
         )}
       </div>
+
+      <InspectorGenerationFooter
+        modelId={activeProfile?.modelId}
+        temperature={generation.temperature}
+        onOpenSettings={onOpenGenerationSettings}
+      />
     </div>
   );
 }

@@ -21,6 +21,7 @@
   --color-hairline: var(--border-hairline);
   --color-primary: var(--text-primary);
   --color-muted: var(--text-secondary);
+  --color-secondary: var(--text-secondary);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-subtle: var(--accent-subtle);
@@ -307,6 +308,23 @@
 }
 
 /* Story v2 Continuous Document Editor (TipTap / ProseMirror) */
+.story-studio {
+  --control-track-off: #2A2622;
+  --control-border-off: rgba(235, 224, 205, 0.12);
+  --control-border-off-hover: rgba(235, 224, 205, 0.24);
+  --control-thumb-off: #E6E0D6;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: var(--story-desk);
+  --seg-pill-bg: var(--story-surface-hover);
+  --seg-pill-border: var(--story-border);
+  --inspector-rail-bg: var(--story-rail);
+  --inspector-surface: var(--story-surface);
+  --inspector-surface-hover: var(--story-surface-hover);
+  --inspector-border: var(--story-border);
+  --inspector-ink: var(--story-ink);
+  --inspector-ink-muted: var(--story-ink-muted);
+}
+
 .story-studio button:focus-visible,
 .story-studio a:focus-visible,
 .story-studio [role="button"]:focus-visible,
