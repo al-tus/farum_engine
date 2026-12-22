@@ -1,4 +1,4 @@
-import { OpenAI } from "@lobehub/icons";
+import { Sparkles } from "lucide-react";
 
 interface AiImportTriggerButtonProps {
   onClick: () => void;
@@ -29,10 +29,10 @@ export function AiImportTriggerButton({
       onClick={onClick}
       className={[
         iconOnly
-          ? "w-9 h-9 justify-center rounded-lg bg-[#121212]"
+          ? "w-9 h-9 justify-center rounded-[var(--radius-md)] bg-surface"
           : compact
-            ? "h-[30px] px-2.5 text-[11.5px] rounded-md bg-elevated/60"
-            : "h-8 px-3 text-[12px] rounded-md bg-elevated/60",
+            ? "h-[30px] px-2.5 text-[11.5px] rounded-[var(--radius-sm)] bg-elevated/60"
+            : "h-8 px-3 text-[12px] rounded-[var(--radius-sm)] bg-elevated/60",
         "border border-hairline text-muted font-medium",
         "hover:border-accent/50 hover:text-primary active:scale-[0.97] transition-all duration-150",
         "inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer",
@@ -42,9 +42,12 @@ export function AiImportTriggerButton({
     >
       <span
         aria-hidden="true"
-        className="animate-ai-orb shrink-0"
+        className="text-accent shrink-0 inline-flex items-center justify-center"
       >
-        <OpenAI size={iconOnly ? 16 : 15} aria-hidden />
+        <Sparkles
+          className={iconOnly ? "w-4 h-4" : "w-3.5 h-3.5"}
+          strokeWidth={1.7}
+        />
       </span>
       {!iconOnly && <span>{label}</span>}
     </button>

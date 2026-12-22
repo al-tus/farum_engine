@@ -1,4 +1,5 @@
 export { CharacterAvatar } from "./CharacterAvatar";
+export { Checkbox } from "./Checkbox";
 export { SecretInput, TextArea, TextInput } from "./Inputs";
 export { SecretField } from "./SecretField";
 export { SegmentedControl } from "./SegmentedControl";

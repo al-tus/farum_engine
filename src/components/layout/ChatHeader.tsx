@@ -248,10 +248,10 @@ export function ChatHeader({
                   src={characterAvatarUrl}
                   alt={displayName}
                   draggable={false}
-                  className="w-10 h-10 rounded-[12px] object-cover shrink-0 bg-[#2A1512] select-none"
+                  className="w-10 h-10 rounded-[12px] object-cover shrink-0 bg-accent-surface select-none"
                 />
               ) : (
-                <span className="w-10 h-10 rounded-[12px] bg-[#2A1512] text-[#F07A62] text-[14px] font-semibold flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-[12px] bg-accent-surface text-accent text-[14px] font-semibold flex items-center justify-center shrink-0">
                   {getInitials(displayName)}
                 </span>
               )}
@@ -300,7 +300,7 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-[#DB5A42] focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-accent focus:outline-none"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
@@ -319,7 +319,7 @@ export function ChatHeader({
                     }
                     closeMenu();
                   }}
-                  className="flex-1 h-[50px] rounded-[25px] bg-[#DB5A42] disabled:opacity-45 text-white text-[16px] font-semibold cursor-pointer"
+                  className="flex-1 h-[50px] rounded-[25px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
                 >
                   Сохранить
                 </button>
@@ -343,11 +343,11 @@ export function ChatHeader({
                     className={[
                       "min-h-[60px] px-3.5 py-2.5 rounded-[16px] border flex items-center gap-3 text-left cursor-pointer",
                       isSelected
-                        ? "bg-[#1A100E] border-[#DB5A42] text-[#F2F2F2]"
+                        ? "bg-accent-surface border-accent text-[#F2F2F2]"
                         : "bg-[#101010] border-[#242424] text-[#F2F2F2] active:bg-[#1E1E1E]",
                     ].join(" ")}
                   >
-                    <span className="w-10 h-10 rounded-full bg-[#2A1512] text-[#F07A62] text-[15px] font-semibold flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-full bg-accent-surface text-accent text-[15px] font-semibold flex items-center justify-center shrink-0">
                       {p.name.slice(0, 1).toUpperCase()}
                     </span>
                     <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -360,7 +360,7 @@ export function ChatHeader({
                       </span>
                     </span>
                     {isSelected && (
-                      <span className="text-[13px] font-medium text-[#F07A62] shrink-0">
+                      <span className="text-[13px] font-medium text-accent shrink-0">
                         Выбрано
                       </span>
                     )}
@@ -375,7 +375,7 @@ export function ChatHeader({
                     closeMenu();
                     onOpenPersonaSettings();
                   }}
-                  className="mt-1 h-12 rounded-[24px] border border-[#2A2A2A] bg-transparent active:bg-white/5 text-[#F07A62] text-[15px] font-medium cursor-pointer shrink-0"
+                  className="mt-1 h-12 rounded-[24px] border border-[#2A2A2A] bg-transparent active:bg-white/5 text-accent text-[15px] font-medium cursor-pointer shrink-0"
                 >
                   Управлять персонами
                 </button>
@@ -396,7 +396,7 @@ export function ChatHeader({
                   closeMenu();
                   void deleteChat(id);
                 }}
-                className="h-[52px] rounded-[26px] bg-[#DB5A42] text-white text-[16px] font-semibold cursor-pointer"
+                className="h-[52px] rounded-[26px] bg-accent text-on-accent text-[16px] font-semibold cursor-pointer"
               >
                 Удалить чат
               </button>
@@ -489,7 +489,7 @@ export function ChatHeader({
                     setConfirmDelete(true);
                   }
                 }}
-                className="h-[56px] px-4 text-[#F07A62] text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
+                className="h-[56px] px-4 text-danger text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
               >
                 <Trash2 className="w-[22px] h-[22px]" strokeWidth={1.8} />
                 <span>Удалить чат</span>
@@ -532,7 +532,7 @@ export function ChatHeader({
               aria-label={`Консоль Мастера: ${title}`}
               className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-[#F2F2F2] active:opacity-80 transition-opacity cursor-pointer"
             >
-              <span className="w-10 h-10 rounded-[12px] bg-[#2A1512] border border-[#5A2A22]/70 text-[#F07A62] flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-[12px] bg-accent-surface border border-accent/35/70 text-accent flex items-center justify-center shrink-0">
                 <Compass className="w-5 h-5" strokeWidth={1.8} />
               </span>
               <span className="min-w-0 flex flex-col gap-0.5">
@@ -550,7 +550,7 @@ export function ChatHeader({
               {isArchivingActiveChat && (
                 <span
                   aria-label="Архивариус обновляет память"
-                  className="w-8 h-9 flex items-center justify-center text-[#F07A62]"
+                  className="w-8 h-9 flex items-center justify-center text-accent"
                 >
                   <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
                 </span>
@@ -569,7 +569,7 @@ export function ChatHeader({
                 >
                   <BookOpen className="w-[18px] h-[18px]" strokeWidth={1.9} />
                   {pendingPatchesCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#DB5A42] border-2 border-[#0A0A0A] text-white text-[10px] font-bold flex items-center justify-center leading-none tabular-nums">
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-accent border-2 border-[#0A0A0A] text-on-accent text-[10px] font-bold flex items-center justify-center leading-none tabular-nums">
                       {pendingPatchesCount}
                     </span>
                   )}
@@ -611,7 +611,7 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-[#DB5A42] focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-accent focus:outline-none"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
@@ -630,7 +630,7 @@ export function ChatHeader({
                     }
                     closeMenu();
                   }}
-                  className="flex-1 h-[50px] rounded-[25px] bg-[#DB5A42] disabled:opacity-45 text-white text-[16px] font-semibold cursor-pointer"
+                  className="flex-1 h-[50px] rounded-[25px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
                 >
                   Сохранить
                 </button>
@@ -651,7 +651,7 @@ export function ChatHeader({
                   closeMenu();
                   void deleteChat(id);
                 }}
-                className="h-[52px] rounded-[26px] bg-[#DB5A42] text-white text-[16px] font-semibold cursor-pointer"
+                className="h-[52px] rounded-[26px] bg-accent text-on-accent text-[16px] font-semibold cursor-pointer"
               >
                 Удалить кампанию
               </button>
@@ -683,7 +683,7 @@ export function ChatHeader({
                   }}
                   className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                 >
-                  <Compass className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                  <Compass className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                   <span className="flex-1 min-w-0">
                     <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                       Консоль Мастера
@@ -703,7 +703,7 @@ export function ChatHeader({
                     }}
                     className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                   >
-                    <BookOpen className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                    <BookOpen className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                         Живой Кодекс
@@ -722,11 +722,11 @@ export function ChatHeader({
                       closeMenu();
                       onOpenArchivistReview();
                     }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left bg-[#1A100E] active:opacity-85 cursor-pointer"
+                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left bg-accent-surface active:opacity-85 cursor-pointer"
                   >
-                    <BookMarked className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                    <BookMarked className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-[#F07A62]">
+                      <span className="block text-[15.5px] font-medium text-accent">
                         Очередь Архивариуса
                       </span>
                       <span className="block text-[12.5px] text-[#B8B8BE]">
@@ -745,7 +745,7 @@ export function ChatHeader({
                     }}
                     className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                   >
-                    <Activity className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                    <Activity className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                         Контекст и память
@@ -770,7 +770,7 @@ export function ChatHeader({
                     }}
                     className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                   >
-                    <SlidersHorizontal className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                    <SlidersHorizontal className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                         Модель и генерация
@@ -832,7 +832,7 @@ export function ChatHeader({
                     setConfirmDelete(true);
                   }
                 }}
-                className="w-full h-[54px] px-4 rounded-[18px] bg-[#161616] border border-[#242424] text-[#F07A62] text-[15.5px] font-medium flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+                className="w-full h-[54px] px-4 rounded-[18px] bg-[#161616] border border-[#242424] text-accent text-[15.5px] font-medium flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
               >
                 <Trash2 className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
                 <span>Удалить кампанию</span>
@@ -876,7 +876,7 @@ export function ChatHeader({
               aria-label={`Паспорт и главы: ${title}`}
               className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-[#F2F2F2] active:opacity-80 transition-opacity cursor-pointer"
             >
-              <span className="w-10 h-10 rounded-[12px] bg-[#2A1512] border border-[#5A2A22]/70 text-[#F07A62] flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-[12px] bg-accent-surface border border-accent/35/70 text-accent flex items-center justify-center shrink-0">
                 <Feather className="w-5 h-5" strokeWidth={1.8} />
               </span>
               <span className="min-w-0 flex flex-col gap-0.5">
@@ -896,7 +896,7 @@ export function ChatHeader({
                   type="button"
                   onClick={onOpenCodex}
                   aria-label="Живой Кодекс"
-                  className="w-11 h-12 shrink-0 flex items-center justify-center text-[#F07A62] active:opacity-70 transition-opacity cursor-pointer"
+                  className="w-11 h-12 shrink-0 flex items-center justify-center text-accent active:opacity-70 transition-opacity cursor-pointer"
                 >
                   <BookOpen className="w-[22px] h-[22px]" strokeWidth={1.8} />
                 </button>
@@ -937,7 +937,7 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-[#DB5A42] focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-accent focus:outline-none"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
@@ -956,7 +956,7 @@ export function ChatHeader({
                     }
                     closeMenu();
                   }}
-                  className="flex-1 h-[50px] rounded-[25px] bg-[#DB5A42] disabled:opacity-45 text-white text-[16px] font-semibold cursor-pointer"
+                  className="flex-1 h-[50px] rounded-[25px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
                 >
                   Сохранить
                 </button>
@@ -977,7 +977,7 @@ export function ChatHeader({
                   closeMenu();
                   void deleteChat(id);
                 }}
-                className="h-[52px] rounded-[26px] bg-[#DB5A42] text-white text-[16px] font-semibold cursor-pointer"
+                className="h-[52px] rounded-[26px] bg-accent text-on-accent text-[16px] font-semibold cursor-pointer"
               >
                 Удалить Историю
               </button>
@@ -1009,7 +1009,7 @@ export function ChatHeader({
                   }}
                   className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                 >
-                  <Feather className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                  <Feather className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                   <span className="flex-1 min-w-0">
                     <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                       Паспорт и главы
@@ -1029,7 +1029,7 @@ export function ChatHeader({
                     }}
                     className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                   >
-                    <Plus className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.9} />
+                    <Plus className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.9} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                         Новая глава
@@ -1050,7 +1050,7 @@ export function ChatHeader({
                     }}
                     className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                   >
-                    <FileDown className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                    <FileDown className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                         Документ Истории
@@ -1065,7 +1065,7 @@ export function ChatHeader({
                 {onToggleStoryAiHints && (
                   <div className="w-full min-h-[58px] px-4 py-2.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <Eye className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                      <Eye className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                       <div className="min-w-0">
                         <div className="text-[15.5px] font-medium text-[#F2F2F2]">
                           Показывать ИИ-границы
@@ -1094,7 +1094,7 @@ export function ChatHeader({
                     }}
                     className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                   >
-                    <Activity className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                    <Activity className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                         Контекст и память
@@ -1117,7 +1117,7 @@ export function ChatHeader({
                     }}
                     className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
                   >
-                    <SlidersHorizontal className="w-[21px] h-[21px] text-[#F07A62] shrink-0" strokeWidth={1.8} />
+                    <SlidersHorizontal className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
                         Модель и генерация
@@ -1153,7 +1153,7 @@ export function ChatHeader({
                     setConfirmDelete(true);
                   }
                 }}
-                className="w-full h-[54px] px-4 rounded-[18px] bg-[#161616] border border-[#242424] text-[#F07A62] text-[15.5px] font-medium flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+                className="w-full h-[54px] px-4 rounded-[18px] bg-[#161616] border border-[#242424] text-accent text-[15.5px] font-medium flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
               >
                 <Trash2 className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
                 <span>Удалить Историю</span>
@@ -1772,7 +1772,7 @@ export function ChatHeader({
             onClick={() => void runArchivist({ type: "sinceLastSync" })}
             title="Синхронизировать память Архивариуса"
             aria-label="Синхронизировать память Архивариуса"
-            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[12px] text-[#d4d4d8] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-55"
+            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-input-bg)] hover:border-accent/40 text-[12px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-55"
           >
             {isArchivingActiveChat ? (
               <Loader2 className="w-[13px] h-[13px] animate-spin text-accent shrink-0" strokeWidth={1.6} />
@@ -1791,7 +1791,7 @@ export function ChatHeader({
             onClick={onOpenStylePassport}
             title="Открыть Стилевой паспорт и настройки POV"
             aria-label="Стилевой паспорт"
-            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[12px] text-[#d4d4d8] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-input-bg)] hover:border-accent/40 text-[12px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
             <Feather className="w-[13px] h-[13px] text-secondary" strokeWidth={1.6} />
             <span className="hidden sm:inline">Стиль</span>
@@ -1804,7 +1804,7 @@ export function ChatHeader({
             onClick={onOpenCodex}
             title="Открыть Живой Кодекс"
             aria-label="Живой Кодекс"
-            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[12px] text-[#d4d4d8] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-input-bg)] hover:border-accent/40 text-[12px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
             <BookOpen className="w-[13px] h-[13px] text-secondary" strokeWidth={1.6} />
             <span className="hidden sm:inline">Кодекс</span>
@@ -1817,7 +1817,7 @@ export function ChatHeader({
             onClick={onOpenXRay}
             title="Открыть контекст"
             aria-label="Контекст"
-            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[11.5px] font-mono text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-input-bg)] hover:border-accent/40 text-[11.5px] font-mono text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
             <Activity className="w-[13px] h-[13px]" strokeWidth={1.7} />
             <span className="hidden sm:inline">

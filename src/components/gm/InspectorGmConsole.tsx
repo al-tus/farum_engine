@@ -34,7 +34,7 @@ import {
   InspectorSectionHeader,
   InspectorTabs,
 } from "../inspector";
-import { SecretField, Toggle } from "../ui";
+import { SecretField, SegmentedControl, Toggle } from "../ui";
 
 export type GmInspectorTab = "scene" | "codex" | "screen" | "xray";
 
@@ -745,34 +745,16 @@ export function InspectorGmConsole({
             {/* Active Cast + Quick Codex Filter */}
             <section className="px-3.5 py-3 flex-1 flex flex-col gap-[9px]">
               <div className="flex items-center justify-between gap-1.5">
-                <div className="inline-flex items-center p-[2px] rounded-[var(--radius-md)] bg-[var(--seg-track-bg)] border border-[var(--seg-track-border)] gap-0.5 shrink-0">
-                  <button
-                    type="button"
-                    aria-pressed={castFilter === "active"}
-                    onClick={() => setCastFilter("active")}
-                    className={[
-                      "relative h-[22px] px-2 rounded-[var(--radius-sm)] text-[11px] transition-colors cursor-pointer whitespace-nowrap",
-                      castFilter === "active"
-                        ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                        : "text-secondary hover:text-primary",
-                    ].join(" ")}
-                  >
-                    В сцене · {activeCastEntries.length}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={castFilter === "all"}
-                    onClick={() => setCastFilter("all")}
-                    className={[
-                      "relative h-[22px] px-2 rounded-[var(--radius-sm)] text-[11px] transition-colors cursor-pointer whitespace-nowrap",
-                      castFilter === "all"
-                        ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                        : "text-secondary hover:text-primary",
-                    ].join(" ")}
-                  >
-                    Все · {codexEntries.length}
-                  </button>
-                </div>
+                <SegmentedControl<"active" | "all">
+                  size="sm"
+                  ariaLabel="Фильтр записей Кодекса"
+                  value={castFilter}
+                  options={[
+                    { value: "active", label: `В сцене · ${activeCastEntries.length}` },
+                    { value: "all", label: `Все · ${codexEntries.length}` },
+                  ]}
+                  onChange={setCastFilter}
+                />
 
                 <div className="flex items-center gap-1 shrink-0">
                   <button

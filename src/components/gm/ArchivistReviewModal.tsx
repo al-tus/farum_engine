@@ -30,7 +30,7 @@ import type {
   ArchivistPatchRecord,
   WorldStatePatch,
 } from "../../types";
-import { SecretField, TextArea } from "../ui";
+import { Checkbox, SecretField, SegmentedControl, TextArea } from "../ui";
 
 interface ArchivistReviewModalProps {
   isOpen: boolean;
@@ -143,7 +143,7 @@ function MobileCheckbox({ checked }: { checked: boolean }) {
       className={[
         "w-[22px] h-[22px] rounded-[7px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors",
         checked
-          ? "bg-[#DB5A42] border-[#DB5A42] text-white"
+          ? "bg-accent border-accent text-on-accent"
           : "bg-[#0A0A0A] border-[#3A3A3A] text-transparent",
       ].join(" ")}
     >
@@ -480,7 +480,7 @@ export function ArchivistReviewModal({
         <header className="h-[56px] px-4 border-b border-[#1F1F1F] flex items-center justify-between gap-2 shrink-0 bg-[#0A0A0A]">
           <div className="flex items-center gap-2.5 min-w-0">
             <Archive
-              className="w-[18px] h-[18px] text-[#DB5A42] shrink-0"
+              className="w-[18px] h-[18px] text-accent shrink-0"
               strokeWidth={2}
             />
             <span className="text-[16px] font-bold text-[#F5F5F5] truncate">
@@ -510,7 +510,7 @@ export function ArchivistReviewModal({
                   className={[
                     "h-8 px-3 rounded-full border text-[12px] font-mono font-semibold shrink-0 cursor-pointer",
                     isTabActive
-                      ? "bg-[#231614] border-[#DB5A42]/45 text-[#F07A62]"
+                      ? "bg-accent-surface border-accent/45 text-accent"
                       : "bg-[#141414] border-[#262626] text-[#A3A3A3]",
                   ].join(" ")}
                 >
@@ -547,14 +547,14 @@ export function ArchivistReviewModal({
                     value={summaryDraft}
                     disabled={!includeSummary}
                     onChange={(e) => setSummaryDraft(e.target.value)}
-                    className="w-full rounded-[14px] bg-[#0A0A0A] border border-[#262626] focus:border-[#DB5A42] px-3 py-2.5 text-[16px] leading-[1.45] text-[#F5F5F5] focus:outline-none disabled:opacity-45 resize-y"
+                    className="w-full rounded-[14px] bg-[#0A0A0A] border border-[#262626] focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-[#F5F5F5] focus:outline-none disabled:opacity-45 resize-y"
                   />
                 </section>
               )}
 
               {/* GM Scratchpad Append */}
               {p.gmScratchpadAppend?.trim() && (
-                <section className="rounded-[20px] bg-[#141414] border border-[#DB5A42]/40 p-3.5 space-y-2.5">
+                <section className="rounded-[20px] bg-[#141414] border border-accent/40 p-3.5 space-y-2.5">
                   <button
                     type="button"
                     onClick={() => setIncludeScratchpad((v) => !v)}
@@ -563,10 +563,10 @@ export function ArchivistReviewModal({
                     <span className="flex items-center gap-2.5 min-w-0">
                       <MobileCheckbox checked={includeScratchpad} />
                       <ShieldAlert
-                        className="w-4 h-4 text-[#F07A62] shrink-0"
+                        className="w-4 h-4 text-accent shrink-0"
                         strokeWidth={1.8}
                       />
-                      <span className="text-[13px] font-semibold text-[#F07A62] truncate">
+                      <span className="text-[13px] font-semibold text-accent truncate">
                         Заметка в Ширму ГМа
                       </span>
                     </span>
@@ -591,7 +591,7 @@ export function ArchivistReviewModal({
                 <section className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5">
                   <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
                     <Compass
-                      className="w-3.5 h-3.5 text-[#DB5A42]"
+                      className="w-3.5 h-3.5 text-accent"
                       strokeWidth={2}
                     />
                     <span>Состояние мира</span>
@@ -725,7 +725,7 @@ export function ArchivistReviewModal({
                           checked={Boolean(wsChecks.removeInv[idx])}
                         />
                         <div className="text-[13.5px] leading-[1.4] min-w-0">
-                          <span className="text-[#F07A62] font-medium">
+                          <span className="text-accent font-medium">
                             − Инвентарь:{" "}
                           </span>
                           <span className="text-[#F5F5F5]">{item}</span>
@@ -779,7 +779,7 @@ export function ArchivistReviewModal({
                           checked={Boolean(wsChecks.removeQuests[idx])}
                         />
                         <div className="text-[13.5px] leading-[1.4] min-w-0">
-                          <span className="text-[#F07A62] font-medium">
+                          <span className="text-accent font-medium">
                             − Цель:{" "}
                           </span>
                           <span className="text-[#F5F5F5]">{q}</span>
@@ -795,7 +795,7 @@ export function ArchivistReviewModal({
                 <section className="space-y-2.5">
                   <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
                     <UserPlus
-                      className="w-3.5 h-3.5 text-[#DB5A42]"
+                      className="w-3.5 h-3.5 text-accent"
                       strokeWidth={2}
                     />
                     <span>Новые карточки ({p.newEntries.length})</span>
@@ -832,7 +832,7 @@ export function ArchivistReviewModal({
                               {entry.name}
                             </span>
                           </div>
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#231614] border border-[#DB5A42]/35 text-[#F07A62] text-[11px] font-semibold shrink-0">
+                          <span className="px-2.5 py-0.5 rounded-full bg-accent-surface border border-accent/35 text-accent text-[11px] font-semibold shrink-0">
                             {getCodexEntryTypeLabel(entry.entryType)}
                           </span>
                         </button>
@@ -894,7 +894,7 @@ export function ArchivistReviewModal({
                 <section className="space-y-2.5">
                   <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
                     <Sparkles
-                      className="w-3.5 h-3.5 text-[#DB5A42]"
+                      className="w-3.5 h-3.5 text-accent"
                       strokeWidth={2}
                     />
                     <span>Обновления карточек ({p.entryUpdates.length})</span>
@@ -948,7 +948,7 @@ export function ArchivistReviewModal({
                               {targetName}
                             </span>
                           </div>
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#231614] border border-[#DB5A42]/35 text-[#F07A62] text-[11px] font-semibold shrink-0">
+                          <span className="px-2.5 py-0.5 rounded-full bg-accent-surface border border-accent/35 text-accent text-[11px] font-semibold shrink-0">
                             {badgeText}
                           </span>
                         </button>
@@ -1038,7 +1038,7 @@ export function ArchivistReviewModal({
                 <section className="space-y-2">
                   <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
                     <Link2
-                      className="w-3.5 h-3.5 text-[#DB5A42]"
+                      className="w-3.5 h-3.5 text-accent"
                       strokeWidth={2}
                     />
                     <span>
@@ -1101,7 +1101,7 @@ export function ArchivistReviewModal({
                         <div className="min-w-0 flex-1 flex flex-col gap-1.5">
                           <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#F5F5F5]">
                             <MessageSquareText
-                              className="w-3.5 h-3.5 text-[#F07A62] shrink-0"
+                              className="w-3.5 h-3.5 text-accent shrink-0"
                               strokeWidth={2}
                             />
                             <span className="truncate">
@@ -1186,7 +1186,7 @@ export function ArchivistReviewModal({
                     type="button"
                     disabled={isApplying || isRejecting || selectedCount === 0}
                     onClick={() => void handleApply()}
-                    className="flex-1 h-[46px] rounded-full bg-[#DB5A42] active:opacity-90 disabled:opacity-45 text-white text-[14.5px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="flex-1 h-[46px] rounded-full bg-accent active:opacity-90 disabled:opacity-45 text-on-accent text-[14.5px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
                     <Check className="w-4 h-4" strokeWidth={2.3} />
                     <span>
@@ -1236,31 +1236,18 @@ export function ArchivistReviewModal({
                   Предложения Архивариуса
                 </span>
                 {pendingPatches.length > 1 && (
-                  <div className="flex items-center gap-1 pl-2">
-                    {pendingPatches.map((rec, idx) => {
-                      const isTabActive = rec.id === activePatch?.id;
-                      return (
-                        <button
-                          key={rec.id}
-                          type="button"
-                          onClick={() => setActivePatchId(rec.id)}
-                          className={[
-                            "relative px-2 py-0.5 rounded-[4px] text-[11px] font-mono cursor-pointer",
-                            isTabActive
-                              ? "text-accent"
-                              : "bg-canvas border border-hairline text-muted hover:text-primary",
-                          ].join(" ")}
-                        >
-                          {isTabActive && (
-                            <span
-                              aria-hidden="true"
-                              className="absolute inset-0 rounded-[4px] bg-accent-subtle border border-accent/40 pointer-events-none"
-                            />
-                          )}
-                          <span className="relative z-10">#{idx + 1}</span>
-                        </button>
-                      );
-                    })}
+                  <div className="pl-2">
+                    <SegmentedControl<string>
+                      size="sm"
+                      accentActive
+                      ariaLabel="Выбор патча Архивариуса"
+                      value={activePatch?.id ?? ""}
+                      options={pendingPatches.map((rec, idx) => ({
+                        value: rec.id,
+                        label: `#${idx + 1}`,
+                      }))}
+                      onChange={setActivePatchId}
+                    />
                   </div>
                 )}
               </div>
@@ -1313,11 +1300,9 @@ export function ArchivistReviewModal({
               {p.sceneSummary && (
                 <section className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-2.5">
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={includeSummary}
-                      onChange={(e) => setIncludeSummary(e.target.checked)}
-                      className="accent-[var(--accent)]"
+                      onChange={setIncludeSummary}
                     />
                     <span className="text-[12px] font-medium text-muted">
                       Сводка сцены
@@ -1340,11 +1325,9 @@ export function ArchivistReviewModal({
                 <section className="rounded-[var(--radius-md)] border border-accent/40 bg-recessed p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={includeScratchpad}
-                        onChange={(e) => setIncludeScratchpad(e.target.checked)}
-                        className="accent-[var(--accent)]"
+                        onChange={setIncludeScratchpad}
                       />
                       <ShieldAlert className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                       <span className="text-[12px] font-medium text-accent">
@@ -1386,16 +1369,14 @@ export function ArchivistReviewModal({
                     <div className="space-y-1.5 text-[12.5px]">
                       {ws.currentLocationName?.trim() && (
                         <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline cursor-pointer">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={wsChecks.location}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setWsChecks((prev) => ({
                                 ...prev,
-                                location: e.target.checked,
+                                location: checked,
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
                           <span className="text-muted">Локация:</span>
                           <span className="text-primary font-medium">
@@ -1405,16 +1386,14 @@ export function ArchivistReviewModal({
                       )}
                       {ws.dateLabel?.trim() && (
                         <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline cursor-pointer">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={wsChecks.dateLabel}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setWsChecks((prev) => ({
                                 ...prev,
-                                dateLabel: e.target.checked,
+                                dateLabel: checked,
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
                           <span className="text-muted">Дата:</span>
                           <span className="text-primary">{ws.dateLabel}</span>
@@ -1422,16 +1401,14 @@ export function ArchivistReviewModal({
                       )}
                       {ws.timeOfDay?.trim() && (
                         <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline cursor-pointer">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={wsChecks.timeOfDay}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setWsChecks((prev) => ({
                                 ...prev,
-                                timeOfDay: e.target.checked,
+                                timeOfDay: checked,
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
                           <span className="text-muted">Время суток:</span>
                           <span className="text-primary">{ws.timeOfDay}</span>
@@ -1439,16 +1416,14 @@ export function ArchivistReviewModal({
                       )}
                       {ws.protagonistStatus?.trim() && (
                         <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline cursor-pointer">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={wsChecks.protagonistStatus}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setWsChecks((prev) => ({
                                 ...prev,
-                                protagonistStatus: e.target.checked,
+                                protagonistStatus: checked,
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
                           <span className="text-muted">Состояние героя:</span>
                           <span className="text-primary">
@@ -1461,16 +1436,14 @@ export function ArchivistReviewModal({
                           key={`add-inv-${idx}`}
                           className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline cursor-pointer"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={Boolean(wsChecks.addInv[idx])}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setWsChecks((prev) => ({
                                 ...prev,
-                                addInv: { ...prev.addInv, [idx]: e.target.checked },
+                                addInv: { ...prev.addInv, [idx]: checked },
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
                           <span className="text-emerald-400 text-[12px] font-medium">
                             + Инвентарь:
@@ -1483,21 +1456,19 @@ export function ArchivistReviewModal({
                           key={`rem-inv-${idx}`}
                           className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline cursor-pointer"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={Boolean(wsChecks.removeInv[idx])}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setWsChecks((prev) => ({
                                 ...prev,
                                 removeInv: {
                                   ...prev.removeInv,
-                                  [idx]: e.target.checked,
+                                  [idx]: checked,
                                 },
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
-                          <span className="text-accent text-[12px] font-medium">
+                          <span className="text-danger text-[12px] font-medium">
                             − Инвентарь:
                           </span>
                           <span className="text-primary">{item}</span>
@@ -1508,19 +1479,17 @@ export function ArchivistReviewModal({
                           key={`add-q-${idx}`}
                           className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline cursor-pointer"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={Boolean(wsChecks.addQuests[idx])}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setWsChecks((prev) => ({
                                 ...prev,
                                 addQuests: {
                                   ...prev.addQuests,
-                                  [idx]: e.target.checked,
+                                  [idx]: checked,
                                 },
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
                           <span className="text-emerald-400 text-[12px] font-medium">
                             + Цель:
@@ -1533,21 +1502,19 @@ export function ArchivistReviewModal({
                           key={`rem-q-${idx}`}
                           className="flex items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline cursor-pointer"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={Boolean(wsChecks.removeQuests[idx])}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setWsChecks((prev) => ({
                                 ...prev,
                                 removeQuests: {
                                   ...prev.removeQuests,
-                                  [idx]: e.target.checked,
+                                  [idx]: checked,
                                 },
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
-                          <span className="text-accent text-[12px] font-medium">
+                          <span className="text-danger text-[12px] font-medium">
                             − Цель:
                           </span>
                           <span className="text-primary">{q}</span>
@@ -1581,16 +1548,14 @@ export function ArchivistReviewModal({
                         >
                           <label className="flex items-center justify-between gap-2 cursor-pointer">
                             <div className="flex items-center gap-2 min-w-0">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 checked={Boolean(newEntryChecks[idx])}
-                                onChange={(e) =>
+                                onChange={(checked) =>
                                   setNewEntryChecks((prev) => ({
                                     ...prev,
-                                    [idx]: e.target.checked,
+                                    [idx]: checked,
                                   }))
                                 }
-                                className="accent-[var(--accent)]"
                               />
                               <span className="px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-[11px] font-medium text-accent">
                                 {getCodexEntryTypeLabel(entry.entryType)}
@@ -1727,16 +1692,14 @@ export function ArchivistReviewModal({
                           className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-3.5 space-y-2"
                         >
                           <label className="flex items-center gap-2 cursor-pointer">
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               checked={Boolean(updateChecks[idx])}
-                              onChange={(e) =>
+                              onChange={(checked) =>
                                 setUpdateChecks((prev) => ({
                                   ...prev,
-                                  [idx]: e.target.checked,
+                                  [idx]: checked,
                                 }))
                               }
-                              className="accent-[var(--accent)]"
                             />
                             <span className="text-[13px] font-medium text-primary">
                               {targetName}
@@ -1892,16 +1855,14 @@ export function ArchivistReviewModal({
                           key={`lnk-${idx}`}
                           className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-sm)] bg-recessed border border-hairline cursor-pointer"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={Boolean(linkChecks[idx])}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setLinkChecks((prev) => ({
                                 ...prev,
-                                [idx]: e.target.checked,
+                                [idx]: checked,
                               }))
                             }
-                            className="accent-[var(--accent)]"
                           />
                           <MapPin className="w-3.5 h-3.5 text-muted shrink-0" />
                           <span className="text-primary">
@@ -1930,16 +1891,15 @@ export function ArchivistReviewModal({
                           key={`enc-${idx}`}
                           className="flex items-start gap-2 px-3 py-2 rounded-[var(--radius-sm)] bg-recessed border border-hairline cursor-pointer"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={Boolean(encounterChecks[idx])}
-                            onChange={(e) =>
+                            onChange={(checked) =>
                               setEncounterChecks((prev) => ({
                                 ...prev,
-                                [idx]: e.target.checked,
+                                [idx]: checked,
                               }))
                             }
-                            className="mt-0.5 accent-[var(--accent)]"
+                            className="mt-0.5"
                           />
                           <MessageSquareText className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
                           <div className="text-primary space-y-0.5 min-w-0">
@@ -2029,7 +1989,7 @@ export function ArchivistReviewModal({
               type="button"
               disabled={isApplying || isRejecting || selectedCount === 0}
               onClick={() => void handleApply()}
-              className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-white text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
+              className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
             >
               <Check className="w-3.5 h-3.5" strokeWidth={1.8} />
               <span>

@@ -1012,6 +1012,7 @@ export function CodexModal({
                       <button
                         key={tab.id}
                         type="button"
+                        aria-pressed={isActive}
                         onClick={() => setCategoryFilter(tab.id)}
                         className={[
                           "relative px-2 py-0.5 rounded-[4px] text-[11px] transition-colors duration-150 cursor-pointer",
@@ -1166,49 +1167,17 @@ export function CodexModal({
                 )}
 
                 {draft?.id && draft.entryType === "location" && (
-                <div className="inline-flex rounded-[var(--radius-sm)] border border-hairline bg-recessed p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setLocationTab("dossier")}
-                    className={[
-                      "relative px-2.5 py-0.5 rounded-[4px] text-[11.5px] transition-colors duration-150 cursor-pointer",
-                      locationTab === "dossier"
-                        ? "text-primary font-medium"
-                        : "text-muted hover:text-primary",
-                    ].join(" ")}
-                  >
-                    {locationTab === "dossier" && (
-                      <motion.span
-                        layoutId="codex-location-tab"
-                        transition={SPRING_TAB}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-[4px] bg-elevated pointer-events-none"
-                      />
-                    )}
-                    <span className="relative z-10">Досье локации</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLocationTab("edit")}
-                    className={[
-                      "relative px-2.5 py-0.5 rounded-[4px] text-[11.5px] transition-colors duration-150 cursor-pointer",
-                      locationTab === "edit"
-                        ? "text-primary font-medium"
-                        : "text-muted hover:text-primary",
-                    ].join(" ")}
-                  >
-                    {locationTab === "edit" && (
-                      <motion.span
-                        layoutId="codex-location-tab"
-                        transition={SPRING_TAB}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-[4px] bg-elevated pointer-events-none"
-                      />
-                    )}
-                    <span className="relative z-10">Паспорт</span>
-                  </button>
-                </div>
-              )}
+                  <SegmentedControl<"dossier" | "edit">
+                    size="sm"
+                    ariaLabel="Режим просмотра локации"
+                    value={locationTab}
+                    options={[
+                      { value: "dossier", label: "Досье локации" },
+                      { value: "edit", label: "Паспорт" },
+                    ]}
+                    onChange={setLocationTab}
+                  />
+                )}
 
               {draft?.entryType === "npc" && !isNpcPassportView && (
                 <button
@@ -1228,7 +1197,7 @@ export function CodexModal({
                   type="button"
                   disabled={isSaving}
                   onClick={() => void handleSave()}
-                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-white text-[12px] font-medium cursor-pointer disabled:opacity-50"
+                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {isSaving ? "Сохранение…" : "Сохранить"}
                 </button>
@@ -1667,7 +1636,7 @@ export function CodexModal({
                             }}
                             title="Убрать фото"
                             aria-label="Убрать фото"
-                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-accent hover:border-accent/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
+                            className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-danger hover:border-danger/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
                           >
                             <X className="w-3.5 h-3.5" strokeWidth={1.7} />
                           </button>

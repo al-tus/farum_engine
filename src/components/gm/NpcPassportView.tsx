@@ -181,7 +181,9 @@ export function NpcPassportView({
       .toUpperCase()
       .replace(/\s+/g, "<") || "UNKNOWN";
   const mrzLine = `ID<NPC<<${mrzName}${"<".repeat(64)}`;
-  const shortDocCode = `${entry.id.slice(0, 4).toUpperCase()}-${entry.id.slice(-2).toUpperCase()}`;
+  const shortDocCode = entry.id
+    ? `${entry.id.slice(0, 4).toUpperCase()}-${entry.id.slice(-2).toUpperCase()}`
+    : "NEW";
 
   const locationEntry = npcDynamic.currentLocationId
     ? entryById.get(npcDynamic.currentLocationId)
@@ -312,7 +314,7 @@ export function NpcPassportView({
                       }}
                       title="Убрать фото"
                       aria-label="Убрать фото"
-                      className="w-6 h-6 rounded-md bg-canvas/90 border border-hairline text-muted hover:text-accent hover:border-accent/60 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                      className="w-6 h-6 rounded-md bg-canvas/90 border border-hairline text-muted hover:text-danger hover:border-danger/50 flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
                       <X className="w-3 h-3" strokeWidth={1.7} />
                     </button>
@@ -409,7 +411,7 @@ export function NpcPassportView({
           {/* 3. Decorative MRZ strip */}
           <div
             aria-hidden="true"
-            className="px-4 pb-2.5 font-mono text-[9.5px] tracking-[0.22em] text-muted/20 select-none overflow-hidden whitespace-nowrap"
+            className="px-4 pb-2.5 font-mono text-[9.5px] tracking-[0.22em] text-muted/35 select-none overflow-hidden whitespace-nowrap"
           >
             {mrzLine}
           </div>

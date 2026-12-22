@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Activity, Check, ChevronRight, RefreshCw } from "lucide-react";
+import { Activity, ChevronRight, RefreshCw } from "lucide-react";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import type { ContextPreview, ContextPreviewBlock } from "../../types";
+import { Checkbox } from "../ui";
 import { InspectorSectionHeader } from "./InspectorSectionHeader";
 
 export interface InspectorXRaySpoilerShield {
@@ -179,29 +180,17 @@ export function InspectorContextXRay({
 
         {spoilerShield && (
           <div className="pt-2 border-t border-[var(--inspector-divider)] flex items-center justify-between gap-2">
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={spoilerShield.enabled}
-              onClick={spoilerShield.onToggle}
+            <label
               title="Скрывать [GM SECRET] и блок За ширмой Мастера"
               className="text-[11px] text-[var(--inspector-ink-muted)] hover:text-[var(--inspector-ink)] inline-flex items-center gap-1.5 transition-colors cursor-pointer select-none"
             >
-              <span
-                aria-hidden="true"
-                className={[
-                  "w-3.5 h-3.5 rounded-[var(--radius-sm)] border flex items-center justify-center transition-colors",
-                  spoilerShield.enabled
-                    ? "bg-accent border-accent text-on-accent"
-                    : "bg-[var(--inspector-input-bg)] border-[var(--inspector-border)]",
-                ].join(" ")}
-              >
-                {spoilerShield.enabled && (
-                  <Check className="w-2.5 h-2.5" strokeWidth={2.6} />
-                )}
-              </span>
+              <Checkbox
+                size="sm"
+                checked={spoilerShield.enabled}
+                onChange={spoilerShield.onToggle}
+              />
               <span>Скрыть секреты</span>
-            </button>
+            </label>
           </div>
         )}
       </div>

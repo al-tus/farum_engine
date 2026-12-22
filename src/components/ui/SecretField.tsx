@@ -248,7 +248,7 @@ export function SecretField({
                     setIsConfirmOpen(false);
                     setIsRevealed(true);
                   }}
-                  className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-white text-[12px] font-medium cursor-pointer"
+                  className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold cursor-pointer"
                 >
                   Открыть секрет
                 </button>
