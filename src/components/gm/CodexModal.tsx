@@ -39,7 +39,10 @@ import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
 import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
-import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
+import {
+  CODEX_RELATION_LABELS,
+  getCodexEntryTypeLabel,
+} from "../../lib/codexLabels";
 import { applyMessageMacros } from "../../lib/macros";
 import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import {
@@ -1568,7 +1571,7 @@ export function CodexModal({
                               {item.entry.name}
                             </div>
                             <div className="text-[11px] text-muted truncate">
-                              {item.entry.entryType}
+                              {getCodexEntryTypeLabel(item.entry.entryType)}
                               {item.linkNote
                                 ? ` · ${resolveDisplayMacro(item.linkNote, item.entry.name)}`
                                 : ""}
@@ -2147,6 +2150,12 @@ export function CodexModal({
                             }
                             placeholder="В строю / ранен / скрывается…"
                           />
+                          <p className="text-[11px] text-muted leading-snug">
+                            {(npcDynamic.statusPersistence ?? "transient") ===
+                            "anchored"
+                              ? "Закреплённый — сохраняется между сценами, пока вы не измените его вручную."
+                              : "Моментный — автоматически сбрасывается при смене сцены."}
+                          </p>
                           {(npcDynamic.statusPersistence ?? "transient") ===
                             "transient" &&
                             npcDynamic.statusStale &&
@@ -2662,7 +2671,7 @@ export function CodexModal({
                           <option value="">Связать с…</option>
                           {availableLinkTargets.map((t) => (
                             <option key={t.id} value={t.id}>
-                              {t.name} ({t.entryType})
+                              {t.name} ({getCodexEntryTypeLabel(t.entryType)})
                             </option>
                           ))}
                         </select>

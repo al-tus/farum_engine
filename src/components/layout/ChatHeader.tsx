@@ -753,7 +753,7 @@ export function ChatHeader({
                       <span className="block text-[12.5px] text-[#8E8E93] font-mono">
                         {hasContextPreview
                           ? `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} токенов`
-                          : "X-Ray собранного контекста"}
+                          : "Состав собранного контекста"}
                       </span>
                     </span>
                   </button>
@@ -1102,7 +1102,7 @@ export function ChatHeader({
                       <span className="block text-[12.5px] text-[#8E8E93] font-mono">
                         {hasContextPreview
                           ? `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} токенов`
-                          : "X-Ray контекста модели"}
+                          : "Состав контекста модели"}
                       </span>
                     </span>
                   </button>
@@ -1815,8 +1815,8 @@ export function ChatHeader({
           <button
             type="button"
             onClick={onOpenXRay}
-            title="Открыть Context X-Ray"
-            aria-label="Context X-Ray"
+            title="Открыть контекст"
+            aria-label="Контекст"
             className="h-8 sm:h-[30px] px-2 sm:px-2.5 rounded-[7px] border border-hairline bg-[#121215] hover:border-accent/40 text-[11.5px] font-mono text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
             <Activity className="w-[13px] h-[13px]" strokeWidth={1.7} />

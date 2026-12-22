@@ -30,6 +30,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { useTts } from "../../context/TtsContext";
 import { useCanHover } from "../../hooks/useCanHover";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
+import { formatRussianTurns } from "../../lib/codexLabels";
 import { copyTextToClipboard } from "../../lib/clipboard";
 import { detectUnsupportedSampler } from "../../lib/errorRecovery";
 import { formatShortTime } from "../../lib/format";
@@ -554,7 +555,7 @@ function SceneDivider({
                   : "bg-[#121215] border-hairline text-secondary hover:text-primary",
             ].join(" ")}
           >
-            <span>Сводка</span>
+            <span>Текст сводки</span>
             {!showSummaryCard && hasSavedSummary && (
               <span
                 aria-hidden="true"
@@ -1253,8 +1254,8 @@ export function ChatFeed() {
             <button
               type="button"
               onClick={() => void toggleFlag(message, "pinned")}
-              aria-label="Закрепить в контексте (Pin)"
-              title={isPinned ? "Открепить" : "Закрепить (Pin)"}
+              aria-label="Закрепить в контексте"
+              title={isPinned ? "Открепить" : "Закрепить в контексте"}
               className={[
                 touchMode ? "w-8 h-8" : "w-7 h-7",
                 "rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
@@ -1269,8 +1270,8 @@ export function ChatFeed() {
             <button
               type="button"
               onClick={() => void toggleFlag(message, "muted")}
-              aria-label="Исключить из контекста (Mute)"
-              title={isMuted ? "Вернуть в контекст" : "Исключить (Mute)"}
+              aria-label="Исключить из контекста"
+              title={isMuted ? "Вернуть в контекст" : "Исключить из контекста"}
               className={[
                 touchMode ? "w-8 h-8" : "w-7 h-7",
                 "rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
@@ -1518,13 +1519,13 @@ export function ChatFeed() {
 
             {isPinned && (
               <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-mono">
-                Pinned
+                Закреплено
               </span>
             )}
 
             {isMuted && (
               <span className="px-1.5 py-0.5 rounded-[4px] bg-elevated border border-hairline text-muted text-[10.5px] font-mono">
-                Muted
+                Исключено
               </span>
             )}
 
@@ -1532,7 +1533,7 @@ export function ChatFeed() {
               <span className="px-1.5 py-0.5 rounded-[4px] bg-recessed border border-hairline text-muted text-[10.5px] font-mono">
                 {isOocExpired
                   ? "OOC · истёк"
-                  : `OOC · осталось ${message.oocTtl} ход.`}
+                  : `OOC · ещё ${formatRussianTurns(message.oocTtl ?? 0)}`}
               </span>
             )}
 
@@ -1702,7 +1703,7 @@ export function ChatFeed() {
             )}
             {!isCompact && showTokenCount && !isStreamingThis && hasVisibleContent && (
               <div className="mt-2 text-[11px] font-mono text-muted">
-                ~{message.tokenCount ?? estimateTokens(displayContent)} tok
+                ~{message.tokenCount ?? estimateTokens(displayContent)} ток.
               </div>
             )}
           </>

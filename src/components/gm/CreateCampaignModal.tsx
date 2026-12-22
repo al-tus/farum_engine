@@ -244,7 +244,7 @@ export function CreateCampaignModal({
                         pendingAiImportPlan.links.filter((l) => l.included)
                           .length > 0 &&
                           `${pendingAiImportPlan.links.filter((l) => l.included).length} связ.`,
-                        pendingAiImportPlan.worldState?.included && "HUD",
+                        pendingAiImportPlan.worldState?.included && "Состояние мира",
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -555,7 +555,7 @@ export function CreateCampaignModal({
                     </span>
                     {promptTokenEstimate > 0 && (
                       <span className="text-[11px] font-mono text-[#6c6c73]">
-                        ~{promptTokenEstimate} tok
+                        ~{promptTokenEstimate} ток.
                       </span>
                     )}
                   </div>
@@ -701,7 +701,7 @@ export function CreateCampaignModal({
                           pendingAiImportPlan.links.filter((l) => l.included)
                             .length > 0 &&
                             `${pendingAiImportPlan.links.filter((l) => l.included).length} связ.`,
-                          pendingAiImportPlan.worldState?.included && "HUD",
+                          pendingAiImportPlan.worldState?.included && "Состояние мира",
                         ]
                           .filter(Boolean)
                           .join(" · ")}

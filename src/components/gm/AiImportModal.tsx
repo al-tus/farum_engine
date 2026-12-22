@@ -38,6 +38,7 @@ import {
   copyTextToClipboard,
   readTextFromClipboard,
 } from "../../lib/clipboard";
+import { getCodexEntryTypeLabel } from "../../lib/codexLabels";
 import { ACCEPT_AI_IMPORT } from "../../lib/fileAccept";
 import {
   parseAiImportInput,
@@ -101,14 +102,6 @@ const CODEX_MODE_OPTIONS: ModeOption[] = [
 ];
 
 type ResponseStep = "input" | "parsing" | "preview";
-
-const ENTRY_TYPE_LABELS: Record<ImportEntryType, string> = {
-  npc: "NPC",
-  location: "Локация",
-  faction: "Фракция",
-  item: "Предмет",
-  lore: "Лор",
-};
 
 function renderEntryIcon(entryType: ImportEntryType) {
   switch (entryType) {
@@ -708,7 +701,7 @@ export function AiImportModal({
                       <section className="rounded-[20px] bg-[#141414] p-4 flex items-center justify-between gap-3">
                         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                           <span className="text-[15px] font-semibold text-[#F2F2F2]">
-                            Стартовое состояние мира (HUD)
+                            Стартовое состояние мира
                           </span>
                           <span className="text-[13px] text-[#9A9AA0] truncate">
                             {[
@@ -753,7 +746,7 @@ export function AiImportModal({
                                         {entity.name}
                                       </span>
                                       <span className="px-1.5 py-0.5 rounded-[6px] bg-[#222222] text-[11px] text-[#9A9AA0] shrink-0">
-                                        {ENTRY_TYPE_LABELS[entity.entryType]}
+                                        {getCodexEntryTypeLabel(entity.entryType)}
                                       </span>
                                     </div>
                                     {subtitle && (
@@ -1631,7 +1624,7 @@ export function AiImportModal({
                                   className="w-3.5 h-3.5 text-accent shrink-0"
                                   strokeWidth={1.6}
                                 />
-                                <span>Состояние мира (HUD)</span>
+                                <span>Состояние мира</span>
                               </div>
                               <p className="text-[11px] text-secondary break-words">
                                 {[
@@ -1683,7 +1676,7 @@ export function AiImportModal({
                                           {entity.name}
                                         </span>
                                         <span className="px-1.5 py-0.5 rounded-full border border-hairline bg-[#141417] text-[10px] font-mono text-secondary">
-                                          {ENTRY_TYPE_LABELS[entity.entryType]}
+                                          {getCodexEntryTypeLabel(entity.entryType)}
                                         </span>
                                         {hasSecret && (
                                           <span
@@ -1814,7 +1807,7 @@ export function AiImportModal({
                       {selectedCountSummary.links > 0
                         ? ` · ${selectedCountSummary.links} связ.`
                         : ""}
-                      {selectedCountSummary.worldState ? " · HUD" : ""}
+                      {selectedCountSummary.worldState ? " · Состояние мира" : ""}
                       {selectedCountSummary.campaign ? " · поля кампании" : ""}
                     </span>
                     <button

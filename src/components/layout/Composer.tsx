@@ -21,6 +21,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "../../context/SettingsContext";
 import { useCanHover } from "../../hooks/useCanHover";
 import { useBackHandler } from "../../lib/backHandler";
+import { formatRussianTurns } from "../../lib/codexLabels";
 import { FADE_CRISP, SPRING_POP, SPRING_TACTILE } from "../../lib/motion";
 import { isAndroidPlatform } from "../../lib/platform";
 import type { MessageContextFlag, ReplySuggestion } from "../../types";
@@ -244,7 +245,7 @@ export function Composer({
   const hintText = isGenerating
     ? "Идёт генерация ответа…"
     : isOocActive
-      ? `OOC-режим активен · сообщение учтётся на ${defaultOocTtl} ход.`
+      ? `OOC-режим активен · сообщение учтётся на ${formatRussianTurns(defaultOocTtl)}`
       : sendShortcut === "enter"
         ? "Enter — отправить · Shift+Enter — новая строка"
         : "Ctrl+Enter — отправить · Enter — новая строка";

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
+import { getCodexEntryTypeLabel } from "../../lib/codexLabels";
 import { applyMessageMacros } from "../../lib/macros";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import {
@@ -55,15 +56,6 @@ const TABS: { id: "scene" | "screen" | "xray"; label: string }[] = [
   { id: "screen", label: "Ширма" },
   { id: "xray", label: "Контекст" },
 ];
-
-const ENTRY_TYPE_RU: Record<CodexEntryType, string> = {
-  npc: "Персонаж",
-  location: "Локация",
-  faction: "Фракция",
-  lore: "Лор",
-  item: "Предмет",
-  other: "Другое",
-};
 
 const SECRET_TOKEN = "__FATUM_SECRET_PLACEHOLDER__";
 
@@ -974,8 +966,9 @@ export function InspectorGmConsole({
                     const effectiveStatus = npcDyn
                       ? formatEffectiveNpcStatus(npcDyn)
                       : "";
-                    const typeLabel =
-                      ENTRY_TYPE_RU[entry.entryType] ?? entry.entryType;
+                    const typeLabel = getCodexEntryTypeLabel(
+                      entry.entryType
+                    );
                     const isPinnedAlways = entry.alwaysInclude;
                     const isCurrentLocOnly =
                       !isPinnedAlways &&
@@ -1210,7 +1203,7 @@ export function InspectorGmConsole({
                             className="min-w-0 cursor-pointer"
                           >
                             <span className="block text-[12.5px] text-primary">
-                              TTL OOC (ходов)
+                              Срок OOC-заметок (ходов)
                             </span>
                             <span className="block text-[10.5px] text-secondary leading-snug mt-0.5">
                               Сколько ходов OOC-заметки держатся в контексте

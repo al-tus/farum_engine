@@ -19,6 +19,7 @@ import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { useBackHandler } from "../../lib/backHandler";
 import {
   formatStatusPersistenceLabel,
+  getCodexEntryTypeLabel,
   getCodexFieldLabel,
   getCodexRelationLabel,
 } from "../../lib/codexLabels";
@@ -35,14 +36,6 @@ interface ArchivistReviewModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const ENTRY_TYPE_LABEL: Record<string, string> = {
-  npc: "NPC",
-  location: "Локация",
-  faction: "Фракция",
-  item: "Предмет",
-  lore: "Лор",
-};
 
 interface TraitDisplayRow {
   key: string;
@@ -581,6 +574,10 @@ export function ArchivistReviewModal({
                       Вслепую
                     </span>
                   </button>
+                  <p className="text-[11.5px] text-[#8E8E93] leading-snug">
+                    Можно применить вслепую — заметка попадёт в Ширму без
+                    раскрытия спойлера.
+                  </p>
                   <SecretField
                     readOnly
                     value={p.gmScratchpadAppend}
@@ -836,7 +833,7 @@ export function ArchivistReviewModal({
                             </span>
                           </div>
                           <span className="px-2.5 py-0.5 rounded-full bg-[#231614] border border-[#DB5A42]/35 text-[#F07A62] text-[11px] font-semibold shrink-0">
-                            {ENTRY_TYPE_LABEL[entry.entryType] ?? entry.entryType}
+                            {getCodexEntryTypeLabel(entry.entryType)}
                           </span>
                         </button>
 
@@ -1358,6 +1355,10 @@ export function ArchivistReviewModal({
                       Можно одобрить вслепую
                     </span>
                   </div>
+                  <p className="text-[11px] text-muted leading-snug">
+                    Оставьте галочку, чтобы добавить заметку в Ширму без
+                    раскрытия спойлера.
+                  </p>
                   <SecretField
                     readOnly
                     value={p.gmScratchpadAppend}
@@ -1592,8 +1593,7 @@ export function ArchivistReviewModal({
                                 className="accent-[var(--accent)]"
                               />
                               <span className="px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-[11px] font-medium text-accent">
-                                {ENTRY_TYPE_LABEL[entry.entryType] ??
-                                  entry.entryType}
+                                {getCodexEntryTypeLabel(entry.entryType)}
                               </span>
                               <span className="text-[13.5px] font-medium text-primary truncate">
                                 {entry.name}

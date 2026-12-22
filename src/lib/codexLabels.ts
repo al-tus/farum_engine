@@ -1,3 +1,12 @@
+export const ENTRY_TYPE_LABELS_RU: Record<string, string> = {
+  npc: "Персонаж",
+  location: "Локация",
+  faction: "Фракция",
+  item: "Предмет",
+  lore: "Лор",
+  other: "Другое",
+};
+
 export const CODEX_FIELD_LABELS: Record<string, string> = {
   age: "Возраст",
   appearance: "Внешность",
@@ -65,6 +74,26 @@ export function getCodexFieldLabel(key: string): string {
 
 export function getCodexRelationLabel(relationType: string): string {
   return CODEX_RELATION_LABELS[relationType] ?? humanizeFallbackKey(relationType);
+}
+
+export function getCodexEntryTypeLabel(entryType: string): string {
+  return ENTRY_TYPE_LABELS_RU[entryType] ?? humanizeFallbackKey(entryType);
+}
+
+export function formatRussianTurns(count: number): string {
+  const n = Math.abs(Math.trunc(count));
+  const mod100 = n % 100;
+  const mod10 = n % 10;
+  if (mod100 >= 11 && mod100 <= 14) {
+    return `${count} ходов`;
+  }
+  if (mod10 === 1) {
+    return `${count} ход`;
+  }
+  if (mod10 >= 2 && mod10 <= 4) {
+    return `${count} хода`;
+  }
+  return `${count} ходов`;
 }
 
 export function formatStatusPersistenceLabel(value: unknown): string {
