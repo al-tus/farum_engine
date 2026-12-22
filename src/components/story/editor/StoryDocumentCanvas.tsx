@@ -6,11 +6,15 @@ import {
   Check,
   ChevronDown,
   Eye,
+  EyeOff,
   FileText,
   Loader2,
+  MoreHorizontal,
+  PanelRight,
   Pencil,
   Plus,
   Sparkles,
+  Trash2,
   Undo2,
 } from "lucide-react";
 import { useChat } from "../../../context/ChatContext";
@@ -28,7 +32,7 @@ import type {
   StoryTurnMode,
 } from "../../../types";
 import { MobileBottomSheet } from "../../mobile";
-import { SegmentedControl, TextArea } from "../../ui";
+import { TextArea } from "../../ui";
 import { getAiSpanBounds } from "./AiSpanMark";
 import { STREAMING_OVERLAY_KEY } from "./StreamingOverlayPlugin";
 import {
@@ -64,6 +68,7 @@ interface LastTransformAttempt {
 function ChapterHeadingBar({
   scene,
   sceneIndex,
+  canDelete,
   prevSceneTitle,
   isLocallyExpanded,
   isSummarizing,
@@ -72,10 +77,13 @@ function ChapterHeadingBar({
   onToggleLocalExpand,
   onSummarizeScene,
   onMergeWithPrevious,
+  onDeleteScene,
+  onOpenChapterInspector,
   onUpdateScene,
 }: {
   scene: Scene;
   sceneIndex: number;
+  canDelete: boolean;
   prevSceneTitle?: string;
   isLocallyExpanded: boolean;
   isSummarizing: boolean;
@@ -84,6 +92,8 @@ function ChapterHeadingBar({
   onToggleLocalExpand: () => void;
   onSummarizeScene: () => void;
   onMergeWithPrevious: () => Promise<void>;
+  onDeleteScene: () => Promise<void>;
+  onOpenChapterInspector?: () => void;
   onUpdateScene: (
     sceneId: string,
     patch: {
@@ -97,12 +107,16 @@ function ChapterHeadingBar({
   const [titleDraft, setTitleDraft] = useState(scene.title);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [isEditingSummary, setIsEditingSummary] = useState(
-    () => !scene.summary.trim()
+    () => isCompact && !scene.summary.trim()
   );
   const [isSavingSummary, setIsSavingSummary] = useState(false);
   const [summaryDraft, setSummaryDraft] = useState(scene.summary);
   const [confirmMergeOpen, setConfirmMergeOpen] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuConfirm, setMenuConfirm] = useState<"merge" | "delete" | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
 
   const hasSavedSummary = scene.summary.trim().length > 0;
   const isSummaryMode = scene.contextMode === "summary";
@@ -115,10 +129,39 @@ function ChapterHeadingBar({
 
   useEffect(() => {
     setSummaryDraft(scene.summary);
-    if (!showSummaryCard) {
-      setIsEditingSummary(!scene.summary.trim());
+    if (isCompact) {
+      if (!showSummaryCard) {
+        setIsEditingSummary(!scene.summary.trim());
+      }
+    } else if (!isSummaryMode) {
+      setIsEditingSummary(false);
     }
-  }, [scene.summary, showSummaryCard]);
+  }, [scene.summary, showSummaryCard, isCompact, isSummaryMode]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsMenuOpen(false);
+        setMenuConfirm(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsMenuOpen(false);
+        setMenuConfirm(null);
+      }
+    };
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMenuOpen]);
 
   const commitTitle = () => {
     setIsRenaming(false);
@@ -176,8 +219,22 @@ function ChapterHeadingBar({
     try {
       await onMergeWithPrevious();
       setConfirmMergeOpen(false);
+      setMenuConfirm(null);
+      setIsMenuOpen(false);
     } finally {
       setIsMerging(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await onDeleteScene();
+      setMenuConfirm(null);
+      setIsMenuOpen(false);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -483,16 +540,19 @@ function ChapterHeadingBar({
 
   const displayTitle =
     scene.title?.trim() || `Глава ${scene.orderIndex || sceneIndex + 1}`;
-  const keepControlsVisible =
-    showSummaryCard || isSummaryMode || isMutedMode || confirmMergeOpen;
+  const contextModeOptions: { value: SceneContextMode; label: string }[] = [
+    { value: "full", label: "Полностью" },
+    { value: "summary", label: "Сводка" },
+    { value: "muted", label: "Скрыто" },
+  ];
 
   return (
     <div
       className="group/chapter mb-6 space-y-3"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="pb-3 border-b border-story-border flex items-end justify-between gap-3 flex-wrap">
-        <div className="min-w-[160px] flex-1">
+      <div className="pb-3 border-b border-story-border flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           {isRenaming ? (
             <input
               type="text"
@@ -509,18 +569,18 @@ function ChapterHeadingBar({
                   setIsRenaming(false);
                 }
               }}
-              className="h-9 px-2.5 rounded-[7px] bg-story-surface border border-accent font-serif text-[22px] font-semibold text-story-ink focus:outline-none w-full max-w-[420px]"
+              className="h-9 px-2.5 rounded-[7px] bg-story-surface border border-accent font-serif text-[22px] font-semibold text-story-ink focus:outline-none w-full max-w-[460px]"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsRenaming(true)}
               title="Нажмите, чтобы переименовать главу"
-              className="group/title inline-flex items-center gap-2 font-serif text-[25px] sm:text-[27px] leading-[1.22] font-semibold tracking-[-0.02em] text-story-ink hover:text-accent transition-colors text-left max-w-full cursor-pointer"
+              className="group/title inline-flex items-baseline gap-2 font-serif text-[25px] sm:text-[27px] leading-[1.24] font-semibold tracking-[-0.02em] text-story-ink hover:text-accent transition-colors text-left max-w-full cursor-pointer"
             >
-              <span className="truncate">{displayTitle}</span>
+              <span className="[overflow-wrap:anywhere]">{displayTitle}</span>
               <Pencil
-                className="w-3.5 h-3.5 text-story-ink-muted opacity-0 group-hover/title:opacity-80 transition-opacity shrink-0"
+                className="w-3.5 h-3.5 text-story-ink-muted opacity-0 group-hover/title:opacity-80 transition-opacity shrink-0 self-center"
                 strokeWidth={1.6}
               />
             </button>
@@ -528,85 +588,227 @@ function ChapterHeadingBar({
         </div>
 
         <div
-          className={[
-            "flex items-center gap-2 flex-wrap shrink-0 transition-opacity duration-150",
-            keepControlsVisible
-              ? "opacity-100"
-              : "opacity-0 group-hover/chapter:opacity-100 focus-within:opacity-100",
-          ].join(" ")}
+          ref={menuContainerRef}
+          className="relative flex items-center gap-1.5 shrink-0 pt-1"
         >
-          <button
-            type="button"
-            onClick={handleToggleSummaryButton}
-            aria-expanded={showSummaryCard}
-            className={[
-              isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-              "rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-              showSummaryCard
-                ? "bg-accent-subtle border-accent/40 text-accent"
-                : hasSavedSummary
-                  ? "bg-story-surface border-story-border text-story-ink hover:border-white/20"
-                  : "bg-transparent border-story-border text-story-ink-muted hover:text-story-ink",
-            ].join(" ")}
-          >
-            <FileText className="w-3 h-3" strokeWidth={1.6} />
-            <span>Сводка</span>
-            {!showSummaryCard && hasSavedSummary && (
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
-              />
-            )}
-            {!isSummaryMode && (
-              <ChevronDown
-                className={[
-                  "w-3 h-3 transition-transform duration-150",
-                  showSummaryCard ? "rotate-180" : "",
-                ].join(" ")}
-                strokeWidth={1.7}
-              />
-            )}
-          </button>
-
-          <SegmentedControl<SceneContextMode>
-            ariaLabel={`Режим памяти главы ${scene.title}`}
-            value={scene.contextMode as SceneContextMode}
-            options={[
-              { value: "full", label: "Полностью" },
-              { value: "summary", label: "Сводка" },
-              { value: "muted", label: "Скрыто" },
-            ]}
-            onChange={(mode) =>
-              void onUpdateScene(scene.id, { contextMode: mode })
-            }
-          />
-
-          {sceneIndex > 0 && (
+          {(isSummaryMode || isMutedMode) && (
             <button
               type="button"
-              disabled={isMerging}
-              onClick={() => setConfirmMergeOpen((v) => !v)}
-              title="Объединить с предыдущей главой (весь текст сохранится)"
-              aria-label="Объединить с предыдущей главой"
+              onClick={() => {
+                setMenuConfirm(null);
+                setIsMenuOpen((v) => !v);
+              }}
+              title="Режим памяти соавтора"
               className={[
-                "w-7 h-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45",
-                confirmMergeOpen
-                  ? "bg-accent-subtle border-accent/50 text-accent"
-                  : "bg-transparent border-transparent hover:border-story-border text-story-ink-muted hover:text-accent",
+                "h-6 px-2 rounded-full border text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer",
+                isSummaryMode
+                  ? "bg-accent-subtle border-accent/35 text-accent"
+                  : "bg-story-surface border-story-border text-story-ink-muted hover:text-story-ink",
               ].join(" ")}
             >
-              {isMerging ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
+              {isSummaryMode ? (
+                <FileText className="w-3 h-3 shrink-0" strokeWidth={1.7} />
               ) : (
-                <ArrowUpToLine className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <EyeOff className="w-3 h-3 shrink-0" strokeWidth={1.7} />
               )}
+              <span>{isSummaryMode ? "Сводка" : "Скрыто"}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            aria-label={`Действия с главой ${displayTitle}`}
+            aria-haspopup="menu"
+            aria-expanded={isMenuOpen}
+            onClick={() => {
+              setMenuConfirm(null);
+              setIsMenuOpen((v) => !v);
+            }}
+            className={[
+              isTouchUi ? "w-8 h-8" : "w-7 h-7",
+              "rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-all duration-150 cursor-pointer",
+              isMenuOpen || isTouchUi
+                ? "opacity-100 bg-story-surface border-story-border text-story-ink"
+                : "opacity-0 group-hover/chapter:opacity-100 focus:opacity-100 border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface hover:border-story-border",
+            ].join(" ")}
+          >
+            <MoreHorizontal className="w-4 h-4" strokeWidth={1.7} />
+          </button>
+
+          <AnimatePresence>
+            {isMenuOpen && (
+              <motion.div
+                role="menu"
+                aria-label={`Меню главы ${displayTitle}`}
+                initial={{ opacity: 0, y: 4, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 3, scale: 0.97 }}
+                transition={SPRING_POP}
+                className="absolute right-0 top-full mt-1.5 w-[228px] rounded-[10px] bg-[#1A1816] border border-story-border shadow-[0_14px_32px_rgba(0,0,0,0.65)] p-1.5 space-y-0.5 z-40"
+              >
+                {menuConfirm === "merge" ? (
+                  <div className="p-2 space-y-2">
+                    <p className="text-[11.5px] leading-[1.45] text-story-ink">
+                      Объединить «{displayTitle}» с «{prevSceneTitle ?? "предыдущей главой"}»? Весь текст сохранится.
+                    </p>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isMerging}
+                        onClick={() => setMenuConfirm(null)}
+                        className="h-6 px-2 rounded-[5px] text-[11px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isMerging}
+                        onClick={() => void handleMerge()}
+                        className="h-6 px-2.5 rounded-[5px] bg-accent hover:bg-accent-hover text-[11px] font-semibold text-on-accent cursor-pointer disabled:opacity-50"
+                      >
+                        {isMerging ? "Объединение…" : "Объединить"}
+                      </button>
+                    </div>
+                  </div>
+                ) : menuConfirm === "delete" ? (
+                  <div className="p-2 space-y-2">
+                    <p className="text-[11.5px] leading-[1.45] text-story-ink">
+                      Удалить «{displayTitle}»? Текст главы будет потерян.
+                    </p>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => setMenuConfirm(null)}
+                        className="h-6 px-2 rounded-[5px] text-[11px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => void handleDelete()}
+                        className="h-6 px-2.5 rounded-[5px] bg-danger text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                      >
+                        {isDeleting ? "Удаление…" : "Удалить"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="px-2 py-1 text-[10.5px] font-medium text-story-ink-muted">
+                      Память соавтора
+                    </div>
+                    {contextModeOptions.map((opt) => {
+                      const active = scene.contextMode === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            void onUpdateScene(scene.id, { contextMode: opt.value });
+                          }}
+                          className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center justify-between gap-2 cursor-pointer text-left"
+                        >
+                          <span>{opt.label}</span>
+                          {active && (
+                            <Check
+                              className="w-3.5 h-3.5 text-accent shrink-0"
+                              strokeWidth={2.2}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+
+                    <div className="my-1 border-t border-story-border" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={isSummarizing}
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        onSummarizeScene();
+                      }}
+                      className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left disabled:opacity-50"
+                    >
+                      {isSummarizing ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-accent shrink-0" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
+                      )}
+                      <span>
+                        {isSummarizing
+                          ? "Генерация…"
+                          : hasSavedSummary
+                            ? "Обновить сводку"
+                            : "Сгенерировать сводку"}
+                      </span>
+                    </button>
+
+                    {onOpenChapterInspector && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          onOpenChapterInspector();
+                        }}
+                        className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
+                      >
+                        <PanelRight
+                          className="w-3.5 h-3.5 text-story-ink-muted shrink-0"
+                          strokeWidth={1.7}
+                        />
+                        <span>Сводка в инспекторе</span>
+                      </button>
+                    )}
+
+                    {(sceneIndex > 0 || canDelete) && (
+                      <div className="my-1 border-t border-story-border" />
+                    )}
+
+                    {sceneIndex > 0 && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => setMenuConfirm("merge")}
+                        className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
+                      >
+                        <ArrowUpToLine
+                          className="w-3.5 h-3.5 text-story-ink-muted shrink-0"
+                          strokeWidth={1.7}
+                        />
+                        <span>Объединить с предыдущей</span>
+                      </button>
+                    )}
+
+                    {canDelete && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => setMenuConfirm("delete")}
+                        className="w-full h-7 px-2 rounded-[6px] hover:bg-danger/15 text-[12px] text-danger flex items-center gap-2 cursor-pointer text-left"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
+                        <span>Удалить главу</span>
+                      </button>
+                    )}
+                  </>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
+      {/* Folded Summary card — shown on canvas ONLY when chapter is in Summary mode */}
       <AnimatePresence initial={false}>
-        {confirmMergeOpen && (
+        {isSummaryMode && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
@@ -614,71 +816,44 @@ function ChapterHeadingBar({
             transition={SPRING_COLLAPSE}
             className="overflow-hidden"
           >
-            <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2 flex items-center justify-between gap-3 flex-wrap">
-              <span className="text-[12px] text-primary/90">
-                Объединить «{scene.title}» с «{prevSceneTitle ?? "предыдущей главой"}»? Весь текст сохранится.
-              </span>
-              <div className="flex items-center gap-2 ml-auto">
-                <button
-                  type="button"
-                  disabled={isMerging}
-                  onClick={() => setConfirmMergeOpen(false)}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-muted hover:text-primary cursor-pointer"
-                >
-                  Отмена
-                </button>
-                <button
-                  type="button"
-                  disabled={isMerging}
-                  onClick={() => void handleMerge()}
-                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent cursor-pointer"
-                >
-                  {isMerging ? "Объединение…" : "Объединить"}
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Single unified Summary card (replaces duplicate folded block in Summary mode) */}
-      <AnimatePresence initial={false}>
-        {showSummaryCard && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={SPRING_COLLAPSE}
-            className="overflow-hidden"
-          >
-            <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-3 space-y-2">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[11.5px] font-medium text-muted">
-                  {isSummaryMode
-                    ? "Глава свёрнута в сводку"
-                    : "Сводка главы"}
-                </span>
-
-                <div className="flex items-center gap-2 flex-wrap shrink-0">
-                  {isEditingSummary ? (
-                    <>
+            <div className="rounded-[var(--radius-md)] bg-story-surface/75 border border-story-border px-4 py-3 space-y-2.5">
+              {isEditingSummary ? (
+                <>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11.5px] font-medium text-story-ink-muted">
+                      Сводка главы
+                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                       <button
                         type="button"
                         disabled={isSummarizing || isSavingSummary}
                         onClick={onSummarizeScene}
-                        className={[
-                          isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                          "rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
-                        ].join(" ")}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         {isSummarizing ? (
                           <Loader2 className="w-3 h-3 animate-spin text-accent" />
                         ) : (
-                          <Sparkles className="w-3 h-3 text-accent" />
+                          <Sparkles className="w-3 h-3 text-accent" strokeWidth={1.7} />
                         )}
                         <span>
-                          {isSummarizing ? "Генерация…" : "Сгенерировать сводку"}
+                          {isSummarizing
+                            ? "Генерация…"
+                            : hasSavedSummary
+                              ? "Обновить"
+                              : "Сгенерировать"}
                         </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isSavingSummary}
+                        onClick={() => {
+                          setSummaryDraft(scene.summary);
+                          setIsEditingSummary(false);
+                        }}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border text-[11.5px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                      >
+                        Отмена
                       </button>
 
                       <button
@@ -688,80 +863,131 @@ function ChapterHeadingBar({
                           (!summaryDraft.trim() && !hasSavedSummary)
                         }
                         onClick={() => void handleSaveSummary()}
-                        className={[
-                          isTouchUi ? "h-8 px-3 text-[12px]" : "h-7 px-3 text-[11.5px]",
-                          "rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 font-semibold text-on-accent cursor-pointer",
-                        ].join(" ")}
+                        className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11.5px] font-semibold text-on-accent cursor-pointer"
                       >
                         {isSavingSummary ? "Сохранение…" : "Сохранить"}
                       </button>
-                    </>
-                  ) : (
+                    </div>
+                  </div>
+
+                  <TextArea
+                    rows={3}
+                    autoGrow
+                    maxAutoHeight={200}
+                    value={summaryDraft}
+                    onChange={(e) => setSummaryDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (
+                        (e.ctrlKey || e.metaKey) &&
+                        e.key === "Enter" &&
+                        summaryDraft.trim()
+                      ) {
+                        e.preventDefault();
+                        void handleSaveSummary();
+                      } else if (e.key === "Escape") {
+                        setSummaryDraft(scene.summary);
+                        setIsEditingSummary(false);
+                      }
+                    }}
+                    placeholder="Кратко опишите ключевые события и итоги главы…"
+                    className="text-[13px] leading-[1.55] bg-story-desk border-story-border text-story-ink"
+                  />
+                </>
+              ) : hasSavedSummary ? (
+                <>
+                  <p className="text-[13.5px] leading-[1.65] text-story-ink/90 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {scene.summary}
+                  </p>
+                  <div className="pt-2 border-t border-story-border/60 flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11.5px] text-story-ink-muted">
+                      Сводка в памяти соавтора
+                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        disabled={isSummarizing}
+                        onClick={onSummarizeScene}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        {isSummarizing ? (
+                          <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                        ) : (
+                          <Sparkles className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                        )}
+                        <span>{isSummarizing ? "Генерация…" : "Обновить"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSummaryDraft(scene.summary);
+                          setIsEditingSummary(true);
+                        }}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
+                        <span>Изменить</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onToggleLocalExpand}
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
+                        <span>
+                          {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-2.5">
+                  <p className="text-[12.5px] leading-[1.45] text-story-ink-muted">
+                    Сводки пока нет — соавтор не видит краткое содержание главы.
+                  </p>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      disabled={isSummarizing}
+                      onClick={onSummarizeScene}
+                      className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-50 text-[11.5px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {isSummarizing ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3 h-3" strokeWidth={1.8} />
+                      )}
+                      <span>{isSummarizing ? "Генерация…" : "Сгенерировать"}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
-                        setSummaryDraft(scene.summary);
+                        setSummaryDraft("");
                         setIsEditingSummary(true);
                       }}
-                      className={[
-                        isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                        "rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1.5 cursor-pointer",
-                      ].join(" ")}
+                      className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink cursor-pointer"
                     >
-                      <Pencil className="w-3 h-3 text-muted" strokeWidth={1.6} />
-                      <span>Изменить</span>
+                      Написать вручную
                     </button>
-                  )}
-
-                  {isSummaryMode && (
                     <button
                       type="button"
                       onClick={onToggleLocalExpand}
-                      className={[
-                        isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-                        "rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-primary inline-flex items-center gap-1.5 shrink-0 cursor-pointer",
-                      ].join(" ")}
+                      className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Eye className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                      <Eye className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
                       <span>
                         {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
                       </span>
                     </button>
-                  )}
+                  </div>
                 </div>
-              </div>
-
-              {isEditingSummary ? (
-                <TextArea
-                  rows={3}
-                  autoGrow
-                  maxAutoHeight={220}
-                  value={summaryDraft}
-                  onChange={(e) => setSummaryDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (
-                      (e.ctrlKey || e.metaKey) &&
-                      e.key === "Enter" &&
-                      summaryDraft.trim()
-                    ) {
-                      e.preventDefault();
-                      void handleSaveSummary();
-                    }
-                  }}
-                  placeholder="Кратко опишите ключевые события и итоги главы…"
-                  className="text-[16px] sm:text-[13px] leading-[1.55]"
-                />
-              ) : (
-                <p className="text-[13px] leading-[1.6] text-primary/90 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                  {scene.summary}
-                </p>
               )}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Muted chapter notice (only when Muted — never duplicates Summary card) */}
+      {/* Muted chapter notice */}
       <AnimatePresence initial={false}>
         {isMutedMode && (
           <motion.div
@@ -771,20 +997,31 @@ function ChapterHeadingBar({
             transition={SPRING_COLLAPSE}
             className="overflow-hidden"
           >
-            <div className="rounded-[var(--radius-md)] bg-story-surface border border-story-border px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div className="rounded-[var(--radius-md)] bg-story-surface border border-story-border px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
               <span className="text-[12px] text-story-ink-muted">
                 Глава скрыта из памяти соавтора
               </span>
-              <button
-                type="button"
-                onClick={onToggleLocalExpand}
-                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <Eye className="w-3 h-3 text-muted" strokeWidth={1.6} />
-                <span>
-                  {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
-                </span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={onToggleLocalExpand}
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Eye className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
+                  <span>
+                    {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void onUpdateScene(scene.id, { contextMode: "full" })
+                  }
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink cursor-pointer"
+                >
+                  Вернуть в память
+                </button>
+              </div>
             </div>
           </motion.div>
         )}
@@ -803,6 +1040,7 @@ interface StoryDocumentCanvasProps {
   isOutlineOpen?: boolean;
   isZenMode?: boolean;
   onActiveSceneChange?: (sceneId: string | null) => void;
+  onOpenChapterInspector?: (sceneId: string) => void;
 }
 
 export function StoryDocumentCanvas({
@@ -815,6 +1053,7 @@ export function StoryDocumentCanvas({
   isOutlineOpen = false,
   isZenMode = false,
   onActiveSceneChange,
+  onOpenChapterInspector,
 }: StoryDocumentCanvasProps = {}) {
   const { settings } = useSettings();
   const tts = useTts();
@@ -1558,6 +1797,7 @@ export function StoryDocumentCanvas({
                   <ChapterHeadingBar
                     scene={scene}
                     sceneIndex={idx}
+                    canDelete={sortedScenes.length > 1}
                     prevSceneTitle={prevScene?.title}
                     isLocallyExpanded={isLocallyExpanded}
                     isSummarizing={Boolean(summarizingSceneIds[scene.id])}
@@ -1571,6 +1811,12 @@ export function StoryDocumentCanvas({
                     }
                     onSummarizeScene={() => void summarizeSceneAction(scene.id)}
                     onMergeWithPrevious={() => mergeSceneWithPrevious(scene.id)}
+                    onDeleteScene={() => deleteScene(scene.id)}
+                    onOpenChapterInspector={
+                      onOpenChapterInspector
+                        ? () => onOpenChapterInspector(scene.id)
+                        : undefined
+                    }
                     onUpdateScene={updateScene}
                   />
 

@@ -5,9 +5,11 @@ import {
   BookOpen,
   ChevronRight,
   Feather,
+  Loader2,
   Plus,
   RefreshCw,
   SlidersHorizontal,
+  Sparkles,
   UserPlus,
 } from "lucide-react";
 import { useChat } from "../../context/ChatContext";
@@ -19,6 +21,7 @@ import {
   type CodexEntryType,
   type NarrativePerson,
   type NarrativeTense,
+  type SceneContextMode,
   type StoryConfig,
   type WorldState,
 } from "../../types";
@@ -90,6 +93,8 @@ export function InspectorStoryConsole({
     isLoadingPreview,
     updateStoryConfig,
     updateScene,
+    summarizeSceneAction,
+    summarizingSceneIds,
     updateWorldState,
     saveCodexEntry,
     toggleEntryActiveInScene,
@@ -110,6 +115,9 @@ export function InspectorStoryConsole({
 
   const [hudDraft, setHudDraft] = useState<WorldState>(createDefaultWorldState);
   const [hudSavedNotice, setHudSavedNotice] = useState(false);
+  const [chapterSummaryDraft, setChapterSummaryDraft] = useState("");
+  const [chapterSummarySavedNotice, setChapterSummarySavedNotice] =
+    useState(false);
 
   const [showQuickChar, setShowQuickChar] = useState(false);
   const [quickCharName, setQuickCharName] = useState("");
@@ -139,6 +147,20 @@ export function InspectorStoryConsole({
     const open = sorted.filter((s) => !s.isClosed);
     return open[open.length - 1] ?? sorted[sorted.length - 1] ?? null;
   }, [scenes, focusedSceneId]);
+
+  useEffect(() => {
+    setChapterSummaryDraft(activeChapter?.summary ?? "");
+  }, [activeChapter?.id, activeChapter?.summary]);
+
+  const persistChapterSummary = async () => {
+    if (!activeChapter) return;
+    const trimmed = chapterSummaryDraft.trim();
+    if (trimmed === activeChapter.summary.trim()) return;
+    await updateScene(activeChapter.id, { summary: trimmed });
+    setChapterSummaryDraft(trimmed);
+    setChapterSummarySavedNotice(true);
+    window.setTimeout(() => setChapterSummarySavedNotice(false), 1200);
+  };
 
   const characters = useMemo(
     () => codexEntries.filter((e) => e.entryType === "npc"),
@@ -554,6 +576,75 @@ export function InspectorStoryConsole({
                 </p>
               )}
             </section>
+
+            {/* Chapter Memory & Summary */}
+            {activeChapter && (
+              <section className="p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-medium text-story-ink">
+                    Память и сводка
+                  </span>
+                  {chapterSummarySavedNotice && (
+                    <span className="text-[11px] text-accent">Сохранено</span>
+                  )}
+                </div>
+
+                <SegmentedControl<SceneContextMode>
+                  ariaLabel={`Режим памяти главы ${activeChapter.title}`}
+                  value={activeChapter.contextMode as SceneContextMode}
+                  options={[
+                    { value: "full", label: "Полностью" },
+                    { value: "summary", label: "Сводка" },
+                    { value: "muted", label: "Скрыто" },
+                  ]}
+                  onChange={(mode) =>
+                    void updateScene(activeChapter.id, { contextMode: mode })
+                  }
+                />
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-story-ink-muted">
+                      Сводка главы
+                    </span>
+                    <button
+                      type="button"
+                      disabled={Boolean(summarizingSceneIds[activeChapter.id])}
+                      onClick={() => void summarizeSceneAction(activeChapter.id)}
+                      className="h-6 px-2 rounded-[5px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {summarizingSceneIds[activeChapter.id] ? (
+                        <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                      ) : (
+                        <Sparkles className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                      )}
+                      <span>
+                        {summarizingSceneIds[activeChapter.id]
+                          ? "Генерация…"
+                          : activeChapter.summary.trim()
+                            ? "Обновить"
+                            : "Сгенерировать"}
+                      </span>
+                    </button>
+                  </div>
+
+                  <TextArea
+                    rows={3}
+                    autoGrow
+                    maxAutoHeight={180}
+                    showTokenHint
+                    focusStatusText={
+                      chapterSummarySavedNotice ? "Сохранено" : undefined
+                    }
+                    value={chapterSummaryDraft}
+                    onChange={(e) => setChapterSummaryDraft(e.target.value)}
+                    onBlur={() => void persistChapterSummary()}
+                    placeholder="Краткие события и итоги главы для памяти соавтора…"
+                    className="text-[12px] bg-story-desk border-story-border text-story-ink"
+                  />
+                </div>
+              </section>
+            )}
 
             {/* Chapter Location & Time */}
             <section className="p-3.5 space-y-2.5">

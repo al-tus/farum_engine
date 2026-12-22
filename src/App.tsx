@@ -455,6 +455,15 @@ export function App() {
                 isOutlineOpen={isStoryOutlineOpen && !isStoryZenMode}
                 isZenMode={isStoryZenMode}
                 onActiveSceneChange={setStoryActiveSceneId}
+                onOpenChapterInspector={(sceneId) => {
+                  setStoryActiveSceneId(sceneId);
+                  setStoryInspectorTab("chapter");
+                  setIsStoryZenMode(false);
+                  if (!isCompact && window.innerWidth < 1280) {
+                    setIsStoryOutlineOpen(false);
+                  }
+                  setIsInspectorOpen(true);
+                }}
               />
             ) : (
               <>
