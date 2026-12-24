@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { CheckIcon } from "./Icons";
 
 interface CheckboxProps {
   checked: boolean;
@@ -47,7 +47,7 @@ export function Checkbox({
             : "bg-[var(--inspector-input-bg)] border-[var(--inspector-border)] hover:border-accent/50",
         ].join(" ")}
       >
-        {checked && <Check className={iconSize} strokeWidth={2.8} />}
+        {checked && <CheckIcon className={iconSize} strokeWidth={2.8} />}
       </span>
     </span>
   );

@@ -1,15 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  BookOpen,
-  ChevronDown,
-  Feather,
-  Loader2,
-  Plus,
-  Sparkles,
-  UserPlus,
-  X,
-} from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { SPRING_COLLAPSE, SPRING_TAB } from "../../lib/motion";
@@ -30,7 +20,20 @@ import {
   InspectorSectionHeader,
   InspectorTabs,
 } from "../inspector";
-import { SegmentedControl, TextArea, TextInput, Toggle } from "../ui";
+import {
+  AiGenerateIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  CodexIcon,
+  LoaderIcon,
+  PlusIcon,
+  SegmentedControl,
+  StoryIcon,
+  TextArea,
+  TextInput,
+  Toggle,
+  UserPlusIcon,
+} from "../ui";
 
 export type StoryInspectorTab = "style" | "chapter" | "codex" | "xray";
 
@@ -307,7 +310,7 @@ export function InspectorStoryConsole({
             <section className="px-3.5 py-3 space-y-2.5">
               <InspectorSectionHeader
                 tone="accent"
-                icon={<Feather className="w-3.5 h-3.5" strokeWidth={1.6} />}
+                icon={<StoryIcon className="w-3.5 h-3.5" strokeWidth={1.6} />}
                 title="Стилевой паспорт"
                 action={
                   styleError ? (
@@ -617,9 +620,9 @@ export function InspectorStoryConsole({
                       className="h-6 px-2 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {summarizingSceneIds[activeChapter.id] ? (
-                        <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                        <LoaderIcon className="w-3 h-3 animate-spin text-accent" />
                       ) : (
-                        <Sparkles className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                        <AiGenerateIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
                       )}
                       <span>
                         {summarizingSceneIds[activeChapter.id]
@@ -686,7 +689,7 @@ export function InspectorStoryConsole({
                         {hudDraft.currentLocationName.trim() || "Не указана"}
                       </div>
                     </div>
-                    <ChevronDown
+                    <ChevronDownIcon
                       className={[
                         "w-3.5 h-3.5 text-story-ink-muted shrink-0 transition-transform duration-150",
                         isLocationPickerOpen ? "rotate-180 text-accent" : "",
@@ -790,7 +793,7 @@ export function InspectorStoryConsole({
                     onClick={() => setShowQuickChar((v) => !v)}
                     className="h-6 px-2 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    <UserPlus className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                    <UserPlusIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
                     <span>Персонаж</span>
                   </button>
                 }
@@ -944,7 +947,7 @@ export function InspectorStoryConsole({
                 onClick={() => onOpenCodex()}
                 className="flex-1 h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <BookOpen className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <CodexIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
                 <span>Открыть Кодекс</span>
               </button>
               <button
@@ -959,7 +962,7 @@ export function InspectorStoryConsole({
                 aria-label="Создать запись в Кодексе"
                 className="h-8 w-8 rounded-[var(--radius-sm)] bg-story-surface border border-story-border hover:border-accent/50 text-story-ink inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
-                <Plus className="w-4 h-4 text-accent" />
+                <PlusIcon className="w-4 h-4 text-accent" />
               </button>
             </div>
 
@@ -978,7 +981,7 @@ export function InspectorStoryConsole({
                   onClick={() => setCodexSearch("")}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer"
                 >
-                  <X className="w-3 h-3" strokeWidth={1.8} />
+                  <CloseIcon className="w-3 h-3" strokeWidth={1.8} />
                 </button>
               )}
             </div>

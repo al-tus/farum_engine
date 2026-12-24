@@ -1,4 +1,4 @@
-import { SlidersHorizontal } from "lucide-react";
+import { ParametersIcon } from "../ui/Icons";
 
 interface InspectorGenerationFooterProps {
   modelId?: string | null;
@@ -42,7 +42,7 @@ export function InspectorGenerationFooter({
             Параметры генерации
           </div>
         </div>
-        <SlidersHorizontal
+        <ParametersIcon
           className="w-3.5 h-3.5 text-[var(--inspector-ink-muted)] shrink-0"
           strokeWidth={1.6}
         />

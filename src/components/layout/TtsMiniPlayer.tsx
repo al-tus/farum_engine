@@ -1,14 +1,14 @@
 import { AnimatePresence, motion } from "motion/react";
 import {
-  AlertCircle,
-  Loader2,
-  Pause,
-  Play,
-  SlidersHorizontal,
-  Square,
-  Volume2,
-  X,
-} from "lucide-react";
+  AlertCircleIcon,
+  CloseIcon,
+  LoaderIcon,
+  ParametersIcon,
+  PauseIcon,
+  PlayIcon,
+  StopIcon,
+  VoiceIcon,
+} from "../ui/Icons";
 import { useSettings } from "../../context/SettingsContext";
 import { useTts } from "../../context/TtsContext";
 import { SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
@@ -71,30 +71,32 @@ export function TtsMiniPlayer({
               <div
                 role="region"
                 aria-label="Управление озвучкой"
-                className="h-8 pl-2.5 pr-1 rounded-[7px] bg-story-surface border border-accent/40 flex items-center gap-1.5"
+                className="h-8 pl-2.5 pr-1 rounded-[7px] bg-[var(--inspector-surface)] border border-accent/40 flex items-center gap-1.5"
               >
                 {status === "loading" ? (
-                  <Loader2
+                  <LoaderIcon
                     className="w-3.5 h-3.5 text-accent animate-spin shrink-0"
                     strokeWidth={1.8}
                   />
                 ) : (
-                  <Volume2
+                  <VoiceIcon
                     className={[
                       "w-3.5 h-3.5 shrink-0",
-                      status === "paused" ? "text-story-ink-muted" : "text-accent",
+                      status === "paused"
+                        ? "text-[var(--inspector-ink-muted)]"
+                        : "text-accent",
                     ].join(" ")}
                     strokeWidth={1.8}
                   />
                 )}
 
-                <span className="text-[11.5px] font-mono text-story-ink tabular-nums shrink-0">
+                <span className="text-[11.5px] font-mono text-[var(--inspector-ink)] tabular-nums shrink-0">
                   {statusLabel}
                 </span>
 
                 <span
                   aria-hidden="true"
-                  className="w-px h-3.5 bg-story-border mx-0.5 shrink-0"
+                  className="w-px h-3.5 bg-[var(--inspector-border)] mx-0.5 shrink-0"
                 />
 
                 <div className="flex items-center gap-0.5 shrink-0">
@@ -107,15 +109,15 @@ export function TtsMiniPlayer({
                           status === "paused" ? "Продолжить озвучку" : "Пауза"
                         }
                         title={status === "paused" ? "Продолжить" : "Пауза"}
-                        className="w-6 h-6 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer"
+                        className="w-6 h-6 rounded-[5px] flex items-center justify-center text-[var(--inspector-ink-muted)] hover:text-[var(--inspector-ink)] hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
                       >
                         {status === "paused" ? (
-                          <Play
+                          <PlayIcon
                             className="w-3 h-3 fill-current"
                             strokeWidth={1.7}
                           />
                         ) : (
-                          <Pause className="w-3 h-3" strokeWidth={1.8} />
+                          <PauseIcon className="w-3 h-3" strokeWidth={1.8} />
                         )}
                       </button>
                     )}
@@ -127,7 +129,7 @@ export function TtsMiniPlayer({
                     title="Остановить озвучку"
                     className="w-6 h-6 rounded-[5px] bg-accent-subtle hover:bg-accent text-accent hover:text-on-accent flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    <Square
+                    <StopIcon
                       className="w-2.5 h-2.5 fill-current"
                       strokeWidth={1.8}
                     />
@@ -137,13 +139,13 @@ export function TtsMiniPlayer({
             ) : error ? (
               <div
                 role="alert"
-                className="h-8 max-w-[280px] pl-2.5 pr-1 rounded-[7px] bg-story-surface border border-danger/45 flex items-center gap-1.5"
+                className="h-8 max-w-[280px] pl-2.5 pr-1 rounded-[7px] bg-[var(--inspector-surface)] border border-danger/45 flex items-center gap-1.5"
               >
-                <AlertCircle
+                <AlertCircleIcon
                   className="w-3.5 h-3.5 text-danger shrink-0"
                   strokeWidth={1.8}
                 />
-                <span className="text-[11.5px] text-story-ink truncate">
+                <span className="text-[11.5px] text-[var(--inspector-ink)] truncate">
                   {error}
                 </span>
                 <button
@@ -153,18 +155,18 @@ export function TtsMiniPlayer({
                     onOpenVoiceSettings();
                   }}
                   title="Открыть настройки озвучки"
-                  className="h-6 px-2 rounded-[5px] bg-story-desk hover:bg-story-surface-hover border border-story-border text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                  className="h-6 px-2 rounded-[5px] bg-[var(--inspector-card-bg)] hover:bg-[var(--inspector-surface-hover)] border border-[var(--inspector-border)] text-[11px] text-[var(--inspector-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
                 >
-                  <SlidersHorizontal className="w-3 h-3 text-story-ink-muted" />
+                  <ParametersIcon className="w-3 h-3 text-[var(--inspector-ink-muted)]" />
                   <span className="hidden lg:inline">Настройки</span>
                 </button>
                 <button
                   type="button"
                   onClick={clearError}
                   aria-label="Скрыть ошибку озвучки"
-                  className="w-6 h-6 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer shrink-0"
+                  className="w-6 h-6 rounded-[5px] flex items-center justify-center text-[var(--inspector-ink-muted)] hover:text-[var(--inspector-ink)] hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="w-3 h-3" strokeWidth={1.8} />
+                  <CloseIcon className="w-3 h-3" strokeWidth={1.8} />
                 </button>
               </div>
             ) : null}
@@ -191,14 +193,18 @@ export function TtsMiniPlayer({
             <div className="max-w-[var(--reading-max-width)] mx-auto flex justify-end">
               <div className="pointer-events-auto">
                 {isActive ? (
-                  <div className="group h-9 pl-3 pr-1.5 rounded-full bg-surface border border-accent/40 shadow-[0_8px_24px_rgba(0,0,0,0.62)] flex items-center gap-2">
+                  <div
+                    role="region"
+                    aria-label="Управление озвучкой"
+                    className="group h-9 pl-3 pr-1.5 rounded-full bg-surface border border-accent/40 shadow-[var(--shadow-popover)] flex items-center gap-2"
+                  >
                     {status === "loading" ? (
-                      <Loader2
+                      <LoaderIcon
                         className="w-3.5 h-3.5 text-accent animate-spin shrink-0"
                         strokeWidth={1.8}
                       />
                     ) : (
-                      <Volume2
+                      <VoiceIcon
                         className={[
                           "w-3.5 h-3.5 shrink-0",
                           status === "paused" ? "text-muted" : "text-accent",
@@ -219,7 +225,7 @@ export function TtsMiniPlayer({
 
                     <span
                       aria-hidden="true"
-                      className="w-px h-3.5 bg-white/[0.12] shrink-0"
+                      className="w-px h-3.5 bg-[var(--inspector-divider)] shrink-0"
                     />
 
                     <div className="flex items-center gap-1 shrink-0">
@@ -232,15 +238,15 @@ export function TtsMiniPlayer({
                               status === "paused" ? "Продолжить озвучку" : "Пауза"
                             }
                             title={status === "paused" ? "Продолжить" : "Пауза"}
-                            className="w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-[#1B1B1F] transition-colors cursor-pointer"
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors cursor-pointer"
                           >
                             {status === "paused" ? (
-                              <Play
+                              <PlayIcon
                                 className="w-3 h-3 fill-current"
                                 strokeWidth={1.7}
                               />
                             ) : (
-                              <Pause className="w-3 h-3" strokeWidth={1.8} />
+                              <PauseIcon className="w-3 h-3" strokeWidth={1.8} />
                             )}
                           </button>
                         )}
@@ -252,7 +258,7 @@ export function TtsMiniPlayer({
                         title="Остановить"
                         className="w-6 h-6 rounded-full bg-accent-surface border border-accent/30 hover:border-accent/60 flex items-center justify-center text-accent transition-colors cursor-pointer"
                       >
-                        <Square
+                        <StopIcon
                           className="w-2.5 h-2.5 fill-current"
                           strokeWidth={1.8}
                         />
@@ -260,8 +266,11 @@ export function TtsMiniPlayer({
                     </div>
                   </div>
                 ) : error ? (
-                  <div className="max-w-[360px] px-3.5 py-1.5 rounded-full bg-surface border border-danger/45 shadow-[0_8px_24px_rgba(0,0,0,0.62)] flex items-center gap-2.5">
-                    <AlertCircle
+                  <div
+                    role="alert"
+                    className="max-w-[360px] px-3.5 py-1.5 rounded-full bg-surface border border-danger/45 shadow-[var(--shadow-popover)] flex items-center gap-2.5"
+                  >
+                    <AlertCircleIcon
                       className="w-3.5 h-3.5 text-danger shrink-0"
                       strokeWidth={1.8}
                     />
@@ -275,18 +284,18 @@ export function TtsMiniPlayer({
                         onOpenVoiceSettings();
                       }}
                       title="Открыть настройки озвучки"
-                      className="h-6 px-2 rounded-full bg-[#1B1B1F] hover:bg-white/[0.1] border border-hairline text-[11px] text-primary inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                      className="h-6 px-2 rounded-full bg-elevated hover:bg-primary/[0.08] border border-hairline text-[11px] text-primary inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
                     >
-                      <SlidersHorizontal className="w-3 h-3 text-muted" />
+                      <ParametersIcon className="w-3 h-3 text-muted" />
                       <span>Настройки</span>
                     </button>
                     <button
                       type="button"
                       onClick={clearError}
                       aria-label="Скрыть ошибку озвучки"
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-[#1B1B1F] transition-colors cursor-pointer shrink-0"
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors cursor-pointer shrink-0"
                     >
-                      <X className="w-3 h-3" strokeWidth={1.8} />
+                      <CloseIcon className="w-3 h-3" strokeWidth={1.8} />
                     </button>
                   </div>
                 ) : null}
@@ -311,15 +320,19 @@ export function TtsMiniPlayer({
         >
           <div className="max-w-[740px] mx-auto px-3 md:px-6 pb-2">
             {isActive ? (
-              <div className="h-9 px-3 rounded-[var(--radius-md)] bg-recessed border border-hairline flex items-center justify-between gap-2.5">
+              <div
+                role="region"
+                aria-label="Управление озвучкой"
+                className="h-9 px-3 rounded-[var(--radius-md)] bg-recessed border border-hairline flex items-center justify-between gap-2.5"
+              >
                 <div className="flex items-center gap-2 min-w-0">
                   {status === "loading" ? (
-                    <Loader2
+                    <LoaderIcon
                       className="w-3.5 h-3.5 text-accent animate-spin shrink-0"
                       strokeWidth={1.7}
                     />
                   ) : (
-                    <Volume2
+                    <VoiceIcon
                       className={[
                         "w-3.5 h-3.5 shrink-0",
                         status === "paused" ? "text-muted" : "text-accent",
@@ -358,12 +371,12 @@ export function TtsMiniPlayer({
                         className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
                       >
                         {status === "paused" ? (
-                          <Play
+                          <PlayIcon
                             className="w-3.5 h-3.5 fill-current"
                             strokeWidth={1.6}
                           />
                         ) : (
-                          <Pause className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          <PauseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                         )}
                       </button>
                     )}
@@ -375,7 +388,7 @@ export function TtsMiniPlayer({
                     title="Остановить"
                     className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-accent hover:bg-accent-subtle transition-colors duration-150 cursor-pointer"
                   >
-                    <Square
+                    <StopIcon
                       className="w-3 h-3 fill-current"
                       strokeWidth={1.7}
                     />
@@ -383,9 +396,12 @@ export function TtsMiniPlayer({
                 </div>
               </div>
             ) : error ? (
-              <div className="px-3 py-2 rounded-[var(--radius-md)] bg-recessed border border-danger/40 flex items-center justify-between gap-2.5">
+              <div
+                role="alert"
+                className="px-3 py-2 rounded-[var(--radius-md)] bg-recessed border border-danger/40 flex items-center justify-between gap-2.5"
+              >
                 <div className="flex items-center gap-2 min-w-0">
-                  <AlertCircle
+                  <AlertCircleIcon
                     className="w-3.5 h-3.5 text-danger shrink-0"
                     strokeWidth={1.7}
                   />
@@ -404,7 +420,7 @@ export function TtsMiniPlayer({
                     title="Открыть настройки озвучки"
                     className="h-6 px-2 rounded-[4px] bg-elevated hover:bg-elevated/80 border border-hairline text-[11px] text-primary inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    <SlidersHorizontal className="w-3 h-3 text-muted" />
+                    <ParametersIcon className="w-3 h-3 text-muted" />
                     <span className="hidden sm:inline">Настройки</span>
                   </button>
                   <button
@@ -413,7 +429,7 @@ export function TtsMiniPlayer({
                     aria-label="Скрыть ошибку озвучки"
                     className="w-6 h-6 rounded-[4px] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                   </button>
                 </div>
               </div>

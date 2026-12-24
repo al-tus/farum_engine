@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { AiImportIcon } from "../ui/Icons";
 
 interface AiImportTriggerButtonProps {
   onClick: () => void;
@@ -44,7 +44,7 @@ export function AiImportTriggerButton({
         aria-hidden="true"
         className="text-accent shrink-0 inline-flex items-center justify-center"
       >
-        <Sparkles
+        <AiImportIcon
           className={iconOnly ? "w-4 h-4" : "w-3.5 h-3.5"}
           strokeWidth={1.7}
         />

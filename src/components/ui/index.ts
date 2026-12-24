@@ -1,5 +1,8 @@
 export { CharacterAvatar } from "./CharacterAvatar";
 export { Checkbox } from "./Checkbox";
+export { ColorPickerPill } from "./ColorPickerPill";
+export { FatumLogo } from "./FatumLogo";
+export * from "./Icons";
 export { SecretInput, TextArea, TextInput } from "./Inputs";
 export { SecretField } from "./SecretField";
 export { SegmentedControl } from "./SegmentedControl";

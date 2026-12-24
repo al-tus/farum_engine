@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { EditIcon } from "../ui/Icons";
 
 interface InspectorInlineFieldProps {
   label: string;
@@ -52,7 +52,7 @@ export function InspectorInlineField({
           placeholder={placeholder}
           className="w-full min-w-0 h-7 bg-transparent pl-2 pr-6 text-[12px] text-[var(--inspector-ink)] placeholder:text-[var(--inspector-ink-muted)]/65 focus:outline-none text-ellipsis"
         />
-        <Pencil
+        <EditIcon
           aria-hidden="true"
           className={[
             "pointer-events-none absolute right-1.5 w-2.5 h-2.5 transition-all duration-150",

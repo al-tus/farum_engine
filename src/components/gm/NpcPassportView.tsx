@@ -7,17 +7,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  Anchor,
-  Hourglass,
-  ImagePlus,
-  Link2,
-  MapPin,
-  Pencil,
-  ShieldAlert,
-  Target,
-  X,
-} from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
@@ -35,7 +24,19 @@ import {
   type NpcDynamicState,
   type NpcStaticTraits,
 } from "../../types";
-import { SecretField, SplitMaximizeIcon } from "../ui";
+import {
+  AnchorIcon,
+  CloseIcon,
+  EditIcon,
+  HourglassIcon,
+  ImagePlusIcon,
+  LinkIcon,
+  MapPinIcon,
+  SecretField,
+  ShieldAlertIcon,
+  SplitMaximizeIcon,
+  TargetIcon,
+} from "../ui";
 
 interface NpcPassportViewProps {
   entry: CodexEntry;
@@ -227,9 +228,9 @@ export function NpcPassportView({
     <>
       <div className="space-y-3.5">
         {/* Top block: Unified Passport ID Sheet */}
-        <div className="@container rounded-xl border border-hairline bg-[#121212]/70 overflow-hidden">
+        <div className="@container rounded-xl border border-hairline bg-surface/80 overflow-hidden">
           {/* 1. Thin document header */}
-          <div className="px-4 py-2 border-b border-hairline/70 bg-[#141414] flex items-center justify-between gap-2">
+          <div className="px-4 py-2 border-b border-hairline/70 bg-elevated flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted/70">
               <span
                 aria-hidden="true"
@@ -262,7 +263,7 @@ export function NpcPassportView({
                   onDragLeave={() => setIsDraggingAvatar(false)}
                   onDrop={handleDrop}
                   className={[
-                    "group relative w-full h-full rounded-lg overflow-hidden border bg-[#121212] transition-colors duration-150",
+                    "group relative w-full h-full rounded-lg overflow-hidden border bg-recessed transition-colors duration-150",
                     isDraggingAvatar
                       ? "border-accent"
                       : "border-hairline hover:border-accent/50",
@@ -286,7 +287,7 @@ export function NpcPassportView({
                       aria-hidden="true"
                       className="absolute inset-0 bg-black/45 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
                     >
-                      <SplitMaximizeIcon />
+                      <SplitMaximizeIcon className="text-white overflow-visible" />
                     </span>
                   </button>
 
@@ -303,7 +304,7 @@ export function NpcPassportView({
                       aria-label="Заменить фото"
                       className="w-6 h-6 rounded-md bg-canvas/90 border border-hairline text-muted hover:text-primary hover:border-accent/60 flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
-                      <Pencil className="w-3 h-3" strokeWidth={1.7} />
+                      <EditIcon className="w-3 h-3" strokeWidth={1.7} />
                     </button>
                     <button
                       type="button"
@@ -316,7 +317,7 @@ export function NpcPassportView({
                       aria-label="Убрать фото"
                       className="w-6 h-6 rounded-md bg-canvas/90 border border-hairline text-muted hover:text-danger hover:border-danger/50 flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
-                      <X className="w-3 h-3" strokeWidth={1.7} />
+                      <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
                     </button>
                   </div>
                 </div>
@@ -336,10 +337,10 @@ export function NpcPassportView({
                     "group w-full h-full rounded-lg border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-2 active:scale-[0.98] transition-[colors,transform] duration-150 cursor-pointer focus:outline-none focus-visible:border-accent disabled:opacity-60",
                     isDraggingAvatar
                       ? "border-accent bg-accent/10"
-                      : "border-hairline hover:border-accent/60 bg-[#121212]/50",
+                      : "border-hairline hover:border-accent/60 bg-surface/70",
                   ].join(" ")}
                 >
-                  <ImagePlus
+                  <ImagePlusIcon
                     className="w-6 h-6 text-muted group-hover:text-accent transition-colors duration-150"
                     strokeWidth={1.5}
                   />
@@ -466,7 +467,7 @@ export function NpcPassportView({
 
         {/* Almost-empty prompt */}
         {!hasAnyPassportData && (
-          <div className="rounded-xl border border-hairline bg-[#121212]/50 px-4 py-5 flex items-center justify-between gap-3">
+          <div className="rounded-xl border border-hairline bg-surface/70 px-4 py-5 flex items-center justify-between gap-3">
             <p className="text-[12.5px] text-muted">
               Паспорт персонажа пока не заполнен.
             </p>
@@ -475,7 +476,7 @@ export function NpcPassportView({
               onClick={onEnterEdit}
               className="h-7 px-3 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:border-accent/50 text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <Pencil className="w-3 h-3 text-accent" strokeWidth={1.6} />
+              <EditIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
               <span>Заполнить паспорт</span>
             </button>
           </div>
@@ -487,7 +488,7 @@ export function NpcPassportView({
             {hasWorldCard && (
               <div
                 className={[
-                  "rounded-xl border border-hairline bg-[#121212]/70 p-4 space-y-2.5",
+                  "rounded-xl border border-hairline bg-surface/80 p-4 space-y-2.5",
                   !hasRelationCard ? "md:col-span-2" : "",
                 ].join(" ")}
               >
@@ -498,7 +499,7 @@ export function NpcPassportView({
                 <div className="space-y-2 text-[13px] leading-relaxed">
                   {locationEntry && (
                     <div className="flex items-start gap-2.5">
-                      <MapPin
+                      <MapPinIcon
                         className="w-3.5 h-3.5 text-muted mt-[3px] shrink-0"
                         strokeWidth={1.6}
                       />
@@ -542,9 +543,9 @@ export function NpcPassportView({
                         ].join(" ")}
                       >
                         {isAnchoredStatus ? (
-                          <Anchor className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          <AnchorIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                         ) : (
-                          <Hourglass className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          <HourglassIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                         )}
                       </button>
                       <div className="min-w-0 flex-1">
@@ -560,7 +561,7 @@ export function NpcPassportView({
 
                   {currentGoalText && (
                     <div className="flex items-start gap-2.5">
-                      <Target
+                      <TargetIcon
                         className="w-3.5 h-3.5 text-accent/85 mt-[3px] shrink-0"
                         strokeWidth={1.6}
                       />
@@ -581,7 +582,7 @@ export function NpcPassportView({
             {hasRelationCard && (
               <div
                 className={[
-                  "rounded-xl border border-hairline bg-[#121212]/70 p-4 space-y-2.5",
+                  "rounded-xl border border-hairline bg-surface/80 p-4 space-y-2.5",
                   !hasWorldCard ? "md:col-span-2" : "",
                 ].join(" ")}
               >
@@ -628,7 +629,7 @@ export function NpcPassportView({
 
         {/* Bottom block: Full-width sections */}
         {nonEmptyFacts.length > 0 && (
-          <div className="rounded-xl border border-hairline bg-[#121212]/70 p-4 space-y-2.5">
+          <div className="rounded-xl border border-hairline bg-surface/80 p-4 space-y-2.5">
             <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-muted/70">
               Ключевые факты
             </div>
@@ -647,9 +648,9 @@ export function NpcPassportView({
         )}
 
         {entryLinks.length > 0 && (
-          <div className="rounded-xl border border-hairline bg-[#121212]/70 p-4 space-y-2.5">
+          <div className="rounded-xl border border-hairline bg-surface/80 p-4 space-y-2.5">
             <div className="flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-[0.09em] text-muted/70">
-              <Link2 className="w-3 h-3" strokeWidth={1.7} />
+              <LinkIcon className="w-3 h-3" strokeWidth={1.7} />
               <span>Связи Кодекса ({entryLinks.length})</span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -688,9 +689,9 @@ export function NpcPassportView({
         )}
 
         {secretNotesText && (
-          <div className="rounded-xl border border-accent/35 bg-[#121212]/70 p-4 space-y-2">
+          <div className="rounded-xl border border-accent/35 bg-surface/80 p-4 space-y-2">
             <div className="flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-[0.09em] text-accent">
-              <ShieldAlert className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <ShieldAlertIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>Скрытый мотив · За ширмой</span>
             </div>
             <SecretField
@@ -729,7 +730,7 @@ export function NpcPassportView({
                 aria-label="Закрыть изображение"
                 className="fixed top-4 right-4 w-9 h-9 rounded-md bg-elevated/90 border border-hairline text-muted hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
               >
-                <X className="w-4 h-4" strokeWidth={1.6} />
+                <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
               </button>
 
               <motion.img

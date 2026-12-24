@@ -1,15 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AlertCircle,
-  FolderOpen,
-  Loader2,
-  Play,
-  Power,
-  RefreshCw,
-  Square,
-  Trash2,
-  Volume2,
-} from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useSettings } from "../../context/SettingsContext";
 import { useTts } from "../../context/TtsContext";
@@ -26,7 +15,21 @@ import {
   type TtsLocalServerStatus,
 } from "../../lib/tauriApi";
 import type { TtsAudioFormat, TtsVoiceOption } from "../../types";
-import { SecretInput, SegmentedControl, TextInput, Toggle } from "../ui";
+import {
+  AlertCircleIcon,
+  DeleteIcon,
+  FolderOpenIcon,
+  LoaderIcon,
+  PlayIcon,
+  PowerIcon,
+  RefreshIcon,
+  SecretInput,
+  SegmentedControl,
+  StopIcon,
+  TextInput,
+  Toggle,
+  VoiceIcon,
+} from "../ui";
 
 const DEFAULT_PREVIEW_SAMPLE =
   "*Дождь стучит по стеклу маяка.* — Вы опоздали на последний паром. Проходите, пока не остыл чай.";
@@ -213,7 +216,7 @@ export function VoiceProviderPanel() {
             aria-label="Обновить список системных голосов"
             className="h-9 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-50"
           >
-            <RefreshCw
+            <RefreshIcon
               className={["w-3.5 h-3.5 text-muted", loadingVoices ? "animate-spin" : ""].join(" ")}
               strokeWidth={1.6}
             />
@@ -319,7 +322,7 @@ export function VoiceProviderPanel() {
             disabled={loadingVoices}
             className="text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw
+            <RefreshIcon
               className={["w-3 h-3", loadingVoices ? "animate-spin" : ""].join(" ")}
               strokeWidth={1.6}
             />
@@ -412,7 +415,7 @@ export function VoiceProviderPanel() {
                 title="Выбрать файл start.bat"
                 className="h-9 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
-                <FolderOpen className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <FolderOpenIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
                 <span>Обзор</span>
               </button>
             </div>
@@ -428,7 +431,7 @@ export function VoiceProviderPanel() {
                     ? "bg-emerald-400"
                     : serverStatus?.running
                       ? "bg-amber-400 animate-pulse"
-                      : "bg-white/20",
+                      : "bg-muted/40",
                 ].join(" ")}
               />
               <span className="truncate">
@@ -445,9 +448,9 @@ export function VoiceProviderPanel() {
                   className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {serverActionBusy ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <LoaderIcon className="w-3 h-3 animate-spin" />
                   ) : (
-                    <Square className="w-3 h-3 text-accent fill-current" />
+                    <StopIcon className="w-3 h-3 text-accent fill-current" />
                   )}
                   <span>Остановить</span>
                 </button>
@@ -463,9 +466,9 @@ export function VoiceProviderPanel() {
                   className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-default"
                 >
                   {serverActionBusy ? (
-                    <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                    <LoaderIcon className="w-3 h-3 animate-spin text-accent" />
                   ) : (
-                    <Power className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                    <PowerIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
                   )}
                   <span>
                     {serverStatus?.reachable ? "Запущен" : "Запустить сейчас"}
@@ -477,7 +480,7 @@ export function VoiceProviderPanel() {
 
           {serverError && (
             <div className="rounded-[var(--radius-sm)] bg-accent-subtle/60 border border-accent/40 px-2.5 py-2 flex items-start gap-2 text-[11.5px] text-primary">
-              <AlertCircle
+              <AlertCircleIcon
                 className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5"
                 strokeWidth={1.6}
               />
@@ -550,22 +553,22 @@ export function VoiceTestAndCachePanel() {
             "h-9 px-3.5 rounded-[var(--radius-sm)] text-[12.5px] font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer shrink-0",
             isPreviewActive
               ? "bg-accent-subtle border border-accent/50 text-accent"
-              : "bg-accent hover:bg-accent-hover text-primary",
+              : "bg-accent hover:bg-accent-hover text-on-accent",
           ].join(" ")}
         >
           {isPreviewLoading ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />
+              <LoaderIcon className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />
               <span>Синтез…</span>
             </>
           ) : isPreviewActive ? (
             <>
-              <Square className="w-3 h-3 fill-current" strokeWidth={1.7} />
+              <StopIcon className="w-3 h-3 fill-current" strokeWidth={1.7} />
               <span>Остановить</span>
             </>
           ) : (
             <>
-              <Play className="w-3.5 h-3.5 fill-current" strokeWidth={1.7} />
+              <PlayIcon className="w-3.5 h-3.5 fill-current" strokeWidth={1.7} />
               <span>Проверить голос</span>
             </>
           )}
@@ -574,7 +577,7 @@ export function VoiceTestAndCachePanel() {
 
       {error && (
         <div className="rounded-[var(--radius-sm)] bg-accent-subtle/60 border border-accent/40 px-3 py-2 flex items-start gap-2 text-[12px] text-primary">
-          <AlertCircle
+          <AlertCircleIcon
             className="w-4 h-4 text-accent shrink-0 mt-0.5"
             strokeWidth={1.6}
           />
@@ -585,7 +588,7 @@ export function VoiceTestAndCachePanel() {
       {isTauriRuntime() && (
         <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2.5 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 min-w-0 text-[12px] text-muted">
-            <Volume2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+            <VoiceIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
             <span>
               Кеш HTTP-озвучки:{" "}
               <span className="text-primary font-mono">
@@ -603,9 +606,9 @@ export function VoiceTestAndCachePanel() {
             className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-default"
           >
             {clearingCache ? (
-              <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.6} />
+              <LoaderIcon className="w-3 h-3 animate-spin" strokeWidth={1.6} />
             ) : (
-              <Trash2 className="w-3 h-3 text-muted" strokeWidth={1.6} />
+              <DeleteIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
             )}
             <span>Очистить кеш</span>
           </button>

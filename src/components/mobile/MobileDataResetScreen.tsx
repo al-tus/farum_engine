@@ -6,12 +6,12 @@ import {
   type ChangeEvent,
 } from "react";
 import {
-  ArrowLeft,
-  Database,
-  Download,
-  RefreshCw,
-  Upload,
-} from "lucide-react";
+  ArrowLeftIcon,
+  DataBackupsIcon,
+  ExportIcon,
+  ImportIcon,
+  RefreshIcon,
+} from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import {
@@ -155,16 +155,16 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
   ];
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -181,8 +181,8 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
             className={[
               "px-4 py-3 rounded-[16px] border text-[14px] leading-[20px] text-center shrink-0",
               status.type === "error"
-                ? "border-[#5A2A22] bg-[#1A100E] text-[#F07A62]"
-                : "border-[#284631] bg-[#111F16] text-[#8FD6A0]",
+                ? "border-accent/40 bg-accent-surface text-accent"
+                : "border-emerald-500/30 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
             ].join(" ")}
           >
             {status.text}
@@ -191,17 +191,17 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
 
         {/* Export & Import */}
         <section className="flex flex-col gap-2.5 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-[#9A9AA0]">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
             Экспорт и импорт
           </h2>
 
-          <div className="w-full min-w-0 rounded-[20px] bg-[#141414] p-4 flex flex-col gap-4">
+          <div className="w-full min-w-0 rounded-[20px] bg-surface p-4 flex flex-col gap-4">
             <div className="flex flex-col gap-2.5">
               <div className="flex flex-col gap-1">
-                <span className="text-[16px] font-semibold text-[#F2F2F2]">
+                <span className="text-[16px] font-semibold text-primary">
                   Резервная копия настроек
                 </span>
-                <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+                <span className="text-[13px] leading-[18px] text-muted">
                   Сохраните конфигурацию в JSON или восстановите из файла
                 </span>
               </div>
@@ -210,10 +210,10 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
                 <button
                   type="button"
                   onClick={handleExportSettings}
-                  className="h-12 rounded-[24px] border border-[#2A2A2A] bg-[#1A1A1A] active:bg-[#242424] text-[#F2F2F2] text-[14px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="h-12 rounded-[24px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[14px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Download
-                    className="w-[18px] h-[18px] text-[#F07A62]"
+                  <ExportIcon
+                    className="w-[18px] h-[18px] text-accent"
                     strokeWidth={1.8}
                   />
                   <span>Экспорт</span>
@@ -221,10 +221,10 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
                 <button
                   type="button"
                   onClick={() => settingsInputRef.current?.click()}
-                  className="h-12 rounded-[24px] border border-[#2A2A2A] bg-[#1A1A1A] active:bg-[#242424] text-[#F2F2F2] text-[14px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="h-12 rounded-[24px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[14px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Upload
-                    className="w-[18px] h-[18px] text-[#F07A62]"
+                  <ImportIcon
+                    className="w-[18px] h-[18px] text-accent"
                     strokeWidth={1.8}
                   />
                   <span>Импорт</span>
@@ -239,14 +239,14 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
               />
             </div>
 
-            <div className="h-[1px] bg-[#242424]" />
+            <div className="h-[1px] bg-[var(--inspector-divider)]" />
 
             <div className="flex flex-col gap-2.5">
               <div className="flex flex-col gap-1">
-                <span className="text-[16px] font-semibold text-[#F2F2F2]">
+                <span className="text-[16px] font-semibold text-primary">
                   Чат или кампания (.fatum.json)
                 </span>
-                <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+                <span className="text-[13px] leading-[18px] text-muted">
                   Восстанавливает диалог или GM-кампанию с Кодексом как новую
                   копию
                 </span>
@@ -254,10 +254,10 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
               <button
                 type="button"
                 onClick={() => chatBundleInputRef.current?.click()}
-                className="h-12 rounded-[24px] border border-[#2A2A2A] bg-[#1A1A1A] active:bg-[#242424] text-[#F2F2F2] text-[15px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="h-12 rounded-[24px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[15px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Upload
-                  className="w-[18px] h-[18px] text-[#F07A62]"
+                <ImportIcon
+                  className="w-[18px] h-[18px] text-accent"
                   strokeWidth={1.8}
                 />
                 <span>Импортировать файл</span>
@@ -275,20 +275,20 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
 
         {/* Local SQLite storage */}
         <section className="flex flex-col gap-2.5 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-[#9A9AA0]">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
             Локальное хранилище
           </h2>
 
-          <div className="w-full min-w-0 rounded-[20px] bg-[#141414] p-4 flex flex-col gap-3.5">
+          <div className="w-full min-w-0 rounded-[20px] bg-surface p-4 flex flex-col gap-3.5">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-11 h-11 rounded-[14px] bg-[#2A1512] text-[#F07A62] flex items-center justify-center shrink-0">
-                <Database className="w-[22px] h-[22px]" strokeWidth={1.8} />
+              <span className="w-11 h-11 rounded-[14px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+                <DataBackupsIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               </span>
               <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                <span className="text-[16px] font-semibold text-[#F2F2F2]">
+                <span className="text-[16px] font-semibold text-primary">
                   Хранилище
                 </span>
-                <span className="text-[13px] text-[#9A9AA0] truncate">
+                <span className="text-[13px] text-muted truncate">
                   {refreshingDb ? "Обновляем…" : "fatum.db · SQLite"}
                 </span>
               </div>
@@ -297,9 +297,9 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
                 disabled={refreshingDb}
                 onClick={() => void loadDbStats(true)}
                 aria-label="Обновить статистику базы"
-                className="w-11 h-11 rounded-[14px] border border-[#2A2A2A] bg-[#1A1A1A] active:bg-[#242424] text-[#F07A62] flex items-center justify-center cursor-pointer shrink-0 disabled:opacity-60"
+                className="w-11 h-11 rounded-[14px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-accent flex items-center justify-center cursor-pointer shrink-0 disabled:opacity-60"
               >
-                <RefreshCw
+                <RefreshIcon
                   className={[
                     "w-5 h-5",
                     refreshingDb ? "animate-spin" : "",
@@ -313,12 +313,12 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
               {statTiles.map((st) => (
                 <div
                   key={st.label}
-                  className="px-3.5 py-3 rounded-[14px] bg-[#0E0E0E] border border-[#222222] flex flex-col gap-1 min-w-0"
+                  className="px-3.5 py-3 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline flex flex-col gap-1 min-w-0"
                 >
-                  <span className="text-[12px] text-[#9A9AA0] truncate">
+                  <span className="text-[12px] text-muted truncate">
                     {st.label}
                   </span>
-                  <span className="text-[18px] leading-[22px] font-semibold tabular-nums text-[#F2F2F2] truncate">
+                  <span className="text-[18px] leading-[22px] font-semibold tabular-nums text-primary truncate">
                     {st.value}
                   </span>
                 </div>
@@ -329,16 +329,16 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
 
         {/* Reset */}
         <section className="flex flex-col gap-2.5 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-[#9A9AA0]">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
             Сброс
           </h2>
 
-          <div className="w-full min-w-0 rounded-[20px] border border-[#3A201B] bg-[#1A100E] p-4 flex flex-col gap-3">
+          <div className="w-full min-w-0 rounded-[20px] border border-danger/40 bg-accent-surface p-4 flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-              <span className="text-[16px] font-semibold text-[#F2F2F2]">
+              <span className="text-[16px] font-semibold text-primary">
                 Сбросить все настройки
               </span>
-              <span className="text-[13px] leading-[18px] text-[#B8B8BE]">
+              <span className="text-[13px] leading-[18px] text-secondary">
                 Вернёт все разделы, профили и параметры генерации к значениям по
                 умолчанию. Чаты останутся.
               </span>
@@ -346,7 +346,7 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="h-12 rounded-[24px] border border-[#5A2A22] bg-[#2A1512] active:opacity-85 text-[#F07A62] text-[15px] font-semibold cursor-pointer"
+              className="h-12 rounded-[24px] border border-accent/40 bg-accent-subtle active:opacity-85 text-accent text-[15px] font-semibold cursor-pointer"
             >
               Сбросить настройки
             </button>
@@ -363,10 +363,10 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
         zIndexClass="z-[60]"
       >
         <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-          <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+          <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
             Сбросить все настройки?
           </h2>
-          <p className="text-[15px] leading-[22px] text-[#B8B8BE]">
+          <p className="text-[15px] leading-[22px] text-secondary">
             Все разделы, профили подключений и параметры сэмплирования вернутся
             к стандартным. История чатов и персонажи сохранятся.
           </p>
@@ -377,14 +377,14 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
               setConfirmReset(false);
               showStatus("success", "Настройки сброшены к значениям по умолчанию");
             }}
-            className="h-[52px] rounded-[26px] bg-[#DB5A42] active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
+            className="h-[52px] rounded-[26px] bg-danger active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
           >
             Сбросить настройки
           </button>
           <button
             type="button"
             onClick={() => setConfirmReset(false)}
-            className="h-[52px] text-[#F2F2F2] text-[16px] cursor-pointer"
+            className="h-[52px] text-primary text-[16px] cursor-pointer"
           >
             Отмена
           </button>

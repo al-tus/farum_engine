@@ -6,7 +6,9 @@ use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use uuid::Uuid;
 
 use crate::commands::settings::read_settings_from_dir;
+use crate::commands::story::build_prosemirror_doc_from_segments;
 use crate::error::AppError;
+use crate::models::{GmConfig, StoryConfig, WorldState};
 
 const LATEST_SCHEMA_VERSION: i32 = 9;
 
@@ -558,6 +560,160 @@ fn seed_initial_data(conn: &mut Connection) -> Result<(), AppError> {
         params![msg_id, chat_id, swipes_json, now],
     )?;
 
+    // Seed one starter GM campaign mockup
+    let gm_chat_id = Uuid::new_v4().to_string();
+    let gm_scene_id = Uuid::new_v4().to_string();
+    let gm_msg_id = Uuid::new_v4().to_string();
+    let gm_loc_id = Uuid::new_v4().to_string();
+    let gm_npc_id = Uuid::new_v4().to_string();
+
+    let gm_opening = "*Над бухтой Белль-Харбора висит густой солёный туман — фонари на сваях расплываются янтарными пятнами, а старый маяк даёт короткий, усталый проблеск раз в полминуты. У самого края досок покачивается буксир «Сольвейг» с заглушённым двигателем.*\n\n*К стойке причала подходит женщина в промасленном плаще и ставит рядом с тобой медный фонарь. На её левом запястье тускло поблёскивает латунный жетон портовой стражи.*\n\n— Поздний рейс отменили ещё в шесть, — *негромко произносит капитан Марта, вглядываясь в темноту за молом.* — Если ищешь человека, который оставил записку в камере хранения, он сошёл на берег полчаса назад и пошёл к старой таможне. Что будешь делать?";
+
+    let gm_config = GmConfig {
+        system_prompt: "Ты — ведущий мрачной приморской детективной кампании «Туман над Белль-Харбором». Веди сцены атмосферно, реагируй на действия игрока и предлагай чёткие зацепки без спешки. Держи тон сдержанного нуара.".to_string(),
+        opening_prompt: gm_opening.to_string(),
+        ..GmConfig::default()
+    };
+    let gm_config_json = serde_json::to_string(&gm_config)?;
+
+    let gm_world_state = WorldState {
+        current_location_id: Some(gm_loc_id.clone()),
+        current_location_name: "Северный пирс".to_string(),
+        time_of_day: "Поздний вечер".to_string(),
+        date_label: "14 ноября, вторник".to_string(),
+        protagonist_status: "Лёгкое переохлаждение, сухой запас спичек".to_string(),
+        inventory: vec![
+            "Сломанный билет на паром".to_string(),
+            "Записка с печатью таможни".to_string(),
+        ],
+        active_quests: vec![
+            "Найти отправителя записки у старой таможни".to_string(),
+        ],
+    };
+    let gm_world_state_json = serde_json::to_string(&gm_world_state)?;
+    let gm_swipes_json = serde_json::to_string(&vec![gm_opening])?;
+
+    tx.execute(
+        "
+        INSERT INTO chats (
+            id, character_id, persona_id, title, mode, gm_config_json,
+            world_state_json, gm_scratchpad, created_at, updated_at
+        ) VALUES (?1, NULL, NULL, ?2, 'gm', ?3, ?4, ?5, ?6, ?6)
+        ",
+        params![
+            gm_chat_id,
+            "Туман над Белль-Харбором",
+            gm_config_json,
+            gm_world_state_json,
+            "Проверить, почему «Сольвейг» стоит с заглушённым двигателем.",
+            now
+        ],
+    )?;
+
+    tx.execute(
+        "
+        INSERT INTO codex_entries (
+            id, chat_id, entry_type, name, aliases_json, static_traits_json,
+            dynamic_state_json, secret_notes, is_active_in_scene, always_include,
+            updated_by_ai, created_at, updated_at
+        ) VALUES (?1, ?2, 'location', ?3, ?4, ?5, ?6, '', 1, 0, 0, ?7, ?7)
+        ",
+        params![
+            gm_loc_id,
+            gm_chat_id,
+            "Северный пирс",
+            r#"["пирс","причал"]"#,
+            r#"{"atmosphere":"Сырой ветер, туман, скрип канатов, янтарные фонари."}"#,
+            r#"{"currentStatus":"Паромы отменены, дежурит капитан Марта."}"#,
+            now
+        ],
+    )?;
+
+    tx.execute(
+        "
+        INSERT INTO codex_entries (
+            id, chat_id, entry_type, name, aliases_json, static_traits_json,
+            dynamic_state_json, secret_notes, is_active_in_scene, always_include,
+            updated_by_ai, created_at, updated_at
+        ) VALUES (?1, ?2, 'npc', ?3, ?4, ?5, ?6, ?7, 1, 0, 0, ?8, ?8)
+        ",
+        params![
+            gm_npc_id,
+            gm_chat_id,
+            "Капитан Марта",
+            r#"["Марта","капитан"]"#,
+            r#"{"role":"Дежурная портовой стражи","distinctiveFeatures":"Промасленный плащ, медный фонарь, латунный жетон.","voiceAndManner":"Говорит коротко и тихо, не любит лишних вопросов."}"#,
+            r#"{"location":"Северный пирс","relationshipTone":"neutral","condition":"Настороженная, но готова помочь"}"#,
+            "Знает, кто заплатил за ночную стоянку «Сольвейга».",
+            now
+        ],
+    )?;
+
+    tx.execute(
+        "
+        INSERT INTO scenes (
+            id, chat_id, order_index, title, location_id, context_mode,
+            summary, is_closed, created_at, updated_at
+        ) VALUES (?1, ?2, 1, ?3, ?4, 'full', '', 0, ?5, ?5)
+        ",
+        params![gm_scene_id, gm_chat_id, "Ночной причал", gm_loc_id, now],
+    )?;
+
+    tx.execute(
+        "
+        INSERT INTO messages (
+            id, chat_id, role, swipes_json, active_swipe, model, token_count,
+            scene_id, context_flag, ooc_ttl, created_at, updated_at
+        ) VALUES (?1, ?2, 'assistant', ?3, 0, NULL, NULL, ?4, 'normal', NULL, ?5, ?5)
+        ",
+        params![gm_msg_id, gm_chat_id, gm_swipes_json, gm_scene_id, now],
+    )?;
+
+    // Seed one starter Story mockup (detached from player personas)
+    let story_chat_id = Uuid::new_v4().to_string();
+    let story_scene_id = Uuid::new_v4().to_string();
+    let story_opening = "К полуночи вокзал пустел так быстро, будто его накрывало водой. Под сводами дебаркадера ещё пахло влажной медью, свежим озоном и остывшим кофе из ночного буфета.\n\nИлья поправил ремень кофра и сверил время по настенным часам: стрелки замерли на без четверти девять, хотя внизу, на перроне, уже бесшумно подплывали матовые вагоны «Стеклянного экспресса». В окнах не было видно ни одного силуэта — только тонкая полоска тёплого света вдоль пола и редкие искры отражений от дождя.";
+
+    let story_config = StoryConfig {
+        synopsis: "Камерная повесть о ночном поезде, который останавливается только для тех, кто потерял одну конкретную вещь и готов вернуть её дорогой ценой.".to_string(),
+        style_passport: "Сдержанная кинематографичная проза. Точные предметные детали, мягкий ритм фраз, без пафоса и лишних прилагательных.".to_string(),
+        style_sample: "Фонарь на столбе мигнул дважды, словно проверяя, не ушёл ли пассажир, и снова утонул в мороси.".to_string(),
+        default_pov_entry_id: None,
+        default_person: "third".to_string(),
+        default_tense: "past".to_string(),
+        last_archived_message_id: None,
+    };
+    let story_config_json = serde_json::to_string(&story_config)?;
+    let story_doc_json = build_prosemirror_doc_from_segments(&[(story_opening.to_string(), None)]);
+
+    tx.execute(
+        "
+        INSERT INTO chats (
+            id, character_id, persona_id, title, mode, story_config_json,
+            world_state_json, created_at, updated_at
+        ) VALUES (?1, NULL, NULL, ?2, 'story', ?3, '{}', ?4, ?4)
+        ",
+        params![story_chat_id, "Стеклянный экспресс", story_config_json, now],
+    )?;
+
+    tx.execute(
+        "
+        INSERT INTO scenes (
+            id, chat_id, order_index, title, location_id, context_mode,
+            summary, is_closed, pov_mode, pov_entry_id, narrative_person,
+            narrative_tense, document_json, document_text, created_at, updated_at
+        ) VALUES (?1, ?2, 1, ?3, NULL, 'full', '', 0, NULL, NULL, NULL, NULL, ?4, ?5, ?6, ?6)
+        ",
+        params![
+            story_scene_id,
+            story_chat_id,
+            "Платформа девять без четверти",
+            story_doc_json,
+            story_opening,
+            now
+        ],
+    )?;
+
     tx.commit()?;
     Ok(())
 }
@@ -640,5 +796,43 @@ mod tests {
                 .unwrap();
             assert!(exists, "table {table} must exist");
         }
+    }
+
+    #[test]
+    fn seed_initial_data_creates_dialog_gm_and_story_mockups() {
+        let mut conn = init_db_in_memory().unwrap();
+        seed_initial_data(&mut conn).unwrap();
+        // Calling a second time must be a no-op
+        seed_initial_data(&mut conn).unwrap();
+
+        let total_chats: i64 = conn
+            .query_row("SELECT COUNT(*) FROM chats", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(total_chats, 3);
+
+        for mode in ["standard", "gm", "story"] {
+            let count: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM chats WHERE mode = ?1",
+                    params![mode],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(count, 1, "expected 1 seeded chat for mode {mode}");
+        }
+
+        let gm_codex_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM codex_entries", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(gm_codex_count, 2);
+
+        let story_doc_len: i64 = conn
+            .query_row(
+                "SELECT LENGTH(s.document_text) FROM scenes s JOIN chats c ON c.id = s.chat_id WHERE c.mode = 'story'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(story_doc_len > 0);
     }
 }

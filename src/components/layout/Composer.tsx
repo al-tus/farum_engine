@@ -8,15 +8,15 @@ import {
   type RefObject,
 } from "react";
 import {
-  ArrowUp,
-  FastForward,
-  Lightbulb,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Square,
-  X,
-} from "lucide-react";
+  CloseIcon,
+  ContinueIcon,
+  HintIcon,
+  LoaderIcon,
+  PlusIcon,
+  RefreshIcon,
+  SendIcon,
+  StopIcon,
+} from "../ui/Icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "../../context/SettingsContext";
 import { useCanHover } from "../../hooks/useCanHover";
@@ -235,20 +235,39 @@ export function Composer({
   };
 
   const shortcutLabel = sendShortcut === "enter" ? "Enter" : "Ctrl+Enter";
+  const showContinueHint = isContinueMode && Boolean(onContinueScene);
   const hintKey = isGenerating
     ? "generating"
     : isOocActive
       ? "ooc"
-      : isContinueMode
-        ? "continue"
+      : showContinueHint
+        ? isStoryMode
+          ? "continue-story"
+          : "continue"
         : sendShortcut;
-  const hintText = isGenerating
-    ? "Идёт генерация ответа…"
-    : isOocActive
-      ? `OOC-режим активен · сообщение учтётся на ${formatRussianTurns(defaultOocTtl)}`
-      : sendShortcut === "enter"
-        ? "Enter — отправить · Shift+Enter — новая строка"
-        : "Ctrl+Enter — отправить · Enter — новая строка";
+  const hintContent = isGenerating ? (
+    "Идёт генерация ответа…"
+  ) : isOocActive ? (
+    `OOC-режим активен · сообщение учтётся на ${formatRussianTurns(defaultOocTtl)}`
+  ) : showContinueHint ? (
+    <span className="inline-flex items-center gap-1">
+      <span>Нажмите</span>
+      <ContinueIcon
+        className="w-3 h-3 text-secondary shrink-0"
+        strokeWidth={1.8}
+        aria-hidden="true"
+      />
+      <span>
+        {isStoryMode
+          ? "чтобы продолжить главу без наброска"
+          : "чтобы промолчать и продолжить сцену"}
+      </span>
+    </span>
+  ) : sendShortcut === "enter" ? (
+    "Enter — отправить · Shift+Enter — новая строка"
+  ) : (
+    "Ctrl+Enter — отправить · Enter — новая строка"
+  );
 
   const showFooterRow =
     !isTouchKeyboard ||
@@ -267,7 +286,7 @@ export function Composer({
     return (
       <div
         ref={containerRef}
-        className="relative z-20 shrink-0 bg-[#0A0A0A] pt-2 pb-[max(1rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-2"
+        className="relative z-20 shrink-0 bg-canvas pt-2 pb-[max(1rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-2"
       >
         {/* Mobile New Scene Bottom Sheet (Screen 13) */}
         {supportsScenes && (
@@ -281,16 +300,16 @@ export function Composer({
           >
             <div className="px-5 pt-1 pb-4 space-y-4">
               <div>
-                <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+                <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
                   Новая сцена
                 </h2>
-                <p className="mt-0.5 text-[13.5px] text-[#9A9AA0]">
+                <p className="mt-0.5 text-[13.5px] text-muted">
                   Сцена {nextSceneNumber} · текущая сцена будет закрыта
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#8E8E93] block">
+                <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-muted block">
                   Название сцены
                 </label>
                 <input
@@ -305,16 +324,16 @@ export function Composer({
                     }
                   }}
                   placeholder="Например: Зал соляных зеркал"
-                  className="w-full h-[52px] px-4 rounded-[16px] bg-[#0E0E0E] border border-[#2A2A2A] focus:border-accent text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                  className="w-full h-[52px] px-4 rounded-[16px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                 />
               </div>
 
-              <div className="rounded-[16px] bg-[#161616] border border-[#242424] px-4 py-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-[16px] bg-elevated border border-hairline px-4 py-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[15px] font-medium text-[#F2F2F2]">
+                  <div className="text-[15px] font-medium text-primary">
                     Сводка текущей сцены
                   </div>
-                  <div className="text-[13px] leading-[1.35] text-[#9A9AA0] mt-0.5">
+                  <div className="text-[13px] leading-[1.35] text-muted mt-0.5">
                     Сгенерировать краткий итог перед переходом
                   </div>
                 </div>
@@ -349,7 +368,7 @@ export function Composer({
                 }}
                 className="shrink-0 h-[44px] px-4 rounded-[22px] border border-accent/35 bg-accent-surface text-accent text-[14px] font-medium inline-flex items-center gap-2 active:opacity-80 cursor-pointer"
               >
-                <FastForward className="w-4 h-4" strokeWidth={2} />
+                <ContinueIcon className="w-4 h-4" strokeWidth={2} />
                 <span>Дальше</span>
               </button>
             )}
@@ -367,7 +386,7 @@ export function Composer({
                         onChange(item.text);
                       }
                     }}
-                    className="shrink-0 h-[44px] max-w-[260px] px-4 rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#F2F2F2] text-[14px] truncate active:bg-[#1E1E1E] cursor-pointer"
+                    className="shrink-0 h-[44px] max-w-[260px] px-4 rounded-[22px] border border-hairline bg-surface text-primary text-[14px] truncate active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
                     {item.text}
                   </button>
@@ -378,9 +397,9 @@ export function Composer({
                     disabled={isLoadingSuggestions}
                     onClick={onRefreshSuggestions}
                     aria-label="Обновить подсказки"
-                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#9A9AA0] active:text-[#F2F2F2] flex items-center justify-center cursor-pointer disabled:opacity-50"
+                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-hairline bg-surface text-muted active:text-primary flex items-center justify-center cursor-pointer disabled:opacity-50"
                   >
-                    <RefreshCw
+                    <RefreshIcon
                       className={[
                         "w-4 h-4",
                         isLoadingSuggestions ? "animate-spin text-accent" : "",
@@ -394,9 +413,9 @@ export function Composer({
                     type="button"
                     onClick={onCloseSuggestions}
                     aria-label="Скрыть подсказки"
-                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#9A9AA0] active:text-[#F2F2F2] flex items-center justify-center cursor-pointer"
+                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-hairline bg-surface text-muted active:text-primary flex items-center justify-center cursor-pointer"
                   >
-                    <X className="w-4 h-4" strokeWidth={1.8} />
+                    <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
                   </button>
                 )}
               </>
@@ -411,15 +430,15 @@ export function Composer({
                       ? onRefreshSuggestions()
                       : onToggleSuggestions?.()
                   }
-                  className="shrink-0 h-[44px] px-4 rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#F2F2F2] text-[14px] inline-flex items-center gap-2 active:bg-[#1E1E1E] cursor-pointer disabled:opacity-60"
+                  className="shrink-0 h-[44px] px-4 rounded-[22px] border border-hairline bg-surface text-primary text-[14px] inline-flex items-center gap-2 active:bg-[var(--inspector-surface-hover)] cursor-pointer disabled:opacity-60"
                 >
                   {isLoadingSuggestions ? (
-                    <Loader2
+                    <LoaderIcon
                       className="w-4 h-4 animate-spin text-accent"
                       strokeWidth={1.8}
                     />
                   ) : (
-                    <Lightbulb
+                    <HintIcon
                       className="w-4 h-4 text-accent"
                       strokeWidth={1.8}
                     />
@@ -440,7 +459,7 @@ export function Composer({
                   "shrink-0 h-[44px] px-4 rounded-[22px] border text-[14px] font-medium cursor-pointer",
                   isOocActive
                     ? "border-accent bg-accent-surface text-accent"
-                    : "border-[#2A2A2A] bg-[#141414] text-[#9A9AA0]",
+                    : "border-hairline bg-surface text-muted",
                 ].join(" ")}
               >
                 OOC
@@ -456,9 +475,9 @@ export function Composer({
                   );
                   setIsNewSceneOpen(true);
                 }}
-                className="shrink-0 h-[44px] px-4 rounded-[22px] border border-[#2A2A2A] bg-[#141414] text-[#9A9AA0] active:text-[#F2F2F2] text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
+                className="shrink-0 h-[44px] px-4 rounded-[22px] border border-hairline bg-surface text-muted active:text-primary text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-4 h-4" strokeWidth={1.8} />
+                <PlusIcon className="w-4 h-4" strokeWidth={1.8} />
                 <span>Сцена</span>
               </button>
             )}
@@ -478,7 +497,7 @@ export function Composer({
               "flex-1 min-w-0 min-h-[52px] rounded-[26px] border px-5 py-2.5 flex items-center transition-colors duration-150",
               isOocActive
                 ? "bg-accent-surface border-accent"
-                : "bg-[#161616] border-[#2A2A2A] focus-within:border-[#4A4A4A]",
+                : "bg-elevated border-hairline focus-within:border-accent",
             ].join(" ")}
           >
             <textarea
@@ -495,7 +514,7 @@ export function Composer({
                   : "Сообщение…"
               }
               aria-label="Сообщение"
-              className="w-full bg-transparent text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:outline-none resize-none max-h-[112px]"
+              className="w-full bg-transparent text-[16px] leading-[1.45] text-primary placeholder:text-muted focus:outline-none resize-none max-h-[112px]"
             />
           </div>
 
@@ -506,7 +525,7 @@ export function Composer({
               aria-label="Остановить генерацию"
               className="w-[52px] h-[52px] rounded-full shrink-0 border border-accent bg-accent-surface text-accent flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
             >
-              <Square className="w-4 h-4 fill-current" strokeWidth={1.8} />
+              <StopIcon className="w-4 h-4 fill-current" strokeWidth={1.8} />
             </button>
           ) : (
             <button
@@ -518,10 +537,10 @@ export function Composer({
                 "w-[52px] h-[52px] rounded-full shrink-0 flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:cursor-default",
                 canSend
                   ? "bg-accent text-on-accent active:scale-95"
-                  : "bg-[#1C1C1C] text-[#8E8E93]",
+                  : "bg-elevated text-muted",
               ].join(" ")}
             >
-              <ArrowUp className="w-[22px] h-[22px]" strokeWidth={2.2} />
+              <SendIcon className="w-[22px] h-[22px]" strokeWidth={2.2} />
             </button>
           )}
         </div>
@@ -609,7 +628,7 @@ export function Composer({
               ? "bg-surface border-accent"
               : isSuggestionsOpen
                 ? "bg-surface border-accent/45"
-                : "bg-surface border-hairline focus-within:border-accent/40 focus-within:bg-[#141416]",
+                : "bg-surface border-hairline focus-within:border-accent/40 focus-within:bg-[var(--inspector-input-bg)]",
           ].join(" ")}
         >
           {!isStoryMode && <ComposerPersonaSwitcher />}
@@ -643,10 +662,10 @@ export function Composer({
                   ? "text-accent bg-accent-surface border-accent/45 animate-pulse"
                   : isSuggestionsOpen
                     ? "text-accent bg-accent-surface border-accent/45"
-                    : "border-transparent text-muted hover:text-primary hover:bg-[#1B1B1F]",
+                    : "border-transparent text-muted hover:text-primary hover:bg-[var(--inspector-track-bg)]",
               ].join(" ")}
             >
-              <Lightbulb className="w-4 h-4" strokeWidth={1.7} />
+              <HintIcon className="w-4 h-4" strokeWidth={1.7} />
             </button>
           )}
 
@@ -683,7 +702,7 @@ export function Composer({
                 title="Остановить генерацию"
                 className="w-8 h-8 rounded-[var(--radius-md)] bg-accent-subtle hover:bg-accent border border-accent text-accent hover:text-on-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer"
               >
-                <Square className="w-3.5 h-3.5 fill-current" strokeWidth={1.6} />
+                <StopIcon className="w-3.5 h-3.5 fill-current" strokeWidth={1.6} />
               </motion.button>
             ) : isContinueMode ? (
               <motion.button
@@ -707,9 +726,9 @@ export function Composer({
                     ? "Продолжить главу без наброска"
                     : "Промолчать и продолжить сцену"
                 }
-                className="w-8 h-8 rounded-[8px] bg-[#161618] hover:bg-[#1B1B1F] border border-hairline hover:border-accent/45 text-primary/80 hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                className="w-8 h-8 rounded-[8px] bg-elevated hover:bg-[var(--inspector-track-bg)] border border-hairline hover:border-accent/45 text-primary/80 hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
               >
-                <FastForward className="w-4 h-4" strokeWidth={1.7} />
+                <ContinueIcon className="w-4 h-4" strokeWidth={1.7} />
               </motion.button>
             ) : (
               <motion.button
@@ -736,7 +755,7 @@ export function Composer({
                   transition={{ duration: 0.18, ease: "easeOut" }}
                   className="inline-flex items-center justify-center"
                 >
-                  <ArrowUp className="w-4 h-4" strokeWidth={1.8} />
+                  <SendIcon className="w-4 h-4" strokeWidth={1.8} />
                 </motion.span>
               </motion.button>
             )}
@@ -756,7 +775,7 @@ export function Composer({
                   exit={{ opacity: 0, y: -3 }}
                   transition={FADE_CRISP}
                 >
-                  {hintText}
+                  {hintContent}
                 </motion.span>
               </AnimatePresence>
             )}
@@ -767,12 +786,10 @@ export function Composer({
                 onClick={() => setIsNewSceneOpen((v) => !v)}
                 className="inline-flex items-center gap-1 text-muted hover:text-primary transition-colors duration-150 cursor-pointer shrink-0"
               >
-                <Plus className="w-3 h-3" strokeWidth={1.6} />
+                <PlusIcon className="w-3 h-3" strokeWidth={1.6} />
                 <span>{isStoryMode ? "Новая глава" : "Новая сцена"}</span>
               </button>
-            ) : (
-              !isTouchKeyboard && <span>Локальный клиент</span>
-            )}
+            ) : null}
           </div>
         )}
       </div>

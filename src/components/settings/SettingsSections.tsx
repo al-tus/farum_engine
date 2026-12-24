@@ -8,24 +8,24 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  BookMarked,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Database,
-  Download,
-  Loader2,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Sparkles,
-  Trash2,
-  Upload,
-  Wifi,
-  X,
-  XCircle,
-} from "lucide-react";
+  AiGenerateIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  DataBackupsIcon,
+  DeleteIcon,
+  ExportIcon,
+  ImportIcon,
+  JournalIcon,
+  LoaderIcon,
+  PlusIcon,
+  RefreshIcon,
+  ResetIcon,
+  WifiIcon,
+  XCircleIcon,
+} from "../ui/Icons";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
@@ -64,7 +64,9 @@ import type {
   TtsFilterMode,
   TtsProvider,
 } from "../../types";
+import { getThemePreset } from "../../lib/themes";
 import {
+  ColorPickerPill,
   SecretInput,
   SegmentedControl,
   SliderField,
@@ -74,6 +76,7 @@ import {
 } from "../ui";
 import { SettingGroup, SettingRow } from "./SettingRow";
 import { AssistantConnectionPicker } from "./AssistantConnectionPicker";
+import { ThemePresetSelect } from "./ThemePresetSelect";
 import {
   VoiceProviderPanel,
   VoiceTestAndCachePanel,
@@ -912,15 +915,15 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                         }}
                         title="Очистить папку с музыкой"
                         aria-label="Очистить папку с музыкой"
-                        className="w-[30px] h-[30px] rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer"
+                        className="w-[30px] h-[30px] rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => void handlePickMusicFolder()}
-                      className="h-[30px] px-3 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+                      className="h-[30px] px-3 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
                     >
                       <span>Выбрать…</span>
                     </button>
@@ -956,7 +959,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               >
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="relative w-[120px] h-5 flex items-center">
-                    <div className="w-full h-1 rounded-full bg-[#222227] overflow-hidden">
+                    <div className="w-full h-1 rounded-full bg-[var(--inspector-track-bg)] overflow-hidden">
                       <div
                         className="h-full rounded-full bg-accent"
                         style={{ width: `${settings.general.musicVolume}%` }}
@@ -999,6 +1002,152 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
         ]),
 
     // 2. Appearance
+    {
+      id: "appearance-theme-preset",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Тема оформления",
+      title: "Пресет",
+      keywords: "theme preset тема палитра пресет оформление латунь полночь пергамент",
+      render: (badge) => {
+        const displayedColors =
+          settings.appearance.themePreset === "custom"
+            ? settings.appearance.customTheme
+            : getThemePreset(settings.appearance.themePreset).colors;
+        return (
+          <SettingRow title="Пресет" categoryBadge={badge}>
+            <ThemePresetSelect
+              value={settings.appearance.themePreset}
+              customColors={displayedColors}
+              onSelect={(preset) =>
+                updateSettings((prev) => ({
+                  ...prev,
+                  appearance: {
+                    ...prev.appearance,
+                    themePreset: preset.id,
+                    customTheme: { ...preset.colors },
+                  },
+                }))
+              }
+            />
+          </SettingRow>
+        );
+      },
+    },
+    {
+      id: "appearance-theme-bg",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Тема оформления",
+      title: "Фон",
+      keywords: "background цвет фон тема оформление hex",
+      render: (badge) => {
+        const displayedColors =
+          settings.appearance.themePreset === "custom"
+            ? settings.appearance.customTheme
+            : getThemePreset(settings.appearance.themePreset).colors;
+        return (
+          <SettingRow title="Фон" categoryBadge={badge}>
+            <ColorPickerPill
+              ariaLabel="Фон"
+              value={displayedColors.background}
+              onChange={(hex) =>
+                updateSettings((prev) => {
+                  const base =
+                    prev.appearance.themePreset === "custom"
+                      ? prev.appearance.customTheme
+                      : getThemePreset(prev.appearance.themePreset).colors;
+                  return {
+                    ...prev,
+                    appearance: {
+                      ...prev.appearance,
+                      themePreset: "custom",
+                      customTheme: { ...base, background: hex },
+                    },
+                  };
+                })
+              }
+            />
+          </SettingRow>
+        );
+      },
+    },
+    {
+      id: "appearance-theme-fg",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Тема оформления",
+      title: "Текст",
+      keywords: "foreground text цвет текст тема оформление hex",
+      render: (badge) => {
+        const displayedColors =
+          settings.appearance.themePreset === "custom"
+            ? settings.appearance.customTheme
+            : getThemePreset(settings.appearance.themePreset).colors;
+        return (
+          <SettingRow title="Текст" categoryBadge={badge}>
+            <ColorPickerPill
+              ariaLabel="Текст"
+              value={displayedColors.foreground}
+              onChange={(hex) =>
+                updateSettings((prev) => {
+                  const base =
+                    prev.appearance.themePreset === "custom"
+                      ? prev.appearance.customTheme
+                      : getThemePreset(prev.appearance.themePreset).colors;
+                  return {
+                    ...prev,
+                    appearance: {
+                      ...prev.appearance,
+                      themePreset: "custom",
+                      customTheme: { ...base, foreground: hex },
+                    },
+                  };
+                })
+              }
+            />
+          </SettingRow>
+        );
+      },
+    },
+    {
+      id: "appearance-theme-accent",
+      section: "appearance",
+      sectionLabel: "Appearance",
+      groupTitle: "Тема оформления",
+      title: "Акцент",
+      keywords: "accent цвет акцент латунь тема оформление hex",
+      render: (badge) => {
+        const displayedColors =
+          settings.appearance.themePreset === "custom"
+            ? settings.appearance.customTheme
+            : getThemePreset(settings.appearance.themePreset).colors;
+        return (
+          <SettingRow title="Акцент" categoryBadge={badge}>
+            <ColorPickerPill
+              ariaLabel="Акцент"
+              value={displayedColors.accent}
+              onChange={(hex) =>
+                updateSettings((prev) => {
+                  const base =
+                    prev.appearance.themePreset === "custom"
+                      ? prev.appearance.customTheme
+                      : getThemePreset(prev.appearance.themePreset).colors;
+                  return {
+                    ...prev,
+                    appearance: {
+                      ...prev.appearance,
+                      themePreset: "custom",
+                      customTheme: { ...base, accent: hex },
+                    },
+                  };
+                })
+              }
+            />
+          </SettingRow>
+        );
+      },
+    },
     {
       id: "appearance-font-size",
       section: "appearance",
@@ -1201,7 +1350,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                         title="Удалить профиль"
                         className="h-7 pr-2 pl-0.5 text-muted hover:text-accent transition-colors duration-150 cursor-pointer"
                       >
-                        <Trash2 className="w-3 h-3" strokeWidth={1.6} />
+                        <DeleteIcon className="w-3 h-3" strokeWidth={1.6} />
                       </button>
                     )}
                   </div>
@@ -1213,7 +1362,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 onClick={handleAddProfile}
                 className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>Добавить</span>
               </button>
 
@@ -1223,7 +1372,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                   onClick={() => handleAddGoogleAiProfile(false)}
                   className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-accent hover:text-accent-hover inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3" strokeWidth={1.6} />
+                  <AiGenerateIcon className="w-3 h-3" strokeWidth={1.6} />
                   <span>+ Google AI Studio (Gemini)</span>
                 </button>
               )}
@@ -1366,19 +1515,19 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-60"
               >
                 {testState.status === "testing" ? (
-                  <Loader2
+                  <LoaderIcon
                     className="w-3.5 h-3.5 animate-spin text-accent"
                     strokeWidth={1.6}
                   />
                 ) : (
-                  <Wifi className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                  <WifiIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
                 )}
                 <span>Проверить соединение</span>
               </button>
 
               {testState.status === "success" && (
                 <div className="flex items-center gap-1.5 text-[12px] text-primary">
-                  <CheckCircle2
+                  <CheckCircleIcon
                     className="w-3.5 h-3.5 text-accent shrink-0"
                     strokeWidth={1.6}
                   />
@@ -1388,7 +1537,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
 
               {testState.status === "error" && (
                 <div className="flex items-center gap-1.5 text-[12px] text-accent">
-                  <XCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                  <XCircleIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
                   <span>{testState.message}</span>
                 </div>
               )}
@@ -1449,7 +1598,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               onClick={handleResetPreset}
               className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
-              <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+              <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
               <span>Сбросить пресет</span>
             </button>
           </div>
@@ -1594,12 +1743,12 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 className={[
                   "w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors duration-150",
                   settings.prompts.useBasePromptInGm
-                    ? "bg-accent border-accent text-primary"
+                    ? "bg-accent border-accent text-on-accent"
                     : "bg-elevated border-hairline",
                 ].join(" ")}
               >
                 {settings.prompts.useBasePromptInGm && (
-                  <Check className="w-3 h-3" strokeWidth={2.2} />
+                  <CheckIcon className="w-3 h-3" strokeWidth={2.2} />
                 )}
               </span>
               <span>Использовать в GM-режиме</span>
@@ -2047,7 +2196,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                           }
                           className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                         >
-                          <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+                          <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
                           <span>Сбросить по умолчанию</span>
                         </button>
                       )}
@@ -2290,7 +2439,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       description: "Быстрые команды навигации по интерфейсу fatum.",
       keywords: "keybindings shortcuts горячие клавиши ctrl cmd esc",
       render: () => (
-        <div className="divide-y divide-white/[0.06]">
+        <div className="divide-y divide-[var(--inspector-divider)]">
           {KEYBINDINGS.map((item) => (
             <div
               key={item.action}
@@ -2313,7 +2462,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     {idx > 0 && (
                       <span className="text-[11px] text-muted/70">+</span>
                     )}
-                    <kbd className="px-2 py-1 rounded-[6px] bg-[#16161A] border border-hairline font-mono text-[11px] text-[#D4D4D8]">
+                    <kbd className="px-2 py-1 rounded-[6px] bg-[var(--inspector-chip-bg)] border border-hairline font-mono text-[11px] text-[var(--inspector-ink-secondary)]">
                       {keyLabel}
                     </kbd>
                   </span>
@@ -2358,18 +2507,18 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="h-[30px] px-3 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <ExportIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
                 <span>Экспорт</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-[30px] px-3 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <ImportIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
                 <span>Импорт</span>
               </button>
 
@@ -2428,9 +2577,9 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <button
                 type="button"
                 onClick={() => chatBundleInputRef.current?.click()}
-                className="h-[30px] px-3 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <ImportIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
                 <span>Выбрать файл…</span>
               </button>
               <input
@@ -2508,7 +2657,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     text: "Настройки сброшены к значениям по умолчанию",
                   });
                 }}
-                className="h-8 px-3 rounded-[8px] bg-danger hover:bg-danger/90 text-[12px] font-medium text-primary transition-colors duration-150 cursor-pointer"
+                className="h-8 px-3 rounded-[8px] bg-danger hover:bg-danger/90 text-[12px] font-medium text-white transition-colors duration-150 cursor-pointer"
               >
                 Подтвердить сброс
               </button>
@@ -2517,7 +2666,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="h-8 px-3.5 rounded-[8px] bg-danger-subtle hover:bg-danger text-danger hover:text-primary border border-danger/35 text-[12px] font-medium transition-colors duration-150 cursor-pointer"
+              className="h-8 px-3.5 rounded-[8px] bg-danger-subtle hover:bg-danger text-danger hover:text-white border border-danger/35 text-[12px] font-medium transition-colors duration-150 cursor-pointer"
             >
               Сбросить настройки
             </button>
@@ -2574,19 +2723,19 @@ function ArchivistTestPanel() {
         className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-60"
       >
         {state.status === "testing" ? (
-          <Loader2
+          <LoaderIcon
             className="w-3.5 h-3.5 animate-spin text-accent"
             strokeWidth={1.6}
           />
         ) : (
-          <BookMarked className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+          <JournalIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
         )}
         <span>Проверить модель Архивариуса</span>
       </button>
 
       {state.status === "success" && (
         <div className="flex items-center gap-1.5 text-[12px] text-primary">
-          <CheckCircle2
+          <CheckCircleIcon
             className="w-3.5 h-3.5 text-accent shrink-0"
             strokeWidth={1.6}
           />
@@ -2596,7 +2745,7 @@ function ArchivistTestPanel() {
 
       {state.status === "error" && (
         <div className="flex items-start gap-1.5 text-[12px] text-accent max-w-[380px]">
-          <XCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.6} />
+          <XCircleIcon className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.6} />
           <span>{state.message}</span>
         </div>
       )}
@@ -2632,7 +2781,7 @@ function DbStatsPanel() {
     return (
       <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Database className="w-4 h-4 text-muted shrink-0" strokeWidth={1.6} />
+          <DataBackupsIcon className="w-4 h-4 text-muted shrink-0" strokeWidth={1.6} />
           <span className="text-[12.5px] text-muted truncate">
             Режим браузера — SQLite активен в десктопном окне Tauri
           </span>
@@ -2648,7 +2797,7 @@ function DbStatsPanel() {
     <div>
       <div className="px-[18px] py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Database className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />
+          <DataBackupsIcon className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />
           <span
             title={stats?.dbPath}
             className="text-[12px] font-mono text-primary/90 truncate"
@@ -2662,9 +2811,9 @@ function DbStatsPanel() {
           onClick={() => void loadStats()}
           disabled={loading}
           aria-label="Обновить статистику БД"
-          className="h-7 px-2.5 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[11.5px] text-primary/85 hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+          className="h-7 px-2.5 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[11.5px] text-primary/85 hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
         >
-          <RefreshCw
+          <RefreshIcon
             className={["w-3 h-3 text-muted", loading ? "animate-spin" : ""].join(" ")}
             strokeWidth={1.6}
           />
@@ -2675,7 +2824,7 @@ function DbStatsPanel() {
       {errMsg ? (
         <p className="px-[18px] pb-3 text-[12px] text-danger">{errMsg}</p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-white/[0.06] divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[var(--inspector-divider)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--inspector-divider)]">
           <div className="px-[18px] py-3">
             <div className="text-[11px] text-muted">Размер</div>
             <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
@@ -2911,7 +3060,7 @@ function GenerationModelBanner() {
     settings.generation.contextLength === modelContext;
 
   return (
-    <div className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden divide-y divide-white/[0.06]">
+    <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
       {/* Row 1: Active Model + Auto Sync Context */}
       <div className="px-[18px] py-3.5 flex items-center justify-between gap-3 flex-wrap">
         <div className="min-w-0">
@@ -2932,9 +3081,9 @@ function GenerationModelBanner() {
               disabled={refreshing}
               title="Обновить возможности модели"
               aria-label="Обновить возможности модели"
-              className="w-6 h-6 rounded-[6px] hover:bg-[#1B1B1F] flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+              className="w-6 h-6 rounded-[6px] hover:bg-[var(--inspector-surface-hover)] flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw
+              <RefreshIcon
                 className={["w-3 h-3", refreshing ? "animate-spin" : ""].join(" ")}
                 strokeWidth={1.6}
               />
@@ -2966,7 +3115,7 @@ function GenerationModelBanner() {
 
       {/* Row 2: Preset Pill Bar + Reset */}
       <div className="px-[18px] py-3 flex items-center justify-between gap-3 flex-wrap">
-        <div className="inline-flex items-center p-[3px] rounded-[8px] bg-[#141417] border border-hairline gap-0.5 flex-wrap">
+        <div className="inline-flex items-center p-[3px] rounded-[8px] bg-[var(--seg-track-bg)] border border-hairline gap-0.5 flex-wrap">
           {GENERATION_PRESETS.map((preset) => {
             const isActive = settings.generation.activePresetId === preset.id;
             return (
@@ -2996,15 +3145,15 @@ function GenerationModelBanner() {
         <button
           type="button"
           onClick={handleResetPreset}
-          className="h-7 px-2.5 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+          className="h-7 px-2.5 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
         >
-          <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+          <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
           <span>Сбросить</span>
         </button>
       </div>
 
       {(refreshError || (typeof modelContext === "number" && !isAtModelMax)) && (
-        <div className="px-[18px] py-2.5 bg-[#0C0C0E] flex items-center justify-between gap-3 flex-wrap">
+        <div className="px-[18px] py-2.5 bg-recessed flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5 flex-wrap">
             {supported && (
               <span className="px-2 py-0.5 rounded-[5px] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
@@ -3030,7 +3179,7 @@ function GenerationModelBanner() {
                   },
                 }))
               }
-              className="h-6 px-2.5 rounded-[6px] border border-accent/40 bg-accent-surface text-accent hover:bg-accent hover:text-[#0A0A0A] text-[11px] font-medium transition-colors duration-150 cursor-pointer"
+              className="h-6 px-2.5 rounded-[6px] border border-accent/40 bg-accent-surface text-accent hover:bg-accent hover:text-on-accent text-[11px] font-medium transition-colors duration-150 cursor-pointer"
             >
               Использовать макс.
             </button>
@@ -3246,7 +3395,7 @@ function ConnectionsSectionView() {
                   "h-[34px] px-3 rounded-[8px] border text-[13px] inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer",
                   isActive
                     ? "bg-accent-surface border-accent/45 text-primary font-medium"
-                    : "bg-[#0E0E10] border-hairline hover:border-white/[0.18] text-muted hover:text-primary",
+                    : "bg-[var(--inspector-card-bg)] border-hairline hover:border-[var(--control-border-off-hover)] text-muted hover:text-primary",
                 ].join(" ")}
               >
                 {isActive && (
@@ -3260,9 +3409,9 @@ function ConnectionsSectionView() {
           <button
             type="button"
             onClick={handleAddProfile}
-            className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-white/[0.16] hover:border-accent/45 text-[12.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-[var(--control-border-off-hover)] hover:border-accent/45 text-[12.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
+            <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
             <span>Добавить</span>
           </button>
 
@@ -3272,7 +3421,7 @@ function ConnectionsSectionView() {
               onClick={handleAddGoogleAiProfile}
               className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-accent/35 hover:border-accent/65 text-[12.5px] text-accent inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
-              <Sparkles className="w-3 h-3" strokeWidth={1.7} />
+              <AiGenerateIcon className="w-3 h-3" strokeWidth={1.7} />
               <span>Google AI Studio</span>
             </button>
           )}
@@ -3284,9 +3433,9 @@ function ConnectionsSectionView() {
         <h3 className="text-[13px] font-medium text-primary">
           Конфигурация профиля
         </h3>
-        <div className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden">
+        <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden">
           {/* Card Header: Status + Check Button */}
-          <div className="px-[18px] py-3.5 bg-[#111114] flex items-center justify-between gap-3 flex-wrap">
+          <div className="px-[18px] py-3.5 bg-surface flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 className={["w-2 h-2 rounded-full shrink-0", statusDotClass].join(
@@ -3317,16 +3466,16 @@ function ConnectionsSectionView() {
               className="h-[30px] px-3 rounded-[7px] bg-accent-surface hover:bg-accent/20 border border-accent/40 text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-60"
             >
               {testState.status === "testing" ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />
+                <LoaderIcon className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />
               ) : (
-                <Wifi className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <WifiIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
               )}
               <span>Проверить соединение</span>
             </button>
           </div>
 
           {/* Unified Form Fields */}
-          <div className="px-[18px] py-4 border-t border-white/[0.06] space-y-3.5">
+          <div className="px-[18px] py-4 border-t border-[var(--inspector-divider)] space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1.5">
                 <span className="block text-[11.5px] text-muted">
@@ -3335,7 +3484,7 @@ function ConnectionsSectionView() {
                 <TextInput
                   value={activeProfile.name}
                   placeholder="Например, Local Llama"
-                  className="h-9 rounded-[8px] bg-[#141417]"
+                  className="h-9 rounded-[8px] bg-[var(--inspector-input-bg)]"
                   onChange={(e) =>
                     updateActiveProfile({ name: e.target.value })
                   }
@@ -3350,7 +3499,7 @@ function ConnectionsSectionView() {
                   list={`models-list-v2-${activeProfile.id}`}
                   value={activeProfile.modelId}
                   placeholder="gemini-3.5-flash-lite"
-                  className="h-9 rounded-[8px] bg-[#141417] font-mono text-[12.5px]"
+                  className="h-9 rounded-[8px] bg-[var(--inspector-input-bg)] font-mono text-[12.5px]"
                   onChange={(e) =>
                     updateActiveProfile({ modelId: e.target.value })
                   }
@@ -3381,7 +3530,7 @@ function ConnectionsSectionView() {
                       updateActiveProfile({ modelId: e.target.value });
                     }
                   }}
-                  className="w-full h-9 px-3 rounded-[8px] bg-[#141417] border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
+                  className="w-full h-9 px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
                 >
                   <option value="">Выбрать модель из списка…</option>
                   {(activeProfile.cachedModels ?? []).map((model) => (
@@ -3401,7 +3550,7 @@ function ConnectionsSectionView() {
               <TextInput
                 value={activeProfile.baseUrl}
                 placeholder="http://localhost:11434/v1"
-                className="h-9 rounded-[8px] bg-[#141417] font-mono text-[12.5px]"
+                className="h-9 rounded-[8px] bg-[var(--inspector-input-bg)] font-mono text-[12.5px]"
                 onChange={(e) =>
                   updateActiveProfile({ baseUrl: e.target.value })
                 }
@@ -3421,7 +3570,7 @@ function ConnectionsSectionView() {
           </div>
 
           {/* Quiet Card Footer for Delete */}
-          <div className="px-[18px] py-2.5 border-t border-white/[0.06] bg-[#0C0C0E] flex items-center justify-between gap-3">
+          <div className="px-[18px] py-2.5 border-t border-[var(--inspector-divider)] bg-recessed flex items-center justify-between gap-3">
             <span className="text-[11.5px] text-muted/75">
               Ключ хранится только локально на этом устройстве
             </span>
@@ -3432,11 +3581,11 @@ function ConnectionsSectionView() {
                 className={[
                   "inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer shrink-0",
                   confirmDelete
-                    ? "px-2.5 py-1 rounded-[6px] bg-danger text-primary font-medium"
+                    ? "px-2.5 py-1 rounded-[6px] bg-danger text-white font-medium"
                     : "text-danger hover:text-danger/80",
                 ].join(" ")}
               >
-                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>
                   {confirmDelete ? "Подтвердить удаление" : "Удалить профиль"}
                 </span>
@@ -3459,7 +3608,7 @@ function AppearancePreviewCard() {
   } = settings.appearance;
 
   return (
-    <div className="px-[18px] py-4 rounded-[12px] bg-[#0C0C0E] border border-white/[0.06] space-y-2">
+    <div className="px-[18px] py-4 rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="w-[18px] h-[18px] rounded-[4px] bg-accent-surface border border-accent/35 text-accent text-[8.5px] font-semibold flex items-center justify-center">
@@ -3535,8 +3684,8 @@ function PromptsTabbedView() {
   return (
     <div className="space-y-5">
       {/* Single Tabbed Prompt Card (1-on-1 | GM Mode) */}
-      <div className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden divide-y divide-white/[0.06]">
-        <div className="px-4 py-3 bg-[#111114] flex items-center justify-between gap-3 flex-wrap">
+      <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+        <div className="px-4 py-3 bg-surface flex items-center justify-between gap-3 flex-wrap">
           <SegmentedControl
             ariaLabel="Режим системного промпта"
             value={promptTab}
@@ -3554,9 +3703,9 @@ function PromptsTabbedView() {
             <button
               type="button"
               onClick={handleResetPrompt}
-              className="h-7 px-2.5 rounded-[7px] bg-[#16161A] hover:bg-[#1B1B1F] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+              className="h-7 px-2.5 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
-              <RotateCcw className="w-3 h-3" strokeWidth={1.6} />
+              <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
               <span>По умолчанию</span>
             </button>
           </div>
@@ -3571,7 +3720,7 @@ function PromptsTabbedView() {
                 ? "Введите общие инструкции для обычных диалогов 1-на-1…"
                 : "Вставьте общие правила стиля и ведения для всех GM-кампаний (необязательно)…"
             }
-            className="min-h-[210px] p-3.5 rounded-[8px] font-mono text-[12.5px] leading-[1.65] bg-[#0A0A0C]"
+            className="min-h-[210px] p-3.5 rounded-[8px] font-mono text-[12.5px] leading-[1.65] bg-[var(--inspector-input-bg)]"
             onChange={(e) =>
               updateSettings((prev) => ({
                 ...prev,
@@ -3586,7 +3735,7 @@ function PromptsTabbedView() {
           />
         </div>
 
-        <div className="px-4 py-3 bg-[#0C0C0E] flex items-center justify-between gap-4">
+        <div className="px-4 py-3 bg-recessed flex items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="text-[13px] font-medium text-primary">
               Наследовать в GM-режиме
@@ -3613,7 +3762,7 @@ function PromptsTabbedView() {
       </div>
 
       {/* 18+ Mode Card */}
-      <div className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden divide-y divide-white/[0.06]">
+      <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
         <div className="px-[18px] py-3.5 flex items-center justify-between gap-6">
           <div className="min-w-0 space-y-0.5">
             <div className="text-[13.5px] font-medium text-primary">
@@ -3639,14 +3788,14 @@ function PromptsTabbedView() {
           />
         </div>
 
-        <div className="bg-[#0C0C0E]">
+        <div className="bg-recessed">
           <button
             type="button"
             onClick={() => setShowMatureText((v) => !v)}
             className="w-full px-[18px] py-2.5 flex items-center justify-between gap-2 text-[12px] text-muted hover:text-primary transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5">
-              <ChevronRight
+              <ChevronRightIcon
                 className={[
                   "w-3.5 h-3.5 transition-transform duration-150",
                   showMatureText ? "rotate-90 text-accent" : "",
@@ -3678,7 +3827,7 @@ function PromptsTabbedView() {
                     rows={4}
                     value={settings.prompts.maturePrompt}
                     placeholder="Вставьте инструкцию для режима 18+…"
-                    className="font-mono text-[12.5px] bg-[#0A0A0C]"
+                    className="font-mono text-[12.5px] bg-[var(--inspector-input-bg)]"
                     onChange={(e) =>
                       updateSettings((prev) => ({
                         ...prev,
@@ -3815,7 +3964,7 @@ export function SettingsSectionView({
           return (
             <div
               key={groupTitle}
-              className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden"
+              className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden"
             >
               <button
                 type="button"
@@ -3826,10 +3975,10 @@ export function SettingsSectionView({
                   }))
                 }
                 aria-expanded={isOpen}
-                className="w-full px-[18px] py-3.5 flex items-center justify-between gap-3 hover:bg-[#141416] transition-colors cursor-pointer"
+                className="w-full px-[18px] py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <ChevronRight
+                  <ChevronRightIcon
                     className={[
                       "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
                       isOpen ? "rotate-90 text-accent" : "",
@@ -3848,7 +3997,7 @@ export function SettingsSectionView({
                     "px-2 py-0.5 rounded-[5px] text-[11px] font-medium shrink-0",
                     enabledCount > 0
                       ? "bg-accent-surface border border-accent/30 text-accent"
-                      : "bg-[#1B1B1F] text-muted",
+                      : "bg-[var(--inspector-surface-hover)] text-muted",
                   ].join(" ")}
                 >
                   {enabledCount > 0 ? `${enabledCount} вкл` : "Все выкл"}
@@ -3862,7 +4011,7 @@ export function SettingsSectionView({
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={SPRING_COLLAPSE}
-                    className="overflow-hidden border-t border-white/[0.06] divide-y divide-white/[0.06]"
+                    className="overflow-hidden border-t border-[var(--inspector-divider)] divide-y divide-[var(--inspector-divider)]"
                   >
                     {groupItems.map((item) => (
                       <div key={item.id}>{item.render()}</div>
@@ -3888,16 +4037,16 @@ export function SettingsSectionView({
       })}
 
       {sectionId === "generation" && unsupportedItems.length > 0 && (
-        <section className="rounded-[12px] bg-[#0E0E10] border border-hairline overflow-hidden">
+        <section className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden">
           <button
             type="button"
             onClick={() => setShowUnsupported((v) => !v)}
-            className="w-full px-[18px] py-3 flex items-center gap-2 text-left text-[12.5px] font-medium text-muted hover:text-primary hover:bg-[#141416] transition-colors duration-150 cursor-pointer"
+            className="w-full px-[18px] py-3 flex items-center gap-2 text-left text-[12.5px] font-medium text-muted hover:text-primary hover:bg-[var(--inspector-surface-hover)] transition-colors duration-150 cursor-pointer"
           >
             {showUnsupported ? (
-              <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <ChevronDownIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
             ) : (
-              <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
             )}
             <span>
               Не поддерживается текущей моделью ({unsupportedItems.length})
@@ -3905,7 +4054,7 @@ export function SettingsSectionView({
           </button>
 
           {showUnsupported && (
-            <div className="border-t border-white/[0.06] divide-y divide-white/[0.06]">
+            <div className="border-t border-[var(--inspector-divider)] divide-y divide-[var(--inspector-divider)]">
               {unsupportedItems.map((item) => {
                 const meta = SAMPLER_CONFIGS.find(
                   (c) => c.key === item.samplerKey

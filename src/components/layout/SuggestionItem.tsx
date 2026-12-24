@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon } from "../ui/Icons";
 import type { ReplySuggestion } from "../../types";
 
 interface SuggestionItemProps {
@@ -94,12 +94,12 @@ export function SuggestionItem({
             {isExpanded ? (
               <>
                 <span>Свернуть</span>
-                <ChevronUp className="w-3 h-3" strokeWidth={1.8} />
+                <ChevronUpIcon className="w-3 h-3" strokeWidth={1.8} />
               </>
             ) : (
               <>
                 <span>Развернуть</span>
-                <ChevronDown className="w-3 h-3" strokeWidth={1.8} />
+                <ChevronDownIcon className="w-3 h-3" strokeWidth={1.8} />
               </>
             )}
           </button>

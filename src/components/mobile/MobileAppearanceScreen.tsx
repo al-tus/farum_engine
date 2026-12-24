@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeftIcon } from "../ui/Icons";
 import { useSettings } from "../../context/SettingsContext";
 import { MobileHeader } from "./MobileHeader";
 import { MobileSlider } from "./MobileSlider";
@@ -19,16 +19,16 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
   const lineText = Number(readingLineHeight).toFixed(2).replace(".", ",");
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -42,14 +42,14 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
         {/* Live message preview card */}
         <section
           aria-label="Пример сообщения"
-          className="h-[232px] shrink-0 overflow-hidden px-5 py-4 rounded-[20px] border border-[#222222] bg-[#0A0A0A] flex flex-col gap-2"
+          className="h-[232px] shrink-0 overflow-hidden px-5 py-4 rounded-[20px] border border-hairline bg-canvas flex flex-col gap-2"
         >
           <p
             style={{
               fontSize: `${readingFontSize}px`,
               lineHeight: readingLineHeight,
             }}
-            className="italic text-[#ABABB2]"
+            className="italic text-secondary"
           >
             Нора снимает очки и смотрит на тебя поверх бумаг.
           </p>
@@ -58,22 +58,22 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
               fontSize: `${readingFontSize}px`,
               lineHeight: readingLineHeight,
             }}
-            className="text-[#F2F2F2]"
+            className="text-primary"
           >
             — Вы опоздали на последний паром с материка.
           </p>
-          <div className="mt-auto flex items-center gap-3 text-[12px] text-[#8E8E93]">
+          <div className="mt-auto flex items-center gap-3 text-[12px] text-muted">
             {showTimestamps && <span>13:24</span>}
             {showTokenCount && <span>~164 токена</span>}
           </div>
         </section>
 
         {/* Font size & line-height sliders */}
-        <section className="px-4 py-3 rounded-[20px] bg-[#141414] flex flex-col gap-3 shrink-0">
+        <section className="px-4 py-3 rounded-[20px] bg-surface flex flex-col gap-3 shrink-0">
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[16px]">
               <label htmlFor="mobile-font-size">Размер текста</label>
-              <span className="px-2.5 py-0.5 rounded-[10px] bg-[#2A1512] text-[#F07A62] text-[14px] font-medium tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-[10px] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
                 {readingFontSize} px
               </span>
             </div>
@@ -93,12 +93,12 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
             />
           </div>
 
-          <div className="h-[1px] bg-[#242424]" />
+          <div className="h-[1px] bg-[var(--inspector-divider)]" />
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[16px]">
               <label htmlFor="mobile-line-height">Межстрочный интервал</label>
-              <span className="px-2.5 py-0.5 rounded-[10px] bg-[#2A1512] text-[#F07A62] text-[14px] font-medium tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-[10px] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
                 {lineText}
               </span>
             </div>
@@ -120,9 +120,9 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
         </section>
 
         {/* Switches */}
-        <section className="px-4 rounded-[20px] bg-[#141414] flex flex-col shrink-0">
-          <div className="h-[60px] border-b border-[#242424] flex items-center justify-between gap-3">
-            <span className="text-[16px] text-[#F2F2F2]">Время сообщений</span>
+        <section className="px-4 rounded-[20px] bg-surface flex flex-col shrink-0">
+          <div className="h-[60px] border-b border-hairline flex items-center justify-between gap-3">
+            <span className="text-[16px] text-primary">Время сообщений</span>
             <MobileSwitch
               ariaLabel="Время сообщений"
               checked={showTimestamps}
@@ -136,7 +136,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
           </div>
 
           <div className="h-[60px] flex items-center justify-between gap-3">
-            <span className="text-[16px] text-[#F2F2F2]">Счётчик токенов</span>
+            <span className="text-[16px] text-primary">Счётчик токенов</span>
             <MobileSwitch
               ariaLabel="Счётчик токенов"
               checked={showTokenCount}

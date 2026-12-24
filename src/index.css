@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./styles/themes.css";
 
 @custom-variant can-hover {
   @media (hover: hover) and (pointer: fine) {
@@ -124,7 +125,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--text-primary) 16%, transparent);
   border-radius: 6px;
 }
 
@@ -134,7 +135,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: color-mix(in srgb, var(--text-primary) 26%, transparent);
   }
 }
 
@@ -191,11 +192,11 @@
 .thinking-shimmer-text {
   background-image: linear-gradient(
     90deg,
-    #525252 0%,
-    #525252 36%,
-    #d4d4d4 50%,
-    #525252 64%,
-    #525252 100%
+    var(--text-secondary) 0%,
+    var(--text-secondary) 36%,
+    var(--text-primary) 50%,
+    var(--text-secondary) 64%,
+    var(--text-secondary) 100%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;
@@ -206,7 +207,7 @@
 }
 
 .thinking-icon-pulse {
-  color: #7a7a7a;
+  color: var(--text-secondary);
   animation: thinking-icon-pulse 2.2s ease-in-out infinite;
 }
 
@@ -324,11 +325,6 @@
 
 /* Story v2 Continuous Document Editor (TipTap / ProseMirror) */
 .story-studio {
-  --control-track-off: #2A2622;
-  --control-border-off: rgba(235, 224, 205, 0.12);
-  --control-border-off-hover: rgba(235, 224, 205, 0.24);
-  --control-thumb-off: #E6E0D6;
-  --control-thumb-on: var(--text-on-accent);
   --seg-track-bg: var(--story-desk);
   --seg-track-border: var(--story-border);
   --seg-pill-bg: var(--story-surface-hover);
@@ -387,7 +383,7 @@
 
 .story-editor-prose strong {
   font-weight: 600;
-  color: #FAF8F4;
+  color: var(--story-ink);
 }
 
 .story-editor-prose em {

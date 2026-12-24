@@ -2,21 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import type { Editor, JSONContent } from "@tiptap/core";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowUpToLine,
-  Check,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  FileText,
-  Loader2,
-  MoreHorizontal,
-  PanelRight,
-  Pencil,
-  Plus,
-  Sparkles,
-  Trash2,
-  Undo2,
-} from "lucide-react";
+  AiGenerateIcon,
+  CharacterPanelIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  DeleteIcon,
+  EditIcon,
+  FileTextIcon,
+  HideIcon,
+  LoaderIcon,
+  MoreIcon,
+  MoveToTopIcon,
+  PlusIcon,
+  ShowIcon,
+  UndoIcon,
+} from "../../ui/Icons";
 import { useChat } from "../../../context/ChatContext";
 import { useSettings } from "../../../context/SettingsContext";
 import { useTts } from "../../../context/TtsContext";
@@ -250,7 +250,7 @@ function ChapterHeadingBar({
     return (
       <div className="mb-5 space-y-3" onClick={(e) => e.stopPropagation()}>
         <div className="space-y-1.5">
-          <div className="text-[11.5px] font-mono font-semibold uppercase tracking-[0.08em] text-[#F07A62]">
+          <div className="text-[11.5px] font-mono font-semibold uppercase tracking-[0.08em] text-accent">
             Глава {scene.orderIndex}
           </div>
 
@@ -270,13 +270,13 @@ function ChapterHeadingBar({
                   setIsRenaming(false);
                 }
               }}
-              className="w-full h-11 px-3 rounded-[12px] bg-[#161616] border border-[#DB5A42] text-[18px] font-semibold text-[#F2F2F2] focus:outline-none"
+              className="w-full h-11 px-3 rounded-[12px] bg-elevated border border-accent text-[18px] font-semibold text-primary focus:outline-none"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsRenaming(true)}
-              className="text-[22px] leading-[28px] font-bold tracking-tight text-[#F2F2F2] active:text-[#F07A62] text-left block w-full [overflow-wrap:anywhere] cursor-pointer"
+              className="text-[22px] leading-[28px] font-bold tracking-tight text-primary active:text-accent text-left block w-full [overflow-wrap:anywhere] cursor-pointer"
             >
               {scene.title}
             </button>
@@ -292,19 +292,19 @@ function ChapterHeadingBar({
             className={[
               "h-9 px-3.5 rounded-[18px] border text-[13px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer",
               isCardOpen
-                ? "bg-[#2A1512] border-[#5A2A22] text-[#F07A62]"
-                : "bg-[#141414] border-[#262626] text-[#B8B8BE] active:text-[#F2F2F2]",
+                ? "bg-accent-subtle border-accent/40 text-accent"
+                : "bg-surface border-hairline text-secondary active:text-primary",
             ].join(" ")}
           >
-            <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
+            <FileTextIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
             <span>Сводка главы · {modeLabel}</span>
             {!showSummaryCard && hasSavedSummary && (
               <span
                 aria-hidden="true"
-                className="w-1.5 h-1.5 rounded-full bg-[#DB5A42] shrink-0"
+                className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
               />
             )}
-            <ChevronDown
+            <ChevronDownIcon
               className={[
                 "w-3.5 h-3.5 shrink-0 transition-transform duration-150",
                 showSummaryCard ? "rotate-180" : "",
@@ -328,14 +328,14 @@ function ChapterHeadingBar({
               className={[
                 "w-9 h-9 rounded-full border inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45",
                 confirmMergeOpen
-                  ? "bg-[#2A1512] border-[#DB5A42] text-[#F07A62]"
-                  : "bg-[#141414] border-[#262626] text-[#9A9AA0] active:text-[#F2F2F2]",
+                  ? "bg-accent-subtle border-accent text-accent"
+                  : "bg-surface border-hairline text-muted active:text-primary",
               ].join(" ")}
             >
               {isMerging ? (
-                <Loader2 className="w-4 h-4 animate-spin text-[#F07A62]" />
+                <LoaderIcon className="w-4 h-4 animate-spin text-accent" />
               ) : (
-                <Undo2 className="w-4 h-4" strokeWidth={1.7} />
+                <UndoIcon className="w-4 h-4" strokeWidth={1.7} />
               )}
             </button>
           )}
@@ -351,8 +351,8 @@ function ChapterHeadingBar({
               transition={SPRING_COLLAPSE}
               className="overflow-hidden"
             >
-              <div className="rounded-[16px] bg-[#141414] border border-[#2A2A2A] p-3.5 space-y-2.5">
-                <p className="text-[13px] leading-[1.45] text-[#B8B8BE]">
+              <div className="rounded-[16px] bg-surface border border-hairline p-3.5 space-y-2.5">
+                <p className="text-[13px] leading-[1.45] text-secondary">
                   Объединить «{scene.title}» с «{prevSceneTitle ?? "предыдущей главой"}»? Весь текст сохранится.
                 </p>
                 <div className="flex items-center gap-2">
@@ -360,7 +360,7 @@ function ChapterHeadingBar({
                     type="button"
                     disabled={isMerging}
                     onClick={() => setConfirmMergeOpen(false)}
-                    className="flex-1 h-9 rounded-[18px] border border-[#2A2A2A] text-[13px] text-[#F2F2F2] cursor-pointer"
+                    className="flex-1 h-9 rounded-[18px] border border-hairline text-[13px] text-primary cursor-pointer"
                   >
                     Отмена
                   </button>
@@ -368,7 +368,7 @@ function ChapterHeadingBar({
                     type="button"
                     disabled={isMerging}
                     onClick={() => void handleMerge()}
-                    className="flex-1 h-9 rounded-[18px] bg-[#DB5A42] text-[13px] font-semibold text-white cursor-pointer"
+                    className="flex-1 h-9 rounded-[18px] bg-accent text-[13px] font-semibold text-on-accent cursor-pointer"
                   >
                     {isMerging ? "Объединение…" : "Объединить"}
                   </button>
@@ -388,11 +388,11 @@ function ChapterHeadingBar({
               transition={SPRING_COLLAPSE}
               className="overflow-hidden"
             >
-              <div className="rounded-[18px] bg-[#141414] border border-[#5A2A22] p-3.5 space-y-3">
+              <div className="rounded-[18px] bg-surface border border-accent/40 p-3.5 space-y-3">
                 <div
                   role="radiogroup"
                   aria-label={`Режим контекста главы ${scene.title}`}
-                  className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-[#0B0B0B] border border-[#222222]"
+                  className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-recessed border border-hairline"
                 >
                   {(
                     [
@@ -414,8 +414,8 @@ function ChapterHeadingBar({
                         className={[
                           "h-[36px] rounded-[9px] text-[13px] font-medium transition-colors cursor-pointer",
                           active
-                            ? "bg-[#262626] text-[#F2F2F2]"
-                            : "text-[#8E8E93]",
+                            ? "bg-[var(--seg-pill-bg)] text-primary"
+                            : "text-muted",
                         ].join(" ")}
                       >
                         {opt.label}
@@ -425,14 +425,14 @@ function ChapterHeadingBar({
                 </div>
 
                 {isSummaryMode && (
-                  <div className="flex items-center justify-between gap-2 text-[12.5px] text-[#9A9AA0]">
+                  <div className="flex items-center justify-between gap-2 text-[12.5px] text-muted">
                     <span>Глава свёрнута в сводку</span>
                     <button
                       type="button"
                       onClick={onToggleLocalExpand}
-                      className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-8 px-3 rounded-[16px] bg-elevated border border-hairline text-[12.5px] text-primary inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Eye className="w-3.5 h-3.5 text-[#F07A62]" strokeWidth={1.7} />
+                      <ShowIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
                       <span>
                         {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
                       </span>
@@ -447,19 +447,19 @@ function ChapterHeadingBar({
                       value={summaryDraft}
                       onChange={(e) => setSummaryDraft(e.target.value)}
                       placeholder="Кратко опишите ключевые события и итоги главы…"
-                      className="w-full rounded-[14px] bg-[#0B0B0B] border border-[#262626] focus:border-[#DB5A42] px-3.5 py-2.5 text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
                     />
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <button
                         type="button"
                         disabled={isSummarizing || isSavingSummary}
                         onClick={onSummarizeScene}
-                        className="h-9 px-3.5 rounded-[18px] bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="h-9 px-3.5 rounded-[18px] bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         {isSummarizing ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <LoaderIcon className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <Sparkles className="w-3.5 h-3.5" strokeWidth={1.8} />
+                          <AiGenerateIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
                         )}
                         <span>
                           {isSummarizing ? "Генерация…" : "Сгенерировать"}
@@ -473,7 +473,7 @@ function ChapterHeadingBar({
                           (!summaryDraft.trim() && !hasSavedSummary)
                         }
                         onClick={() => void handleSaveSummary()}
-                        className="h-9 px-4 rounded-[18px] bg-[#DB5A42] disabled:opacity-40 text-white text-[13px] font-semibold cursor-pointer"
+                        className="h-9 px-4 rounded-[18px] bg-accent disabled:opacity-40 text-on-accent text-[13px] font-semibold cursor-pointer"
                       >
                         {isSavingSummary ? "Сохранение…" : "Сохранить"}
                       </button>
@@ -481,12 +481,12 @@ function ChapterHeadingBar({
                   </div>
                 ) : (
                   <div className="space-y-2.5">
-                    <p className="text-[14px] leading-[1.55] text-[#D8D8DC] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    <p className="text-[14px] leading-[1.55] text-primary/90 whitespace-pre-wrap [overflow-wrap:anywhere]">
                       {scene.summary}
                     </p>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12px] text-[#34C759] inline-flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                      <span className="text-[12px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                        <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                         <span>Сохранено</span>
                       </span>
                       <button
@@ -495,9 +495,9 @@ function ChapterHeadingBar({
                           setSummaryDraft(scene.summary);
                           setIsEditingSummary(true);
                         }}
-                        className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="h-8 px-3 rounded-[16px] bg-elevated border border-hairline text-[12.5px] text-primary inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Pencil className="w-3 h-3 text-[#F07A62]" strokeWidth={1.7} />
+                        <EditIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
                         <span>Изменить</span>
                       </button>
                     </div>
@@ -518,16 +518,16 @@ function ChapterHeadingBar({
               transition={SPRING_COLLAPSE}
               className="overflow-hidden"
             >
-              <div className="rounded-[14px] bg-[#141414] border border-[#242424] px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <span className="text-[12.5px] text-[#9A9AA0]">
+              <div className="rounded-[14px] bg-surface border border-hairline px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <span className="text-[12.5px] text-muted">
                   Глава скрыта из контекста
                 </span>
                 <button
                   type="button"
                   onClick={onToggleLocalExpand}
-                  className="h-8 px-3 rounded-[16px] bg-[#1C1C1C] border border-[#2A2A2A] text-[12.5px] text-[#F2F2F2] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-8 px-3 rounded-[16px] bg-elevated border border-hairline text-[12.5px] text-primary inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Eye className="w-3.5 h-3.5 text-[#F07A62]" strokeWidth={1.7} />
+                  <ShowIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
                   <span>{isLocallyExpanded ? "Скрыть" : "Показать"}</span>
                 </button>
               </div>
@@ -579,7 +579,7 @@ function ChapterHeadingBar({
               className="group/title inline-flex items-baseline gap-2 font-serif text-[25px] sm:text-[27px] leading-[1.24] font-semibold tracking-[-0.02em] text-story-ink hover:text-accent transition-colors text-left max-w-full cursor-pointer"
             >
               <span className="[overflow-wrap:anywhere]">{displayTitle}</span>
-              <Pencil
+              <EditIcon
                 className="w-3.5 h-3.5 text-story-ink-muted opacity-0 group-hover/title:opacity-80 transition-opacity shrink-0 self-center"
                 strokeWidth={1.6}
               />
@@ -607,9 +607,9 @@ function ChapterHeadingBar({
               ].join(" ")}
             >
               {isSummaryMode ? (
-                <FileText className="w-3 h-3 shrink-0" strokeWidth={1.7} />
+                <FileTextIcon className="w-3 h-3 shrink-0" strokeWidth={1.7} />
               ) : (
-                <EyeOff className="w-3 h-3 shrink-0" strokeWidth={1.7} />
+                <HideIcon className="w-3 h-3 shrink-0" strokeWidth={1.7} />
               )}
               <span>{isSummaryMode ? "Сводка" : "Скрыто"}</span>
             </button>
@@ -632,7 +632,7 @@ function ChapterHeadingBar({
                 : "opacity-0 group-hover/chapter:opacity-100 focus:opacity-100 border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface hover:border-story-border",
             ].join(" ")}
           >
-            <MoreHorizontal className="w-4 h-4" strokeWidth={1.7} />
+            <MoreIcon className="w-4 h-4" strokeWidth={1.7} />
           </button>
 
           <AnimatePresence>
@@ -644,7 +644,7 @@ function ChapterHeadingBar({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 3, scale: 0.97 }}
                 transition={SPRING_POP}
-                className="absolute right-0 top-full mt-1.5 w-[228px] rounded-[10px] bg-[#1A1816] border border-story-border shadow-[0_14px_32px_rgba(0,0,0,0.65)] p-1.5 space-y-0.5 z-40"
+                className="absolute right-0 top-full mt-1.5 w-[228px] rounded-[10px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-40"
               >
                 {menuConfirm === "merge" ? (
                   <div className="p-2 space-y-2">
@@ -715,7 +715,7 @@ function ChapterHeadingBar({
                         >
                           <span>{opt.label}</span>
                           {active && (
-                            <Check
+                            <CheckIcon
                               className="w-3.5 h-3.5 text-accent shrink-0"
                               strokeWidth={2.2}
                             />
@@ -737,9 +737,9 @@ function ChapterHeadingBar({
                       className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left disabled:opacity-50"
                     >
                       {isSummarizing ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-accent shrink-0" />
+                        <LoaderIcon className="w-3.5 h-3.5 animate-spin text-accent shrink-0" />
                       ) : (
-                        <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
+                        <AiGenerateIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
                       )}
                       <span>
                         {isSummarizing
@@ -760,7 +760,7 @@ function ChapterHeadingBar({
                         }}
                         className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
                       >
-                        <PanelRight
+                        <CharacterPanelIcon
                           className="w-3.5 h-3.5 text-story-ink-muted shrink-0"
                           strokeWidth={1.7}
                         />
@@ -779,7 +779,7 @@ function ChapterHeadingBar({
                         onClick={() => setMenuConfirm("merge")}
                         className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
                       >
-                        <ArrowUpToLine
+                        <MoveToTopIcon
                           className="w-3.5 h-3.5 text-story-ink-muted shrink-0"
                           strokeWidth={1.7}
                         />
@@ -794,7 +794,7 @@ function ChapterHeadingBar({
                         onClick={() => setMenuConfirm("delete")}
                         className="w-full h-7 px-2 rounded-[6px] hover:bg-danger/15 text-[12px] text-danger flex items-center gap-2 cursor-pointer text-left"
                       >
-                        <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
+                        <DeleteIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
                         <span>Удалить главу</span>
                       </button>
                     )}
@@ -831,9 +831,9 @@ function ChapterHeadingBar({
                         className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         {isSummarizing ? (
-                          <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                          <LoaderIcon className="w-3 h-3 animate-spin text-accent" />
                         ) : (
-                          <Sparkles className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                          <AiGenerateIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
                         )}
                         <span>
                           {isSummarizing
@@ -910,9 +910,9 @@ function ChapterHeadingBar({
                         className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         {isSummarizing ? (
-                          <Loader2 className="w-3 h-3 animate-spin text-accent" />
+                          <LoaderIcon className="w-3 h-3 animate-spin text-accent" />
                         ) : (
-                          <Sparkles className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                          <AiGenerateIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
                         )}
                         <span>{isSummarizing ? "Генерация…" : "Обновить"}</span>
                       </button>
@@ -924,7 +924,7 @@ function ChapterHeadingBar({
                         }}
                         className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Pencil className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
+                        <EditIcon className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
                         <span>Изменить</span>
                       </button>
                       <button
@@ -932,7 +932,7 @@ function ChapterHeadingBar({
                         onClick={onToggleLocalExpand}
                         className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <Eye className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
+                        <ShowIcon className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
                         <span>
                           {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
                         </span>
@@ -953,9 +953,9 @@ function ChapterHeadingBar({
                       className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-50 text-[11.5px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       {isSummarizing ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <LoaderIcon className="w-3 h-3 animate-spin" />
                       ) : (
-                        <Sparkles className="w-3 h-3" strokeWidth={1.8} />
+                        <AiGenerateIcon className="w-3 h-3" strokeWidth={1.8} />
                       )}
                       <span>{isSummarizing ? "Генерация…" : "Сгенерировать"}</span>
                     </button>
@@ -974,7 +974,7 @@ function ChapterHeadingBar({
                       onClick={onToggleLocalExpand}
                       className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Eye className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
+                      <ShowIcon className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
                       <span>
                         {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
                       </span>
@@ -1007,7 +1007,7 @@ function ChapterHeadingBar({
                   onClick={onToggleLocalExpand}
                   className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Eye className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
+                  <ShowIcon className="w-3 h-3 text-story-ink-muted" strokeWidth={1.6} />
                   <span>
                     {isLocallyExpanded ? "Скрыть текст" : "Показать текст"}
                   </span>
@@ -1930,7 +1930,7 @@ export function StoryDocumentCanvas({
                         onClick={() => setIsNewChapterOpen(true)}
                         className="h-8 px-3 rounded-[8px] border border-story-border bg-transparent hover:bg-story-surface text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5 text-accent" strokeWidth={1.8} />
+                        <PlusIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.8} />
                         <span>Новая глава</span>
                       </button>
 
@@ -1966,9 +1966,9 @@ export function StoryDocumentCanvas({
                   e.stopPropagation();
                   setIsNewChapterOpen(true);
                 }}
-                className="w-full h-[54px] rounded-[18px] border border-dashed border-[#343434] bg-[#101010] active:bg-[#181818] text-[15px] font-medium text-[#B8B8BE] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-[54px] rounded-[18px] border border-dashed border-hairline bg-surface active:bg-[var(--inspector-surface-hover)] text-[15px] font-medium text-secondary inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-[#F07A62]" strokeWidth={2} />
+                <PlusIcon className="w-4 h-4 text-accent" strokeWidth={2} />
                 <span>Начать новую главу</span>
               </button>
             )}
@@ -1990,16 +1990,16 @@ export function StoryDocumentCanvas({
             className="px-5 pt-1 pb-4 space-y-4"
           >
             <div>
-              <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+              <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
                 Новая глава
               </h2>
-              <p className="mt-0.5 text-[13.5px] text-[#9A9AA0]">
+              <p className="mt-0.5 text-[13.5px] text-muted">
                 Глава {sortedScenes.length + 1} · текущая глава будет закрыта
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-[#8E8E93] block">
+              <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-muted block">
                 Название главы
               </label>
               <input
@@ -2014,7 +2014,7 @@ export function StoryDocumentCanvas({
                   }
                 }}
                 placeholder="Например: Берег соляных туманов"
-                className="w-full h-[52px] px-4 rounded-[16px] bg-[#0E0E0E] border border-[#2A2A2A] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
               />
             </div>
 
@@ -2022,7 +2022,7 @@ export function StoryDocumentCanvas({
               type="button"
               disabled={!newChapterTitle.trim()}
               onClick={() => void handleCreateChapter()}
-              className="w-full h-[52px] rounded-[26px] bg-[#DB5A42] disabled:opacity-45 text-white text-[16px] font-semibold cursor-pointer active:opacity-90"
+              className="w-full h-[52px] rounded-[26px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer active:opacity-90"
             >
               Начать главу
             </button>

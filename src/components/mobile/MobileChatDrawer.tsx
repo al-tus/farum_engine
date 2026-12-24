@@ -2,21 +2,21 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  BookOpen,
-  ChevronRight,
-  Compass,
-  Download,
-  Feather,
-  Home,
-  MoreVertical,
-  Pencil,
-  Plus,
-  Search,
-  Settings,
-  SlidersHorizontal,
-  Trash2,
-  X,
-} from "lucide-react";
+  AdventureIcon,
+  CharacterSettingsIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  DeleteIcon,
+  ExportIcon,
+  HomeIcon,
+  LibraryIcon,
+  MoreVerticalIcon,
+  NewChatIcon,
+  RenameIcon,
+  SearchIcon,
+  SettingsIcon,
+  StoryIcon,
+} from "../ui/Icons";
 import logoRegular from "../../assets/fatum-logo-regular.svg";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
@@ -105,14 +105,14 @@ function MobileDrawerChatRow({
       className={[
         "w-full min-w-0 min-h-[68px] pl-3 pr-1 rounded-[18px] border flex items-center gap-2.5 transition-colors",
         isSelected
-          ? "border-[#5A2A22] bg-[#1A100E]"
-          : "border-[#1E1E1E] bg-[#141414]",
+          ? "border-accent/40 bg-accent-surface"
+          : "border-hairline bg-surface",
       ].join(" ")}
     >
       <button
         type="button"
         onClick={onSelect}
-        className="flex-1 min-w-0 py-2.5 text-left text-[#F2F2F2] flex items-center gap-2.5 cursor-pointer"
+        className="flex-1 min-w-0 py-2.5 text-left text-primary flex items-center gap-2.5 cursor-pointer"
       >
         <span className="relative shrink-0">
           {avatarUrl ? (
@@ -120,21 +120,21 @@ function MobileDrawerChatRow({
               src={avatarUrl}
               alt={title}
               draggable={false}
-              className="w-10 h-10 rounded-[12px] object-cover bg-[#2A1512] select-none"
+              className="w-10 h-10 rounded-[12px] object-cover bg-accent-subtle select-none"
             />
           ) : (
             <span
               className={[
                 "w-10 h-10 rounded-[12px] text-[13px] font-semibold flex items-center justify-center",
                 isSelected
-                  ? "bg-[#2A1512] text-[#F07A62]"
-                  : "bg-[#1E1E1E] text-[#B8B8BE]",
+                  ? "bg-accent-subtle text-accent"
+                  : "bg-elevated text-secondary",
               ].join(" ")}
             >
               {chat.mode === "gm" ? (
-                <Compass className="w-[18px] h-[18px]" strokeWidth={1.8} />
+                <AdventureIcon className="w-[18px] h-[18px]" strokeWidth={1.8} />
               ) : chat.mode === "story" ? (
-                <Feather className="w-[18px] h-[18px]" strokeWidth={1.8} />
+                <StoryIcon className="w-[18px] h-[18px]" strokeWidth={1.8} />
               ) : (
                 getInitials(title)
               )}
@@ -143,23 +143,23 @@ function MobileDrawerChatRow({
           {isStreaming && (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -bottom-0.5 w-2.5 h-2.5 rounded-full bg-[#F07A62] ring-2 ring-[#0E0E0E] animate-pulse"
+              className="absolute -right-0.5 -bottom-0.5 w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-surface animate-pulse"
             />
           )}
         </span>
 
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="flex items-center justify-between gap-2">
-            <span className="text-[15px] leading-[20px] font-semibold text-[#F2F2F2] truncate">
+            <span className="text-[15px] leading-[20px] font-semibold text-primary truncate">
               {title}
             </span>
             {timeLabel && (
-              <span className="text-[11px] text-[#8E8E93] shrink-0">
+              <span className="text-[11px] text-muted shrink-0">
                 {timeLabel}
               </span>
             )}
           </span>
-          <span className="text-[13px] leading-[17px] text-[#9A9AA0] truncate">
+          <span className="text-[13px] leading-[17px] text-muted truncate">
             {preview}
           </span>
         </span>
@@ -169,9 +169,9 @@ function MobileDrawerChatRow({
         type="button"
         aria-label={`Действия с чатом ${title}`}
         onClick={onOpenMenu}
-        className="w-11 h-11 shrink-0 flex items-center justify-center text-[#8E8E93] active:text-[#F2F2F2] cursor-pointer"
+        className="w-11 h-11 shrink-0 flex items-center justify-center text-muted active:text-primary cursor-pointer"
       >
-        <MoreVertical className="w-[18px] h-[18px]" strokeWidth={1.8} />
+        <MoreVerticalIcon className="w-[18px] h-[18px]" strokeWidth={1.8} />
       </button>
     </div>
   );
@@ -312,7 +312,7 @@ export function MobileChatDrawer({
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={SPRING_PANEL}
-              className="relative z-10 w-[min(86vw,340px)] h-full bg-[#0E0E0E] border-r border-[#242424] flex flex-col overflow-hidden text-[#F2F2F2]"
+              className="relative z-10 w-[min(86vw,340px)] h-full bg-[var(--inspector-input-bg)] border-r border-hairline flex flex-col overflow-hidden text-primary"
             >
               {/* Drawer top bar */}
               <div className="shrink-0 px-4 pt-3 pb-3 flex items-center justify-between gap-2">
@@ -326,9 +326,9 @@ export function MobileChatDrawer({
                   type="button"
                   onClick={handleGoHome}
                   aria-label="На главный экран"
-                  className="h-10 px-3 rounded-[20px] border border-[#242424] bg-[#161616] active:bg-[#222222] text-[#B8B8BE] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-10 px-3 rounded-[20px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-secondary text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Home className="w-[15px] h-[15px]" strokeWidth={1.8} />
+                  <HomeIcon className="w-[15px] h-[15px]" strokeWidth={1.8} />
                   <span>Главная</span>
                 </button>
               </div>
@@ -336,8 +336,8 @@ export function MobileChatDrawer({
               {/* Search + New Chat + Character Library */}
               <div className="shrink-0 px-3.5 pb-3 flex flex-col gap-2.5">
                 <div className="relative flex items-center">
-                  <Search
-                    className="w-[17px] h-[17px] text-[#8E8E93] absolute left-3.5 pointer-events-none"
+                  <SearchIcon
+                    className="w-[17px] h-[17px] text-muted absolute left-3.5 pointer-events-none"
                     strokeWidth={1.8}
                   />
                   <input
@@ -348,16 +348,16 @@ export function MobileChatDrawer({
                     placeholder="Поиск чатов…"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    className="w-full h-11 pl-10 pr-9 rounded-[22px] border border-[#2A2A2A] bg-[#161616] text-[15px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:border-[#4A4A4A] focus:outline-none"
+                    className="w-full h-11 pl-10 pr-9 rounded-[22px] border border-hairline bg-elevated text-[15px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                   {query && (
                     <button
                       type="button"
                       aria-label="Очистить поиск"
                       onClick={() => setQuery("")}
-                      className="absolute right-1.5 w-8 h-8 flex items-center justify-center text-[#8E8E93] active:text-[#F2F2F2] cursor-pointer"
+                      className="absolute right-1.5 w-8 h-8 flex items-center justify-center text-muted active:text-primary cursor-pointer"
                     >
-                      <X className="w-4 h-4" strokeWidth={1.8} />
+                      <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
                     </button>
                   )}
                 </div>
@@ -365,9 +365,9 @@ export function MobileChatDrawer({
                 <button
                   type="button"
                   onClick={handleGoHome}
-                  className="h-12 rounded-[24px] bg-[#DB5A42] active:opacity-90 text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="h-12 rounded-[24px] bg-accent active:opacity-90 text-on-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Plus className="w-[18px] h-[18px]" strokeWidth={2.2} />
+                  <NewChatIcon className="w-[18px] h-[18px]" strokeWidth={2} />
                   <span>Новый чат</span>
                 </button>
 
@@ -377,17 +377,17 @@ export function MobileChatDrawer({
                     onClose();
                     onOpenLibrary();
                   }}
-                  className="h-12 px-3.5 rounded-[16px] border border-[#222222] bg-[#141414] active:bg-[#1E1E1E] text-[#F2F2F2] text-[15px] font-medium flex items-center gap-3 text-left cursor-pointer"
+                  className="h-12 px-3.5 rounded-[16px] border border-hairline bg-surface active:bg-[var(--inspector-surface-hover)] text-primary text-[15px] font-medium flex items-center gap-3 text-left cursor-pointer"
                 >
-                  <BookOpen
-                    className="w-5 h-5 text-[#F07A62] shrink-0"
+                  <LibraryIcon
+                    className="w-5 h-5 text-accent shrink-0"
                     strokeWidth={1.8}
                   />
                   <span className="flex-1 min-w-0 truncate">
                     Библиотека персонажей
                   </span>
-                  <ChevronRight
-                    className="w-4 h-4 text-[#8E8E93] shrink-0"
+                  <ChevronRightIcon
+                    className="w-4 h-4 text-muted shrink-0"
                     strokeWidth={1.8}
                   />
                 </button>
@@ -396,10 +396,10 @@ export function MobileChatDrawer({
               {/* Chat list */}
               <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-3.5 pt-1 pb-4 flex flex-col gap-2">
                 <div className="px-1 pt-1 pb-0.5 flex items-center justify-between">
-                  <span className="text-[13px] font-medium text-[#9A9AA0]">
+                  <span className="text-[13px] font-medium text-muted">
                     Чаты
                   </span>
-                  <span className="text-[12px] text-[#6E6E73] tabular-nums">
+                  <span className="text-[12px] text-muted/70 tabular-nums">
                     {filteredChats.length}
                   </span>
                 </div>
@@ -407,14 +407,14 @@ export function MobileChatDrawer({
                 {toast && (
                   <div
                     role="status"
-                    className="px-3 py-2 rounded-[12px] border border-[#284631] bg-[#111F16] text-[#8FD6A0] text-[13px] text-center"
+                    className="px-3 py-2 rounded-[12px] border border-emerald-500/30 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[13px] text-center"
                   >
                     {toast}
                   </div>
                 )}
 
                 {filteredChats.length === 0 ? (
-                  <p className="my-6 text-center text-[14px] text-[#8E8E93]">
+                  <p className="my-6 text-center text-[14px] text-muted">
                     {query.trim() ? "Ничего не найдено" : "Пока нет чатов"}
                   </p>
                 ) : (
@@ -443,7 +443,7 @@ export function MobileChatDrawer({
               </div>
 
               {/* Bottom footer: Persona + Settings */}
-              <div className="shrink-0 px-3.5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] flex items-center gap-2">
+              <div className="shrink-0 px-3.5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] border-t border-hairline flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -454,17 +454,17 @@ export function MobileChatDrawer({
                       onOpenSettings("prompts");
                     }
                   }}
-                  className="flex-1 min-w-0 h-12 px-2.5 rounded-[24px] border border-[#242424] bg-[#161616] active:bg-[#222222] text-[#F2F2F2] flex items-center gap-2.5 text-left cursor-pointer"
+                  className="flex-1 min-w-0 h-12 px-2.5 rounded-[24px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary flex items-center gap-2.5 text-left cursor-pointer"
                 >
                   {footerPersonaAvatarUrl ? (
                     <img
                       src={footerPersonaAvatarUrl}
                       alt={footerPersonaName}
                       draggable={false}
-                      className="w-[30px] h-[30px] rounded-full object-cover shrink-0 bg-[#2A1512]"
+                      className="w-[30px] h-[30px] rounded-full object-cover shrink-0 bg-accent-subtle"
                     />
                   ) : (
-                    <span className="w-[30px] h-[30px] rounded-full bg-[#2A1512] text-[#F07A62] text-[13px] font-semibold flex items-center justify-center shrink-0">
+                    <span className="w-[30px] h-[30px] rounded-full bg-accent-subtle text-accent text-[13px] font-semibold flex items-center justify-center shrink-0">
                       {footerPersonaName.slice(0, 1).toUpperCase()}
                     </span>
                   )}
@@ -472,7 +472,7 @@ export function MobileChatDrawer({
                     <span className="text-[14px] leading-[18px] font-medium truncate">
                       {footerPersonaName}
                     </span>
-                    <span className="text-[11px] leading-[14px] text-[#8E8E93]">
+                    <span className="text-[11px] leading-[14px] text-muted">
                       Персона
                     </span>
                   </span>
@@ -485,9 +485,9 @@ export function MobileChatDrawer({
                     onOpenSettings("general");
                   }}
                   aria-label="Настройки"
-                  className="w-12 h-12 shrink-0 rounded-full border border-[#242424] bg-[#161616] active:bg-[#222222] text-[#F07A62] flex items-center justify-center cursor-pointer"
+                  className="w-12 h-12 shrink-0 rounded-full border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-accent flex items-center justify-center cursor-pointer"
                 >
-                  <Settings className="w-[21px] h-[21px]" strokeWidth={1.8} />
+                  <SettingsIcon className="w-[21px] h-[21px]" strokeWidth={1.8} />
                 </button>
               </div>
             </motion.aside>
@@ -505,16 +505,16 @@ export function MobileChatDrawer({
       >
         {contextChat && (
           <div className="px-2 flex flex-col">
-            <div className="px-4 pt-1 pb-2.5 text-[14px] font-medium text-[#9A9AA0] truncate">
+            <div className="px-4 pt-1 pb-2.5 text-[14px] font-medium text-muted truncate">
               {contextChat.title}
             </div>
 
             <button
               type="button"
               onClick={() => openRename(contextChat)}
-              className="h-[56px] px-4 rounded-[14px] text-[#F2F2F2] text-[16px] flex items-center gap-4 active:bg-white/5 cursor-pointer"
+              className="h-[56px] px-4 rounded-[14px] text-primary text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
-              <Pencil className="w-[22px] h-[22px]" strokeWidth={1.8} />
+              <RenameIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               <span>Переименовать</span>
             </button>
 
@@ -527,9 +527,9 @@ export function MobileChatDrawer({
                   onClose();
                   onOpenChatSettings(target.id, target.mode, target.characterId);
                 }}
-                className="h-[56px] px-4 rounded-[14px] text-[#F2F2F2] text-[16px] flex items-center gap-4 active:bg-white/5 cursor-pointer"
+                className="h-[56px] px-4 rounded-[14px] text-primary text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
               >
-                <SlidersHorizontal
+                <CharacterSettingsIcon
                   className="w-[22px] h-[22px]"
                   strokeWidth={1.8}
                 />
@@ -551,20 +551,20 @@ export function MobileChatDrawer({
                 void exportChat(id);
                 setToast("Чат экспортирован в .fatum.json");
               }}
-              className="h-[56px] px-4 rounded-[14px] text-[#F2F2F2] text-[16px] flex items-center gap-4 active:bg-white/5 cursor-pointer"
+              className="h-[56px] px-4 rounded-[14px] text-primary text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
-              <Download className="w-[22px] h-[22px]" strokeWidth={1.8} />
+              <ExportIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               <span>Экспорт чата (.fatum.json)</span>
             </button>
 
-            <div className="h-[1px] mx-4 my-2 bg-[#2A2A2A]" />
+            <div className="h-[1px] mx-4 my-2 bg-[var(--inspector-divider)]" />
 
             <button
               type="button"
               onClick={() => handleRequestDelete(contextChat)}
-              className="h-[56px] px-4 rounded-[14px] text-[#F07A62] text-[16px] flex items-center gap-4 active:bg-white/5 cursor-pointer"
+              className="h-[56px] px-4 rounded-[14px] text-accent text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
-              <Trash2 className="w-[22px] h-[22px]" strokeWidth={1.8} />
+              <DeleteIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               <span>Удалить чат</span>
             </button>
           </div>
@@ -580,7 +580,7 @@ export function MobileChatDrawer({
         zIndexClass="z-50"
       >
         <div className="px-5 pt-2 pb-3 flex flex-col gap-3.5">
-          <h2 className="text-[18px] font-semibold text-[#F2F2F2]">
+          <h2 className="text-[18px] font-semibold text-primary">
             Переименовать чат
           </h2>
           <input
@@ -594,13 +594,13 @@ export function MobileChatDrawer({
                 commitRename();
               }
             }}
-            className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-[#DB5A42] focus:outline-none"
+            className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-[var(--inspector-input-bg)] text-[16px] text-primary focus:border-accent focus:outline-none"
           />
           <div className="flex gap-2.5">
             <button
               type="button"
               onClick={() => setRenamingChat(null)}
-              className="flex-1 h-[50px] rounded-[25px] border border-[#2A2A2A] bg-transparent active:bg-white/5 text-[#F2F2F2] text-[15px] cursor-pointer"
+              className="flex-1 h-[50px] rounded-[25px] border border-hairline bg-transparent active:bg-[var(--inspector-surface-hover)] text-primary text-[15px] cursor-pointer"
             >
               Отмена
             </button>
@@ -608,7 +608,7 @@ export function MobileChatDrawer({
               type="button"
               disabled={!renameDraft.trim()}
               onClick={commitRename}
-              className="flex-1 h-[50px] rounded-[25px] bg-[#DB5A42] disabled:opacity-45 text-white text-[16px] font-semibold cursor-pointer"
+              className="flex-1 h-[50px] rounded-[25px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
             >
               Сохранить
             </button>
@@ -626,24 +626,24 @@ export function MobileChatDrawer({
       >
         {confirmDeleteChat && (
           <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-            <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
               Удалить чат?
             </h2>
-            <p className="text-[15px] leading-[22px] text-[#B8B8BE]">
+            <p className="text-[15px] leading-[22px] text-secondary">
               Диалог «{confirmDeleteChat.title}» и вся история переписки будут
               удалены без возможности восстановления.
             </p>
             <button
               type="button"
               onClick={() => handleConfirmDelete(confirmDeleteChat.id)}
-              className="h-[52px] rounded-[26px] bg-[#DB5A42] active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
+              className="h-[52px] rounded-[26px] bg-danger active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
             >
               Удалить чат
             </button>
             <button
               type="button"
               onClick={() => setConfirmDeleteChat(null)}
-              className="h-[52px] text-[#F2F2F2] text-[16px] cursor-pointer"
+              className="h-[52px] text-primary text-[16px] cursor-pointer"
             >
               Отмена
             </button>

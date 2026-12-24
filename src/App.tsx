@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Minimize2 } from "lucide-react";
+import { CollapseIcon } from "./components/ui/Icons";
 import { CharacterLibraryModal } from "./components/characters";
 import {
   ArchivistReviewModal,
@@ -23,6 +23,7 @@ import {
   Sidebar,
   TtsMiniPlayer,
 } from "./components/layout";
+import type { DialogInspectorTab } from "./components/layout/InspectorDrawer";
 import { SettingsModal } from "./components/settings";
 import type { SettingsSectionId } from "./components/settings/SettingsSections";
 import { useChat } from "./context/ChatContext";
@@ -62,6 +63,8 @@ export function App() {
   }>({ isOpen: false });
   const [isCampaignModalOpen, setIsCampaignModalOpen] = useState(false);
   const [isStoryModalOpen, setIsStoryModalOpen] = useState(false);
+  const [dialogInspectorTab, setDialogInspectorTab] =
+    useState<DialogInspectorTab>("character");
   const [gmInspectorTab, setGmInspectorTab] = useState<GmInspectorTab>("scene");
   const [storyInspectorTab, setStoryInspectorTab] =
     useState<StoryInspectorTab>("style");
@@ -266,8 +269,10 @@ export function App() {
   const openXRay = () => {
     if (activeChat?.mode === "story") {
       setStoryInspectorTab("xray");
-    } else {
+    } else if (activeChat?.mode === "gm") {
       setGmInspectorTab("xray");
+    } else {
+      setDialogInspectorTab("xray");
     }
     applyOpenInspectorGuards();
     setIsInspectorOpen(true);
@@ -374,7 +379,7 @@ export function App() {
         setIsCommandPaletteOpen((prev) => !prev);
       } else if (
         (e.key === "." || e.code === "Period") &&
-        (activeChat?.mode === "story" || activeChat?.mode === "gm")
+        Boolean(activeChat)
       ) {
         e.preventDefault();
         exitStoryZenMode(false);
@@ -398,7 +403,7 @@ export function App() {
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [createChat, activeChat?.mode, isCompact, isStoryZenMode]);
+  }, [createChat, activeChat?.id, activeChat?.mode, isCompact, isStoryZenMode]);
 
   const isGmMode = activeChat?.mode === "gm";
   const isStoryMode = activeChat?.mode === "story";
@@ -498,9 +503,9 @@ export function App() {
                     type="button"
                     onClick={() => exitStoryZenMode(true)}
                     title="Выйти из режима фокуса (Esc)"
-                    className="h-7 px-3 rounded-full border border-story-border/80 bg-[#1A1816]/90 hover:bg-[#221F1C] text-[11.5px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.45)] opacity-25 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-all duration-200 cursor-pointer"
+                    className="h-7 px-3 rounded-full border border-story-border/80 bg-story-surface/90 hover:bg-story-surface-hover text-[11.5px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.45)] opacity-25 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-all duration-200 cursor-pointer"
                   >
-                    <Minimize2
+                    <CollapseIcon
                       className="w-3 h-3 text-accent"
                       strokeWidth={1.7}
                     />
@@ -518,6 +523,12 @@ export function App() {
                 onOpenXRay={openXRay}
                 onOpenCodex={() => openCodex()}
                 onOpenStylePassport={openStylePassport}
+                onEditCharacter={(characterId) =>
+                  setLibraryModalState({
+                    isOpen: true,
+                    editCharacterId: characterId,
+                  })
+                }
                 onOpenArchivistReview={() => setIsArchivistReviewOpen(true)}
                 onOpenArchivistSettings={() => openSettings("assistants")}
                 onOpenSettings={() => openSettings("general")}
@@ -585,7 +596,7 @@ export function App() {
               </>
             )}
 
-            {!(!isCompact && isStoryMode) && (
+            {isCompact && (
               <TtsMiniPlayer
                 isCompact={isCompact}
                 bottomOffset={composerHeight}
@@ -654,6 +665,8 @@ export function App() {
           isOpen={isInspectorOpen}
           isCompact={isCompact}
           onClose={() => setIsInspectorOpen(false)}
+          activeDialogTab={dialogInspectorTab}
+          onChangeDialogTab={setDialogInspectorTab}
           activeGmTab={gmInspectorTab}
           onChangeGmTab={setGmInspectorTab}
           activeStoryTab={storyInspectorTab}

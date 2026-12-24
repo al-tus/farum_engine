@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeftIcon, RefreshIcon } from "../ui/Icons";
 import { useSettings } from "../../context/SettingsContext";
 import { GENERATION_PRESETS } from "../../lib/settingsStorage";
 import { isTauriRuntime, testConnection } from "../../lib/tauriApi";
@@ -220,16 +220,16 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
   ];
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -241,7 +241,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
           <button
             type="button"
             onClick={handleReset}
-            className="h-12 px-3 text-[15px] font-medium text-[#F07A62] active:opacity-75 cursor-pointer shrink-0"
+            className="h-12 px-3 text-[15px] font-medium text-accent active:opacity-75 cursor-pointer shrink-0"
           >
             Сброс
           </button>
@@ -250,10 +250,10 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
 
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-5">
         {/* Active model & auto-context banner */}
-        <section className="w-full min-w-0 rounded-[20px] border border-[#5A2A22] bg-[#1A100E] p-4 flex flex-col gap-3 shrink-0">
+        <section className="w-full min-w-0 rounded-[20px] border border-accent/40 bg-accent-surface p-4 flex flex-col gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="text-[16px] leading-[22px] font-semibold text-[#F2F2F2] truncate">
+              <span className="text-[16px] leading-[22px] font-semibold text-primary truncate">
                 {activeProfile?.modelId.trim() ||
                   activeProfile?.name ||
                   "Модель не выбрана"}
@@ -262,10 +262,10 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                 className={[
                   "text-[13px] leading-[18px] truncate",
                   refreshError
-                    ? "text-[#F07A62]"
+                    ? "text-accent"
                     : refreshStatus
-                      ? "text-[#8FD6A0]"
-                      : "text-[#9A9AA0]",
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-muted",
                 ].join(" ")}
               >
                 {refreshError
@@ -283,9 +283,9 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
               disabled={refreshing}
               onClick={() => void handleRefreshModelCaps()}
               aria-label="Обновить параметры модели"
-              className="w-11 h-11 shrink-0 rounded-[14px] border border-[#3A2420] bg-[#2A1512] active:opacity-85 text-[#F07A62] flex items-center justify-center cursor-pointer disabled:opacity-60"
+              className="w-11 h-11 shrink-0 rounded-[14px] border border-accent/30 bg-accent-subtle active:opacity-85 text-accent flex items-center justify-center cursor-pointer disabled:opacity-60"
             >
-              <RefreshCw
+              <RefreshIcon
                 className={[
                   "w-5 h-5",
                   refreshing ? "animate-spin" : "",
@@ -295,10 +295,10 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
             </button>
           </div>
 
-          <div className="h-[1px] bg-[#2D1915]" />
+          <div className="h-[1px] bg-accent-subtle" />
 
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[15px] leading-[20px] text-[#F2F2F2]">
+            <span className="text-[15px] leading-[20px] text-primary">
               Автоподстройка контекста
             </span>
             <MobileSwitch
@@ -323,7 +323,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
 
         {/* Sampling presets horizontal chips */}
         <section className="flex flex-col gap-2.5 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-[#9A9AA0]">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
             Пресет сэмплирования
           </h2>
           <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -337,8 +337,8 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   className={[
                     "shrink-0 h-11 px-4 rounded-[22px] border text-[14px] cursor-pointer transition-colors",
                     active
-                      ? "border-[#5A2A22] bg-[#1E100E] text-[#F07A62] font-medium"
-                      : "border-[#2A2A2A] bg-[#141414] text-[#F2F2F2]",
+                      ? "border-accent/40 bg-accent-surface text-accent font-medium"
+                      : "border-hairline bg-surface text-primary",
                   ].join(" ")}
                 >
                   {preset.name}
@@ -356,8 +356,8 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
               className={[
                 "shrink-0 h-11 px-4 rounded-[22px] border text-[14px] cursor-pointer transition-colors",
                 gen.activePresetId === "custom"
-                  ? "border-[#5A2A22] bg-[#1E100E] text-[#F07A62] font-medium"
-                  : "border-[#2A2A2A] bg-[#141414] text-[#F2F2F2]",
+                  ? "border-accent/40 bg-accent-surface text-accent font-medium"
+                  : "border-hairline bg-surface text-primary",
               ].join(" ")}
             >
               Custom
@@ -367,15 +367,15 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
 
         {/* Base parameters */}
         <section className="flex flex-col gap-2 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-[#9A9AA0]">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
             Базовые параметры
           </h2>
 
-          <div className="w-full min-w-0 rounded-[20px] bg-[#141414] px-4 flex flex-col">
+          <div className="w-full min-w-0 rounded-[20px] bg-surface px-4 flex flex-col">
             {/* Context length */}
-            <div className="py-3.5 border-b border-[#242424] flex flex-col gap-1">
+            <div className="py-3.5 border-b border-hairline flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[16px] font-medium text-[#F2F2F2]">
+                <span className="text-[16px] font-medium text-primary">
                   Длина контекста
                 </span>
                 <MobileValuePillInput
@@ -395,7 +395,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   }
                 />
               </div>
-              <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+              <span className="text-[13px] leading-[18px] text-muted">
                 Локальный лимит истории в токенах
               </span>
               <MobileSlider
@@ -418,9 +418,9 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
             </div>
 
             {/* Max tokens */}
-            <div className="py-3.5 border-b border-[#242424] flex flex-col gap-1">
+            <div className="py-3.5 border-b border-hairline flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[16px] font-medium text-[#F2F2F2] flex-1 min-w-0 truncate">
+                <span className="text-[16px] font-medium text-primary flex-1 min-w-0 truncate">
                   Длина ответа
                 </span>
                 <MobileValuePillInput
@@ -443,7 +443,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   onChange={(enabled) => updateSampler("max_tokens", { enabled })}
                 />
               </div>
-              <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+              <span className="text-[13px] leading-[18px] text-muted">
                 Максимум токенов в одном ответе
               </span>
               {gen.max_tokens.enabled && (
@@ -463,7 +463,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
             {/* Temperature */}
             <div className="py-3.5 flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[16px] font-medium text-[#F2F2F2] flex-1 min-w-0 truncate">
+                <span className="text-[16px] font-medium text-primary flex-1 min-w-0 truncate">
                   Температура
                 </span>
                 <MobileValuePillInput
@@ -490,7 +490,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   }
                 />
               </div>
-              <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+              <span className="text-[13px] leading-[18px] text-muted">
                 Случайность и вариативность выбора слов
               </span>
               {gen.temperature.enabled && (
@@ -507,7 +507,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                       })
                     }
                   />
-                  <div className="flex justify-between text-[12px] text-[#9A9AA0] -mt-1">
+                  <div className="flex justify-between text-[12px] text-muted -mt-1">
                     <span>Точнее</span>
                     <span>Смелее</span>
                   </div>
@@ -518,26 +518,26 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
         </section>
 
         {/* Samplers (RP) accordion */}
-        <section className="w-full min-w-0 rounded-[20px] bg-[#141414] flex flex-col overflow-hidden shrink-0">
+        <section className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden shrink-0">
           <button
             type="button"
             aria-expanded={openSamplers}
             onClick={() => setOpenSamplers((v) => !v)}
-            className="min-h-[68px] px-4 py-3 text-left text-[#F2F2F2] flex items-center justify-between gap-3 cursor-pointer"
+            className="min-h-[68px] px-4 py-3 text-left text-primary flex items-center justify-between gap-3 cursor-pointer"
           >
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="text-[16px] font-semibold">Сэмплеры (RP)</span>
-              <span className="text-[13px] text-[#9A9AA0]">
+              <span className="text-[13px] text-muted">
                 Top P, Min P, Top K · {activeSamplersCount} из 3
               </span>
             </span>
-            <span className="text-[13px] font-medium text-[#F07A62] shrink-0">
+            <span className="text-[13px] font-medium text-accent shrink-0">
               {openSamplers ? "Скрыть" : "Показать"}
             </span>
           </button>
 
           {openSamplers && (
-            <div className="px-4 pb-2 border-t border-[#242424] flex flex-col">
+            <div className="px-4 pb-2 border-t border-hairline flex flex-col">
               {samplerDefs.map((item, idx) => {
                 const param = gen[item.key];
                 return (
@@ -546,12 +546,12 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                     className={[
                       "py-3.5 flex flex-col gap-1",
                       idx < samplerDefs.length - 1
-                        ? "border-b border-[#242424]"
+                        ? "border-b border-hairline"
                         : "",
                     ].join(" ")}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[15px] font-medium text-[#F2F2F2] flex-1 min-w-0 truncate">
+                      <span className="text-[15px] font-medium text-primary flex-1 min-w-0 truncate">
                         {item.label}
                       </span>
                       <MobileValuePillInput
@@ -581,7 +581,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                         }
                       />
                     </div>
-                    <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+                    <span className="text-[13px] leading-[18px] text-muted">
                       {item.desc}
                     </span>
                     {param.enabled && (
@@ -609,28 +609,28 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
         </section>
 
         {/* Penalties accordion */}
-        <section className="w-full min-w-0 rounded-[20px] bg-[#141414] flex flex-col overflow-hidden shrink-0">
+        <section className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden shrink-0">
           <button
             type="button"
             aria-expanded={openPenalties}
             onClick={() => setOpenPenalties((v) => !v)}
-            className="min-h-[68px] px-4 py-3 text-left text-[#F2F2F2] flex items-center justify-between gap-3 cursor-pointer"
+            className="min-h-[68px] px-4 py-3 text-left text-primary flex items-center justify-between gap-3 cursor-pointer"
           >
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="text-[16px] font-semibold">
                 Штрафы за повторы
               </span>
-              <span className="text-[13px] text-[#9A9AA0]">
+              <span className="text-[13px] text-muted">
                 Repetition, Frequency, Presence · {activePenaltiesCount} из 3
               </span>
             </span>
-            <span className="text-[13px] font-medium text-[#F07A62] shrink-0">
+            <span className="text-[13px] font-medium text-accent shrink-0">
               {openPenalties ? "Скрыть" : "Показать"}
             </span>
           </button>
 
           {openPenalties && (
-            <div className="px-4 pb-2 border-t border-[#242424] flex flex-col">
+            <div className="px-4 pb-2 border-t border-hairline flex flex-col">
               {penaltyDefs.map((item, idx) => {
                 const param = gen[item.key];
                 return (
@@ -639,12 +639,12 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                     className={[
                       "py-3.5 flex flex-col gap-1",
                       idx < penaltyDefs.length - 1
-                        ? "border-b border-[#242424]"
+                        ? "border-b border-hairline"
                         : "",
                     ].join(" ")}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[15px] font-medium text-[#F2F2F2] flex-1 min-w-0 truncate">
+                      <span className="text-[15px] font-medium text-primary flex-1 min-w-0 truncate">
                         {item.label}
                       </span>
                       <MobileValuePillInput
@@ -671,7 +671,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                         }
                       />
                     </div>
-                    <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+                    <span className="text-[13px] leading-[18px] text-muted">
                       {item.desc}
                     </span>
                     {param.enabled && (

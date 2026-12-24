@@ -8,15 +8,15 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ImagePlus,
-  MessageSquare,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+  CloseIcon,
+  DeleteIcon,
+  EditIcon,
+  ImagePlusIcon,
+  ImportIcon,
+  NewChatIcon,
+  PlusIcon,
+  SearchIcon,
+} from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
 import {
@@ -35,6 +35,7 @@ import { isTauriRuntime, saveCharacterAvatar } from "../../lib/tauriApi";
 import type { Character } from "../../types";
 import { MobileCharacterLibrary } from "../mobile/MobileCharacterLibrary";
 import { SegmentedControl } from "../ui";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 
 interface CharacterLibraryModalProps {
   isOpen: boolean;
@@ -83,13 +84,13 @@ function CharacterPortraitThumb({
         src={url}
         alt={name}
         draggable={false}
-        className="w-[92px] h-[132px] rounded-[8px] object-cover border border-hairline shrink-0 select-none bg-[#16161a]"
+        className="w-[92px] h-[132px] rounded-[8px] object-cover border border-hairline shrink-0 select-none bg-[var(--inspector-chip-bg)]"
       />
     );
   }
 
   return (
-    <div className="w-[92px] h-[132px] rounded-[8px] bg-[#16161a] border border-hairline flex items-center justify-center text-[20px] font-semibold text-secondary shrink-0 select-none">
+    <div className="w-[92px] h-[132px] rounded-[8px] bg-[var(--inspector-chip-bg)] border border-hairline flex items-center justify-center text-[20px] font-semibold text-secondary shrink-0 select-none">
       {initials}
     </div>
   );
@@ -114,8 +115,13 @@ export function CharacterLibraryModal({
   const [selectedTag, setSelectedTag] = useState<string>("all");
   const [editorTab, setEditorTab] = useState<"profile" | "prompt">("profile");
   const [editingDraft, setEditingDraft] = useState<Character | null>(null);
+  const [originalDraft, setOriginalDraft] = useState<Character | null>(null);
   const [tagsText, setTagsText] = useState("");
+  const [originalTagsText, setOriginalTagsText] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [pendingDiscardAction, setPendingDiscardAction] = useState<
+    "editor" | "modal" | null
+  >(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [pendingAvatar, setPendingAvatar] = useState<{
@@ -128,21 +134,56 @@ export function CharacterLibraryModal({
   );
   const [isDraggingAvatar, setIsDraggingAvatar] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const deleteResetTimerRef = useRef<number | null>(null);
   const charactersRef = useRef(characters);
   charactersRef.current = characters;
   const isDirectEdit = Boolean(initialEditCharacterId);
+
+  const isDirty = useMemo(() => {
+    if (!editingDraft || !originalDraft) return false;
+    if (pendingAvatar) return true;
+    if (tagsText !== originalTagsText) return true;
+    return (
+      editingDraft.name !== originalDraft.name ||
+      editingDraft.tagline !== originalDraft.tagline ||
+      editingDraft.description !== originalDraft.description ||
+      editingDraft.personality !== originalDraft.personality ||
+      editingDraft.scenario !== originalDraft.scenario ||
+      editingDraft.firstMessage !== originalDraft.firstMessage ||
+      editingDraft.exampleDialogue !== originalDraft.exampleDialogue ||
+      editingDraft.systemPrompt !== originalDraft.systemPrompt ||
+      editingDraft.postHistoryInstructions !==
+        originalDraft.postHistoryInstructions ||
+      editingDraft.avatarPath !== originalDraft.avatarPath
+    );
+  }, [editingDraft, originalDraft, tagsText, originalTagsText, pendingAvatar]);
+
+  const clearDeleteResetTimer = () => {
+    if (deleteResetTimerRef.current !== null) {
+      window.clearTimeout(deleteResetTimerRef.current);
+      deleteResetTimerRef.current = null;
+    }
+  };
+
+  useDialogFocusTrap(isOpen && !isCompact, dialogRef);
 
   const existingAvatarUrl = useAvatarUrl(editingDraft?.avatarPath);
   const displayedAvatarUrl = pendingAvatar?.previewUrl ?? existingAvatarUrl;
 
   useEffect(() => {
     if (!isOpen) {
+      clearDeleteResetTimer();
       setEditingDraft(null);
+      setOriginalDraft(null);
       setEditorTab("profile");
       setSelectedTag("all");
+      setTagsText("");
+      setOriginalTagsText("");
       setConfirmDeleteId(null);
+      setPendingDiscardAction(null);
       setStatusError(null);
       setPendingAvatar(null);
       setOriginalAvatarPath(null);
@@ -155,20 +196,27 @@ export function CharacterLibraryModal({
         (ch) => ch.id === initialEditCharacterId
       );
       if (target) {
+        const joinedTags = target.tags.join(", ");
         setStatusError(null);
+        setPendingDiscardAction(null);
         setEditingDraft({ ...target });
+        setOriginalDraft({ ...target });
         setEditorTab("profile");
-        setTagsText(target.tags.join(", "));
+        setTagsText(joinedTags);
+        setOriginalTagsText(joinedTags);
         setPendingAvatar(null);
         setOriginalAvatarPath(target.avatarPath);
         setIsDraggingAvatar(false);
       } else {
         setEditingDraft(null);
+        setOriginalDraft(null);
         setPendingAvatar(null);
         setOriginalAvatarPath(null);
       }
     } else {
       setEditingDraft(null);
+      setOriginalDraft(null);
+      setPendingDiscardAction(null);
       setPendingAvatar(null);
       setOriginalAvatarPath(null);
       setIsDraggingAvatar(false);
@@ -176,24 +224,82 @@ export function CharacterLibraryModal({
   }, [isOpen, initialEditCharacterId]);
 
   useEffect(() => {
+    return () => {
+      clearDeleteResetTimer();
+    };
+  }, []);
+
+  const exitEditorNow = () => {
+    setPendingDiscardAction(null);
+    setPendingAvatar(null);
+    setOriginalAvatarPath(null);
+    setEditingDraft(null);
+    setOriginalDraft(null);
+    setTagsText("");
+    setOriginalTagsText("");
+    setIsDraggingAvatar(false);
+  };
+
+  const requestLeaveEditor = (target: "editor" | "modal") => {
+    if (isBusy) return;
+    if (editingDraft && isDirty) {
+      setPendingDiscardAction(target);
+      return;
+    }
+    if (target === "modal" || isDirectEdit) {
+      setPendingDiscardAction(null);
+      onClose();
+    } else {
+      exitEditorNow();
+    }
+  };
+
+  const confirmDiscard = () => {
+    const action = pendingDiscardAction;
+    setPendingDiscardAction(null);
+    if (action === "modal" || isDirectEdit) {
+      onClose();
+    } else {
+      exitEditorNow();
+    }
+  };
+
+  useEffect(() => {
     if (!isOpen || isCompact) return;
 
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        if (pendingDiscardAction) {
+          setPendingDiscardAction(null);
+          return;
+        }
+        if (confirmDeleteId) {
+          clearDeleteResetTimer();
+          setConfirmDeleteId(null);
+          return;
+        }
         if (editingDraft && !isDirectEdit) {
-          setEditingDraft(null);
-          setPendingAvatar(null);
-          setOriginalAvatarPath(null);
+          requestLeaveEditor("editor");
         } else {
-          onClose();
+          requestLeaveEditor("modal");
         }
       }
     };
 
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
-  }, [isOpen, editingDraft, isDirectEdit, onClose]);
+  }, [
+    isOpen,
+    isCompact,
+    editingDraft,
+    isDirectEdit,
+    isDirty,
+    isBusy,
+    pendingDiscardAction,
+    confirmDeleteId,
+    onClose,
+  ]);
 
   const topTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -247,10 +353,14 @@ export function CharacterLibraryModal({
   }, [editingDraft]);
 
   const openEditor = (character: Character) => {
+    const joinedTags = character.tags.join(", ");
     setStatusError(null);
+    setPendingDiscardAction(null);
     setEditorTab("profile");
     setEditingDraft({ ...character });
-    setTagsText(character.tags.join(", "));
+    setOriginalDraft({ ...character });
+    setTagsText(joinedTags);
+    setOriginalTagsText(joinedTags);
     setPendingAvatar(null);
     setOriginalAvatarPath(character.avatarPath);
     setIsDraggingAvatar(false);
@@ -361,10 +471,11 @@ export function CharacterLibraryModal({
         tags: parsedTags,
       });
       setPendingAvatar(null);
+      setPendingDiscardAction(null);
       if (isDirectEdit) {
         onClose();
       } else {
-        setEditingDraft(null);
+        exitEditorNow();
       }
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : String(err));
@@ -389,11 +500,22 @@ export function CharacterLibraryModal({
     }
   };
 
+  const cancelDeleteConfirm = () => {
+    clearDeleteResetTimer();
+    setConfirmDeleteId(null);
+  };
+
   const handleDelete = async (id: string) => {
     if (confirmDeleteId !== id) {
+      clearDeleteResetTimer();
       setConfirmDeleteId(id);
+      deleteResetTimerRef.current = window.setTimeout(() => {
+        setConfirmDeleteId((current) => (current === id ? null : current));
+        deleteResetTimerRef.current = null;
+      }, 4500);
       return;
     }
+    clearDeleteResetTimer();
     setConfirmDeleteId(null);
     setStatusError(null);
     try {
@@ -406,13 +528,15 @@ export function CharacterLibraryModal({
   useBackHandler(
     isOpen && !isCompact,
     () => {
-      if (editingDraft && !isDirectEdit) {
-        setEditingDraft(null);
-        setPendingAvatar(null);
-        setOriginalAvatarPath(null);
+      if (pendingDiscardAction) {
+        setPendingDiscardAction(null);
         return true;
       }
-      onClose();
+      if (editingDraft && !isDirectEdit) {
+        requestLeaveEditor("editor");
+        return true;
+      }
+      requestLeaveEditor("modal");
       return true;
     },
     60
@@ -437,31 +561,35 @@ export function CharacterLibraryModal({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="library-modal-title"
-          onClick={onClose}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) requestLeaveEditor("modal");
+          }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-[rgba(4,4,5,0.72)] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
         >
           <motion.div
-            onClick={(e) => e.stopPropagation()}
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="library-modal-title"
+            tabIndex={-1}
+            onMouseDown={(e) => e.stopPropagation()}
             initial={{ opacity: 0, scale: 0.965, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
             className={[
-              "rounded-[14px] bg-[#0c0c0e] border border-white/[0.11] shadow-[0_32px_90px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col",
+              "rounded-[14px] bg-canvas border border-[var(--inspector-border)] shadow-[var(--shadow-modal)] overflow-hidden flex flex-col focus:outline-none",
               editingDraft
                 ? "w-[720px] max-w-[92vw] max-h-[88vh]"
                 : "w-[960px] max-w-[94vw] h-[740px] max-h-[88vh]",
             ].join(" ")}
           >
             {/* Header */}
-            <header className="px-[22px] py-[18px] border-b border-white/[0.06] flex items-center justify-between gap-3.5 shrink-0">
+            <header className="px-[22px] py-[18px] border-b border-[var(--inspector-divider)] flex items-center justify-between gap-3.5 shrink-0">
               <div className="min-w-0">
                 <h2
                   id="library-modal-title"
@@ -487,18 +615,18 @@ export function CharacterLibraryModal({
                       type="button"
                       disabled={isBusy}
                       onClick={() => fileInputRef.current?.click()}
-                      className="h-8 px-3 rounded-[8px] bg-[#141417] border border-hairline hover:border-accent/40 text-[12px] text-[#d4d4d8] hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 whitespace-nowrap"
+                      className="h-8 px-3 rounded-[8px] bg-[var(--seg-track-bg)] border border-hairline hover:border-accent/40 text-[12px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 whitespace-nowrap"
                     >
-                      <Upload className="w-[14px] h-[14px]" strokeWidth={1.6} />
+                      <ImportIcon className="w-[14px] h-[14px]" strokeWidth={1.6} />
                       <span>Импорт (.png / .json)</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => openEditor(emptyCharacterDraft())}
-                      className="h-8 px-3.5 rounded-[8px] bg-accent hover:bg-accent-hover text-[#0a0a0a] text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      className="h-8 px-3.5 rounded-[8px] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Plus className="w-[14px] h-[14px]" strokeWidth={2} />
+                      <PlusIcon className="w-[14px] h-[14px]" strokeWidth={2} />
                       <span>Создать</span>
                     </button>
 
@@ -514,24 +642,55 @@ export function CharacterLibraryModal({
 
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={() => requestLeaveEditor("modal")}
                   aria-label="Закрыть библиотеку"
-                  className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-primary hover:bg-[#16161a] transition-colors cursor-pointer shrink-0"
+                  className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-primary hover:bg-[var(--inspector-chip-bg)] transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                 </button>
               </div>
             </header>
 
+            {pendingDiscardAction && (
+              <div
+                role="alert"
+                className="px-[22px] py-2.5 bg-surface border-b border-warning/35 flex items-center justify-between gap-3 text-[12px] shrink-0"
+              >
+                <span className="text-primary min-w-0">
+                  Есть несохранённые изменения. Закрыть без сохранения?
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setPendingDiscardAction(null)}
+                    className="h-7 px-2.5 rounded-[6px] border border-hairline bg-[var(--inspector-chip-bg)] text-secondary hover:text-primary text-[11.5px] font-medium transition-colors cursor-pointer"
+                  >
+                    Продолжить
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDiscard}
+                    className="h-7 px-2.5 rounded-[6px] border border-danger/35 bg-danger-subtle text-danger hover:bg-danger/25 text-[11.5px] font-medium transition-colors cursor-pointer"
+                  >
+                    Не сохранять
+                  </button>
+                </div>
+              </div>
+            )}
+
             {statusError && (
-              <div className="px-[22px] py-2.5 bg-danger-subtle border-b border-danger/30 flex items-center justify-between gap-3 text-[12px] text-danger shrink-0">
+              <div
+                role="alert"
+                className="px-[22px] py-2.5 bg-danger-subtle border-b border-danger/35 flex items-center justify-between gap-3 text-[12px] text-danger shrink-0"
+              >
                 <span className="min-w-0 break-words">{statusError}</span>
                 <button
                   type="button"
+                  aria-label="Скрыть ошибку"
                   onClick={() => setStatusError(null)}
                   className="text-danger hover:text-primary cursor-pointer shrink-0"
                 >
-                  <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 </button>
               </div>
             )}
@@ -550,8 +709,8 @@ export function CharacterLibraryModal({
                     ]}
                     onChange={setEditorTab}
                   />
-                  <span className="px-2 py-0.5 rounded-[5px] bg-[#16161a] border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
-                    Карточка V2 · PNG / JSON
+                  <span className="px-2 py-0.5 rounded-[5px] bg-[var(--inspector-chip-bg)] border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
+                    Формат PNG / JSON
                   </span>
                 </div>
 
@@ -577,7 +736,7 @@ export function CharacterLibraryModal({
                             onDragLeave={() => setIsDraggingAvatar(false)}
                             onDrop={handleAvatarDrop}
                             className={[
-                              "group relative w-full h-full rounded-[10px] overflow-hidden border bg-[#111114] transition-colors",
+                              "group relative w-full h-full rounded-[10px] overflow-hidden border bg-[var(--inspector-card-bg)] transition-colors",
                               isDraggingAvatar
                                 ? "border-accent"
                                 : "border-hairline hover:border-accent/55",
@@ -601,8 +760,8 @@ export function CharacterLibraryModal({
                                 aria-hidden="true"
                                 className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center"
                               >
-                                <Pencil
-                                  className="w-5 h-5 text-primary"
+                                <EditIcon
+                                  className="w-5 h-5 text-white"
                                   strokeWidth={1.7}
                                 />
                               </span>
@@ -616,9 +775,9 @@ export function CharacterLibraryModal({
                               }}
                               title="Убрать фото"
                               aria-label="Убрать фото"
-                              className="absolute top-1.5 right-1.5 w-6 h-6 rounded-[6px] bg-[#0c0c0e]/90 border border-hairline text-secondary hover:text-danger hover:border-danger/45 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all flex items-center justify-center cursor-pointer z-10"
+                              className="absolute top-1.5 right-1.5 w-6 h-6 rounded-[6px] bg-canvas/90 border border-hairline text-secondary hover:text-danger hover:border-danger/45 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all flex items-center justify-center cursor-pointer z-10"
                             >
-                              <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+                              <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                             </button>
                           </div>
                         ) : (
@@ -636,17 +795,17 @@ export function CharacterLibraryModal({
                               "group w-full h-full rounded-[10px] border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-colors cursor-pointer focus:outline-none",
                               isDraggingAvatar
                                 ? "border-accent bg-accent-surface"
-                                : "border-white/[0.16] hover:border-accent/55 bg-[#111114]",
+                                : "border-[var(--control-border-off-hover)] hover:border-accent/55 bg-[var(--inspector-card-bg)]",
                             ].join(" ")}
                           >
-                            <ImagePlus
+                            <ImagePlusIcon
                               className="w-5 h-5 text-secondary group-hover:text-accent transition-colors"
                               strokeWidth={1.5}
                             />
                             <span className="text-[12px] font-medium text-primary leading-tight">
                               Загрузить фото
                             </span>
-                            <span className="text-[10px] text-[#6c6c73]">
+                            <span className="text-[10px] text-secondary">
                               PNG, JPG, WEBP
                             </span>
                           </button>
@@ -668,7 +827,7 @@ export function CharacterLibraryModal({
                                 name: e.target.value,
                               })
                             }
-                            className="h-[34px] px-3 rounded-[8px] bg-[#131316] border border-accent/35 focus:border-accent text-[13px] text-primary placeholder:text-[#6c6c73] focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-accent/35 focus:border-accent text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
                           />
                         </label>
 
@@ -686,7 +845,7 @@ export function CharacterLibraryModal({
                                 tagline: e.target.value,
                               })
                             }
-                            className="h-[34px] px-3 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-[#6c6c73] focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
                           />
                         </label>
 
@@ -699,7 +858,7 @@ export function CharacterLibraryModal({
                             value={tagsText}
                             placeholder="нуар, архив, sci-fi"
                             onChange={(e) => setTagsText(e.target.value)}
-                            className="h-[34px] px-3 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-[#6c6c73] focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
                           />
                         </label>
                       </div>
@@ -717,7 +876,7 @@ export function CharacterLibraryModal({
                             description: e.target.value,
                           })
                         }
-                        className="w-full min-h-[74px] px-3 py-2.5 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[74px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
                     </label>
 
@@ -734,7 +893,7 @@ export function CharacterLibraryModal({
                               personality: e.target.value,
                             })
                           }
-                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y transition-colors"
+                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                         />
                       </label>
 
@@ -750,14 +909,14 @@ export function CharacterLibraryModal({
                               scenario: e.target.value,
                             })
                           }
-                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y transition-colors"
+                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                         />
                       </label>
                     </div>
 
                     <label className="flex flex-col gap-[5px]">
                       <span className="text-[11.5px] text-secondary">
-                        Приветственное сообщение (First Message)
+                        Приветственное сообщение
                       </span>
                       <textarea
                         rows={3}
@@ -769,8 +928,11 @@ export function CharacterLibraryModal({
                             firstMessage: e.target.value,
                           })
                         }
-                        className="w-full min-h-[76px] px-3 py-2.5 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[76px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
+                      <span className="text-[11px] text-secondary">
+                        {"{{char}}"} подставится как имя персонажа, {"{{user}}"} — как имя вашей персоны.
+                      </span>
                     </label>
                   </>
                 ) : (
@@ -789,13 +951,16 @@ export function CharacterLibraryModal({
                             systemPrompt: e.target.value,
                           })
                         }
-                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
+                      <span className="text-[11px] text-secondary">
+                        Поддерживаются подстановки {"{{char}}"} (персонаж) и {"{{user}}"} (ваша персона).
+                      </span>
                     </label>
 
                     <label className="flex flex-col gap-[5px]">
                       <span className="text-[11.5px] text-secondary">
-                        Примеры диалога (Example Dialogue)
+                        Примеры диалога
                       </span>
                       <textarea
                         rows={5}
@@ -807,13 +972,16 @@ export function CharacterLibraryModal({
                             exampleDialogue: e.target.value,
                           })
                         }
-                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
+                      <span className="text-[11px] text-secondary">
+                        Показывают модели тон и стиль речи. Разделяйте примеры строкой <code className="font-mono text-primary">&lt;START&gt;</code>; доступны {"{{char}}"} и {"{{user}}"}.
+                      </span>
                     </label>
 
                     <label className="flex flex-col gap-[5px]">
                       <span className="text-[11.5px] text-secondary">
-                        Post-History Instructions (опционально)
+                        Инструкции в конце истории (опционально)
                       </span>
                       <textarea
                         rows={3}
@@ -825,8 +993,11 @@ export function CharacterLibraryModal({
                             postHistoryInstructions: e.target.value,
                           })
                         }
-                        className="w-full min-h-[84px] px-3 py-2.5 rounded-[8px] bg-[#131316] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-[#6c6c73] focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[84px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
+                      <span className="text-[11px] text-secondary">
+                        Добавляются прямо перед ответом модели; поддерживаются {"{{char}}"} и {"{{user}}"}.
+                      </span>
                     </label>
                   </div>
                 )}
@@ -834,10 +1005,10 @@ export function CharacterLibraryModal({
             ) : (
               <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 {/* Search + Tag Filters Bar */}
-                <div className="px-[22px] py-3.5 border-b border-white/[0.06] flex items-center gap-3 shrink-0">
-                  <label className="flex-1 min-w-0 h-9 px-3 rounded-[8px] bg-[#131316] border border-hairline focus-within:border-accent/55 flex items-center gap-[9px] transition-colors">
-                    <Search
-                      className="w-[15px] h-[15px] text-[#6c6c73] shrink-0"
+                <div className="px-[22px] py-3.5 border-b border-[var(--inspector-divider)] flex items-center gap-3 shrink-0">
+                  <label className="flex-1 min-w-0 h-9 px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus-within:border-accent/55 flex items-center gap-[9px] transition-colors">
+                    <SearchIcon
+                      className="w-[15px] h-[15px] text-secondary shrink-0"
                       strokeWidth={1.6}
                     />
                     <input
@@ -845,15 +1016,16 @@ export function CharacterLibraryModal({
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Поиск по имени, описанию или тегам…"
-                      className="flex-1 min-w-0 bg-transparent text-[13px] text-primary placeholder:text-[#6c6c73] focus:outline-none"
+                      className="flex-1 min-w-0 bg-transparent text-[13px] text-primary placeholder:text-secondary focus:outline-none"
                     />
                     {search && (
                       <button
                         type="button"
+                        aria-label="Очистить поиск"
                         onClick={() => setSearch("")}
                         className="text-secondary hover:text-primary cursor-pointer shrink-0"
                       >
-                        <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
                     )}
                   </label>
@@ -888,7 +1060,7 @@ export function CharacterLibraryModal({
                         return (
                           <div
                             key={ch.id}
-                            className="p-3.5 rounded-[12px] bg-[#101013] border border-hairline hover:border-white/[0.15] transition-colors flex gap-3.5 min-w-0"
+                            className="p-3.5 rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline hover:border-[var(--control-border-off-hover)] transition-colors flex gap-3.5 min-w-0"
                           >
                             <CharacterPortraitThumb
                               name={ch.name}
@@ -906,7 +1078,7 @@ export function CharacterLibraryModal({
                                   </div>
                                 )}
                                 {ch.description && (
-                                  <p className="text-[12px] leading-[1.45] text-[#b8b8c0] mt-1.5 line-clamp-2 [overflow-wrap:anywhere]">
+                                  <p className="text-[12px] leading-[1.45] text-[var(--inspector-ink-secondary)] mt-1.5 line-clamp-2 [overflow-wrap:anywhere]">
                                     {applyMessageMacros(
                                       ch.description,
                                       ch.name,
@@ -922,13 +1094,13 @@ export function CharacterLibraryModal({
                                     {visibleTags.map((tag) => (
                                       <span
                                         key={tag}
-                                        className="max-w-full truncate px-[7px] py-0.5 rounded-full bg-[#16161a] border border-hairline text-[10.5px] text-secondary"
+                                        className="max-w-full truncate px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary"
                                       >
                                         {tag}
                                       </span>
                                     ))}
                                     {extraTagsCount > 0 && (
-                                      <span className="px-[7px] py-0.5 rounded-full bg-[#16161a] border border-hairline text-[10.5px] text-secondary tabular-nums">
+                                      <span className="px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary tabular-nums">
                                         +{extraTagsCount}
                                       </span>
                                     )}
@@ -941,7 +1113,7 @@ export function CharacterLibraryModal({
                                     onClick={() => void handleStartChat(ch.id)}
                                     className="h-7 px-[11px] rounded-[7px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                                   >
-                                    <MessageSquare
+                                    <NewChatIcon
                                       className="w-[13px] h-[13px]"
                                       strokeWidth={1.7}
                                     />
@@ -949,47 +1121,59 @@ export function CharacterLibraryModal({
                                   </button>
 
                                   <div className="flex items-center gap-1 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => openEditor(ch)}
-                                      title="Редактировать"
-                                      aria-label={`Редактировать ${ch.name}`}
-                                      className="w-7 h-7 rounded-[7px] bg-[#16161a] border border-white/[0.06] hover:border-accent/40 text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                                    >
-                                      <Pencil
-                                        className="w-[13px] h-[13px]"
-                                        strokeWidth={1.6}
-                                      />
-                                    </button>
+                                    {confirmDeleteId === ch.id ? (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={cancelDeleteConfirm}
+                                          aria-label={`Отменить удаление ${ch.name}`}
+                                          className="h-7 px-2 rounded-[7px] bg-[var(--inspector-chip-bg)] border border-hairline text-secondary hover:text-primary text-[11px] transition-colors cursor-pointer"
+                                        >
+                                          Отмена
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => void handleDelete(ch.id)}
+                                          title="Нажмите ещё раз для удаления"
+                                          aria-label={`Подтвердить удаление ${ch.name}`}
+                                          className="h-7 px-2 rounded-[7px] border border-danger/45 bg-danger-subtle hover:bg-danger/25 text-danger font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px]"
+                                        >
+                                          <DeleteIcon
+                                            className="w-[13px] h-[13px]"
+                                            strokeWidth={1.6}
+                                          />
+                                          <span>Удалить</span>
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => openEditor(ch)}
+                                          title="Редактировать"
+                                          aria-label={`Редактировать ${ch.name}`}
+                                          className="w-7 h-7 rounded-[7px] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-divider)] hover:border-accent/40 text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                                        >
+                                          <EditIcon
+                                            className="w-[13px] h-[13px]"
+                                            strokeWidth={1.6}
+                                          />
+                                        </button>
 
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleDelete(ch.id)}
-                                      title={
-                                        confirmDeleteId === ch.id
-                                          ? "Нажмите ещё раз для удаления"
-                                          : "Удалить"
-                                      }
-                                      aria-label={
-                                        confirmDeleteId === ch.id
-                                          ? `Подтвердить удаление ${ch.name}`
-                                          : `Удалить ${ch.name}`
-                                      }
-                                      className={[
-                                        "h-7 rounded-[7px] border flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px]",
-                                        confirmDeleteId === ch.id
-                                          ? "px-2 bg-danger-subtle border-danger/45 text-danger font-medium"
-                                          : "w-7 bg-[#16161a] border-white/[0.06] hover:bg-danger-subtle hover:border-danger/35 text-danger",
-                                      ].join(" ")}
-                                    >
-                                      <Trash2
-                                        className="w-[13px] h-[13px]"
-                                        strokeWidth={1.6}
-                                      />
-                                      {confirmDeleteId === ch.id && (
-                                        <span>Удалить</span>
-                                      )}
-                                    </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => void handleDelete(ch.id)}
+                                          title="Удалить"
+                                          aria-label={`Удалить ${ch.name}`}
+                                          className="w-7 h-7 rounded-[7px] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-divider)] hover:bg-danger-subtle hover:border-danger/35 text-danger flex items-center justify-center transition-colors cursor-pointer"
+                                        >
+                                          <DeleteIcon
+                                            className="w-[13px] h-[13px]"
+                                            strokeWidth={1.6}
+                                          />
+                                        </button>
+                                      </>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -1004,23 +1188,17 @@ export function CharacterLibraryModal({
             )}
 
             {editingDraft && (
-              <footer className="px-[22px] py-3.5 border-t border-white/[0.06] bg-[#0a0a0c] flex items-center justify-between gap-3 shrink-0">
-                <span className="px-2 py-1 rounded-[6px] bg-[#16161a] border border-hairline font-mono text-[11px] text-secondary tabular-nums">
+              <footer className="px-[22px] py-3.5 border-t border-[var(--inspector-divider)] bg-recessed flex items-center justify-between gap-3 shrink-0">
+                <span className="px-2 py-1 rounded-[6px] bg-[var(--inspector-chip-bg)] border border-hairline font-mono text-[11px] text-secondary tabular-nums">
                   Вся карточка: ~{totalCardTokens} токенов
                 </span>
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setPendingAvatar(null);
-                      setOriginalAvatarPath(null);
-                      if (isDirectEdit) {
-                        onClose();
-                      } else {
-                        setEditingDraft(null);
-                      }
-                    }}
-                    className="h-[34px] px-3.5 rounded-[8px] bg-[#16161a] border border-hairline hover:bg-[#1e1e24] text-[12.5px] text-[#d4d4d8] hover:text-primary transition-colors cursor-pointer"
+                    onClick={() =>
+                      requestLeaveEditor(isDirectEdit ? "modal" : "editor")
+                    }
+                    className="h-[34px] px-3.5 rounded-[8px] bg-[var(--inspector-chip-bg)] border border-hairline hover:bg-[var(--inspector-surface-hover)] text-[12.5px] text-[var(--inspector-ink-secondary)] hover:text-primary transition-colors cursor-pointer"
                   >
                     Отмена
                   </button>
@@ -1028,7 +1206,7 @@ export function CharacterLibraryModal({
                     type="button"
                     disabled={isBusy}
                     onClick={() => void handleSaveEditor()}
-                    className="h-[34px] px-4 rounded-[8px] bg-accent hover:bg-accent-hover text-[#0a0a0a] text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-55"
+                    className="h-[34px] px-4 rounded-[8px] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-55"
                   >
                     Сохранить персонажа
                   </button>

@@ -176,10 +176,10 @@ export function MobileBottomSheet({
             onPointerCancel={handleSheetPointerEnd}
             onClick={(e) => e.stopPropagation()}
             className={[
-              "relative z-10 w-full flex flex-col rounded-t-[24px] border-t border-[#2A2A2A] text-[#F2F2F2] overflow-hidden overscroll-contain",
+              "relative z-10 w-full flex flex-col rounded-t-[24px] border-t border-hairline text-primary overflow-hidden overscroll-contain",
               isTall
-                ? "bg-[#101010] h-[calc(100dvh-1rem)]"
-                : "bg-[#161616] max-h-[86dvh] pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]",
+                ? "bg-surface h-[calc(100dvh-1rem)]"
+                : "bg-elevated max-h-[86dvh] pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]",
             ].join(" ")}
           >
             {/* Generous touch drag handle zone */}
@@ -192,7 +192,7 @@ export function MobileBottomSheet({
             >
               <div
                 aria-hidden="true"
-                className="w-10 h-1 rounded-[2px] bg-[#4A4A4A]"
+                className="w-10 h-1 rounded-[2px] bg-muted/40"
               />
             </div>
 

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Check, Copy } from "lucide-react";
+import { CheckIcon, CopyIcon } from "../ui/Icons";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { copyTextToClipboard } from "../../lib/clipboard";
@@ -37,12 +37,12 @@ function CodeBlock({
         >
           {copied ? (
             <>
-              <Check className="w-3 h-3 text-accent" strokeWidth={1.6} />
+              <CheckIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
               <span>Скопировано</span>
             </>
           ) : (
             <>
-              <Copy className="w-3 h-3" strokeWidth={1.6} />
+              <CopyIcon className="w-3 h-3" strokeWidth={1.6} />
               <span>Копировать</span>
             </>
           )}
@@ -68,7 +68,7 @@ export function MarkdownMessage({
             return <p className="my-3 first:mt-0 last:mb-0">{children}</p>;
           },
           em({ children }) {
-            return <em className="italic text-[#B8B8C0]">{children}</em>;
+            return <em className="italic text-[var(--inspector-ink-secondary)]">{children}</em>;
           },
           strong({ children }) {
             return (

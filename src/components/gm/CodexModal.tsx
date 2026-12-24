@@ -9,25 +9,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  ArrowLeft,
-  BookOpen,
-  Check,
-  ChevronRight,
-  Eye,
-  ImagePlus,
-  Link2,
-  MapPin,
-  Pencil,
-  Pin,
-  Plus,
-  Search,
-  ShieldAlert,
-  Sparkles,
-  Trash2,
-  UserRound,
-  X,
-} from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import {
   invalidateAvatarCache,
@@ -68,7 +49,30 @@ import type {
   RelationshipTone,
 } from "../../types";
 import { MobileCodexModal } from "../mobile";
-import { SecretField, SegmentedControl, TextArea, TextInput, Toggle } from "../ui";
+import {
+  AiGenerateIcon,
+  ArrowLeftIcon,
+  CharacterIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  CodexIcon,
+  DeleteIcon,
+  EditIcon,
+  ImagePlusIcon,
+  LinkIcon,
+  MapPinIcon,
+  PinIcon,
+  PlusIcon,
+  SearchIcon,
+  SecretField,
+  SegmentedControl,
+  ShieldAlertIcon,
+  ShowIcon,
+  TextArea,
+  TextInput,
+  Toggle,
+} from "../ui";
 import { AiImportModal } from "./AiImportModal";
 import { AiImportTriggerButton } from "./AiImportTriggerButton";
 import { NpcPassportView } from "./NpcPassportView";
@@ -272,7 +276,7 @@ function CodexSidebarItem({
     >
       <div className="min-w-0 flex items-center gap-2">
         {entry.entryType === "location" ? (
-          <MapPin className="w-3.5 h-3.5 shrink-0 text-accent" strokeWidth={1.6} />
+          <MapPinIcon className="w-3.5 h-3.5 shrink-0 text-accent" strokeWidth={1.6} />
         ) : entry.entryType === "npc" ? (
           avatarUrl ? (
             <img
@@ -282,13 +286,13 @@ function CodexSidebarItem({
               className="w-5 h-5 rounded-sm object-cover shrink-0 border border-hairline bg-canvas select-none"
             />
           ) : (
-            <UserRound
+            <CharacterIcon
               className="w-3.5 h-3.5 shrink-0 text-muted"
               strokeWidth={1.6}
             />
           )
         ) : (
-          <BookOpen
+          <CodexIcon
             className="w-3.5 h-3.5 shrink-0 text-muted"
             strokeWidth={1.6}
           />
@@ -304,7 +308,7 @@ function CodexSidebarItem({
           />
         )}
         {entry.alwaysInclude && (
-          <Pin className="w-3 h-3 text-muted" strokeWidth={1.6} />
+          <PinIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
         )}
         {entry.isActiveInScene && (
           <span
@@ -1101,7 +1105,7 @@ export function CodexModal({
             >
               <div className="h-12 px-3.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 text-[13px] font-medium text-primary">
-                  <BookOpen className="w-4 h-4 text-accent" strokeWidth={1.6} />
+                  <CodexIcon className="w-4 h-4 text-accent" strokeWidth={1.6} />
                   <span>Живой Кодекс</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1115,7 +1119,7 @@ export function CodexModal({
                       aria-label="Закрыть Кодекс"
                       className="w-8 h-8 -mr-1.5 rounded-md flex items-center justify-center text-muted active:text-primary active:bg-elevated cursor-pointer"
                     >
-                      <X className="w-4 h-4" strokeWidth={1.6} />
+                      <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
                     </button>
                   )}
                 </div>
@@ -1123,7 +1127,7 @@ export function CodexModal({
 
               <div className="p-2.5 border-b border-hairline space-y-2 shrink-0">
                 <div className="relative">
-                  <Search
+                  <SearchIcon
                     className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={1.6}
                   />
@@ -1207,7 +1211,7 @@ export function CodexModal({
               }}
               className="flex-1 h-9 rounded-lg bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+              <PlusIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
               <span>Новая запись</span>
             </button>
           </div>
@@ -1229,7 +1233,7 @@ export function CodexModal({
                   aria-label="Назад к списку Кодекса"
                   className="w-8 h-8 -ml-1.5 rounded-md flex items-center justify-center text-muted active:text-primary active:bg-elevated cursor-pointer shrink-0"
                 >
-                  <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
+                  <ArrowLeftIcon className="w-4 h-4" strokeWidth={1.6} />
                 </button>
               )}
               <span className="text-[15px] font-semibold text-primary truncate">
@@ -1237,7 +1241,7 @@ export function CodexModal({
               </span>
               {saveFeedback ? (
                 <span className="text-[11px] font-mono text-emerald-400 inline-flex items-center gap-1 shrink-0">
-                  <Check className="w-3 h-3" strokeWidth={1.8} />
+                  <CheckIcon className="w-3 h-3" strokeWidth={1.8} />
                   {saveFeedback}
                 </span>
               ) : isDirty ? (
@@ -1271,7 +1275,7 @@ export function CodexModal({
                           : "bg-recessed border-hairline text-muted hover:text-primary",
                       ].join(" ")}
                     >
-                      <Eye
+                      <ShowIcon
                         className={[
                           "w-3.5 h-3.5 shrink-0",
                           draft.isActiveInScene ? "text-accent" : "text-muted",
@@ -1294,7 +1298,7 @@ export function CodexModal({
                           : "bg-recessed border-hairline text-muted hover:text-primary",
                       ].join(" ")}
                     >
-                      <Pin className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                      <PinIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
                     </button>
 
                     <button
@@ -1303,7 +1307,7 @@ export function CodexModal({
                       title="Редактировать паспорт NPC"
                       className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated hover:border-accent/50 text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
-                      <Pencil className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                      <EditIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
                       <span>Редактировать</span>
                     </button>
                   </>
@@ -1383,7 +1387,7 @@ export function CodexModal({
                     title="Удалить запись"
                     className="w-7 h-7 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:border-danger/50 text-muted hover:text-danger inline-flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                   </button>
                 )
               )}
@@ -1396,7 +1400,7 @@ export function CodexModal({
                 aria-label="Закрыть Кодекс"
                 className="w-7 h-7 rounded-[var(--radius-sm)] text-muted hover:text-primary hover:bg-elevated inline-flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" strokeWidth={1.6} />
+                <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
               </button>
             </div>
           </header>
@@ -1430,7 +1434,7 @@ export function CodexModal({
                   {draft.updatedByAi && draft.id && (
                     <div className="rounded-[var(--radius-md)] border border-accent/30 bg-accent-subtle px-3 py-2 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 min-w-0 text-[12px] text-accent">
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                        <AiGenerateIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
                         <span className="truncate">Карточка обновлена Архивариусом</span>
                       </div>
                       <button
@@ -1449,7 +1453,7 @@ export function CodexModal({
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <MapPin className="w-4 h-4 text-accent" strokeWidth={1.6} />
+                        <MapPinIcon className="w-4 h-4 text-accent" strokeWidth={1.6} />
                         <h3 className="text-[15px] font-medium text-primary">
                           {dossier.location.name}
                         </h3>
@@ -1549,7 +1553,7 @@ export function CodexModal({
                           }
                           className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] text-primary disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <Plus className="w-3 h-3 text-accent" />
+                          <PlusIcon className="w-3 h-3 text-accent" />
                           <span>Привязать NPC</span>
                         </button>
                       </div>
@@ -1765,8 +1769,8 @@ export function CodexModal({
                               aria-hidden="true"
                               className="absolute inset-0 bg-black/50 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
                             >
-                              <Pencil
-                                className="w-5 h-5 text-primary"
+                              <EditIcon
+                                className="w-5 h-5 text-white"
                                 strokeWidth={1.7}
                               />
                             </span>
@@ -1774,7 +1778,7 @@ export function CodexModal({
                               aria-hidden="true"
                               className="hidden touch-ui:flex absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-primary items-center justify-center pointer-events-none"
                             >
-                              <Pencil className="w-3 h-3" strokeWidth={1.7} />
+                              <EditIcon className="w-3 h-3" strokeWidth={1.7} />
                             </span>
                           </button>
                           <button
@@ -1787,7 +1791,7 @@ export function CodexModal({
                             aria-label="Убрать фото"
                             className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-danger hover:border-danger/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
                           >
-                            <X className="w-3.5 h-3.5" strokeWidth={1.7} />
+                            <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                           </button>
                         </div>
                       ) : (
@@ -1808,7 +1812,7 @@ export function CodexModal({
                               : "border-hairline hover:border-accent/60 bg-elevated/40",
                           ].join(" ")}
                         >
-                          <ImagePlus
+                          <ImagePlusIcon
                             className="w-6 h-6 text-muted group-hover:text-accent transition-colors duration-150"
                             strokeWidth={1.5}
                           />
@@ -1889,7 +1893,7 @@ export function CodexModal({
                                 : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
                             ].join(" ")}
                           >
-                            <Eye
+                            <ShowIcon
                               className={[
                                 "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
                                 draft.isActiveInScene
@@ -1919,7 +1923,7 @@ export function CodexModal({
                                 : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
                             ].join(" ")}
                           >
-                            <Pin
+                            <PinIcon
                               className={[
                                 "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
                                 draft.alwaysInclude
@@ -1999,7 +2003,7 @@ export function CodexModal({
                           : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
                       ].join(" ")}
                     >
-                      <Eye
+                      <ShowIcon
                         className={[
                           "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
                           draft.isActiveInScene
@@ -2029,7 +2033,7 @@ export function CodexModal({
                           : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
                       ].join(" ")}
                     >
-                      <Pin
+                      <PinIcon
                         className={[
                           "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
                           draft.alwaysInclude
@@ -2076,7 +2080,7 @@ export function CodexModal({
                               className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-elevated/50 transition-colors cursor-pointer"
                             >
                               <span className="flex items-center gap-1.5 min-w-0 text-[12px] font-medium text-primary">
-                                <ChevronRight
+                                <ChevronRightIcon
                                   className={[
                                     "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
                                     isNpcAppearanceOpen ? "rotate-90" : "",
@@ -2480,7 +2484,7 @@ export function CodexModal({
                                       }
                                       className="text-muted hover:text-danger transition-colors cursor-pointer shrink-0"
                                     >
-                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <DeleteIcon className="w-3.5 h-3.5" />
                                     </button>
                                   )}
                                 </div>
@@ -2694,7 +2698,7 @@ export function CodexModal({
                 {draft.id && (
                   <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
                     <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-muted">
-                      <Link2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      <LinkIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       <span>Связи Кодекса ({entryLinks.length})</span>
                     </div>
 
@@ -2757,7 +2761,7 @@ export function CodexModal({
                                   onClick={() => setConfirmDeleteLinkId(l.id)}
                                   className="text-muted hover:text-danger transition-colors cursor-pointer shrink-0"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <DeleteIcon className="w-3.5 h-3.5" />
                                 </button>
                               )}
                             </div>
@@ -2814,7 +2818,7 @@ export function CodexModal({
                 {/* GM Secrets Block */}
                 <div className="rounded-[var(--radius-md)] border border-accent/40 bg-recessed p-4 space-y-2">
                   <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-accent">
-                    <ShieldAlert className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <ShieldAlertIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     <span>За ширмой · Секреты ГМа (скрыто от игрока)</span>
                   </div>
                   <SecretField

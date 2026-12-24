@@ -1,18 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  Archive,
-  BookMarked,
-  Check,
-  Compass,
-  Link2,
-  MapPin,
-  MessageSquareText,
-  ShieldAlert,
-  Sparkles,
-  UserPlus,
-  X,
-} from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
@@ -30,7 +17,23 @@ import type {
   ArchivistPatchRecord,
   WorldStatePatch,
 } from "../../types";
-import { Checkbox, SecretField, SegmentedControl, TextArea } from "../ui";
+import {
+  AdventureIcon,
+  AiGenerateIcon,
+  ArchiveIcon,
+  CheckIcon,
+  Checkbox,
+  CloseIcon,
+  JournalIcon,
+  LinkIcon,
+  MapPinIcon,
+  MessageTextIcon,
+  SecretField,
+  SegmentedControl,
+  ShieldAlertIcon,
+  TextArea,
+  UserPlusIcon,
+} from "../ui";
 
 interface ArchivistReviewModalProps {
   isOpen: boolean;
@@ -144,10 +147,10 @@ function MobileCheckbox({ checked }: { checked: boolean }) {
         "w-[22px] h-[22px] rounded-[7px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors",
         checked
           ? "bg-accent border-accent text-on-accent"
-          : "bg-[#0A0A0A] border-[#3A3A3A] text-transparent",
+          : "bg-canvas border-[var(--control-border-off-hover)] text-transparent",
       ].join(" ")}
     >
-      <Check className="w-3.5 h-3.5" strokeWidth={3} />
+      <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} />
     </span>
   );
 }
@@ -474,16 +477,16 @@ export function ArchivistReviewModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-[75] w-full h-full bg-[#0A0A0A] text-[#F5F5F5] flex flex-col overflow-hidden"
+            className="fixed inset-0 z-[75] w-full h-full bg-canvas text-primary flex flex-col overflow-hidden"
           >
         {/* Header */}
-        <header className="h-[56px] px-4 border-b border-[#1F1F1F] flex items-center justify-between gap-2 shrink-0 bg-[#0A0A0A]">
+        <header className="h-[56px] px-4 border-b border-hairline flex items-center justify-between gap-2 shrink-0 bg-canvas">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Archive
+            <ArchiveIcon
               className="w-[18px] h-[18px] text-accent shrink-0"
               strokeWidth={2}
             />
-            <span className="text-[16px] font-bold text-[#F5F5F5] truncate">
+            <span className="text-[16px] font-bold text-primary truncate">
               Предложения Архивариуса
             </span>
           </div>
@@ -491,15 +494,15 @@ export function ArchivistReviewModal({
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно проверки"
-            className="w-9 h-9 rounded-[10px] bg-[#1A1A1A] text-[#A3A3A3] active:text-[#F5F5F5] flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-[10px] bg-elevated text-muted active:text-primary flex items-center justify-center shrink-0 cursor-pointer"
           >
-            <X className="w-[18px] h-[18px]" strokeWidth={2} />
+            <CloseIcon className="w-[18px] h-[18px]" strokeWidth={2} />
           </button>
         </header>
 
         {/* Multi-patch switcher bar */}
         {pendingPatches.length > 1 && (
-          <div className="px-4 py-2 border-b border-[#1F1F1F] flex items-center gap-1.5 overflow-x-auto shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="px-4 py-2 border-b border-hairline flex items-center gap-1.5 overflow-x-auto shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {pendingPatches.map((rec, idx) => {
               const isTabActive = rec.id === activePatch?.id;
               return (
@@ -511,7 +514,7 @@ export function ArchivistReviewModal({
                     "h-8 px-3 rounded-full border text-[12px] font-mono font-semibold shrink-0 cursor-pointer",
                     isTabActive
                       ? "bg-accent-surface border-accent/45 text-accent"
-                      : "bg-[#141414] border-[#262626] text-[#A3A3A3]",
+                      : "bg-surface border-hairline text-muted",
                   ].join(" ")}
                 >
                   Патч #{idx + 1}
@@ -524,21 +527,21 @@ export function ArchivistReviewModal({
         {/* Scrollable Body */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-3.5 pb-6 flex flex-col gap-4">
           {!activePatch || !p ? (
-            <div className="py-12 text-center text-[14px] text-[#8E8E93]">
+            <div className="py-12 text-center text-[14px] text-muted">
               Ожидающих проверки патчей нет.
             </div>
           ) : (
             <>
               {/* Scene Summary */}
               {p.sceneSummary && (
-                <section className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5">
+                <section className="rounded-[20px] bg-surface border border-hairline p-3.5 space-y-2.5">
                   <button
                     type="button"
                     onClick={() => setIncludeSummary((v) => !v)}
                     className="w-full flex items-center gap-2.5 text-left cursor-pointer"
                   >
                     <MobileCheckbox checked={includeSummary} />
-                    <span className="text-[13px] font-semibold text-[#A3A3A3]">
+                    <span className="text-[13px] font-semibold text-muted">
                       Сводка сцены
                     </span>
                   </button>
@@ -547,14 +550,14 @@ export function ArchivistReviewModal({
                     value={summaryDraft}
                     disabled={!includeSummary}
                     onChange={(e) => setSummaryDraft(e.target.value)}
-                    className="w-full rounded-[14px] bg-[#0A0A0A] border border-[#262626] focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-[#F5F5F5] focus:outline-none disabled:opacity-45 resize-y"
+                    className="w-full rounded-[14px] bg-canvas border border-hairline focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-primary focus:outline-none disabled:opacity-45 resize-y"
                   />
                 </section>
               )}
 
               {/* GM Scratchpad Append */}
               {p.gmScratchpadAppend?.trim() && (
-                <section className="rounded-[20px] bg-[#141414] border border-accent/40 p-3.5 space-y-2.5">
+                <section className="rounded-[20px] bg-surface border border-accent/40 p-3.5 space-y-2.5">
                   <button
                     type="button"
                     onClick={() => setIncludeScratchpad((v) => !v)}
@@ -562,7 +565,7 @@ export function ArchivistReviewModal({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <MobileCheckbox checked={includeScratchpad} />
-                      <ShieldAlert
+                      <ShieldAlertIcon
                         className="w-4 h-4 text-accent shrink-0"
                         strokeWidth={1.8}
                       />
@@ -570,11 +573,11 @@ export function ArchivistReviewModal({
                         Заметка в Ширму ГМа
                       </span>
                     </span>
-                    <span className="text-[11px] text-[#8E8E93] shrink-0">
+                    <span className="text-[11px] text-muted shrink-0">
                       Вслепую
                     </span>
                   </button>
-                  <p className="text-[11.5px] text-[#8E8E93] leading-snug">
+                  <p className="text-[11.5px] text-muted leading-snug">
                     Можно применить вслепую — заметка попадёт в Ширму без
                     раскрытия спойлера.
                   </p>
@@ -588,9 +591,9 @@ export function ArchivistReviewModal({
 
               {/* World State HUD Changes */}
               {hasWsBlock && ws && (
-                <section className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
-                    <Compass
+                <section className="rounded-[20px] bg-surface border border-hairline p-3.5 space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted">
+                    <AdventureIcon
                       className="w-3.5 h-3.5 text-accent"
                       strokeWidth={2}
                     />
@@ -607,12 +610,12 @@ export function ArchivistReviewModal({
                             location: !prev.location,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={wsChecks.location} />
                         <div className="text-[13.5px] leading-[1.4] min-w-0">
-                          <span className="text-[#A3A3A3]">Локация: </span>
-                          <span className="text-[#F5F5F5] font-medium">
+                          <span className="text-muted">Локация: </span>
+                          <span className="text-primary font-medium">
                             {ws.currentLocationName}
                           </span>
                         </div>
@@ -628,12 +631,12 @@ export function ArchivistReviewModal({
                             dateLabel: !prev.dateLabel,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={wsChecks.dateLabel} />
                         <div className="text-[13.5px] leading-[1.4] min-w-0">
-                          <span className="text-[#A3A3A3]">Дата: </span>
-                          <span className="text-[#F5F5F5] font-medium">
+                          <span className="text-muted">Дата: </span>
+                          <span className="text-primary font-medium">
                             {ws.dateLabel}
                           </span>
                         </div>
@@ -649,12 +652,12 @@ export function ArchivistReviewModal({
                             timeOfDay: !prev.timeOfDay,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={wsChecks.timeOfDay} />
                         <div className="text-[13.5px] leading-[1.4] min-w-0">
-                          <span className="text-[#A3A3A3]">Время суток: </span>
-                          <span className="text-[#F5F5F5] font-medium">
+                          <span className="text-muted">Время суток: </span>
+                          <span className="text-primary font-medium">
                             {ws.timeOfDay}
                           </span>
                         </div>
@@ -670,14 +673,14 @@ export function ArchivistReviewModal({
                             protagonistStatus: !prev.protagonistStatus,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={wsChecks.protagonistStatus} />
                         <div className="text-[13.5px] leading-[1.4] min-w-0">
-                          <span className="text-[#A3A3A3]">
+                          <span className="text-muted">
                             Состояние героя:{" "}
                           </span>
-                          <span className="text-[#F5F5F5] font-medium">
+                          <span className="text-primary font-medium">
                             {ws.protagonistStatus}
                           </span>
                         </div>
@@ -694,14 +697,14 @@ export function ArchivistReviewModal({
                             addInv: { ...prev.addInv, [idx]: !prev.addInv[idx] },
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={Boolean(wsChecks.addInv[idx])} />
                         <div className="text-[13.5px] leading-[1.4] min-w-0">
                           <span className="text-emerald-400 font-medium">
                             + Инвентарь:{" "}
                           </span>
-                          <span className="text-[#F5F5F5]">{item}</span>
+                          <span className="text-primary">{item}</span>
                         </div>
                       </button>
                     ))}
@@ -719,7 +722,7 @@ export function ArchivistReviewModal({
                             },
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox
                           checked={Boolean(wsChecks.removeInv[idx])}
@@ -728,7 +731,7 @@ export function ArchivistReviewModal({
                           <span className="text-accent font-medium">
                             − Инвентарь:{" "}
                           </span>
-                          <span className="text-[#F5F5F5]">{item}</span>
+                          <span className="text-primary">{item}</span>
                         </div>
                       </button>
                     ))}
@@ -746,7 +749,7 @@ export function ArchivistReviewModal({
                             },
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox
                           checked={Boolean(wsChecks.addQuests[idx])}
@@ -755,7 +758,7 @@ export function ArchivistReviewModal({
                           <span className="text-emerald-400 font-medium">
                             + Цель:{" "}
                           </span>
-                          <span className="text-[#F5F5F5]">{q}</span>
+                          <span className="text-primary">{q}</span>
                         </div>
                       </button>
                     ))}
@@ -773,7 +776,7 @@ export function ArchivistReviewModal({
                             },
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-[#0A0A0A] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox
                           checked={Boolean(wsChecks.removeQuests[idx])}
@@ -782,7 +785,7 @@ export function ArchivistReviewModal({
                           <span className="text-accent font-medium">
                             − Цель:{" "}
                           </span>
-                          <span className="text-[#F5F5F5]">{q}</span>
+                          <span className="text-primary">{q}</span>
                         </div>
                       </button>
                     ))}
@@ -793,8 +796,8 @@ export function ArchivistReviewModal({
               {/* New Codex Entries */}
               {p.newEntries.length > 0 && (
                 <section className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
-                    <UserPlus
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted">
+                    <UserPlusIcon
                       className="w-3.5 h-3.5 text-accent"
                       strokeWidth={2}
                     />
@@ -812,7 +815,7 @@ export function ArchivistReviewModal({
                     return (
                       <div
                         key={`mob-new-${entry.tempId}-${idx}`}
-                        className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5"
+                        className="rounded-[20px] bg-surface border border-hairline p-3.5 space-y-2.5"
                       >
                         <button
                           type="button"
@@ -828,7 +831,7 @@ export function ArchivistReviewModal({
                             <MobileCheckbox
                               checked={Boolean(newEntryChecks[idx])}
                             />
-                            <span className="text-[15px] font-bold text-[#F5F5F5] truncate">
+                            <span className="text-[15px] font-bold text-primary truncate">
                               {entry.name}
                             </span>
                           </div>
@@ -848,7 +851,7 @@ export function ArchivistReviewModal({
                                     : ""
                                 }
                               >
-                                <span className="text-[#A3A3A3]">
+                                <span className="text-muted">
                                   {row.label}:{" "}
                                 </span>
                                 {row.badgeClass ? (
@@ -861,7 +864,7 @@ export function ArchivistReviewModal({
                                     {row.value}
                                   </span>
                                 ) : (
-                                  <span className="text-[#F5F5F5]">
+                                  <span className="text-primary">
                                     {row.value}
                                   </span>
                                 )}
@@ -871,7 +874,7 @@ export function ArchivistReviewModal({
                         )}
 
                         {entry.isActiveInScene && (
-                          <div className="text-[12px] text-[#22C55E] font-medium">
+                          <div className="text-[12px] text-emerald-600 dark:text-emerald-400 font-medium">
                             В сцене
                           </div>
                         )}
@@ -892,8 +895,8 @@ export function ArchivistReviewModal({
               {/* Existing Entry Updates */}
               {p.entryUpdates.length > 0 && (
                 <section className="space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
-                    <Sparkles
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted">
+                    <AiGenerateIcon
                       className="w-3.5 h-3.5 text-accent"
                       strokeWidth={2}
                     />
@@ -928,7 +931,7 @@ export function ArchivistReviewModal({
                     return (
                       <div
                         key={`mob-upd-${targetName}-${idx}`}
-                        className="rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 space-y-2.5"
+                        className="rounded-[20px] bg-surface border border-hairline p-3.5 space-y-2.5"
                       >
                         <button
                           type="button"
@@ -944,7 +947,7 @@ export function ArchivistReviewModal({
                             <MobileCheckbox
                               checked={Boolean(updateChecks[idx])}
                             />
-                            <span className="text-[15px] font-bold text-[#F5F5F5] truncate">
+                            <span className="text-[15px] font-bold text-primary truncate">
                               {targetName}
                             </span>
                           </div>
@@ -954,9 +957,9 @@ export function ArchivistReviewModal({
                         </button>
 
                         {upd.addAliases.length > 0 && (
-                          <div className="text-[12.5px] text-[#A3A3A3]">
+                          <div className="text-[12.5px] text-muted">
                             Новые альясы:{" "}
-                            <span className="text-[#F5F5F5]">
+                            <span className="text-primary">
                               {upd.addAliases.join(", ")}
                             </span>
                           </div>
@@ -972,7 +975,7 @@ export function ArchivistReviewModal({
                                   : ""
                               }
                             >
-                              <span className="text-[#A3A3A3]">
+                              <span className="text-muted">
                                 {row.label}:{" "}
                               </span>
                               {row.badgeClass ? (
@@ -985,7 +988,7 @@ export function ArchivistReviewModal({
                                   {row.value}
                                 </span>
                               ) : (
-                                <span className="text-[#F5F5F5]">
+                                <span className="text-primary">
                                   {row.value}
                                 </span>
                               )}
@@ -996,7 +999,7 @@ export function ArchivistReviewModal({
                         {(persistenceRow ||
                           (upd.isActiveInScene !== null &&
                             upd.isActiveInScene !== undefined)) && (
-                          <div className="flex items-center gap-2.5 text-[12px] text-[#6B6B6B] pt-0.5 flex-wrap">
+                          <div className="flex items-center gap-2.5 text-[12px] text-muted/70 pt-0.5 flex-wrap">
                             {persistenceRow && (
                               <span>Тип статуса: {persistenceRow.value}</span>
                             )}
@@ -1008,8 +1011,8 @@ export function ArchivistReviewModal({
                                 <span
                                   className={
                                     upd.isActiveInScene
-                                      ? "text-[#22C55E] font-medium"
-                                      : "text-[#A3A3A3]"
+                                      ? "text-emerald-600 dark:text-emerald-400 font-medium"
+                                      : "text-muted"
                                   }
                                 >
                                   {upd.isActiveInScene
@@ -1036,8 +1039,8 @@ export function ArchivistReviewModal({
               {/* Links & Encounters */}
               {totalLinksAndEncounters > 0 && (
                 <section className="space-y-2">
-                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#A3A3A3]">
-                    <Link2
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-muted">
+                    <LinkIcon
                       className="w-3.5 h-3.5 text-accent"
                       strokeWidth={2}
                     />
@@ -1060,12 +1063,12 @@ export function ArchivistReviewModal({
                             [idx]: !prev[idx],
                           }))
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] bg-[#141414] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3.5 py-3 rounded-[16px] bg-surface border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={Boolean(linkChecks[idx])} />
-                        <div className="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap text-[13.5px] font-semibold text-[#F5F5F5]">
-                          <MapPin
-                            className="w-3.5 h-3.5 text-[#6B6B6B] shrink-0"
+                        <div className="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap text-[13.5px] font-semibold text-primary">
+                          <MapPinIcon
+                            className="w-3.5 h-3.5 text-muted/70 shrink-0"
                             strokeWidth={2}
                           />
                           <span>
@@ -1093,14 +1096,14 @@ export function ArchivistReviewModal({
                             [idx]: !prev[idx],
                           }))
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] bg-[#141414] border border-[#1F1F1F] flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3.5 py-3 rounded-[16px] bg-surface border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox
                           checked={Boolean(encounterChecks[idx])}
                         />
                         <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-                          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#F5F5F5]">
-                            <MessageSquareText
+                          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-primary">
+                            <MessageTextIcon
                               className="w-3.5 h-3.5 text-accent shrink-0"
                               strokeWidth={2}
                             />
@@ -1117,7 +1120,7 @@ export function ArchivistReviewModal({
                           >
                             {toneMeta.label}
                           </span>
-                          <div className="text-[12.5px] text-[#A3A3A3] leading-[1.45]">
+                          <div className="text-[12.5px] text-muted leading-[1.45]">
                             {enc.outcome}
                           </div>
                         </div>
@@ -1133,7 +1136,7 @@ export function ArchivistReviewModal({
                 p.newEntries.length === 0 &&
                 p.entryUpdates.length === 0 &&
                 totalLinksAndEncounters === 0 && (
-                  <div className="rounded-[18px] bg-[#141414] border border-[#1F1F1F] px-4 py-8 text-center text-[14px] text-[#8E8E93]">
+                  <div className="rounded-[18px] bg-surface border border-hairline px-4 py-8 text-center text-[14px] text-muted">
                     Архивариус не нашёл существенных изменений Кодекса или мира.
                   </div>
                 )}
@@ -1143,7 +1146,7 @@ export function ArchivistReviewModal({
 
         {/* Sticky Footer */}
         {activePatch && (
-          <footer className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] bg-[#0A0A0A] space-y-2 shrink-0">
+          <footer className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-t border-hairline bg-canvas space-y-2 shrink-0">
             {actionError && (
               <div
                 role="alert"
@@ -1159,7 +1162,7 @@ export function ArchivistReviewModal({
                     type="button"
                     disabled={isRejecting}
                     onClick={() => setConfirmReject(false)}
-                    className="h-[46px] px-4 rounded-full bg-[#141414] border border-[#2A2A2A] active:bg-[#1E1E1E] text-[#A3A3A3] text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    className="h-[46px] px-4 rounded-full bg-surface border border-hairline active:bg-[var(--inspector-surface-hover)] text-muted text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
                   >
                     Отмена
                   </button>
@@ -1178,7 +1181,7 @@ export function ArchivistReviewModal({
                     type="button"
                     disabled={isApplying || isRejecting}
                     onClick={() => setConfirmReject(true)}
-                    className="h-[46px] px-5 rounded-full bg-[#141414] border border-[#2A2A2A] active:bg-[#1E1E1E] text-[#A3A3A3] text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    className="h-[46px] px-5 rounded-full bg-surface border border-hairline active:bg-[var(--inspector-surface-hover)] text-muted text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
                   >
                     Отклонить
                   </button>
@@ -1188,7 +1191,7 @@ export function ArchivistReviewModal({
                     onClick={() => void handleApply()}
                     className="flex-1 h-[46px] rounded-full bg-accent active:opacity-90 disabled:opacity-45 text-on-accent text-[14.5px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
-                    <Check className="w-4 h-4" strokeWidth={2.3} />
+                    <CheckIcon className="w-4 h-4" strokeWidth={2.3} />
                     <span>
                       {isApplying ? "Применение…" : `Применить (${selectedCount})`}
                     </span>
@@ -1231,7 +1234,7 @@ export function ArchivistReviewModal({
           >
             <header className="h-12 px-5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <BookMarked className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
+                <JournalIcon className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
                 <span className="text-[14px] font-medium text-primary truncate">
                   Предложения Архивариуса
                 </span>
@@ -1258,7 +1261,7 @@ export function ArchivistReviewModal({
             aria-label="Закрыть окно проверки"
             className="w-7 h-7 rounded-[var(--radius-sm)] text-muted hover:text-primary hover:bg-elevated inline-flex items-center justify-center cursor-pointer"
           >
-            <X className="w-4 h-4" strokeWidth={1.6} />
+            <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </header>
 
@@ -1329,7 +1332,7 @@ export function ArchivistReviewModal({
                         checked={includeScratchpad}
                         onChange={setIncludeScratchpad}
                       />
-                      <ShieldAlert className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                      <ShieldAlertIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                       <span className="text-[12px] font-medium text-accent">
                         Заметка в Ширму ГМа (скрыто от игрока)
                       </span>
@@ -1362,7 +1365,7 @@ export function ArchivistReviewModal({
                   ws.removeQuests.length > 0) && (
                   <section className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-2.5">
                     <div className="flex items-center gap-1.5 text-[12px] font-medium text-muted">
-                      <Compass className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                      <AdventureIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                       <span>Состояние мира</span>
                     </div>
 
@@ -1528,7 +1531,7 @@ export function ArchivistReviewModal({
               {p.newEntries.length > 0 && (
                 <section className="space-y-2.5">
                   <div className="flex items-center gap-1.5 text-[12px] font-medium text-muted">
-                    <UserPlus className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                    <UserPlusIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                     <span>Новые карточки Кодекса ({p.newEntries.length})</span>
                   </div>
 
@@ -1624,7 +1627,7 @@ export function ArchivistReviewModal({
                           {secretText && (
                             <div className="pl-6 space-y-1.5 pt-1">
                               <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-accent">
-                                <ShieldAlert className="w-3.5 h-3.5" strokeWidth={1.6} />
+                                <ShieldAlertIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                                 <span>{getCodexFieldLabel("hiddenMotives")}</span>
                               </div>
                               <SecretField
@@ -1645,7 +1648,7 @@ export function ArchivistReviewModal({
               {p.entryUpdates.length > 0 && (
                 <section className="space-y-2.5">
                   <div className="flex items-center gap-1.5 text-[12px] font-medium text-muted">
-                    <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                    <AiGenerateIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                     <span>
                       Обновления существующих карточек ({p.entryUpdates.length})
                     </span>
@@ -1818,7 +1821,7 @@ export function ArchivistReviewModal({
                           {secretText && (
                             <div className="pl-6 space-y-1.5 pt-1">
                               <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-accent">
-                                <ShieldAlert className="w-3.5 h-3.5" strokeWidth={1.6} />
+                                <ShieldAlertIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                                 <span>{getCodexFieldLabel("hiddenMotives")}</span>
                               </div>
                               <SecretField
@@ -1839,7 +1842,7 @@ export function ArchivistReviewModal({
               {(p.newLinks.length > 0 || p.newEncounters.length > 0) && (
                 <section className="space-y-2.5">
                   <div className="flex items-center gap-1.5 text-[12px] font-medium text-muted">
-                    <Link2 className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
+                    <LinkIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                     <span>Связи и журнал встреч</span>
                   </div>
 
@@ -1864,7 +1867,7 @@ export function ArchivistReviewModal({
                               }))
                             }
                           />
-                          <MapPin className="w-3.5 h-3.5 text-muted shrink-0" />
+                          <MapPinIcon className="w-3.5 h-3.5 text-muted shrink-0" />
                           <span className="text-primary">
                             <span className="font-medium">{src}</span>
                             <span className="text-muted mx-1.5">
@@ -1901,7 +1904,7 @@ export function ArchivistReviewModal({
                             }
                             className="mt-0.5"
                           />
-                          <MessageSquareText className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
+                          <MessageTextIcon className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
                           <div className="text-primary space-y-0.5 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-medium">
@@ -1991,7 +1994,7 @@ export function ArchivistReviewModal({
               onClick={() => void handleApply()}
               className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
             >
-              <Check className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <CheckIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
               <span>
                 {isApplying ? "Применение…" : "Применить выбранное"}
               </span>

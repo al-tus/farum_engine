@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowUpToLine,
-  Check,
-  EyeOff,
-  FileText,
-  MoreHorizontal,
-  Plus,
-  Trash2,
-} from "lucide-react";
+  CheckIcon,
+  DeleteIcon,
+  FileTextIcon,
+  HideIcon,
+  MoreIcon,
+  MoveToTopIcon,
+  PlusIcon,
+} from "../../ui/Icons";
 import { SPRING_PANEL, SPRING_POP } from "../../../lib/motion";
 import type { Scene, SceneContextMode } from "../../../types";
 
@@ -122,7 +122,7 @@ export function StoryOutlineRail({
                 title="Добавить новую главу"
                 className="h-6 px-2 rounded-[6px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <Plus className="w-3 h-3 text-accent" strokeWidth={2} />
+                <PlusIcon className="w-3 h-3 text-accent" strokeWidth={2} />
                 <span>Глава</span>
               </button>
             </div>
@@ -175,7 +175,7 @@ export function StoryOutlineRail({
                                 title="Глава свёрнута в сводку"
                                 className="inline-flex items-center gap-0.5 text-accent/90"
                               >
-                                · <FileText className="w-2.5 h-2.5" strokeWidth={1.8} />
+                                · <FileTextIcon className="w-2.5 h-2.5" strokeWidth={1.8} />
                               </span>
                             )}
                             {mode === "muted" && (
@@ -183,7 +183,7 @@ export function StoryOutlineRail({
                                 title="Глава скрыта от соавтора"
                                 className="inline-flex items-center gap-0.5 text-story-ink-muted/70"
                               >
-                                · <EyeOff className="w-2.5 h-2.5" strokeWidth={1.8} />
+                                · <HideIcon className="w-2.5 h-2.5" strokeWidth={1.8} />
                               </span>
                             )}
                           </span>
@@ -206,7 +206,7 @@ export function StoryOutlineRail({
                             : "opacity-0 group-hover/item:opacity-100 focus:opacity-100 text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
                         ].join(" ")}
                       >
-                        <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.7} />
+                        <MoreIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                       </button>
                     </div>
 
@@ -218,7 +218,7 @@ export function StoryOutlineRail({
                           exit={{ opacity: 0, y: 3, scale: 0.97 }}
                           transition={SPRING_POP}
                           onClick={(e) => e.stopPropagation()}
-                          className="mt-1 rounded-[10px] bg-story-surface border border-story-border shadow-[0_12px_28px_rgba(0,0,0,0.5)] p-1.5 space-y-0.5 z-30"
+                          className="mt-1 rounded-[10px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-30"
                         >
                           {confirmDeleteId === scene.id ? (
                             <div className="p-1.5 space-y-2">
@@ -290,7 +290,7 @@ export function StoryOutlineRail({
                                   >
                                     <span>{CONTEXT_MODE_LABELS[opt]}</span>
                                     {mode === opt && (
-                                      <Check
+                                      <CheckIcon
                                         className="w-3 h-3 text-accent shrink-0"
                                         strokeWidth={2.2}
                                       />
@@ -309,7 +309,7 @@ export function StoryOutlineRail({
                                   onClick={() => setConfirmMergeId(scene.id)}
                                   className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[11.5px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
                                 >
-                                  <ArrowUpToLine
+                                  <MoveToTopIcon
                                     className="w-3 h-3 text-story-ink-muted"
                                     strokeWidth={1.7}
                                   />
@@ -323,7 +323,7 @@ export function StoryOutlineRail({
                                   onClick={() => setConfirmDeleteId(scene.id)}
                                   className="w-full h-7 px-2 rounded-[6px] hover:bg-danger-subtle text-[11.5px] text-danger flex items-center gap-2 cursor-pointer text-left"
                                 >
-                                  <Trash2 className="w-3 h-3" strokeWidth={1.7} />
+                                  <DeleteIcon className="w-3 h-3" strokeWidth={1.7} />
                                   <span>Удалить главу</span>
                                 </button>
                               )}

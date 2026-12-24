@@ -1,35 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity,
-  AlertCircle,
-  BookMarked,
-  BookOpen,
-  Check,
-  CircleHelp,
-  Compass,
-  Download,
-  Eye,
-  Feather,
-  FileDown,
-  ListTree,
-  Loader2,
-  Maximize2,
-  Menu,
-  Minimize2,
-  MoreHorizontal,
-  MoreVertical,
-  PanelLeft,
-  PanelRight,
-  Pencil,
-  Plus,
-  Settings,
-  SlidersHorizontal,
-  Sparkles,
-  Trash2,
-  Type,
-  UserRound,
-  UserStar,
-} from "lucide-react";
+  AdventureIcon,
+  AlertCircleIcon,
+  CharacterIcon,
+  CharacterPanelIcon,
+  CharacterSettingsIcon,
+  CheckIcon,
+  CodexIcon,
+  CollapseIcon,
+  ContextIcon,
+  DeleteIcon,
+  ExpandIcon,
+  ExportIcon,
+  HelpIcon,
+  JournalCountIcon,
+  JournalIcon,
+  LoaderIcon,
+  MenuIcon,
+  MoreIcon,
+  MoreVerticalIcon,
+  OutlineIcon,
+  ParametersIcon,
+  PlusIcon,
+  RenameIcon,
+  SettingsIcon,
+  ShowIcon,
+  SidebarIcon,
+  StoryIcon,
+  SyncMemoryIcon,
+  TypeIcon,
+} from "../ui/Icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
@@ -48,6 +48,7 @@ interface ChatHeaderProps {
   onOpenXRay?: () => void;
   onOpenCodex?: () => void;
   onOpenStylePassport?: () => void;
+  onEditCharacter?: (characterId: string) => void;
   onOpenArchivistReview?: () => void;
   onOpenArchivistSettings?: () => void;
   onOpenSettings?: () => void;
@@ -78,38 +79,6 @@ function formatCompactTokens(n: number): string {
   return String(n);
 }
 
-function ArchivistCountBookIcon({ count }: { count: number }) {
-  const display = count > 99 ? "99" : String(count);
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className="w-[18px] h-[18px]"
-    >
-      <path
-        d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <text
-        x="12.3"
-        y="9.7"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="var(--accent)"
-        fontSize={count > 9 ? "8.5" : "10.5"}
-        fontWeight="700"
-        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-      >
-        {display}
-      </text>
-    </svg>
-  );
-}
-
 export function ChatHeader({
   isCompact = false,
   onOpenSidebar,
@@ -118,6 +87,7 @@ export function ChatHeader({
   onOpenXRay,
   onOpenCodex,
   onOpenStylePassport,
+  onEditCharacter,
   onOpenArchivistReview,
   onOpenArchivistSettings,
   onOpenSettings,
@@ -176,11 +146,15 @@ export function ChatHeader({
   const [isStoryMoreOpen, setIsStoryMoreOpen] = useState(false);
   const [isGmHelpOpen, setIsGmHelpOpen] = useState(false);
   const [isGmMoreOpen, setIsGmMoreOpen] = useState(false);
+  const [isDialogHelpOpen, setIsDialogHelpOpen] = useState(false);
+  const [isDialogMoreOpen, setIsDialogMoreOpen] = useState(false);
   const viewMenuRef = useRef<HTMLDivElement>(null);
   const storyHelpRef = useRef<HTMLDivElement>(null);
   const storyMoreRef = useRef<HTMLDivElement>(null);
   const gmHelpRef = useRef<HTMLDivElement>(null);
   const gmMoreRef = useRef<HTMLDivElement>(null);
+  const dialogHelpRef = useRef<HTMLDivElement>(null);
+  const dialogMoreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (
@@ -188,7 +162,9 @@ export function ChatHeader({
       !isStoryHelpOpen &&
       !isStoryMoreOpen &&
       !isGmHelpOpen &&
-      !isGmMoreOpen
+      !isGmMoreOpen &&
+      !isDialogHelpOpen &&
+      !isDialogMoreOpen
     ) {
       return;
     }
@@ -233,6 +209,22 @@ export function ChatHeader({
         setIsRenamingInSheet(false);
         setConfirmDelete(false);
       }
+      if (
+        isDialogHelpOpen &&
+        dialogHelpRef.current &&
+        !dialogHelpRef.current.contains(target)
+      ) {
+        setIsDialogHelpOpen(false);
+      }
+      if (
+        isDialogMoreOpen &&
+        dialogMoreRef.current &&
+        !dialogMoreRef.current.contains(target)
+      ) {
+        setIsDialogMoreOpen(false);
+        setIsRenamingInSheet(false);
+        setConfirmDelete(false);
+      }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -241,6 +233,8 @@ export function ChatHeader({
         setIsStoryMoreOpen(false);
         setIsGmHelpOpen(false);
         setIsGmMoreOpen(false);
+        setIsDialogHelpOpen(false);
+        setIsDialogMoreOpen(false);
         setIsRenamingInSheet(false);
         setConfirmDelete(false);
       }
@@ -257,6 +251,8 @@ export function ChatHeader({
     isStoryMoreOpen,
     isGmHelpOpen,
     isGmMoreOpen,
+    isDialogHelpOpen,
+    isDialogMoreOpen,
   ]);
 
   const activeProfile =
@@ -291,6 +287,9 @@ export function ChatHeader({
   if (isCompact && !isGmMode && !isStoryMode && activeChat) {
     const displayName = activeCharacter?.name || title;
     const subtitle = activeCharacter?.tagline?.trim() || modelName;
+    const tempDisplay = settings.generation.temperature.enabled
+      ? settings.generation.temperature.value.toFixed(2).replace(/\.?0+$/, "")
+      : "—";
 
     return (
       <>
@@ -301,9 +300,9 @@ export function ChatHeader({
                 type="button"
                 onClick={onOpenSidebar}
                 aria-label="Список чатов"
-                className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 transition-opacity cursor-pointer"
+                className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
               >
-                <Menu className="w-6 h-6" strokeWidth={1.8} />
+                <MenuIcon className="w-6 h-6" strokeWidth={1.8} />
               </button>
             ) : null
           }
@@ -312,7 +311,7 @@ export function ChatHeader({
               type="button"
               onClick={onToggleInspector}
               aria-label={`О персонаже: ${displayName}`}
-              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-[#F2F2F2] active:opacity-80 transition-opacity cursor-pointer"
+              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-primary active:opacity-80 transition-opacity cursor-pointer"
             >
               {characterAvatarUrl ? (
                 <img
@@ -327,10 +326,10 @@ export function ChatHeader({
                 </span>
               )}
               <span className="min-w-0 flex flex-col gap-0.5">
-                <span className="text-[17px] leading-[22px] font-semibold text-[#F2F2F2] truncate">
+                <span className="text-[17px] leading-[22px] font-semibold text-primary truncate">
                   {displayName}
                 </span>
-                <span className="text-[13px] leading-[16px] text-[#8E8E93] truncate">
+                <span className="text-[13px] leading-[16px] text-muted truncate">
                   {subtitle}
                 </span>
               </span>
@@ -341,9 +340,9 @@ export function ChatHeader({
               type="button"
               onClick={() => setIsMenuOpen(true)}
               aria-label="Меню чата"
-              className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 transition-opacity cursor-pointer"
+              className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
             >
-              <MoreVertical className="w-6 h-6" strokeWidth={1.8} />
+              <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
             </button>
           }
         />
@@ -356,7 +355,7 @@ export function ChatHeader({
         >
           {isRenamingInSheet ? (
             <div className="px-5 pt-2 pb-4 space-y-3">
-              <h2 className="text-[18px] font-semibold text-[#F2F2F2]">
+              <h2 className="text-[18px] font-semibold text-primary">
                 Переименовать чат
               </h2>
               <input
@@ -371,13 +370,13 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-accent focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-[var(--inspector-input-bg)] text-[16px] text-primary focus:border-accent focus:outline-none"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsRenamingInSheet(false)}
-                  className="flex-1 h-[50px] rounded-[25px] border border-[#2A2A2A] bg-transparent active:bg-white/5 text-[#F2F2F2] text-[15px] cursor-pointer"
+                  className="flex-1 h-[50px] rounded-[25px] border border-hairline bg-transparent active:bg-[var(--inspector-surface-hover)] text-primary text-[15px] cursor-pointer"
                 >
                   Отмена
                 </button>
@@ -398,7 +397,7 @@ export function ChatHeader({
             </div>
           ) : isPersonaPickerOpen ? (
             <div className="px-4 pt-1 pb-2 flex flex-col gap-2 overflow-y-auto">
-              <div className="px-1 text-[18px] font-semibold text-[#F2F2F2]">
+              <div className="px-1 text-[18px] font-semibold text-primary">
                 Персона в этом чате
               </div>
               {personas.map((p) => {
@@ -414,8 +413,8 @@ export function ChatHeader({
                     className={[
                       "min-h-[60px] px-3.5 py-2.5 rounded-[16px] border flex items-center gap-3 text-left cursor-pointer",
                       isSelected
-                        ? "bg-accent-surface border-accent text-[#F2F2F2]"
-                        : "bg-[#101010] border-[#242424] text-[#F2F2F2] active:bg-[#1E1E1E]",
+                        ? "bg-accent-surface border-accent text-primary"
+                        : "bg-surface border-hairline text-primary active:bg-[var(--inspector-surface-hover)]",
                     ].join(" ")}
                   >
                     <span className="w-10 h-10 rounded-full bg-accent-surface text-accent text-[15px] font-semibold flex items-center justify-center shrink-0">
@@ -425,7 +424,7 @@ export function ChatHeader({
                       <span className="text-[16px] font-semibold truncate">
                         {p.name}
                       </span>
-                      <span className="text-[13px] text-[#9A9AA0] truncate">
+                      <span className="text-[13px] text-muted truncate">
                         {p.description.trim() ||
                           (p.isDefault ? "Персона по умолчанию" : "Без описания")}
                       </span>
@@ -446,7 +445,7 @@ export function ChatHeader({
                     closeMenu();
                     onOpenPersonaSettings();
                   }}
-                  className="mt-1 h-12 rounded-[24px] border border-[#2A2A2A] bg-transparent active:bg-white/5 text-accent text-[15px] font-medium cursor-pointer shrink-0"
+                  className="mt-1 h-12 rounded-[24px] border border-hairline bg-transparent active:bg-[var(--inspector-surface-hover)] text-accent text-[15px] font-medium cursor-pointer shrink-0"
                 >
                   Управлять персонами
                 </button>
@@ -454,10 +453,10 @@ export function ChatHeader({
             </div>
           ) : confirmDelete ? (
             <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-              <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+              <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
                 Удалить чат?
               </h2>
-              <p className="text-[15px] leading-[22px] text-[#B8B8BE]">
+              <p className="text-[15px] leading-[22px] text-secondary">
                 Диалог «{displayName}» и все его сообщения будут удалены без возможности восстановления.
               </p>
               <button
@@ -467,87 +466,177 @@ export function ChatHeader({
                   closeMenu();
                   void deleteChat(id);
                 }}
-                className="h-[52px] rounded-[26px] bg-accent text-on-accent text-[16px] font-semibold cursor-pointer"
+                className="h-[52px] rounded-[26px] bg-danger text-on-accent text-[16px] font-semibold active:opacity-90 cursor-pointer"
               >
                 Удалить чат
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="h-[52px] text-[#F2F2F2] text-[16px] cursor-pointer"
+                className="h-[52px] text-primary text-[16px] cursor-pointer"
               >
                 Отмена
               </button>
             </div>
           ) : (
-            <div className="px-2 flex flex-col">
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onToggleInspector();
-                }}
-                className="h-[56px] px-4 text-[#F2F2F2] text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
-              >
-                <UserStar className="w-[22px] h-[22px]" strokeWidth={1.8} />
-                <span>О персонаже и модели</span>
-              </button>
+            <div className="px-4 pt-1 pb-3 space-y-2.5 overflow-y-auto">
+              <div className="px-1 pb-1">
+                <div className="text-[18px] font-semibold text-primary truncate">
+                  {displayName}
+                </div>
+                <div className="text-[13px] text-muted mt-0.5 truncate">
+                  Диалог · {subtitle}
+                </div>
+              </div>
 
-              {personas.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setIsPersonaPickerOpen(true)}
-                  className="h-[56px] px-4 text-[#F2F2F2] text-[16px] flex items-center justify-between gap-3 active:bg-white/5 rounded-[14px] cursor-pointer"
-                >
-                  <span className="flex items-center gap-4">
-                    <UserRound className="w-[22px] h-[22px]" strokeWidth={1.8} />
-                    <span>Персона в чате</span>
-                  </span>
-                  <span className="text-[14px] text-[#9A9AA0] truncate max-w-[120px]">
-                    {activePersona?.name ?? "Вы"}
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setRenameDraft(activeChat.title);
-                  setIsRenamingInSheet(true);
-                }}
-                className="h-[56px] px-4 text-[#F2F2F2] text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
-              >
-                <Pencil className="w-[22px] h-[22px]" strokeWidth={1.8} />
-                <span>Переименовать чат</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  void exportChat(activeChat.id);
-                  closeMenu();
-                }}
-                className="h-[56px] px-4 text-[#F2F2F2] text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
-              >
-                <Download className="w-[22px] h-[22px]" strokeWidth={1.8} />
-                <span>Экспорт чата</span>
-              </button>
-
-              {onOpenSettings && (
+              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
                 <button
                   type="button"
                   onClick={() => {
                     closeMenu();
-                    onOpenSettings();
+                    onToggleInspector();
                   }}
-                  className="h-[56px] px-4 text-[#F2F2F2] text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
+                  className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                 >
-                  <Settings className="w-[22px] h-[22px]" strokeWidth={1.8} />
-                  <span>Настройки</span>
+                  <CharacterSettingsIcon
+                    className="w-[21px] h-[21px] text-accent shrink-0"
+                    strokeWidth={1.8}
+                  />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[15.5px] font-medium text-primary">
+                      О персонаже и модели
+                    </span>
+                    <span className="block text-[12.5px] text-muted truncate">
+                      Карточка, описание и контекст
+                    </span>
+                  </span>
                 </button>
-              )}
 
-              <div className="h-px mx-4 my-2 bg-[#2A2A2A]" />
+                {personas.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsPersonaPickerOpen(true)}
+                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center justify-between gap-3 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                  >
+                    <span className="flex items-center gap-3.5 min-w-0">
+                      <CharacterIcon
+                        className="w-[21px] h-[21px] text-accent shrink-0"
+                        strokeWidth={1.8}
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-[15.5px] font-medium text-primary">
+                          Персона в чате
+                        </span>
+                        <span className="block text-[12.5px] text-muted truncate">
+                          Ваша роль в этом диалоге
+                        </span>
+                      </span>
+                    </span>
+                    <span className="text-[13.5px] text-muted truncate max-w-[116px] shrink-0">
+                      {activePersona?.name ?? "Вы"}
+                    </span>
+                  </button>
+                )}
+
+                {onOpenXRay && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      onOpenXRay();
+                    }}
+                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                  >
+                    <ContextIcon
+                      className="w-[21px] h-[21px] text-accent shrink-0"
+                      strokeWidth={1.8}
+                    />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[15.5px] font-medium text-primary">
+                        Контекст и память
+                      </span>
+                      <span className="block text-[12.5px] text-muted font-mono tabular-nums">
+                        {hasContextPreview
+                          ? `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} токенов`
+                          : "Состав собранного контекста"}
+                      </span>
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+                {onOpenGenerationSettings && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      onOpenGenerationSettings();
+                    }}
+                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                  >
+                    <ParametersIcon
+                      className="w-[21px] h-[21px] text-accent shrink-0"
+                      strokeWidth={1.8}
+                    />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[15.5px] font-medium text-primary">
+                        Модель и генерация
+                      </span>
+                      <span className="block text-[12.5px] text-muted truncate">
+                        {modelName} · T = {tempDisplay}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRenameDraft(activeChat.title);
+                    setIsRenamingInSheet(true);
+                  }}
+                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                >
+                  <RenameIcon
+                    className="w-[20px] h-[20px] text-muted shrink-0"
+                    strokeWidth={1.8}
+                  />
+                  <span>Переименовать чат</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void exportChat(activeChat.id);
+                    closeMenu();
+                  }}
+                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                >
+                  <ExportIcon
+                    className="w-[20px] h-[20px] text-muted shrink-0"
+                    strokeWidth={1.8}
+                  />
+                  <span>Экспорт чата</span>
+                </button>
+
+                {onOpenSettings && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenu();
+                      onOpenSettings();
+                    }}
+                    className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                  >
+                    <SettingsIcon
+                      className="w-[20px] h-[20px] text-muted shrink-0"
+                      strokeWidth={1.8}
+                    />
+                    <span>Настройки приложения</span>
+                  </button>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -560,9 +649,9 @@ export function ChatHeader({
                     setConfirmDelete(true);
                   }
                 }}
-                className="h-[56px] px-4 text-danger text-[16px] flex items-center gap-4 active:bg-white/5 rounded-[14px] cursor-pointer"
+                className="w-full h-[54px] px-4 rounded-[18px] bg-elevated border border-hairline text-danger text-[15.5px] font-medium flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
               >
-                <Trash2 className="w-[22px] h-[22px]" strokeWidth={1.8} />
+                <DeleteIcon className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
                 <span>Удалить чат</span>
               </button>
             </div>
@@ -590,9 +679,9 @@ export function ChatHeader({
                 type="button"
                 onClick={onOpenSidebar}
                 aria-label="Список чатов"
-                className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 transition-opacity cursor-pointer"
+                className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
               >
-                <Menu className="w-6 h-6" strokeWidth={1.8} />
+                <MenuIcon className="w-6 h-6" strokeWidth={1.8} />
               </button>
             ) : null
           }
@@ -601,16 +690,16 @@ export function ChatHeader({
               type="button"
               onClick={onToggleInspector}
               aria-label={`Консоль Мастера: ${title}`}
-              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-[#F2F2F2] active:opacity-80 transition-opacity cursor-pointer"
+              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-primary active:opacity-80 transition-opacity cursor-pointer"
             >
               <span className="w-10 h-10 rounded-[12px] bg-accent-surface border border-accent/35/70 text-accent flex items-center justify-center shrink-0">
-                <Compass className="w-5 h-5" strokeWidth={1.8} />
+                <AdventureIcon className="w-5 h-5" strokeWidth={1.8} />
               </span>
               <span className="min-w-0 flex flex-col gap-0.5">
-                <span className="text-[16.5px] leading-[21px] font-semibold text-[#F2F2F2] truncate">
+                <span className="text-[16.5px] leading-[21px] font-semibold text-primary truncate">
                   {title}
                 </span>
-                <span className="text-[12.5px] leading-[16px] text-[#8E8E93] truncate">
+                <span className="text-[12.5px] leading-[16px] text-muted truncate">
                   {gmSubtitle}
                 </span>
               </span>
@@ -623,7 +712,7 @@ export function ChatHeader({
                   aria-label="Архивариус обновляет память"
                   className="w-8 h-9 flex items-center justify-center text-accent"
                 >
-                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
+                  <LoaderIcon className="w-4 h-4 animate-spin" strokeWidth={2} />
                 </span>
               )}
 
@@ -636,9 +725,9 @@ export function ChatHeader({
                       ? `Живой Кодекс (патчей Архивариуса: ${pendingPatchesCount})`
                       : "Живой Кодекс"
                   }
-                  className="relative w-10 h-10 rounded-[12px] bg-[#141414] border border-[#2A2A2A] flex items-center justify-center text-[#F5F5F5] active:bg-[#1E1E1E] transition-colors cursor-pointer shrink-0"
+                  className="relative w-10 h-10 rounded-[12px] bg-surface border border-hairline flex items-center justify-center text-primary active:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer shrink-0"
                 >
-                  <BookOpen className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                  <CodexIcon className="w-[18px] h-[18px]" strokeWidth={1.9} />
                   {pendingPatchesCount > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-accent border-2 border-[#0A0A0A] text-on-accent text-[10px] font-bold flex items-center justify-center leading-none tabular-nums">
                       {pendingPatchesCount}
@@ -651,9 +740,9 @@ export function ChatHeader({
                 type="button"
                 onClick={() => setIsMenuOpen(true)}
                 aria-label="Меню кампании"
-                className="w-10 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 transition-opacity cursor-pointer"
+                className="w-10 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
               >
-                <MoreVertical className="w-6 h-6" strokeWidth={1.8} />
+                <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
               </button>
             </div>
           }
@@ -667,7 +756,7 @@ export function ChatHeader({
         >
           {isRenamingInSheet ? (
             <div className="px-5 pt-2 pb-4 space-y-3">
-              <h2 className="text-[18px] font-semibold text-[#F2F2F2]">
+              <h2 className="text-[18px] font-semibold text-primary">
                 Переименовать кампанию
               </h2>
               <input
@@ -682,13 +771,13 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-accent focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-[var(--inspector-input-bg)] text-[16px] text-primary focus:border-accent focus:outline-none"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsRenamingInSheet(false)}
-                  className="flex-1 h-[50px] rounded-[25px] border border-[#2A2A2A] bg-transparent active:bg-white/5 text-[#F2F2F2] text-[15px] cursor-pointer"
+                  className="flex-1 h-[50px] rounded-[25px] border border-hairline bg-transparent active:bg-[var(--inspector-surface-hover)] text-primary text-[15px] cursor-pointer"
                 >
                   Отмена
                 </button>
@@ -709,10 +798,10 @@ export function ChatHeader({
             </div>
           ) : confirmDelete ? (
             <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-              <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+              <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
                 Удалить кампанию?
               </h2>
-              <p className="text-[15px] leading-[22px] text-[#B8B8BE]">
+              <p className="text-[15px] leading-[22px] text-secondary">
                 Кампания «{title}», все её сцены и записи Живого Кодекса будут удалены без возможности восстановления.
               </p>
               <button
@@ -729,7 +818,7 @@ export function ChatHeader({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="h-[52px] text-[#F2F2F2] text-[16px] cursor-pointer"
+                className="h-[52px] text-primary text-[16px] cursor-pointer"
               >
                 Отмена
               </button>
@@ -737,29 +826,29 @@ export function ChatHeader({
           ) : (
             <div className="px-4 pt-1 pb-3 space-y-2.5 overflow-y-auto">
               <div className="px-1 pb-1">
-                <div className="text-[18px] font-semibold text-[#F2F2F2] truncate">
+                <div className="text-[18px] font-semibold text-primary truncate">
                   {title}
                 </div>
-                <div className="text-[13px] text-[#8E8E93] mt-0.5 truncate">
+                <div className="text-[13px] text-muted mt-0.5 truncate">
                   GM-кампания · {activeScene ? `Сцена ${activeScene.orderIndex}` : "Активна"}
                 </div>
               </div>
 
-              <div className="rounded-[18px] bg-[#161616] border border-[#242424] overflow-hidden divide-y divide-[#222222]">
+              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
                 <button
                   type="button"
                   onClick={() => {
                     closeMenu();
                     onToggleInspector();
                   }}
-                  className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                  className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                 >
-                  <Compass className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                  <AdventureIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                    <span className="block text-[15.5px] font-medium text-primary">
                       Консоль Мастера
                     </span>
-                    <span className="block text-[12.5px] text-[#8E8E93] truncate">
+                    <span className="block text-[12.5px] text-muted truncate">
                       Сцена, ширма, скрытые правила
                     </span>
                   </span>
@@ -772,14 +861,14 @@ export function ChatHeader({
                       closeMenu();
                       onOpenCodex();
                     }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
-                    <BookOpen className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                    <CodexIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                      <span className="block text-[15.5px] font-medium text-primary">
                         Живой Кодекс
                       </span>
-                      <span className="block text-[12.5px] text-[#8E8E93] truncate">
+                      <span className="block text-[12.5px] text-muted truncate">
                         Персонажи, локации, лор и связи
                       </span>
                     </span>
@@ -795,12 +884,12 @@ export function ChatHeader({
                     }}
                     className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left bg-accent-surface active:opacity-85 cursor-pointer"
                   >
-                    <BookMarked className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                    <JournalIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[15.5px] font-medium text-accent">
                         Очередь Архивариуса
                       </span>
-                      <span className="block text-[12.5px] text-[#B8B8BE]">
+                      <span className="block text-[12.5px] text-secondary">
                         Новых обновлений памяти: +{pendingPatchesCount}
                       </span>
                     </span>
@@ -814,14 +903,14 @@ export function ChatHeader({
                       closeMenu();
                       onOpenXRay();
                     }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
-                    <Activity className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                    <ContextIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                      <span className="block text-[15.5px] font-medium text-primary">
                         Контекст и память
                       </span>
-                      <span className="block text-[12.5px] text-[#8E8E93] font-mono">
+                      <span className="block text-[12.5px] text-muted font-mono">
                         {hasContextPreview
                           ? `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} токенов`
                           : "Состав собранного контекста"}
@@ -831,7 +920,7 @@ export function ChatHeader({
                 )}
               </div>
 
-              <div className="rounded-[18px] bg-[#161616] border border-[#242424] overflow-hidden divide-y divide-[#222222]">
+              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
                 {onOpenGenerationSettings && (
                   <button
                     type="button"
@@ -839,14 +928,14 @@ export function ChatHeader({
                       closeMenu();
                       onOpenGenerationSettings();
                     }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
-                    <SlidersHorizontal className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                    <ParametersIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                      <span className="block text-[15.5px] font-medium text-primary">
                         Модель и генерация
                       </span>
-                      <span className="block text-[12.5px] text-[#8E8E93] truncate">
+                      <span className="block text-[12.5px] text-muted truncate">
                         {modelName} · T = {tempDisplay}
                       </span>
                     </span>
@@ -859,9 +948,9 @@ export function ChatHeader({
                     setRenameDraft(activeChat.title);
                     setIsRenamingInSheet(true);
                   }}
-                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-[#F2F2F2] active:bg-white/5 cursor-pointer"
+                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                 >
-                  <Pencil className="w-[20px] h-[20px] text-[#9A9AA0] shrink-0" strokeWidth={1.8} />
+                  <RenameIcon className="w-[20px] h-[20px] text-muted shrink-0" strokeWidth={1.8} />
                   <span>Переименовать кампанию</span>
                 </button>
 
@@ -871,9 +960,9 @@ export function ChatHeader({
                     void exportChat(activeChat.id);
                     closeMenu();
                   }}
-                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-[#F2F2F2] active:bg-white/5 cursor-pointer"
+                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                 >
-                  <Download className="w-[20px] h-[20px] text-[#9A9AA0] shrink-0" strokeWidth={1.8} />
+                  <ExportIcon className="w-[20px] h-[20px] text-muted shrink-0" strokeWidth={1.8} />
                   <span>Экспорт кампании</span>
                 </button>
 
@@ -884,9 +973,9 @@ export function ChatHeader({
                       closeMenu();
                       onOpenSettings();
                     }}
-                    className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-[#F2F2F2] active:bg-white/5 cursor-pointer"
+                    className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
-                    <Settings className="w-[20px] h-[20px] text-[#9A9AA0] shrink-0" strokeWidth={1.8} />
+                    <SettingsIcon className="w-[20px] h-[20px] text-muted shrink-0" strokeWidth={1.8} />
                     <span>Настройки приложения</span>
                   </button>
                 )}
@@ -903,9 +992,9 @@ export function ChatHeader({
                     setConfirmDelete(true);
                   }
                 }}
-                className="w-full h-[54px] px-4 rounded-[18px] bg-[#161616] border border-[#242424] text-accent text-[15.5px] font-medium flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+                className="w-full h-[54px] px-4 rounded-[18px] bg-elevated border border-hairline text-accent text-[15.5px] font-medium flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
               >
-                <Trash2 className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
+                <DeleteIcon className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
                 <span>Удалить кампанию</span>
               </button>
             </div>
@@ -934,9 +1023,9 @@ export function ChatHeader({
                 type="button"
                 onClick={onOpenSidebar}
                 aria-label="Список чатов"
-                className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 transition-opacity cursor-pointer"
+                className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
               >
-                <Menu className="w-6 h-6" strokeWidth={1.8} />
+                <MenuIcon className="w-6 h-6" strokeWidth={1.8} />
               </button>
             ) : null
           }
@@ -945,16 +1034,16 @@ export function ChatHeader({
               type="button"
               onClick={onOpenStylePassport ?? onToggleInspector}
               aria-label={`Паспорт и главы: ${title}`}
-              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-[#F2F2F2] active:opacity-80 transition-opacity cursor-pointer"
+              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-primary active:opacity-80 transition-opacity cursor-pointer"
             >
               <span className="w-10 h-10 rounded-[12px] bg-accent-surface border border-accent/35/70 text-accent flex items-center justify-center shrink-0">
-                <Feather className="w-5 h-5" strokeWidth={1.8} />
+                <StoryIcon className="w-5 h-5" strokeWidth={1.8} />
               </span>
               <span className="min-w-0 flex flex-col gap-0.5">
-                <span className="text-[16.5px] leading-[21px] font-semibold text-[#F2F2F2] truncate">
+                <span className="text-[16.5px] leading-[21px] font-semibold text-primary truncate">
                   {title}
                 </span>
-                <span className="text-[12.5px] leading-[16px] text-[#8E8E93] truncate">
+                <span className="text-[12.5px] leading-[16px] text-muted truncate">
                   {storySubtitle}
                 </span>
               </span>
@@ -969,7 +1058,7 @@ export function ChatHeader({
                   aria-label="Живой Кодекс"
                   className="w-11 h-12 shrink-0 flex items-center justify-center text-accent active:opacity-70 transition-opacity cursor-pointer"
                 >
-                  <BookOpen className="w-[22px] h-[22px]" strokeWidth={1.8} />
+                  <CodexIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                 </button>
               )}
 
@@ -977,9 +1066,9 @@ export function ChatHeader({
                 type="button"
                 onClick={() => setIsMenuOpen(true)}
                 aria-label="Меню Истории"
-                className="w-11 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 transition-opacity cursor-pointer"
+                className="w-11 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
               >
-                <MoreVertical className="w-6 h-6" strokeWidth={1.8} />
+                <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
               </button>
             </div>
           }
@@ -993,7 +1082,7 @@ export function ChatHeader({
         >
           {isRenamingInSheet ? (
             <div className="px-5 pt-2 pb-4 space-y-3">
-              <h2 className="text-[18px] font-semibold text-[#F2F2F2]">
+              <h2 className="text-[18px] font-semibold text-primary">
                 Переименовать Историю
               </h2>
               <input
@@ -1008,13 +1097,13 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-accent focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-[var(--inspector-input-bg)] text-[16px] text-primary focus:border-accent focus:outline-none"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsRenamingInSheet(false)}
-                  className="flex-1 h-[50px] rounded-[25px] border border-[#2A2A2A] bg-transparent active:bg-white/5 text-[#F2F2F2] text-[15px] cursor-pointer"
+                  className="flex-1 h-[50px] rounded-[25px] border border-hairline bg-transparent active:bg-[var(--inspector-surface-hover)] text-primary text-[15px] cursor-pointer"
                 >
                   Отмена
                 </button>
@@ -1035,10 +1124,10 @@ export function ChatHeader({
             </div>
           ) : confirmDelete ? (
             <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-              <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+              <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
                 Удалить Историю?
               </h2>
-              <p className="text-[15px] leading-[22px] text-[#B8B8BE]">
+              <p className="text-[15px] leading-[22px] text-secondary">
                 История «{title}», все её главы, биты и записи Кодекса будут удалены без возможности восстановления.
               </p>
               <button
@@ -1055,7 +1144,7 @@ export function ChatHeader({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="h-[52px] text-[#F2F2F2] text-[16px] cursor-pointer"
+                className="h-[52px] text-primary text-[16px] cursor-pointer"
               >
                 Отмена
               </button>
@@ -1063,29 +1152,29 @@ export function ChatHeader({
           ) : (
             <div className="px-4 pt-1 pb-3 space-y-2.5 overflow-y-auto">
               <div className="px-1 pb-1">
-                <div className="text-[18px] font-semibold text-[#F2F2F2] truncate">
+                <div className="text-[18px] font-semibold text-primary truncate">
                   {title}
                 </div>
-                <div className="text-[13px] text-[#8E8E93] mt-0.5 truncate">
+                <div className="text-[13px] text-muted mt-0.5 truncate">
                   История · {activeScene ? `Глава ${activeScene.orderIndex}` : "Документ"}
                 </div>
               </div>
 
-              <div className="rounded-[18px] bg-[#161616] border border-[#242424] overflow-hidden divide-y divide-[#222222]">
+              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
                 <button
                   type="button"
                   onClick={() => {
                     closeMenu();
                     (onOpenStylePassport ?? onToggleInspector)();
                   }}
-                  className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                  className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                 >
-                  <Feather className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                  <StoryIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                    <span className="block text-[15.5px] font-medium text-primary">
                       Паспорт и главы
                     </span>
-                    <span className="block text-[12.5px] text-[#8E8E93] truncate">
+                    <span className="block text-[12.5px] text-muted truncate">
                       Стиль, POV, место и участники
                     </span>
                   </span>
@@ -1098,14 +1187,14 @@ export function ChatHeader({
                       closeMenu();
                       onOpenStoryNewChapter();
                     }}
-                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
-                    <Plus className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.9} />
+                    <PlusIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.9} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                      <span className="block text-[15.5px] font-medium text-primary">
                         Новая глава
                       </span>
-                      <span className="block text-[12.5px] text-[#8E8E93] truncate">
+                      <span className="block text-[12.5px] text-muted truncate">
                         Закрыть текущую и начать следующую
                       </span>
                     </span>
@@ -1119,14 +1208,14 @@ export function ChatHeader({
                       closeMenu();
                       onOpenStoryDocumentIo();
                     }}
-                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
-                    <FileDown className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                    <ExportIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                      <span className="block text-[15.5px] font-medium text-primary">
                         Документ Истории
                       </span>
-                      <span className="block text-[12.5px] text-[#8E8E93] truncate">
+                      <span className="block text-[12.5px] text-muted truncate">
                         Экспорт и импорт DOCX, PDF, MD, TXT
                       </span>
                     </span>
@@ -1136,12 +1225,12 @@ export function ChatHeader({
                 {onToggleStoryAiHints && (
                   <div className="w-full min-h-[58px] px-4 py-2.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <Eye className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                      <ShowIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                       <div className="min-w-0">
-                        <div className="text-[15.5px] font-medium text-[#F2F2F2]">
+                        <div className="text-[15.5px] font-medium text-primary">
                           Показывать ИИ-границы
                         </div>
-                        <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        <div className="text-[12.5px] text-muted truncate">
                           Подсветка сгенерированных фрагментов
                         </div>
                       </div>
@@ -1155,7 +1244,7 @@ export function ChatHeader({
                 )}
               </div>
 
-              <div className="rounded-[18px] bg-[#161616] border border-[#242424] overflow-hidden divide-y divide-[#222222]">
+              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
                 {onOpenXRay && (
                   <button
                     type="button"
@@ -1163,14 +1252,14 @@ export function ChatHeader({
                       closeMenu();
                       onOpenXRay();
                     }}
-                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
-                    <Activity className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                    <ContextIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                      <span className="block text-[15.5px] font-medium text-primary">
                         Контекст и память
                       </span>
-                      <span className="block text-[12.5px] text-[#8E8E93] font-mono">
+                      <span className="block text-[12.5px] text-muted font-mono">
                         {hasContextPreview
                           ? `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} токенов`
                           : "Состав контекста модели"}
@@ -1186,14 +1275,14 @@ export function ChatHeader({
                       closeMenu();
                       onOpenGenerationSettings();
                     }}
-                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-white/5 cursor-pointer"
+                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
-                    <SlidersHorizontal className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                    <ParametersIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-[#F2F2F2]">
+                      <span className="block text-[15.5px] font-medium text-primary">
                         Модель и генерация
                       </span>
-                      <span className="block text-[12.5px] text-[#8E8E93] truncate">
+                      <span className="block text-[12.5px] text-muted truncate">
                         {modelName} · T = {tempDisplay}
                       </span>
                     </span>
@@ -1206,9 +1295,9 @@ export function ChatHeader({
                     setRenameDraft(activeChat.title);
                     setIsRenamingInSheet(true);
                   }}
-                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-[#F2F2F2] active:bg-white/5 cursor-pointer"
+                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                 >
-                  <Pencil className="w-[20px] h-[20px] text-[#9A9AA0] shrink-0" strokeWidth={1.8} />
+                  <RenameIcon className="w-[20px] h-[20px] text-muted shrink-0" strokeWidth={1.8} />
                   <span>Переименовать Историю</span>
                 </button>
               </div>
@@ -1224,9 +1313,9 @@ export function ChatHeader({
                     setConfirmDelete(true);
                   }
                 }}
-                className="w-full h-[54px] px-4 rounded-[18px] bg-[#161616] border border-[#242424] text-accent text-[15.5px] font-medium flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+                className="w-full h-[54px] px-4 rounded-[18px] bg-elevated border border-hairline text-accent text-[15.5px] font-medium flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
               >
-                <Trash2 className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
+                <DeleteIcon className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
                 <span>Удалить Историю</span>
               </button>
             </div>
@@ -1248,7 +1337,7 @@ export function ChatHeader({
               title="Выйти из режима фокуса (Esc)"
               className="h-8 px-2.5 rounded-[7px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
-              <Minimize2 className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+              <CollapseIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
               <span>Выйти из фокуса</span>
             </button>
           ) : (
@@ -1270,7 +1359,7 @@ export function ChatHeader({
                     : "border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
                 ].join(" ")}
               >
-                <ListTree className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <OutlineIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                 <span className="hidden lg:inline">Оглавление</span>
               </button>
             )
@@ -1311,7 +1400,7 @@ export function ChatHeader({
                   : "border-transparent hover:border-story-border text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
               ].join(" ")}
             >
-              <CircleHelp className="w-4 h-4" strokeWidth={1.7} />
+              <HelpIcon className="w-4 h-4" strokeWidth={1.7} />
             </button>
 
             <AnimatePresence>
@@ -1321,7 +1410,7 @@ export function ChatHeader({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.97 }}
                   transition={SPRING_POP}
-                  className="absolute right-0 top-[calc(100%+6px)] w-[308px] rounded-[12px] bg-story-surface border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-3.5 space-y-3 z-50"
+                  className="absolute right-0 top-[calc(100%+6px)] w-[308px] rounded-[12px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-3.5 space-y-3 z-50"
                 >
                   <div className="text-[12.5px] font-semibold text-story-ink">
                     Как работает «История»
@@ -1391,7 +1480,7 @@ export function ChatHeader({
                   : "border-transparent hover:border-story-border text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
               ].join(" ")}
             >
-              <Type className="w-3.5 h-3.5" strokeWidth={1.7} />
+              <TypeIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
               <span className="hidden sm:inline">Вид</span>
             </button>
 
@@ -1402,7 +1491,7 @@ export function ChatHeader({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.97 }}
                   transition={SPRING_POP}
-                  className="absolute right-0 top-[calc(100%+6px)] w-[256px] rounded-[12px] bg-[#1A1816] border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.65)] p-3 space-y-3 z-50"
+                  className="absolute right-0 top-[calc(100%+6px)] w-[256px] rounded-[12px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-3 space-y-3 z-50"
                 >
                   {onChangeStoryFontFamily && (
                     <div className="space-y-1.5">
@@ -1502,7 +1591,7 @@ export function ChatHeader({
                         className="w-full h-8 px-2 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center justify-between cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2">
-                          <Eye
+                          <ShowIcon
                             className="w-3.5 h-3.5 text-story-ink-muted"
                             strokeWidth={1.6}
                           />
@@ -1517,7 +1606,7 @@ export function ChatHeader({
                           ].join(" ")}
                         >
                           {storyShowAiHints && (
-                            <Check className="w-2.5 h-2.5" strokeWidth={2.5} />
+                            <CheckIcon className="w-2.5 h-2.5" strokeWidth={2.5} />
                           )}
                         </span>
                       </button>
@@ -1534,12 +1623,12 @@ export function ChatHeader({
                       >
                         <span className="inline-flex items-center gap-2">
                           {isStoryZenMode ? (
-                            <Minimize2
+                            <CollapseIcon
                               className="w-3.5 h-3.5 text-accent"
                               strokeWidth={1.6}
                             />
                           ) : (
-                            <Maximize2
+                            <ExpandIcon
                               className="w-3.5 h-3.5 text-story-ink-muted"
                               strokeWidth={1.6}
                             />
@@ -1567,7 +1656,7 @@ export function ChatHeader({
               title="Экспорт и импорт документа (TXT, Markdown, Word, PDF)"
               className="h-8 px-2.5 rounded-[7px] border border-transparent hover:border-story-border hover:bg-story-surface text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <FileDown className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <ExportIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span className="hidden sm:inline">Файл</span>
             </button>
           )}
@@ -1592,7 +1681,7 @@ export function ChatHeader({
                 : "border-story-border bg-story-surface hover:bg-story-surface-hover text-story-ink",
             ].join(" ")}
           >
-            <PanelRight className="w-3.5 h-3.5" strokeWidth={1.7} />
+            <CharacterPanelIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
             <span className="hidden md:inline">Инспектор</span>
           </button>
 
@@ -1617,7 +1706,7 @@ export function ChatHeader({
                   : "border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
               ].join(" ")}
             >
-              <MoreHorizontal className="w-4 h-4" strokeWidth={1.7} />
+              <MoreIcon className="w-4 h-4" strokeWidth={1.7} />
             </button>
 
             <AnimatePresence>
@@ -1627,7 +1716,7 @@ export function ChatHeader({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.97 }}
                   transition={SPRING_POP}
-                  className="absolute right-0 top-[calc(100%+6px)] w-[256px] rounded-[12px] bg-story-surface border border-story-border shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-1.5 space-y-0.5 z-50"
+                  className="absolute right-0 top-[calc(100%+6px)] w-[256px] rounded-[12px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-50"
                 >
                   {isRenamingInSheet && activeChat ? (
                     <div className="p-2 space-y-2">
@@ -1715,7 +1804,7 @@ export function ChatHeader({
                           }}
                           className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
                         >
-                          <Feather
+                          <StoryIcon
                             className="w-3.5 h-3.5 text-accent"
                             strokeWidth={1.6}
                           />
@@ -1732,7 +1821,7 @@ export function ChatHeader({
                           }}
                           className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
                         >
-                          <BookOpen
+                          <CodexIcon
                             className="w-3.5 h-3.5 text-story-ink-muted"
                             strokeWidth={1.6}
                           />
@@ -1750,7 +1839,7 @@ export function ChatHeader({
                           className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center justify-between gap-2 cursor-pointer text-left"
                         >
                           <span className="inline-flex items-center gap-2.5">
-                            <Activity
+                            <ContextIcon
                               className="w-3.5 h-3.5 text-story-ink-muted"
                               strokeWidth={1.6}
                             />
@@ -1774,7 +1863,7 @@ export function ChatHeader({
                           }}
                           className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
                         >
-                          <Pencil
+                          <RenameIcon
                             className="w-3.5 h-3.5 text-story-ink-muted"
                             strokeWidth={1.6}
                           />
@@ -1788,7 +1877,7 @@ export function ChatHeader({
                           onClick={() => setConfirmDelete(true)}
                           className="w-full h-8 px-2.5 rounded-[7px] hover:bg-danger-subtle text-[12.5px] text-danger flex items-center gap-2.5 cursor-pointer text-left"
                         >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                           <span>Удалить Историю</span>
                         </button>
                       )}
@@ -1822,6 +1911,13 @@ export function ChatHeader({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenVoiceSettings && (
+              <TtsMiniPlayer
+                variant="story-header"
+                onOpenVoiceSettings={onOpenVoiceSettings}
+              />
+            )}
+
             {/* How GM mode works (?) popover */}
             <div ref={gmHelpRef} className="relative">
               <button
@@ -1840,7 +1936,7 @@ export function ChatHeader({
                     : "border-transparent hover:border-hairline text-secondary hover:text-primary hover:bg-surface",
                 ].join(" ")}
               >
-                <CircleHelp className="w-4 h-4" strokeWidth={1.7} />
+                <HelpIcon className="w-4 h-4" strokeWidth={1.7} />
               </button>
 
               <AnimatePresence>
@@ -1850,7 +1946,7 @@ export function ChatHeader({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={SPRING_POP}
-                    className="absolute right-0 top-[calc(100%+6px)] w-[312px] rounded-[12px] bg-surface border border-hairline shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-3.5 space-y-3 z-50"
+                    className="absolute right-0 top-[calc(100%+6px)] w-[312px] rounded-[12px] bg-surface border border-hairline shadow-[var(--shadow-popover)] p-3.5 space-y-3 z-50"
                   >
                     <div className="text-[12.5px] font-semibold text-primary">
                       Как работает режим Ведущего
@@ -1916,7 +2012,11 @@ export function ChatHeader({
                 aria-label={`Память Архивариуса: ${pendingPatchesCount} предложений`}
                 className="w-8 h-8 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-primary inline-flex items-center justify-center cursor-pointer transition-colors shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
               >
-                <ArchivistCountBookIcon count={pendingPatchesCount} />
+                <JournalCountIcon
+                  count={pendingPatchesCount}
+                  className="w-[18px] h-[18px]"
+                  strokeWidth={1.7}
+                />
               </motion.button>
             ) : (
               <button
@@ -1932,12 +2032,12 @@ export function ChatHeader({
                 className="w-8 h-8 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-secondary hover:text-primary inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-55 shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
               >
                 {isArchivingActiveChat ? (
-                  <Loader2
+                  <LoaderIcon
                     className="w-4 h-4 animate-spin text-accent"
                     strokeWidth={1.7}
                   />
                 ) : (
-                  <BookMarked className="w-4 h-4" strokeWidth={1.6} />
+                  <JournalIcon className="w-4 h-4" strokeWidth={1.6} />
                 )}
               </button>
             )}
@@ -1951,7 +2051,7 @@ export function ChatHeader({
                 aria-label="Живой Кодекс"
                 className="h-8 px-2.5 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
               >
-                <BookOpen className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <CodexIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span className="hidden sm:inline">Кодекс</span>
               </button>
             )}
@@ -1978,7 +2078,7 @@ export function ChatHeader({
                   : "border-hairline bg-surface hover:bg-elevated text-primary",
               ].join(" ")}
             >
-              <PanelRight className="w-3.5 h-3.5" strokeWidth={1.7} />
+              <CharacterPanelIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
               <span className="hidden md:inline">Консоль</span>
             </button>
 
@@ -2002,7 +2102,7 @@ export function ChatHeader({
                     : "border-transparent text-secondary hover:text-primary hover:bg-surface",
                 ].join(" ")}
               >
-                <MoreHorizontal className="w-4 h-4" strokeWidth={1.7} />
+                <MoreIcon className="w-4 h-4" strokeWidth={1.7} />
               </button>
 
               <AnimatePresence>
@@ -2012,7 +2112,7 @@ export function ChatHeader({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={SPRING_POP}
-                    className="absolute right-0 top-[calc(100%+6px)] w-[264px] rounded-[12px] bg-surface border border-hairline shadow-[0_14px_38px_rgba(0,0,0,0.55)] p-1.5 space-y-0.5 z-50"
+                    className="absolute right-0 top-[calc(100%+6px)] w-[264px] rounded-[12px] bg-surface border border-hairline shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-50"
                   >
                     {isRenamingInSheet && activeChat ? (
                       <div className="p-2 space-y-2">
@@ -2104,7 +2204,7 @@ export function ChatHeader({
                             className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center justify-between gap-2 cursor-pointer text-left"
                           >
                             <span className="inline-flex items-center gap-2.5">
-                              <Activity
+                              <ContextIcon
                                 className="w-3.5 h-3.5 text-muted"
                                 strokeWidth={1.6}
                               />
@@ -2129,12 +2229,12 @@ export function ChatHeader({
                           className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left disabled:opacity-55"
                         >
                           {isArchivingActiveChat ? (
-                            <Loader2
+                            <LoaderIcon
                               className="w-3.5 h-3.5 animate-spin text-accent shrink-0"
                               strokeWidth={1.6}
                             />
                           ) : (
-                            <Sparkles
+                            <SyncMemoryIcon
                               className="w-3.5 h-3.5 text-muted shrink-0"
                               strokeWidth={1.6}
                             />
@@ -2157,7 +2257,7 @@ export function ChatHeader({
                             }}
                             className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
                           >
-                            <Pencil
+                            <RenameIcon
                               className="w-3.5 h-3.5 text-muted"
                               strokeWidth={1.6}
                             />
@@ -2174,7 +2274,7 @@ export function ChatHeader({
                             }}
                             className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
                           >
-                            <Download
+                            <ExportIcon
                               className="w-3.5 h-3.5 text-muted"
                               strokeWidth={1.6}
                             />
@@ -2188,7 +2288,7 @@ export function ChatHeader({
                             onClick={() => setConfirmDelete(true)}
                             className="w-full h-8 px-2.5 rounded-[7px] hover:bg-danger-subtle text-[12.5px] text-danger flex items-center gap-2.5 cursor-pointer text-left"
                           >
-                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                            <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                             <span>Удалить кампанию</span>
                           </button>
                         )}
@@ -2207,7 +2307,7 @@ export function ChatHeader({
             className="shrink-0 border-b border-danger/35 bg-danger-subtle px-3 sm:px-4 py-2 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2 min-w-0 text-[12px] text-primary">
-              <AlertCircle
+              <AlertCircleIcon
                 className="w-3.5 h-3.5 text-danger shrink-0"
                 strokeWidth={1.7}
               />
@@ -2238,8 +2338,8 @@ export function ChatHeader({
   }
 
   return (
-    <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3">
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+    <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-3 sm:px-4 flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2 min-w-0">
         {isCompact && onOpenSidebar && (
           <button
             type="button"
@@ -2247,39 +2347,341 @@ export function ChatHeader({
             aria-label="Открыть меню чатов"
             className="w-10 h-10 -ml-1 rounded-md flex items-center justify-center text-muted active:text-primary active:bg-elevated transition-colors duration-150 cursor-pointer shrink-0"
           >
-            <PanelLeft className="w-4 h-4" strokeWidth={1.6} />
+            <SidebarIcon className="w-4 h-4" strokeWidth={1.6} />
           </button>
         )}
 
-        <h1 className="text-[14px] font-semibold text-primary truncate">
+        <h1
+          title={title}
+          className="text-[14.5px] font-semibold tracking-[-0.01em] text-primary truncate min-w-[72px]"
+        >
           {title}
         </h1>
-
-        <span
-          title={rawModelName}
-          className="hidden sm:inline-block text-[11.5px] font-mono text-muted bg-surface border border-hairline rounded-[6px] px-2.5 py-0.5 truncate max-w-[180px] md:max-w-[240px]"
-        >
-          {modelName}
-        </span>
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
+        {!isCompact && onOpenVoiceSettings && (
+          <TtsMiniPlayer
+            variant="story-header"
+            onOpenVoiceSettings={onOpenVoiceSettings}
+          />
+        )}
+
+        {/* How 1-on-1 dialog works (?) popover */}
+        <div ref={dialogHelpRef} className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setIsDialogHelpOpen((v) => !v);
+              setIsDialogMoreOpen(false);
+            }}
+            aria-expanded={isDialogHelpOpen}
+            aria-label="Как устроен диалог"
+            title="Как устроен диалог"
+            className={[
+              "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+              isDialogHelpOpen
+                ? "bg-accent-surface border-accent/40 text-accent"
+                : "border-transparent hover:border-hairline text-secondary hover:text-primary hover:bg-surface",
+            ].join(" ")}
+          >
+            <HelpIcon className="w-4 h-4" strokeWidth={1.7} />
+          </button>
+
+          <AnimatePresence>
+            {isDialogHelpOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                transition={SPRING_POP}
+                className="absolute right-0 top-[calc(100%+6px)] w-[312px] rounded-[12px] bg-surface border border-hairline shadow-[var(--shadow-popover)] p-3.5 space-y-3 z-50"
+              >
+                <div className="text-[12.5px] font-semibold text-primary">
+                  Как устроен диалог
+                </div>
+                <ol className="space-y-2.5 text-[12px] leading-[1.5] text-secondary">
+                  <li className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                      1
+                    </span>
+                    <span>
+                      <strong className="text-primary font-medium">
+                        Панель персонажа{" "}
+                        <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
+                          Ctrl+.
+                        </kbd>
+                      </strong>{" "}
+                      — открывает карточку, быстрое редактирование, смену персоны и рентген контекста модели.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                      2
+                    </span>
+                    <span>
+                      <strong className="text-primary font-medium">
+                        Свайпы и подсказки
+                      </strong>{" "}
+                      — перелистывайте альтернативные ответы персонажа и открывайте подсказки реплик в поле ввода.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                      3
+                    </span>
+                    <span>
+                      <strong className="text-primary font-medium">
+                        Макросы{" "}
+                        <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
+                          {"{{char}}"}
+                        </kbd>{" "}
+                        и{" "}
+                        <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
+                          {"{{user}}"}
+                        </kbd>
+                      </strong>{" "}
+                      — автоматически подставляют имя персонажа и вашей активной персоны в промпте и сценарии.
+                    </span>
+                  </li>
+                </ol>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Character Inspector toggle */}
         <button
           type="button"
           onClick={onToggleInspector}
+          aria-pressed={isInspectorOpen}
           aria-label={
-            isInspectorOpen ? "Скрыть инспектор" : "Открыть инспектор"
+            isInspectorOpen
+              ? "Скрыть панель персонажа"
+              : "Открыть панель персонажа"
           }
-          title={isInspectorOpen ? "Скрыть инспектор" : "Открыть инспектор"}
+          title={
+            isInspectorOpen
+              ? "Скрыть панель персонажа (Ctrl+.)"
+              : "Открыть панель персонажа (Ctrl+.)"
+          }
           className={[
-            "w-9 h-9 sm:w-8 sm:h-8 rounded-[7px] border flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0",
+            "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
             isInspectorOpen
               ? "bg-accent-surface border-accent/45 text-accent"
-              : "border-transparent text-muted hover:text-primary hover:bg-[#161618]",
+              : "border-hairline bg-surface hover:bg-elevated text-primary",
           ].join(" ")}
         >
-          <UserStar className="w-4 h-4" strokeWidth={1.6} />
+          <CharacterPanelIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+          <span className="hidden md:inline">Персонаж</span>
         </button>
+
+        {/* Dialog overflow menu */}
+        <div ref={dialogMoreRef} className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setIsDialogMoreOpen((v) => !v);
+              setIsDialogHelpOpen(false);
+              setIsRenamingInSheet(false);
+              setConfirmDelete(false);
+            }}
+            aria-expanded={isDialogMoreOpen}
+            aria-label="Меню диалога"
+            title="Меню диалога"
+            className={[
+              "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+              isDialogMoreOpen
+                ? "bg-accent-surface border-accent/40 text-accent"
+                : "border-transparent text-secondary hover:text-primary hover:bg-surface",
+            ].join(" ")}
+          >
+            <MoreIcon className="w-4 h-4" strokeWidth={1.7} />
+          </button>
+
+          <AnimatePresence>
+            {isDialogMoreOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                transition={SPRING_POP}
+                className="absolute right-0 top-[calc(100%+6px)] w-[264px] rounded-[12px] bg-surface border border-hairline shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-50"
+              >
+                {isRenamingInSheet && activeChat ? (
+                  <div className="p-2 space-y-2">
+                    <span className="text-[11px] font-medium text-muted block">
+                      Новое название чата
+                    </span>
+                    <input
+                      type="text"
+                      autoFocus
+                      value={renameDraft}
+                      onChange={(e) => setRenameDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && renameDraft.trim()) {
+                          e.preventDefault();
+                          void renameChat(activeChat.id, renameDraft.trim());
+                          setIsRenamingInSheet(false);
+                          setIsDialogMoreOpen(false);
+                        } else if (e.key === "Escape") {
+                          setIsRenamingInSheet(false);
+                        }
+                      }}
+                      className="w-full h-8 px-2.5 rounded-[7px] bg-canvas border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
+                    />
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsRenamingInSheet(false)}
+                        className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-muted hover:text-primary cursor-pointer"
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!renameDraft.trim()}
+                        onClick={() => {
+                          if (!renameDraft.trim()) return;
+                          void renameChat(activeChat.id, renameDraft.trim());
+                          setIsRenamingInSheet(false);
+                          setIsDialogMoreOpen(false);
+                        }}
+                        className="h-7 px-2.5 rounded-[6px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent disabled:opacity-40 cursor-pointer"
+                      >
+                        Сохранить
+                      </button>
+                    </div>
+                  </div>
+                ) : confirmDelete && activeChat ? (
+                  <div className="p-2 space-y-2">
+                    <p className="text-[12px] leading-[1.45] text-primary">
+                      Удалить «{title}» и все сообщения этого диалога?
+                    </p>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(false)}
+                        className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-muted hover:text-primary cursor-pointer"
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDelete(false);
+                          setIsDialogMoreOpen(false);
+                          void deleteChat(activeChat.id);
+                        }}
+                        className="h-7 px-2.5 rounded-[6px] bg-danger text-[11.5px] font-semibold text-on-accent hover:opacity-90 cursor-pointer"
+                      >
+                        Удалить
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      title={rawModelName}
+                      className="px-2.5 py-1.5 text-[11px] font-mono text-muted truncate border-b border-hairline mb-1"
+                    >
+                      Модель: {modelName}
+                    </div>
+
+                    {onOpenXRay && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsDialogMoreOpen(false);
+                          onOpenXRay();
+                        }}
+                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center justify-between gap-2 cursor-pointer text-left"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <ContextIcon
+                            className="w-3.5 h-3.5 text-muted"
+                            strokeWidth={1.6}
+                          />
+                          <span>Контекст модели</span>
+                        </span>
+                        <span className="text-[11px] font-mono text-muted tabular-nums">
+                          {hasContextPreview
+                            ? formatCompactTokens(usedTokens)
+                            : "—"}{" "}
+                          / {formatCompactTokens(maxTokens)}
+                        </span>
+                      </button>
+                    )}
+
+                    {onEditCharacter && activeCharacter && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsDialogMoreOpen(false);
+                          onEditCharacter(activeCharacter.id);
+                        }}
+                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
+                      >
+                        <CharacterIcon
+                          className="w-3.5 h-3.5 text-muted"
+                          strokeWidth={1.6}
+                        />
+                        <span>Полная карточка персонажа</span>
+                      </button>
+                    )}
+
+                    <div className="my-1 border-t border-hairline" />
+
+                    {activeChat && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRenameDraft(title);
+                          setIsRenamingInSheet(true);
+                        }}
+                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
+                      >
+                        <RenameIcon
+                          className="w-3.5 h-3.5 text-muted"
+                          strokeWidth={1.6}
+                        />
+                        <span>Переименовать чат</span>
+                      </button>
+                    )}
+
+                    {activeChat && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsDialogMoreOpen(false);
+                          void exportChat(activeChat.id);
+                        }}
+                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
+                      >
+                        <ExportIcon
+                          className="w-3.5 h-3.5 text-muted"
+                          strokeWidth={1.6}
+                        />
+                        <span>Экспорт чата</span>
+                      </button>
+                    )}
+
+                    {activeChat && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(true)}
+                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-danger-subtle text-[12.5px] text-danger flex items-center gap-2.5 cursor-pointer text-left"
+                      >
+                        <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <span>Удалить чат</span>
+                      </button>
+                    )}
+                  </>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </header>
   );

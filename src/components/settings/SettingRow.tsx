@@ -101,7 +101,7 @@ export function SettingGroup({
       )}
       <div
         className={[
-          "rounded-[12px] bg-[#0E0E10] border divide-y divide-white/[0.06] overflow-hidden",
+          "rounded-[12px] bg-[var(--inspector-card-bg)] border divide-y divide-[var(--inspector-divider)] overflow-hidden",
           danger ? "border-danger/30" : "border-hairline",
         ].join(" ")}
       >

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, MoreHorizontal, Pencil, Plus } from "lucide-react";
+import { CheckIcon, EditIcon, MoreIcon, PlusIcon } from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import { useBackHandler } from "../../lib/backHandler";
 import { SPRING_POP } from "../../lib/motion";
@@ -33,6 +33,8 @@ export function ComposerPersonaSwitcher() {
   }>({ open: false, persona: null, bindToChatAfterCreate: false });
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -48,20 +50,67 @@ export function ComposerPersonaSwitcher() {
       if (e.key === "Escape") {
         e.stopPropagation();
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener("mousedown", handlePointerDown);
     window.addEventListener("keydown", handleKeyDown, true);
+    const raf = window.requestAnimationFrame(() => {
+      const items = menuRef.current?.querySelectorAll<HTMLButtonElement>(
+        '[role="menuitem"]:not(:disabled)'
+      );
+      if (!items || items.length === 0) return;
+      const activeItem = Array.from(items).find(
+        (el) => el.dataset.activePersona === "true"
+      );
+      (activeItem ?? items[0]).focus();
+    });
     return () => {
+      window.cancelAnimationFrame(raf);
       document.removeEventListener("mousedown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown, true);
     };
   }, [isOpen]);
 
-  const recentPersonas = useMemo(
-    () => personas.slice(0, MAX_QUICK_PERSONAS),
-    [personas]
-  );
+  const recentPersonas = useMemo(() => {
+    const top = personas.slice(0, MAX_QUICK_PERSONAS);
+    if (activePersona && !top.some((p) => p.id === activePersona.id)) {
+      return [activePersona, ...top.slice(0, MAX_QUICK_PERSONAS - 1)];
+    }
+    return top;
+  }, [personas, activePersona]);
+
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      e.key !== "ArrowDown" &&
+      e.key !== "ArrowUp" &&
+      e.key !== "Home" &&
+      e.key !== "End"
+    ) {
+      return;
+    }
+    const items = menuRef.current?.querySelectorAll<HTMLButtonElement>(
+      '[role="menuitem"]:not(:disabled)'
+    );
+    if (!items || items.length === 0) return;
+    e.preventDefault();
+    const list = Array.from(items);
+    const currentIdx = list.indexOf(document.activeElement as HTMLButtonElement);
+    let nextIdx = 0;
+    if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = list.length - 1;
+    } else if (e.key === "ArrowDown") {
+      nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % list.length;
+    } else {
+      nextIdx =
+        currentIdx === -1
+          ? list.length - 1
+          : (currentIdx - 1 + list.length) % list.length;
+    }
+    list[nextIdx]?.focus();
+  };
 
   const handleSelectPersona = async (persona: Persona) => {
     setIsOpen(false);
@@ -87,8 +136,15 @@ export function ComposerPersonaSwitcher() {
   return (
     <div ref={containerRef} className="relative flex items-center shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            setIsOpen(true);
+          }
+        }}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={tooltip}
@@ -97,7 +153,7 @@ export function ComposerPersonaSwitcher() {
           "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-150 cursor-pointer active:scale-95",
           isOpen
             ? "ring-2 ring-accent/70"
-            : "hover:ring-2 hover:ring-white/20",
+            : "hover:ring-2 hover:ring-[var(--control-border-off-hover)]",
         ].join(" ")}
       >
         <PersonaAvatarCircle
@@ -110,26 +166,30 @@ export function ComposerPersonaSwitcher() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            ref={menuRef}
             key="composer-persona-popover"
             role="menu"
+            aria-label="Выбор персоны"
+            onKeyDown={handleMenuKeyDown}
             initial={{ opacity: 0, y: 8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={SPRING_POP}
             style={{ transformOrigin: "bottom left" }}
-            className="absolute bottom-full left-0 mb-2.5 w-[288px] rounded-[12px] border border-hairline bg-surface shadow-[0_14px_38px_rgba(0,0,0,0.68)] overflow-hidden z-40"
+            className="absolute bottom-full left-0 mb-2.5 w-[288px] rounded-[12px] border border-hairline bg-surface shadow-[var(--shadow-popover)] overflow-hidden z-40"
           >
             {/* Top block: All Personas + compact '+' */}
-            <div className="flex items-center gap-1.5 p-2 border-b border-hairline">
+            <div role="none" className="flex items-center gap-1.5 p-2 border-b border-hairline">
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setIsOpen(false);
                   setIsGalleryOpen(true);
                 }}
-                className="flex-1 h-8 px-2 rounded-lg hover:bg-[#1B1B1F] flex items-center gap-2 text-[12.5px] text-primary/90 hover:text-primary transition-colors cursor-pointer"
+                className="flex-1 h-8 px-2 rounded-lg hover:bg-[var(--inspector-track-bg)] flex items-center gap-2 text-[12.5px] text-primary/90 hover:text-primary transition-colors cursor-pointer"
               >
-                <MoreHorizontal className="w-3.5 h-3.5 text-muted" strokeWidth={1.8} />
+                <MoreIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.8} />
                 <span className="truncate font-medium">Все персоны</span>
                 {personas.length > 0 && (
                   <span className="text-[11px] font-mono text-muted">
@@ -139,6 +199,7 @@ export function ComposerPersonaSwitcher() {
               </button>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setIsOpen(false);
                   setEditorState({
@@ -149,28 +210,31 @@ export function ComposerPersonaSwitcher() {
                 }}
                 title="Создать новую персону"
                 aria-label="Создать новую персону"
-                className="w-7 h-7 rounded-lg border border-hairline hover:border-accent/45 bg-[#1B1B1F] hover:bg-accent-surface flex items-center justify-center text-muted hover:text-accent transition-colors cursor-pointer shrink-0"
+                className="w-7 h-7 rounded-lg border border-hairline hover:border-accent/45 bg-[var(--inspector-track-bg)] hover:bg-accent-surface flex items-center justify-center text-muted hover:text-accent transition-colors cursor-pointer shrink-0"
               >
-                <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
               </button>
             </div>
 
-            {/* Up to 3 most recently used personas */}
-            <div className="p-1.5 space-y-1">
+            {/* Up to 3 quick personas (active persona is always included) */}
+            <div role="none" className="p-1.5 space-y-1">
               {recentPersonas.map((persona) => {
                 const isActive = persona.id === activePersona?.id;
                 return (
                   <div
                     key={persona.id}
+                    role="none"
                     className={[
                       "group flex items-center gap-2 rounded-[9px] px-2.5 py-2 border transition-colors",
                       isActive
                         ? "bg-accent-surface border-accent/35 text-primary"
-                        : "border-transparent hover:bg-[#1B1B1F] text-primary/85 hover:text-primary",
+                        : "border-transparent hover:bg-[var(--inspector-track-bg)] text-primary/85 hover:text-primary",
                     ].join(" ")}
                   >
                     <button
                       type="button"
+                      role="menuitem"
+                      data-active-persona={isActive ? "true" : undefined}
                       onClick={() => void handleSelectPersona(persona)}
                       className="flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
                     >
@@ -212,13 +276,13 @@ export function ComposerPersonaSwitcher() {
                         }}
                         title="Редактировать персону"
                         aria-label={`Редактировать ${persona.name}`}
-                        className="w-6 h-6 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 touch-ui:opacity-100 hover:bg-white/[0.08] flex items-center justify-center text-muted hover:text-primary transition-all cursor-pointer"
+                        className="w-6 h-6 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 touch-ui:opacity-100 hover:bg-[var(--inspector-surface-hover)] flex items-center justify-center text-muted hover:text-primary transition-all cursor-pointer"
                       >
-                        <Pencil className="w-3 h-3" strokeWidth={1.6} />
+                        <EditIcon className="w-3 h-3" strokeWidth={1.6} />
                       </button>
                       {isActive && (
                         <span className="w-4 h-4 flex items-center justify-center text-accent">
-                          <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                         </span>
                       )}
                     </div>

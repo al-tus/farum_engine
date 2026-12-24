@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Search, X } from "lucide-react";
+import { CloseIcon, SearchIcon } from "../ui/Icons";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
@@ -11,6 +11,7 @@ import {
   useSearchableSettingsItems,
   type SettingsSectionId,
 } from "./SettingsSections";
+import { SettingsSectionIcon } from "./SettingsSectionIcons";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -130,7 +131,7 @@ export function SettingsModal({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
               transition={SPRING_POP}
-              className="w-full h-full min-w-0 bg-[#0A0A0A] overflow-hidden flex flex-col"
+              className="w-full h-full min-w-0 bg-canvas overflow-hidden flex flex-col"
             >
               <MobileSettingsFlow
                 isOpen={isOpen}
@@ -146,13 +147,13 @@ export function SettingsModal({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.975, y: 4 }}
               transition={SPRING_POP}
-              className="relative w-[75vw] min-w-[820px] max-w-[1160px] h-[75vh] min-h-[580px] max-h-[820px] rounded-[14px] border border-hairline shadow-[0_24px_72px_rgba(0,0,0,0.78)] flex bg-canvas overflow-hidden"
+              className="relative w-[75vw] min-w-[820px] max-w-[1160px] h-[75vh] min-h-[580px] max-h-[820px] rounded-[14px] border border-hairline shadow-[var(--shadow-modal)] flex bg-canvas overflow-hidden"
             >
-              {/* Left grouped navigation sidebar (240px, matte #070707) */}
-              <aside className="w-[240px] shrink-0 bg-[#070707] border-r border-hairline flex flex-col">
+              {/* Left grouped navigation sidebar (240px) */}
+              <aside className="w-[240px] shrink-0 bg-recessed border-r border-hairline flex flex-col">
                 <div className="p-3.5 pb-2">
-                  <label className="relative flex items-center h-[34px] px-2.5 rounded-[8px] bg-[#111113] border border-hairline focus-within:border-accent/50 transition-colors duration-150">
-                    <Search
+                  <label className="relative flex items-center h-[34px] px-2.5 rounded-[8px] bg-surface border border-hairline focus-within:border-accent/50 transition-colors duration-150">
+                    <SearchIcon
                       className="w-[14px] h-[14px] text-muted shrink-0"
                       strokeWidth={1.6}
                     />
@@ -172,7 +173,7 @@ export function SettingsModal({
                         aria-label="Очистить поиск"
                         className="text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
                       >
-                        <X className="w-3 h-3" strokeWidth={1.6} />
+                        <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                       </button>
                     )}
                   </label>
@@ -199,10 +200,10 @@ export function SettingsModal({
                               setActiveSection(id);
                             }}
                             className={[
-                              "relative w-full h-[32px] px-2.5 rounded-[7px] flex items-center text-left text-[13px] transition-colors duration-150 cursor-pointer",
+                              "relative w-full h-[32px] px-2.5 rounded-[7px] flex items-center gap-2.5 text-left text-[13px] transition-colors duration-150 cursor-pointer",
                               isActive
                                 ? "text-primary font-medium"
-                                : "text-muted hover:text-primary hover:bg-white/[0.04]",
+                                : "text-muted hover:text-primary hover:bg-[var(--inspector-surface-hover)]",
                             ].join(" ")}
                           >
                             {isActive && (
@@ -210,9 +211,13 @@ export function SettingsModal({
                                 layoutId="settings-nav-pill"
                                 transition={SPRING_TAB}
                                 aria-hidden="true"
-                                className="absolute inset-0 rounded-[7px] bg-[#18181B] border border-white/[0.06] pointer-events-none"
+                                className="absolute inset-0 rounded-[7px] bg-elevated border border-hairline pointer-events-none"
                               />
                             )}
+                            <SettingsSectionIcon
+                              sectionId={id}
+                              className="relative z-10 w-[15px] h-[15px] shrink-0"
+                            />
                             <span className="relative z-10 truncate">
                               {meta.subtitle}
                             </span>
@@ -225,7 +230,7 @@ export function SettingsModal({
 
                 <div className="px-4 py-2.5 border-t border-hairline flex items-center justify-between text-[11px] text-muted">
                   <span>Закрыть</span>
-                  <kbd className="px-1.5 py-0.5 rounded-[5px] bg-[#141417] border border-hairline font-mono text-[10.5px] text-primary/80">
+                  <kbd className="px-1.5 py-0.5 rounded-[5px] bg-[var(--inspector-input-bg)] border border-hairline font-mono text-[10.5px] text-primary/80">
                     Esc
                   </kbd>
                 </div>
@@ -238,9 +243,9 @@ export function SettingsModal({
                   onClick={onClose}
                   aria-label="Закрыть настройки"
                   title="Закрыть (Esc)"
-                  className="sticky top-4 float-right mr-4 z-20 w-8 h-8 rounded-[8px] bg-[#141417] hover:bg-[#1B1B1F] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+                  className="sticky top-4 float-right mr-4 z-20 w-8 h-8 rounded-[8px] bg-surface hover:bg-elevated border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
                 >
-                  <X className="w-4 h-4" strokeWidth={1.7} />
+                  <CloseIcon className="w-4 h-4" strokeWidth={1.7} />
                 </button>
 
                 <div className="max-w-[680px] mx-auto px-6 py-8 space-y-6">
@@ -260,7 +265,7 @@ export function SettingsModal({
                       </div>
 
                       {matchedItems.length === 0 ? (
-                        <div className="py-16 text-center space-y-1 rounded-[12px] bg-[#0E0E10] border border-hairline">
+                        <div className="py-16 text-center space-y-1 rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline">
                           <p className="text-[13.5px] text-primary">
                             Совпадений не найдено
                           </p>
@@ -269,7 +274,7 @@ export function SettingsModal({
                           </p>
                         </div>
                       ) : (
-                        <div className="rounded-[12px] bg-[#0E0E10] border border-hairline divide-y divide-white/[0.06] overflow-hidden">
+                        <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline divide-y divide-[var(--inspector-divider)] overflow-hidden">
                           {matchedItems.map((item) => (
                             <div key={item.id}>
                               {item.render(item.sectionLabel)}

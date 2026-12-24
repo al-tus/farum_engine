@@ -13,7 +13,7 @@ import {
   Qwen,
   Zhipu,
 } from "@lobehub/icons";
-import { Sparkles } from "lucide-react";
+import { ThinkingIcon } from "../ui/Icons";
 import { resolveModelBrand, type ModelBrandKey } from "../../lib/modelBrand";
 
 interface ThinkingIndicatorProps {
@@ -23,7 +23,7 @@ interface ThinkingIndicatorProps {
 function renderBrandIcon(iconKey: ModelBrandKey) {
   const iconProps = {
     size: 15,
-    className: "shrink-0 thinking-icon-pulse",
+    className: "shrink-0",
     "aria-hidden": true as const,
   };
 
@@ -56,8 +56,8 @@ function renderBrandIcon(iconKey: ModelBrandKey) {
       return <Perplexity {...iconProps} />;
     default:
       return (
-        <Sparkles
-          className="w-[15px] h-[15px] shrink-0 thinking-icon-pulse"
+        <ThinkingIcon
+          className="w-[15px] h-[15px] shrink-0"
           strokeWidth={1.75}
           aria-hidden="true"
         />
@@ -74,8 +74,24 @@ export function ThinkingIndicator({ modelId }: ThinkingIndicatorProps) {
       aria-live="polite"
       className="inline-flex items-center gap-2 py-1 text-[13.5px] font-medium select-none"
     >
-      {renderBrandIcon(iconKey)}
-      <span className="thinking-shimmer-text">{label} думает...</span>
+      <span
+        className="inline-flex shrink-0"
+        style={{
+          color: "var(--text-secondary)",
+          animation: "thinking-icon-pulse 2.2s ease-in-out infinite",
+        }}
+      >
+        {renderBrandIcon(iconKey)}
+      </span>
+      <span
+        className="thinking-shimmer-text"
+        style={{
+          backgroundImage:
+            "linear-gradient(90deg, var(--text-secondary) 0%, var(--text-secondary) 34%, var(--text-primary) 50%, var(--text-secondary) 66%, var(--text-secondary) 100%)",
+        }}
+      >
+        {label} думает...
+      </span>
     </div>
   );
 }

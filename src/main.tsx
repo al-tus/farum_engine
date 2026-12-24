@@ -18,6 +18,7 @@ import { StoryOutlineRailStatePage } from "./states/story-outline-rail/StoryOutl
 import { ThinkingIndicatorStatePage } from "./states/thinking-indicator/ThinkingIndicatorStatePage";
 import { StoryInspectorStatePage } from "./states/story-inspector/StoryInspectorStatePage";
 import { DialogInspectorStatePage } from "./states/dialog-inspector/DialogInspectorStatePage";
+import { ModalsStatePage } from "./states/modals/ModalsStatePage";
 import "./index.css";
 
 const statePath = window.location.pathname.replace(/\/+$/, "");
@@ -34,6 +35,9 @@ function renderRoot() {
   }
   if (statePath === "/states/dialog-inspector") {
     return <DialogInspectorStatePage />;
+  }
+  if (statePath === "/states/modals") {
+    return <ModalsStatePage />;
   }
   if (statePath === "/states/codex") {
     return <CodexStatePage />;

@@ -24,10 +24,15 @@ export function MobileSwitch({
       onClick={() => onChange(!checked)}
       className={[
         "w-[52px] h-[32px] p-1 rounded-[16px] inline-flex items-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-45",
-        checked ? "bg-[#DB5A42] justify-end" : "bg-[#3A3A3A] justify-start",
+        checked ? "bg-accent justify-end" : "bg-[var(--control-track-off)] justify-start",
       ].join(" ")}
     >
-      <span className="w-6 h-6 rounded-full bg-[#F2F2F2] shadow-sm block" />
+      <span
+        className={[
+          "w-6 h-6 rounded-full shadow-sm block",
+          checked ? "bg-[var(--control-thumb-on)]" : "bg-[var(--control-thumb-off)]",
+        ].join(" ")}
+      />
     </button>
   );
 }

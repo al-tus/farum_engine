@@ -19,7 +19,7 @@ export function MobileHeader({
   return (
     <header
       className={[
-        "shrink-0 bg-[#0A0A0A] border-b border-[#1F1F1F] px-1 py-1.5 flex items-center gap-1 text-[#F2F2F2]",
+        "shrink-0 bg-canvas border-b border-hairline px-1 py-1.5 flex items-center gap-1 text-primary",
         className,
       ].join(" ")}
     >

@@ -48,7 +48,7 @@ export function SliderField({
   return (
     <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
       <div className="relative flex-1 sm:flex-none sm:w-[132px] h-5 flex items-center">
-        <div className="w-full h-1 rounded-full bg-[#222227] overflow-hidden">
+        <div className="w-full h-1 rounded-full bg-[var(--control-track-off)] overflow-hidden">
           <div
             className="h-full rounded-full bg-accent"
             style={{ width: `${percent}%` }}
@@ -71,7 +71,7 @@ export function SliderField({
         />
       </div>
 
-      <div className="h-7 min-w-[68px] px-2.5 rounded-[7px] bg-[#141417] border border-hairline focus-within:border-accent flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
+      <div className="h-7 min-w-[68px] px-2.5 rounded-[7px] bg-[var(--inspector-input-bg)] border border-hairline focus-within:border-accent flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
         <input
           type="number"
           min={min}

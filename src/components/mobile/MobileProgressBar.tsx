@@ -19,8 +19,8 @@ export function MobileProgressBar({
     variant === "success"
       ? "linear-gradient(90deg, #4E9E66 0%, #8FD6A0 100%)"
       : variant === "warn"
-        ? "linear-gradient(90deg, #C76F2E 0%, #F5B056 100%)"
-        : "linear-gradient(90deg, #B8422E 0%, #DB5A42 55%, #F07A62 100%)";
+        ? "var(--warning)"
+        : "var(--accent)";
 
   return (
     <div
@@ -28,10 +28,10 @@ export function MobileProgressBar({
       aria-valuenow={indeterminate ? undefined : pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="relative w-full rounded-full bg-[#222222] overflow-hidden"
+      className="relative w-full rounded-full bg-[var(--control-track-off)] overflow-hidden"
       style={{
         height,
-        boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.6)",
+        boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.15)",
       }}
     >
       {indeterminate ? (
@@ -47,7 +47,7 @@ export function MobileProgressBar({
             background: fillBg,
             boxShadow:
               variant === "accent"
-                ? "0 0 10px rgba(240, 122, 98, 0.35)"
+                ? "0 0 10px var(--accent-subtle)"
                 : "none",
           }}
         />

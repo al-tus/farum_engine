@@ -18,6 +18,7 @@ import {
   serializeSettings,
 } from "../lib/settingsStorage";
 import { isTauriRuntime } from "../lib/tauriApi";
+import { applyThemeToDocument } from "../lib/themes";
 import type { AppSettings } from "../types";
 
 type SettingsUpdater =
@@ -95,6 +96,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     settings.appearance.readingLineHeight,
     settings.appearance.readingMaxWidth,
   ]);
+
+  // Apply active theme preset or custom color tokens to document root
+  useEffect(() => {
+    applyThemeToDocument(
+      settings.appearance.themePreset,
+      settings.appearance.customTheme
+    );
+  }, [settings.appearance.themePreset, settings.appearance.customTheme]);
 
   const updateSettings = useCallback((updater: SettingsUpdater) => {
     setSettings((prev) =>

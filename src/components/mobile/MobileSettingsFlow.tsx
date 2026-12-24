@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import {
-  ArrowLeft,
-  ChevronRight,
-  Database,
-  FileText,
-  Plug,
-  Search,
-  Sliders,
-  SlidersHorizontal,
-  Sparkles,
-  Type,
-  UserRound,
-  Volume2,
-  X,
-} from "lucide-react";
+  AppearanceIcon,
+  ArrowLeftIcon,
+  AssistantsIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  ConnectionsIcon,
+  DataBackupsIcon,
+  GeneralIcon,
+  GenerationIcon,
+  PersonasIcon,
+  SearchIcon,
+  SystemPromptsIcon,
+  VoiceIcon,
+} from "../ui/Icons";
 import { useSettings } from "../../context/SettingsContext";
 import { useBackHandler } from "../../lib/backHandler";
 import { type SettingsSectionId } from "../settings/SettingsSections";
@@ -79,7 +79,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Модель ИИ",
     keywords:
       "модель ии подключения провайдер ключ api key token токен url endpoint openrouter gemini google ai studio deepseek groq ollama llama сервер сменить",
-    icon: Plug,
+    icon: ConnectionsIcon,
     route: { name: "connections" },
   },
   {
@@ -89,7 +89,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Модель ИИ",
     keywords:
       "ключ api key sk токен авторизация доступ openrouter gemini deepseek groq подключить проверить",
-    icon: Plug,
+    icon: ConnectionsIcon,
     route: { name: "connections" },
   },
 
@@ -101,7 +101,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Стиль ответов",
     keywords:
       "пресет preset balanced creative rp deterministic custom стиль ответов генерация сэмплирование",
-    icon: SlidersHorizontal,
+    icon: GenerationIcon,
     route: { name: "generation" },
   },
   {
@@ -111,7 +111,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Стиль ответов",
     keywords:
       "контекст context length память история токены лимит автоподстройка auto sync",
-    icon: SlidersHorizontal,
+    icon: GenerationIcon,
     route: { name: "generation" },
   },
   {
@@ -121,7 +121,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Стиль ответов",
     keywords:
       "длина ответа max tokens max_tokens токены объём размер без лимита ограничение",
-    icon: SlidersHorizontal,
+    icon: GenerationIcon,
     route: { name: "generation" },
   },
   {
@@ -131,7 +131,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Стиль ответов",
     keywords:
       "температура temp темп temperature креатив креативность разнообразие случайность смелее точнее",
-    icon: SlidersHorizontal,
+    icon: GenerationIcon,
     route: { name: "generation" },
   },
   {
@@ -141,7 +141,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Стиль ответов",
     keywords:
       "сэмплеры samplers rp top p top_p min p min_p top k top_k nucleus выборка фильтрация",
-    icon: SlidersHorizontal,
+    icon: GenerationIcon,
     route: { name: "generation" },
   },
   {
@@ -151,7 +151,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Стиль ответов",
     keywords:
       "штрафы повторы repetition penalty frequency presence penalty зацикливание дубли",
-    icon: SlidersHorizontal,
+    icon: GenerationIcon,
     route: { name: "generation" },
   },
 
@@ -163,7 +163,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Моя персона",
     keywords:
       "персона persona user имя профиль игрок аватар по умолчанию макрос описание",
-    icon: UserRound,
+    icon: PersonasIcon,
     route: { name: "persona" },
   },
 
@@ -175,7 +175,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Инструкции для ИИ",
     keywords:
       "инструкция промпт system prompt системный глобальный стиль обычные чаты правила",
-    icon: FileText,
+    icon: SystemPromptsIcon,
     route: { name: "prompt_editor", kind: "standard" },
   },
   {
@@ -185,7 +185,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Инструкции для ИИ",
     keywords:
       "инструкция промпт gm приключения кампания мастер ведущий системный",
-    icon: FileText,
+    icon: SystemPromptsIcon,
     route: { name: "prompt_editor", kind: "gm" },
   },
   {
@@ -195,7 +195,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Инструкции для ИИ",
     keywords:
       "18+ nsfw взрослый режим mature цензура эротика рейтинг промпт",
-    icon: FileText,
+    icon: SystemPromptsIcon,
     route: { name: "prompts" },
   },
 
@@ -207,7 +207,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Память и подсказки",
     keywords:
       "архивариус archivist память кодекс патчи триггеры сводка сцены npc локации фоновый",
-    icon: Sparkles,
+    icon: AssistantsIcon,
     route: { name: "assistants" },
   },
   {
@@ -217,7 +217,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Память и подсказки",
     keywords:
       "подсказки suggestions лампочка варианты ответа идеи реплики промпт",
-    icon: Sparkles,
+    icon: AssistantsIcon,
     route: { name: "assistants" },
   },
 
@@ -229,7 +229,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Озвучка",
     keywords:
       "озвучка tts голос речь синтез системный google rhvoice openai api kokoro silero piper",
-    icon: Volume2,
+    icon: VoiceIcon,
     route: { name: "voice" },
   },
   {
@@ -239,7 +239,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Озвучка",
     keywords:
       "скорость речи громкость фильтр rp только реплики курсив диалоги тест кеш очистить",
-    icon: Volume2,
+    icon: VoiceIcon,
     route: { name: "voice" },
   },
 
@@ -251,7 +251,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Внешний вид и чтение",
     keywords:
       "шрифт размер текст кегль font size интервал межстрочный line height чтение внешний вид",
-    icon: Type,
+    icon: AppearanceIcon,
     route: { name: "appearance" },
   },
   {
@@ -261,7 +261,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Внешний вид и чтение",
     keywords:
       "время сообщений timestamps метки счётчик токенов tokens метаданные",
-    icon: Type,
+    icon: AppearanceIcon,
     route: { name: "appearance" },
   },
 
@@ -273,7 +273,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Основные",
     keywords:
       "enter энтер отправка клавиатура перенос строки сообщение ввод",
-    icon: Sliders,
+    icon: GeneralIcon,
     route: { name: "general" },
   },
   {
@@ -283,7 +283,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Основные",
     keywords:
       "автопрокрутка скролл autoscroll стриминг streaming печать удаление подтверждение основные",
-    icon: Sliders,
+    icon: GeneralIcon,
     route: { name: "general" },
   },
 
@@ -295,7 +295,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Данные и сброс",
     keywords:
       "экспорт импорт бэкап backup резервная копия json fatum.json файл кампания чат",
-    icon: Database,
+    icon: DataBackupsIcon,
     route: { name: "data" },
   },
   {
@@ -305,7 +305,7 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
     section: "Данные и сброс",
     keywords:
       "база данных sqlite fatum.db хранилище размер сброс reset по умолчанию очистить",
-    icon: Database,
+    icon: DataBackupsIcon,
     route: { name: "data" },
   },
 ];
@@ -500,27 +500,27 @@ export function MobileSettingsFlow({
   const chatGroup: RootMenuItem[] = [
     {
       label: "Стиль ответов",
-      icon: SlidersHorizontal,
+      icon: GenerationIcon,
       onClick: () => push({ name: "generation" }),
     },
     {
       label: "Моя персона",
-      icon: UserRound,
+      icon: PersonasIcon,
       onClick: () => push({ name: "persona" }),
     },
     {
       label: "Инструкции для ИИ",
-      icon: FileText,
+      icon: SystemPromptsIcon,
       onClick: () => push({ name: "prompts" }),
     },
     {
       label: "Память и подсказки",
-      icon: Sparkles,
+      icon: AssistantsIcon,
       onClick: () => push({ name: "assistants" }),
     },
     {
       label: "Озвучка",
-      icon: Volume2,
+      icon: VoiceIcon,
       onClick: () => push({ name: "voice" }),
     },
   ];
@@ -528,27 +528,27 @@ export function MobileSettingsFlow({
   const appGroup: RootMenuItem[] = [
     {
       label: "Внешний вид и чтение",
-      icon: Type,
+      icon: AppearanceIcon,
       onClick: () => push({ name: "appearance" }),
     },
     {
       label: "Основные",
-      icon: Sliders,
+      icon: GeneralIcon,
       onClick: () => push({ name: "general" }),
     },
     {
       label: "Данные и сброс",
-      icon: Database,
+      icon: DataBackupsIcon,
       onClick: () => push({ name: "data" }),
     },
   ];
 
   const renderGroupCard = (title: string, rows: RootMenuItem[]) => (
     <section className="flex flex-col gap-2 shrink-0">
-      <h2 className="px-1 text-[14px] leading-[20px] font-medium text-[#9A9AA0]">
+      <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
         {title}
       </h2>
-      <div className="w-full min-w-0 rounded-[20px] bg-[#141414] flex flex-col overflow-hidden">
+      <div className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden">
         {rows.map((row) => {
           const Icon = row.icon;
           return (
@@ -556,15 +556,15 @@ export function MobileSettingsFlow({
               key={row.label}
               type="button"
               onClick={row.onClick}
-              className="w-full min-w-0 h-[56px] px-4 text-[#F2F2F2] text-[16px] flex items-center gap-4 text-left active:bg-white/5 cursor-pointer"
+              className="w-full min-w-0 h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
               <Icon
-                className="w-[22px] h-[22px] text-[#F07A62] shrink-0"
+                className="w-[22px] h-[22px] text-accent shrink-0"
                 strokeWidth={1.8}
               />
               <span className="flex-1 min-w-0 truncate">{row.label}</span>
-              <ChevronRight
-                className="w-[18px] h-[18px] text-[#8E8E93] shrink-0"
+              <ChevronRightIcon
+                className="w-[18px] h-[18px] text-muted shrink-0"
                 strokeWidth={1.8}
               />
             </button>
@@ -575,16 +575,16 @@ export function MobileSettingsFlow({
   );
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onClose}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -600,8 +600,8 @@ export function MobileSettingsFlow({
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-5">
         {/* Pill search (type="text" avoids duplicate native browser clear button) */}
         <div className="relative flex items-center shrink-0">
-          <Search
-            className="w-[18px] h-[18px] text-[#8E8E93] absolute left-4 pointer-events-none"
+          <SearchIcon
+            className="w-[18px] h-[18px] text-muted absolute left-4 pointer-events-none"
             strokeWidth={1.8}
           />
           <input
@@ -612,16 +612,16 @@ export function MobileSettingsFlow({
             placeholder="Поиск"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-12 pl-11 pr-11 rounded-[24px] border border-[#2A2A2A] bg-[#161616] text-[16px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:border-[#4A4A4A] focus:outline-none"
+            className="w-full h-12 pl-11 pr-11 rounded-[24px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Очистить поиск"
-              className="absolute right-2 w-9 h-9 flex items-center justify-center text-[#9A9AA0] active:text-[#F2F2F2] cursor-pointer"
+              className="absolute right-2 w-9 h-9 flex items-center justify-center text-muted active:text-primary cursor-pointer"
             >
-              <X className="w-4 h-4" strokeWidth={1.8} />
+              <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
             </button>
           )}
         </div>
@@ -629,19 +629,19 @@ export function MobileSettingsFlow({
         {normalizedQuery ? (
           matchedEntries.length === 0 ? (
             <div className="py-12 text-center space-y-1">
-              <p className="text-[15px] text-[#F2F2F2]">Совпадений не найдено</p>
-              <p className="text-[13px] text-[#9A9AA0]">
+              <p className="text-[15px] text-primary">Совпадений не найдено</p>
+              <p className="text-[13px] text-muted">
                 Попробуйте другой запрос, например «температура», «ключ» или
                 «голос».
               </p>
             </div>
           ) : (
             <section className="flex flex-col gap-2 shrink-0">
-              <div className="px-1 flex items-center justify-between text-[13px] text-[#9A9AA0]">
+              <div className="px-1 flex items-center justify-between text-[13px] text-muted">
                 <span>Найдено</span>
                 <span className="tabular-nums">{matchedEntries.length}</span>
               </div>
-              <div className="w-full min-w-0 rounded-[20px] bg-[#141414] flex flex-col overflow-hidden divide-y divide-[#222222]">
+              <div className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden divide-y divide-[var(--inspector-divider)]">
                 {matchedEntries.map((entry) => {
                   const Icon = entry.icon;
                   return (
@@ -652,26 +652,26 @@ export function MobileSettingsFlow({
                         setSearchQuery("");
                         push(entry.route);
                       }}
-                      className="w-full min-w-0 px-4 py-3.5 text-left text-[#F2F2F2] flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+                      className="w-full min-w-0 px-4 py-3.5 text-left text-primary flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                     >
-                      <span className="w-10 h-10 rounded-[12px] bg-[#1E100E] text-[#F07A62] flex items-center justify-center shrink-0">
+                      <span className="w-10 h-10 rounded-[12px] bg-accent-surface text-accent flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" strokeWidth={1.8} />
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span className="flex items-center gap-2 min-w-0 flex-wrap">
-                          <span className="text-[15px] leading-[20px] font-medium text-[#F2F2F2]">
+                          <span className="text-[15px] leading-[20px] font-medium text-primary">
                             {entry.title}
                           </span>
-                          <span className="px-2 py-0.5 rounded-[8px] bg-[#2A1512] text-[#F07A62] text-[11px] leading-[14px] font-medium shrink-0">
+                          <span className="px-2 py-0.5 rounded-[8px] bg-accent-subtle text-accent text-[11px] leading-[14px] font-medium shrink-0">
                             {entry.section}
                           </span>
                         </span>
-                        <span className="text-[13px] leading-[18px] text-[#9A9AA0] line-clamp-2">
+                        <span className="text-[13px] leading-[18px] text-muted line-clamp-2">
                           {entry.description}
                         </span>
                       </span>
-                      <ChevronRight
-                        className="w-[18px] h-[18px] text-[#8E8E93] shrink-0"
+                      <ChevronRightIcon
+                        className="w-[18px] h-[18px] text-muted shrink-0"
                         strokeWidth={1.8}
                       />
                     </button>
@@ -686,20 +686,20 @@ export function MobileSettingsFlow({
             <button
               type="button"
               onClick={() => push({ name: "connections" })}
-              className="w-full min-w-0 min-h-[76px] px-4 py-3.5 rounded-[20px] border border-[#5A2A22] bg-[#1A100E] text-[#F2F2F2] text-left flex items-center gap-3 active:opacity-90 cursor-pointer shrink-0"
+              className="w-full min-w-0 min-h-[76px] px-4 py-3.5 rounded-[20px] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer shrink-0"
             >
-              <span className="w-11 h-11 rounded-[14px] bg-[#2A1512] text-[#F07A62] flex items-center justify-center shrink-0">
-                <Plug className="w-[22px] h-[22px]" strokeWidth={1.8} />
+              <span className="w-11 h-11 rounded-[14px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+                <ConnectionsIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               </span>
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className="text-[16px] leading-[20px] font-semibold">
                   Модель ИИ
                 </span>
-                <span className="text-[14px] leading-[20px] text-[#B8B8BE] truncate">
+                <span className="text-[14px] leading-[20px] text-secondary truncate">
                   {activeModelLabel}
                 </span>
               </span>
-              <span className="text-[14px] text-[#F07A62] shrink-0">
+              <span className="text-[14px] text-accent shrink-0">
                 Сменить
               </span>
             </button>

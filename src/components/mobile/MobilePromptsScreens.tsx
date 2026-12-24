@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeftIcon } from "../ui/Icons";
 import { useSettings } from "../../context/SettingsContext";
 import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileHeader } from "./MobileHeader";
@@ -40,16 +40,16 @@ export function MobilePromptsScreen({
   };
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -60,7 +60,7 @@ export function MobilePromptsScreen({
       />
 
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
-        <p className="px-1 text-[15px] leading-[22px] text-[#B8B8BE]">
+        <p className="px-1 text-[15px] leading-[22px] text-secondary">
           Как ИИ пишет во всех чатах. Стандартные настройки уже работают, менять
           их не обязательно.
         </p>
@@ -69,15 +69,15 @@ export function MobilePromptsScreen({
         <button
           type="button"
           onClick={() => onOpenEditor("standard")}
-          className="p-4 rounded-[20px] bg-[#141414] active:bg-[#1C1C1C] text-left flex flex-col gap-2 cursor-pointer shrink-0"
+          className="p-4 rounded-[20px] bg-surface active:bg-[var(--inspector-surface-hover)] text-left flex flex-col gap-2 cursor-pointer shrink-0"
         >
           <span className="flex items-center justify-between gap-2">
-            <span className="text-[16px] font-semibold text-[#F2F2F2]">
+            <span className="text-[16px] font-semibold text-primary">
               Обычные чаты
             </span>
-            <span className="text-[14px] text-[#F07A62]">Изменить</span>
+            <span className="text-[14px] text-accent">Изменить</span>
           </span>
-          <span className="text-[14px] leading-[20px] text-[#9A9AA0] line-clamp-2">
+          <span className="text-[14px] leading-[20px] text-muted line-clamp-2">
             {summarizePrompt(
               prompts.globalSystemPrompt,
               "Инструкция не задана — нажмите «Изменить», чтобы добавить."
@@ -89,15 +89,15 @@ export function MobilePromptsScreen({
         <button
           type="button"
           onClick={() => onOpenEditor("gm")}
-          className="p-4 rounded-[20px] bg-[#141414] active:bg-[#1C1C1C] text-left flex flex-col gap-2 cursor-pointer shrink-0"
+          className="p-4 rounded-[20px] bg-surface active:bg-[var(--inspector-surface-hover)] text-left flex flex-col gap-2 cursor-pointer shrink-0"
         >
           <span className="flex items-center justify-between gap-2">
-            <span className="text-[16px] font-semibold text-[#F2F2F2]">
+            <span className="text-[16px] font-semibold text-primary">
               Приключения
             </span>
-            <span className="text-[14px] text-[#F07A62]">Изменить</span>
+            <span className="text-[14px] text-accent">Изменить</span>
           </span>
-          <span className="text-[14px] leading-[20px] text-[#9A9AA0] line-clamp-2">
+          <span className="text-[14px] leading-[20px] text-muted line-clamp-2">
             {summarizePrompt(
               prompts.gmGlobalSystemPrompt,
               "Инструкция Мастера не задана."
@@ -106,8 +106,8 @@ export function MobilePromptsScreen({
         </button>
 
         {/* Use base prompt in GM */}
-        <div className="min-h-[72px] px-4 py-3 rounded-[20px] bg-[#141414] flex items-center justify-between gap-3 shrink-0">
-          <span className="text-[15px] leading-[20px] text-[#F2F2F2]">
+        <div className="min-h-[72px] px-4 py-3 rounded-[20px] bg-surface flex items-center justify-between gap-3 shrink-0">
+          <span className="text-[15px] leading-[20px] text-primary">
             Использовать инструкцию обычных чатов и в приключениях
           </span>
           <MobileSwitch
@@ -123,13 +123,13 @@ export function MobilePromptsScreen({
         </div>
 
         {/* Режим 18+ */}
-        <section className="px-4 rounded-[20px] bg-[#141414] flex flex-col shrink-0">
-          <div className="min-h-[72px] py-3 border-b border-[#242424] flex items-center justify-between gap-3">
+        <section className="px-4 rounded-[20px] bg-surface flex flex-col shrink-0">
+          <div className="min-h-[72px] py-3 border-b border-hairline flex items-center justify-between gap-3">
             <span className="flex flex-col gap-1 min-w-0">
-              <span className="text-[16px] font-semibold text-[#F2F2F2]">
+              <span className="text-[16px] font-semibold text-primary">
                 Режим 18+
               </span>
-              <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+              <span className="text-[13px] leading-[18px] text-muted">
                 Взрослый стиль для любой модели
               </span>
             </span>
@@ -143,7 +143,7 @@ export function MobilePromptsScreen({
           <button
             type="button"
             onClick={() => onOpenEditor("mature")}
-            className="h-[52px] text-left text-[14px] text-[#F07A62] active:opacity-80 cursor-pointer"
+            className="h-[52px] text-left text-[14px] text-accent active:opacity-80 cursor-pointer"
           >
             Показать инструкцию 18+
           </button>
@@ -159,10 +159,10 @@ export function MobilePromptsScreen({
         zIndexClass="z-[60]"
       >
         <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-          <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+          <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
             Включить режим 18+?
           </h2>
-          <p className="text-[15px] leading-[22px] text-[#B8B8BE]">
+          <p className="text-[15px] leading-[22px] text-secondary">
             Ответы могут содержать материалы только для взрослых.
           </p>
           <button
@@ -174,14 +174,14 @@ export function MobilePromptsScreen({
               }));
               setConfirmMatureOpen(false);
             }}
-            className="h-[52px] rounded-[26px] bg-[#DB5A42] active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
+            className="h-[52px] rounded-[26px] bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
           >
             Мне есть 18, включить
           </button>
           <button
             type="button"
             onClick={() => setConfirmMatureOpen(false)}
-            className="h-[52px] text-[#F2F2F2] text-[16px] cursor-pointer"
+            className="h-[52px] text-primary text-[16px] cursor-pointer"
           >
             Отмена
           </button>
@@ -271,16 +271,16 @@ export function MobilePromptEditorScreen({
   };
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -292,7 +292,7 @@ export function MobilePromptEditorScreen({
           <button
             type="button"
             onClick={handleCommit}
-            className="h-12 px-3 text-[16px] font-semibold text-[#F07A62] active:opacity-75 cursor-pointer shrink-0"
+            className="h-12 px-3 text-[16px] font-semibold text-accent active:opacity-75 cursor-pointer shrink-0"
           >
             Готово
           </button>
@@ -305,25 +305,25 @@ export function MobilePromptEditorScreen({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Введите системную инструкцию для ИИ…"
-        className="flex-1 min-h-0 w-full px-5 py-4 bg-[#0A0A0A] border-0 resize-none text-[16px] leading-[1.6] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:outline-none"
+        className="flex-1 min-h-0 w-full px-5 py-4 bg-canvas border-0 resize-none text-[16px] leading-[1.6] text-primary placeholder:text-muted focus:outline-none"
       />
 
-      <div className="shrink-0 px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] flex items-center gap-2 flex-wrap">
+      <div className="shrink-0 px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] border-t border-hairline flex items-center gap-2 flex-wrap">
         <button
           type="button"
           onClick={() => insertMacro("{{char}}")}
-          className="h-[44px] px-3.5 rounded-[22px] border border-[#2A2A2A] bg-[#161616] active:bg-[#222222] text-[14px] text-[#F2F2F2] cursor-pointer"
+          className="h-[44px] px-3.5 rounded-[22px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-[14px] text-primary cursor-pointer"
         >
           + Имя персонажа
         </button>
         <button
           type="button"
           onClick={() => insertMacro("{{user}}")}
-          className="h-[44px] px-3.5 rounded-[22px] border border-[#2A2A2A] bg-[#161616] active:bg-[#222222] text-[14px] text-[#F2F2F2] cursor-pointer"
+          className="h-[44px] px-3.5 rounded-[22px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-[14px] text-primary cursor-pointer"
         >
           + Ваше имя
         </button>
-        <span className="ml-auto text-[12px] text-[#9A9AA0]">
+        <span className="ml-auto text-[12px] text-muted">
           {formatCharCount(draft.length)}
         </span>
       </div>

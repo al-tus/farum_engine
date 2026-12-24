@@ -84,4 +84,8 @@
 
   /* Motion */
   --transition-fast: 150ms ease;
+
+  /* Shadows */
+  --shadow-popover: 0 14px 38px rgba(0, 0, 0, 0.52);
+  --shadow-modal: 0 24px 72px rgba(0, 0, 0, 0.72);
 }

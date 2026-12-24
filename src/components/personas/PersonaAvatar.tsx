@@ -60,7 +60,7 @@ export function PersonaAvatarCircle({
   return (
     <span
       className={[
-        "relative inline-flex items-center justify-center rounded-full overflow-hidden shrink-0 select-none border border-white/[0.1]",
+        "relative inline-flex items-center justify-center rounded-full overflow-hidden shrink-0 select-none border border-hairline",
         CIRCLE_SIZE[size],
         className,
       ].join(" ")}
@@ -79,7 +79,7 @@ export function PersonaAvatarCircle({
           draggable={false}
         />
       ) : (
-        <span className="font-medium tracking-tight text-primary/90 leading-none">
+        <span className="font-medium tracking-tight text-white/90 leading-none">
           {initial}
         </span>
       )}
@@ -117,7 +117,7 @@ export function PersonaPortraitCardVisual({
 
   if (showImage) {
     return (
-      <div className="relative w-full h-full overflow-hidden bg-[#0c0c0c]">
+      <div className="relative w-full h-full overflow-hidden bg-recessed">
         <img
           src={src!}
           alt={displayName}
@@ -137,7 +137,7 @@ export function PersonaPortraitCardVisual({
             <div className="pointer-events-none absolute inset-x-0 bottom-0 px-2 pb-1.5 pt-4">
               <div
                 className={[
-                  "font-medium text-primary leading-tight truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]",
+                  "font-medium text-white leading-tight truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]",
                   compactLabel ? "text-[11px]" : "text-[12.5px]",
                 ].join(" ")}
               >
@@ -165,7 +165,7 @@ export function PersonaPortraitCardVisual({
       {showLabel && (
         <span
           className={[
-            "relative z-10 max-w-full font-medium text-primary/90 leading-[1.3] line-clamp-3 break-normal [overflow-wrap:normal] text-ellipsis overflow-hidden",
+            "relative z-10 max-w-full font-medium text-white/90 leading-[1.3] line-clamp-3 break-normal [overflow-wrap:normal] text-ellipsis overflow-hidden",
             hideLabelOnGroupHover
               ? "transition-opacity duration-150 can-hover:group-hover:opacity-0 group-focus-visible:opacity-0"
               : "",

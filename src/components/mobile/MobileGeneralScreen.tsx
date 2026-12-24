@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeftIcon } from "../ui/Icons";
 import { useSettings } from "../../context/SettingsContext";
 import { MobileHeader } from "./MobileHeader";
 import { MobileSwitch } from "./MobileSwitch";
@@ -70,16 +70,16 @@ export function MobileGeneralScreen({ onBack }: MobileGeneralScreenProps) {
   ];
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -90,20 +90,20 @@ export function MobileGeneralScreen({ onBack }: MobileGeneralScreenProps) {
       />
 
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
-        <section className="w-full min-w-0 px-4 rounded-[20px] bg-[#141414] flex flex-col shrink-0">
+        <section className="w-full min-w-0 px-4 rounded-[20px] bg-surface flex flex-col shrink-0">
           {items.map((item, idx) => (
             <div
               key={item.id}
               className={[
                 "min-h-[76px] py-3.5 flex items-center gap-3",
-                idx < items.length - 1 ? "border-b border-[#242424]" : "",
+                idx < items.length - 1 ? "border-b border-hairline" : "",
               ].join(" ")}
             >
               <div className="flex-1 min-w-0 flex flex-col gap-1">
-                <span className="text-[16px] leading-[22px] font-medium text-[#F2F2F2]">
+                <span className="text-[16px] leading-[22px] font-medium text-primary">
                   {item.title}
                 </span>
-                <span className="text-[13px] leading-[18px] text-[#9A9AA0]">
+                <span className="text-[13px] leading-[18px] text-muted">
                   {item.desc}
                 </span>
               </div>

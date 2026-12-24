@@ -8,17 +8,17 @@ import {
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowLeft,
-  Download,
-  ImagePlus,
-  MessageSquare,
-  MoreVertical,
-  Pencil,
-  Search,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+  ArrowLeftIcon,
+  CloseIcon,
+  DeleteIcon,
+  EditIcon,
+  ExportIcon,
+  ImagePlusIcon,
+  ImportIcon,
+  MoreVerticalIcon,
+  NewChatIcon,
+  SearchIcon,
+} from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import {
   invalidateAvatarCache,
@@ -108,7 +108,7 @@ function MobileCharacterRowCard({
     : "";
 
   return (
-    <div className="w-full min-w-0 rounded-[20px] bg-[#141414] border border-[#1F1F1F] p-3.5 flex flex-col gap-2.5">
+    <div className="w-full min-w-0 rounded-[20px] bg-surface border border-hairline p-3.5 flex flex-col gap-2.5">
       <div className="flex items-start gap-3 min-w-0">
         <button
           type="button"
@@ -120,19 +120,19 @@ function MobileCharacterRowCard({
               src={avatarUrl}
               alt={character.name}
               draggable={false}
-              className="w-[52px] h-[52px] shrink-0 rounded-[16px] object-cover border border-white/[0.06] bg-[#231614] select-none"
+              className="w-[52px] h-[52px] shrink-0 rounded-[16px] object-cover border border-hairline bg-accent-subtle select-none"
             />
           ) : (
-            <span className="w-[52px] h-[52px] shrink-0 rounded-[16px] bg-[#231614] border border-white/[0.06] text-[#F07A62] text-[17px] font-semibold flex items-center justify-center">
+            <span className="w-[52px] h-[52px] shrink-0 rounded-[16px] bg-accent-subtle border border-hairline text-accent text-[17px] font-semibold flex items-center justify-center">
               {getInitials(character.name)}
             </span>
           )}
 
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className="text-[16px] leading-[22px] font-semibold text-[#F2F2F2] truncate">
+            <span className="text-[16px] leading-[22px] font-semibold text-primary truncate">
               {character.name}
             </span>
-            <span className="text-[13px] leading-[18px] text-[#9A9AA0] truncate">
+            <span className="text-[13px] leading-[18px] text-muted truncate">
               {character.tagline.trim() || "Персонаж"}
             </span>
           </span>
@@ -142,16 +142,16 @@ function MobileCharacterRowCard({
           type="button"
           aria-label={`Действия с персонажем ${character.name}`}
           onClick={onOpenMenu}
-          className="w-10 h-10 -mt-1 -mr-1.5 shrink-0 rounded-full flex items-center justify-center text-[#9A9AA0] active:bg-white/5 cursor-pointer"
+          className="w-10 h-10 -mt-1 -mr-1.5 shrink-0 rounded-full flex items-center justify-center text-muted active:bg-[var(--inspector-surface-hover)] cursor-pointer"
         >
-          <MoreVertical className="w-5 h-5" strokeWidth={1.8} />
+          <MoreVerticalIcon className="w-5 h-5" strokeWidth={1.8} />
         </button>
       </div>
 
       {desc && (
         <p
           onClick={onStartChat}
-          className="text-[14px] leading-[20px] text-[#B8B8BE] line-clamp-2 cursor-pointer"
+          className="text-[14px] leading-[20px] text-secondary line-clamp-2 cursor-pointer"
         >
           {desc}
         </p>
@@ -162,7 +162,7 @@ function MobileCharacterRowCard({
           {character.tags.map((tag) => (
             <span
               key={tag}
-              className="px-2.5 py-0.5 rounded-[8px] bg-[#1E1412] text-[#D98877] text-[12px] leading-[16px]"
+              className="px-2.5 py-0.5 rounded-[8px] bg-accent-subtle text-accent text-[12px] leading-[16px]"
             >
               {tag}
             </span>
@@ -180,24 +180,24 @@ interface MenuCharacterPreviewProps {
 function MenuCharacterPreview({ character }: MenuCharacterPreviewProps) {
   const avatarUrl = useAvatarUrl(character.avatarPath);
   return (
-    <div className="px-2 pt-1 pb-3 border-b border-[#242424] flex items-center gap-3 min-w-0">
+    <div className="px-2 pt-1 pb-3 border-b border-hairline flex items-center gap-3 min-w-0">
       {avatarUrl ? (
         <img
           src={avatarUrl}
           alt={character.name}
           draggable={false}
-          className="w-10 h-10 rounded-[12px] object-cover shrink-0 bg-[#231614]"
+          className="w-10 h-10 rounded-[12px] object-cover shrink-0 bg-accent-subtle"
         />
       ) : (
-        <span className="w-10 h-10 rounded-[12px] bg-[#231614] text-[#F07A62] text-[14px] font-semibold flex items-center justify-center shrink-0">
+        <span className="w-10 h-10 rounded-[12px] bg-accent-subtle text-accent text-[14px] font-semibold flex items-center justify-center shrink-0">
           {getInitials(character.name)}
         </span>
       )}
       <div className="flex-1 min-w-0">
-        <div className="text-[16px] font-semibold text-[#F2F2F2] truncate">
+        <div className="text-[16px] font-semibold text-primary truncate">
           {character.name}
         </div>
-        <div className="text-[13px] text-[#9A9AA0] truncate">
+        <div className="text-[13px] text-muted truncate">
           {character.tagline.trim() || "Персонаж"}
         </div>
       </div>
@@ -543,14 +543,14 @@ export function MobileCharacterLibrary({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-50 bg-[#0A0A0A] flex flex-col overflow-hidden"
+            className="fixed inset-0 z-50 bg-canvas flex flex-col overflow-hidden"
           >
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
               transition={SPRING_POP}
-              className="w-full h-full min-w-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]"
+              className="w-full h-full min-w-0 flex flex-col overflow-x-hidden bg-canvas text-primary"
             >
               {editingDraft ? (
                 /* Screen 20: Новый / Редактировать персонажа */
@@ -568,9 +568,9 @@ export function MobileCharacterLibrary({
                           }
                         }}
                         aria-label="Назад"
-                        className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+                        className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
                       >
-                        <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+                        <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
                       </button>
                     }
                     center={
@@ -589,8 +589,8 @@ export function MobileCharacterLibrary({
                         className={[
                           "px-4 py-2.5 rounded-[14px] border text-[13.5px] text-center shrink-0",
                           statusMsg.type === "error"
-                            ? "border-[#5A2A22] bg-[#1A100E] text-[#F07A62]"
-                            : "border-[#284631] bg-[#111F16] text-[#8FD6A0]",
+                            ? "border-accent/40 bg-accent-surface text-accent"
+                            : "border-emerald-500/30 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
                         ].join(" ")}
                       >
                         {statusMsg.text}
@@ -603,7 +603,7 @@ export function MobileCharacterLibrary({
                         <button
                           type="button"
                           onClick={() => avatarInputRef.current?.click()}
-                          className="w-full h-full min-h-[110px] rounded-[20px] border border-dashed border-[#2A2A2A] bg-[#141414] active:bg-[#1E1E1E] text-[#9A9AA0] overflow-hidden flex flex-col items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full h-full min-h-[110px] rounded-[20px] border border-dashed border-hairline bg-surface active:bg-[var(--inspector-surface-hover)] text-muted overflow-hidden flex flex-col items-center justify-center gap-1.5 cursor-pointer"
                         >
                           {displayedAvatarUrl ? (
                             <img
@@ -613,11 +613,11 @@ export function MobileCharacterLibrary({
                             />
                           ) : (
                             <>
-                              <ImagePlus
-                                className="w-6 h-6 text-[#F07A62]"
+                              <ImagePlusIcon
+                                className="w-6 h-6 text-accent"
                                 strokeWidth={1.7}
                               />
-                              <span className="text-[12px] font-medium text-[#B8B8BE]">
+                              <span className="text-[12px] font-medium text-secondary">
                                 Фото
                               </span>
                             </>
@@ -633,9 +633,9 @@ export function MobileCharacterLibrary({
                                 prev ? { ...prev, avatarPath: null } : prev
                               );
                             }}
-                            className="absolute -top-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#222222] border border-[#3A3A3A] text-[#F2F2F2] flex items-center justify-center cursor-pointer"
+                            className="absolute -top-1.5 -right-1.5 w-7 h-7 rounded-full bg-[var(--inspector-divider)] border border-hairline text-primary flex items-center justify-center cursor-pointer"
                           >
-                            <X className="w-3.5 h-3.5" strokeWidth={2} />
+                            <CloseIcon className="w-3.5 h-3.5" strokeWidth={2} />
                           </button>
                         )}
                         <input
@@ -662,7 +662,7 @@ export function MobileCharacterLibrary({
                               name: e.target.value,
                             })
                           }
-                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-[#2A2A2A] bg-[#161616] text-[16px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:border-[#DB5A42] focus:outline-none"
+                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
                         />
                         <input
                           type="text"
@@ -674,14 +674,14 @@ export function MobileCharacterLibrary({
                               tagline: e.target.value,
                             })
                           }
-                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-[#2A2A2A] bg-[#161616] text-[15px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:border-[#DB5A42] focus:outline-none"
+                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-hairline bg-elevated text-[15px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
                         />
                       </div>
                     </div>
 
                     {/* Tags */}
                     <div className="flex flex-col gap-2 shrink-0">
-                      <span className="px-1 text-[14px] font-medium text-[#9A9AA0]">
+                      <span className="px-1 text-[14px] font-medium text-muted">
                         Теги
                       </span>
                       <div className="flex gap-2">
@@ -696,13 +696,13 @@ export function MobileCharacterLibrary({
                               handleAddTag();
                             }
                           }}
-                          className="flex-1 min-w-0 h-11 px-3.5 rounded-[14px] border border-[#2A2A2A] bg-[#161616] text-[14px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:border-[#DB5A42] focus:outline-none"
+                          className="flex-1 min-w-0 h-11 px-3.5 rounded-[14px] border border-hairline bg-elevated text-[14px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
                         />
                         <button
                           type="button"
                           aria-label="Добавить тег"
                           onClick={handleAddTag}
-                          className="w-11 h-11 shrink-0 rounded-[14px] border border-[#2A2A2A] bg-[#141414] active:bg-[#1E1E1E] text-[#F07A62] text-[20px] flex items-center justify-center cursor-pointer"
+                          className="w-11 h-11 shrink-0 rounded-[14px] border border-hairline bg-surface active:bg-[var(--inspector-surface-hover)] text-accent text-[20px] flex items-center justify-center cursor-pointer"
                         >
                           +
                         </button>
@@ -714,7 +714,7 @@ export function MobileCharacterLibrary({
                               key={tag}
                               type="button"
                               onClick={() => handleRemoveTag(tag)}
-                              className="h-[30px] px-2.5 rounded-[15px] border border-[#5A2A22] bg-[#1E100E] text-[#F07A62] text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+                              className="h-[30px] px-2.5 rounded-[15px] border border-accent/40 bg-accent-surface text-accent text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <span>{tag}</span>
                               <span className="opacity-70">×</span>
@@ -726,7 +726,7 @@ export function MobileCharacterLibrary({
 
                     {/* Description */}
                     <label className="flex flex-col gap-1.5 shrink-0">
-                      <span className="px-1 text-[14px] font-medium text-[#9A9AA0]">
+                      <span className="px-1 text-[14px] font-medium text-muted">
                         Описание
                       </span>
                       <textarea
@@ -739,13 +739,13 @@ export function MobileCharacterLibrary({
                             description: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-[#2A2A2A] bg-[#161616] text-[15px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#8E8E93] resize-none focus:border-[#DB5A42] focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-muted resize-none focus:border-accent focus:outline-none"
                       />
                     </label>
 
                     {/* Personality */}
                     <label className="flex flex-col gap-1.5 shrink-0">
-                      <span className="px-1 text-[14px] font-medium text-[#9A9AA0]">
+                      <span className="px-1 text-[14px] font-medium text-muted">
                         Характер и манера речи
                       </span>
                       <textarea
@@ -758,13 +758,13 @@ export function MobileCharacterLibrary({
                             personality: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-[#2A2A2A] bg-[#161616] text-[15px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#8E8E93] resize-none focus:border-[#DB5A42] focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-muted resize-none focus:border-accent focus:outline-none"
                       />
                     </label>
 
                     {/* First Message */}
                     <label className="flex flex-col gap-1.5 shrink-0">
-                      <span className="px-1 text-[14px] font-medium text-[#9A9AA0]">
+                      <span className="px-1 text-[14px] font-medium text-muted">
                         Приветственное сообщение
                       </span>
                       <textarea
@@ -777,12 +777,12 @@ export function MobileCharacterLibrary({
                             firstMessage: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-[#2A2A2A] bg-[#161616] text-[15px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#8E8E93] resize-none focus:border-[#DB5A42] focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-muted resize-none focus:border-accent focus:outline-none"
                       />
                     </label>
 
                     {/* Advanced accordion */}
-                    <section className="rounded-[20px] bg-[#141414] flex flex-col overflow-hidden shrink-0">
+                    <section className="rounded-[20px] bg-surface flex flex-col overflow-hidden shrink-0">
                       <button
                         type="button"
                         aria-expanded={showAdvanced}
@@ -790,22 +790,22 @@ export function MobileCharacterLibrary({
                         className="min-h-[64px] px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
                       >
                         <span className="flex flex-col gap-0.5 min-w-0">
-                          <span className="text-[16px] font-semibold text-[#F2F2F2]">
+                          <span className="text-[16px] font-semibold text-primary">
                             Дополнительно
                           </span>
-                          <span className="text-[13px] text-[#9A9AA0] truncate">
+                          <span className="text-[13px] text-muted truncate">
                             Сценарий, системный промпт, примеры
                           </span>
                         </span>
-                        <span className="text-[13px] font-medium text-[#F07A62] shrink-0">
+                        <span className="text-[13px] font-medium text-accent shrink-0">
                           {showAdvanced ? "Скрыть" : "Открыть"}
                         </span>
                       </button>
 
                       {showAdvanced && (
-                        <div className="px-4 pb-4 pt-2 border-t border-[#242424] flex flex-col gap-3.5">
+                        <div className="px-4 pb-4 pt-2 border-t border-hairline flex flex-col gap-3.5">
                           <label className="flex flex-col gap-1.5">
-                            <span className="text-[13px] text-[#9A9AA0]">
+                            <span className="text-[13px] text-muted">
                               Сценарий
                             </span>
                             <textarea
@@ -818,12 +818,12 @@ export function MobileCharacterLibrary({
                                   scenario: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] text-[14px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#6E6E73] resize-none focus:border-[#DB5A42] focus:outline-none"
+                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[14px] leading-[1.5] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
                             />
                           </label>
 
                           <label className="flex flex-col gap-1.5">
-                            <span className="text-[13px] text-[#9A9AA0]">
+                            <span className="text-[13px] text-muted">
                               Системный промпт карточки
                             </span>
                             <textarea
@@ -836,12 +836,12 @@ export function MobileCharacterLibrary({
                                   systemPrompt: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] text-[14px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#6E6E73] resize-none focus:border-[#DB5A42] focus:outline-none"
+                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[14px] leading-[1.5] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
                             />
                           </label>
 
                           <label className="flex flex-col gap-1.5">
-                            <span className="text-[13px] text-[#9A9AA0]">
+                            <span className="text-[13px] text-muted">
                               Примеры диалогов
                             </span>
                             <textarea
@@ -854,12 +854,12 @@ export function MobileCharacterLibrary({
                                   exampleDialogue: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] text-[14px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#6E6E73] resize-none focus:border-[#DB5A42] focus:outline-none"
+                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[14px] leading-[1.5] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
                             />
                           </label>
 
                           <label className="flex flex-col gap-1.5">
-                            <span className="text-[13px] text-[#9A9AA0]">
+                            <span className="text-[13px] text-muted">
                               Post-history инструкции
                             </span>
                             <textarea
@@ -872,7 +872,7 @@ export function MobileCharacterLibrary({
                                   postHistoryInstructions: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-[#2A2A2A] bg-[#0E0E0E] text-[14px] leading-[1.5] text-[#F2F2F2] placeholder:text-[#6E6E73] resize-none focus:border-[#DB5A42] focus:outline-none"
+                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[14px] leading-[1.5] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
                             />
                           </label>
                         </div>
@@ -880,7 +880,7 @@ export function MobileCharacterLibrary({
                     </section>
                   </main>
 
-                  <footer className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] bg-[#0A0A0A]">
+                  <footer className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-hairline bg-canvas">
                     <button
                       type="button"
                       disabled={!canSaveEditor}
@@ -888,8 +888,8 @@ export function MobileCharacterLibrary({
                       className={[
                         "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
                         canSaveEditor
-                          ? "bg-[#DB5A42] active:opacity-90 text-white"
-                          : "bg-[#1C1C1C] text-[#8E8E93]",
+                          ? "bg-accent active:opacity-90 text-on-accent"
+                          : "bg-elevated text-muted",
                       ].join(" ")}
                     >
                       {isBusy ? "Сохранение…" : "Сохранить персонажа"}
@@ -905,9 +905,9 @@ export function MobileCharacterLibrary({
                         type="button"
                         onClick={onClose}
                         aria-label="Назад"
-                        className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+                        className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
                       >
-                        <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+                        <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
                       </button>
                     }
                     center={
@@ -915,7 +915,7 @@ export function MobileCharacterLibrary({
                         <h1 className="text-[20px] leading-[26px] font-semibold truncate">
                           Персонажи
                         </h1>
-                        <span className="text-[13px] text-[#6E6E73] tabular-nums shrink-0">
+                        <span className="text-[13px] text-muted/70 tabular-nums shrink-0">
                           {characters.length}
                         </span>
                       </div>
@@ -926,9 +926,9 @@ export function MobileCharacterLibrary({
                           type="button"
                           disabled={isBusy}
                           onClick={() => importInputRef.current?.click()}
-                          className="h-12 px-3 text-[#F07A62] text-[15px] font-medium inline-flex items-center gap-1.5 active:opacity-75 cursor-pointer shrink-0 disabled:opacity-50"
+                          className="h-12 px-3 text-accent text-[15px] font-medium inline-flex items-center gap-1.5 active:opacity-75 cursor-pointer shrink-0 disabled:opacity-50"
                         >
-                          <Upload className="w-[17px] h-[17px]" strokeWidth={1.9} />
+                          <ImportIcon className="w-[17px] h-[17px]" strokeWidth={1.9} />
                           <span>Импорт</span>
                         </button>
                         <input
@@ -949,8 +949,8 @@ export function MobileCharacterLibrary({
                         className={[
                           "px-4 py-2.5 rounded-[14px] border text-[13.5px] text-center shrink-0",
                           statusMsg.type === "error"
-                            ? "border-[#5A2A22] bg-[#1A100E] text-[#F07A62]"
-                            : "border-[#284631] bg-[#111F16] text-[#8FD6A0]",
+                            ? "border-accent/40 bg-accent-surface text-accent"
+                            : "border-emerald-500/30 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
                         ].join(" ")}
                       >
                         {statusMsg.text}
@@ -958,9 +958,9 @@ export function MobileCharacterLibrary({
                     )}
 
                     {/* Search pill */}
-                    <div className="shrink-0 h-12 px-3.5 rounded-[24px] border border-[#2A2A2A] bg-[#161616] focus-within:border-[#4A4A4A] flex items-center gap-2.5">
-                      <Search
-                        className="w-[18px] h-[18px] text-[#8E8E93] shrink-0"
+                    <div className="shrink-0 h-12 px-3.5 rounded-[24px] border border-hairline bg-elevated focus-within:border-accent flex items-center gap-2.5">
+                      <SearchIcon
+                        className="w-[18px] h-[18px] text-muted shrink-0"
                         strokeWidth={1.9}
                       />
                       <input
@@ -968,16 +968,16 @@ export function MobileCharacterLibrary({
                         placeholder="Поиск по имени, роли или тегам…"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="flex-1 min-w-0 bg-transparent text-[15px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:outline-none"
+                        className="flex-1 min-w-0 bg-transparent text-[15px] text-primary placeholder:text-muted focus:outline-none"
                       />
                       {search && (
                         <button
                           type="button"
                           aria-label="Очистить поиск"
                           onClick={() => setSearch("")}
-                          className="w-8 h-8 flex items-center justify-center text-[#8E8E93] cursor-pointer"
+                          className="w-8 h-8 flex items-center justify-center text-muted cursor-pointer"
                         >
-                          <X className="w-4 h-4" strokeWidth={1.8} />
+                          <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
                         </button>
                       )}
                     </div>
@@ -991,8 +991,8 @@ export function MobileCharacterLibrary({
                           className={[
                             "shrink-0 h-[34px] px-3.5 rounded-[17px] border text-[13px] cursor-pointer",
                             selectedTag === null
-                              ? "border-[#5A2A22] bg-[#1E100E] text-[#F07A62] font-medium"
-                              : "border-[#2A2A2A] bg-[#141414] text-[#B8B8BE]",
+                              ? "border-accent/40 bg-accent-surface text-accent font-medium"
+                              : "border-hairline bg-surface text-secondary",
                           ].join(" ")}
                         >
                           Все
@@ -1009,8 +1009,8 @@ export function MobileCharacterLibrary({
                               className={[
                                 "shrink-0 h-[34px] px-3.5 rounded-[17px] border text-[13px] cursor-pointer",
                                 active
-                                  ? "border-[#5A2A22] bg-[#1E100E] text-[#F07A62] font-medium"
-                                  : "border-[#2A2A2A] bg-[#141414] text-[#B8B8BE]",
+                                  ? "border-accent/40 bg-accent-surface text-accent font-medium"
+                                  : "border-hairline bg-surface text-secondary",
                               ].join(" ")}
                             >
                               {tag}
@@ -1023,10 +1023,10 @@ export function MobileCharacterLibrary({
                     {/* Character cards list */}
                     {filteredCharacters.length === 0 ? (
                       <div className="py-12 text-center space-y-1">
-                        <p className="text-[15px] text-[#F2F2F2]">
+                        <p className="text-[15px] text-primary">
                           Персонажи не найдены
                         </p>
-                        <p className="text-[13px] text-[#9A9AA0]">
+                        <p className="text-[13px] text-muted">
                           Попробуйте другой запрос или создайте нового персонажа.
                         </p>
                       </div>
@@ -1045,11 +1045,11 @@ export function MobileCharacterLibrary({
                     )}
                   </main>
 
-                  <footer className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] bg-[#0A0A0A]">
+                  <footer className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-hairline bg-canvas">
                     <button
                       type="button"
                       onClick={() => openEditor(emptyCharacterDraft())}
-                      className="w-full h-[52px] rounded-[26px] bg-[#DB5A42] active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
+                      className="w-full h-[52px] rounded-[26px] bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
                     >
                       + Создать персонажа
                     </button>
@@ -1076,10 +1076,10 @@ export function MobileCharacterLibrary({
             <button
               type="button"
               onClick={() => void handleStartChat(menuCharacter.id)}
-              className="h-[52px] px-2.5 rounded-[12px] text-[#F2F2F2] text-[16px] flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+              className="h-[52px] px-2.5 rounded-[12px] text-primary text-[16px] flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
-              <MessageSquare
-                className="w-5 h-5 text-[#F07A62]"
+              <NewChatIcon
+                className="w-5 h-5 text-accent"
                 strokeWidth={1.8}
               />
               <span>Начать новый чат</span>
@@ -1088,22 +1088,22 @@ export function MobileCharacterLibrary({
             <button
               type="button"
               onClick={() => openEditor(menuCharacter)}
-              className="h-[52px] px-2.5 rounded-[12px] text-[#F2F2F2] text-[16px] flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+              className="h-[52px] px-2.5 rounded-[12px] text-primary text-[16px] flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
-              <Pencil className="w-5 h-5" strokeWidth={1.8} />
+              <EditIcon className="w-5 h-5" strokeWidth={1.8} />
               <span>Редактировать</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleExportCard(menuCharacter)}
-              className="h-[52px] px-2.5 rounded-[12px] text-[#F2F2F2] text-[16px] flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+              className="h-[52px] px-2.5 rounded-[12px] text-primary text-[16px] flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
-              <Download className="w-5 h-5" strokeWidth={1.8} />
+              <ExportIcon className="w-5 h-5" strokeWidth={1.8} />
               <span>Экспорт карточки (.json)</span>
             </button>
 
-            <div className="h-[1px] my-1 bg-[#242424]" />
+            <div className="h-[1px] my-1 bg-[var(--inspector-divider)]" />
 
             <button
               type="button"
@@ -1112,9 +1112,9 @@ export function MobileCharacterLibrary({
                 setMenuCharacter(null);
                 setConfirmDeleteChar(target);
               }}
-              className="h-[52px] px-2.5 rounded-[12px] text-[#E8635A] text-[16px] flex items-center gap-3.5 active:bg-white/5 cursor-pointer"
+              className="h-[52px] px-2.5 rounded-[12px] text-danger text-[16px] flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
-              <Trash2 className="w-5 h-5" strokeWidth={1.8} />
+              <DeleteIcon className="w-5 h-5" strokeWidth={1.8} />
               <span>Удалить персонажа</span>
             </button>
           </div>
@@ -1131,24 +1131,24 @@ export function MobileCharacterLibrary({
       >
         {confirmDeleteChar && (
           <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-            <h2 className="text-[20px] leading-[26px] font-semibold text-[#F2F2F2]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
               Удалить персонажа?
             </h2>
-            <p className="text-[15px] leading-[22px] text-[#B8B8BE]">
+            <p className="text-[15px] leading-[22px] text-secondary">
               Карточка «{confirmDeleteChar.name}» будет удалена из библиотеки.
               Существующие чаты останутся.
             </p>
             <button
               type="button"
               onClick={() => void handleDeleteConfirm(confirmDeleteChar)}
-              className="h-[52px] rounded-[26px] bg-[#DB5A42] active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
+              className="h-[52px] rounded-[26px] bg-danger active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
             >
               Удалить персонажа
             </button>
             <button
               type="button"
               onClick={() => setConfirmDeleteChar(null)}
-              className="h-[52px] text-[#F2F2F2] text-[16px] cursor-pointer"
+              className="h-[52px] text-primary text-[16px] cursor-pointer"
             >
               Отмена
             </button>

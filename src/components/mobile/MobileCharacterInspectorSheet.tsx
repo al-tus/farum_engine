@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRightIcon, CloseIcon } from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
@@ -116,7 +116,7 @@ export function MobileCharacterInspectorSheet({
             type="button"
             onClick={onOpenLightbox}
             aria-label={`Открыть портрет: ${displayName}`}
-            className="w-[72px] h-[72px] rounded-[20px] overflow-hidden shrink-0 bg-[#2A1512] cursor-pointer"
+            className="w-[72px] h-[72px] rounded-[20px] overflow-hidden shrink-0 bg-accent-subtle cursor-pointer"
           >
             <img
               src={avatarUrl}
@@ -126,17 +126,17 @@ export function MobileCharacterInspectorSheet({
             />
           </button>
         ) : (
-          <span className="w-[72px] h-[72px] rounded-[20px] bg-[#2A1512] text-[#F07A62] text-[24px] font-semibold flex items-center justify-center shrink-0">
+          <span className="w-[72px] h-[72px] rounded-[20px] bg-accent-subtle text-accent text-[24px] font-semibold flex items-center justify-center shrink-0">
             {getInitials(displayName)}
           </span>
         )}
 
         <div className="flex-1 min-w-0 flex flex-col gap-1">
-          <h1 className="text-[22px] leading-[28px] font-semibold text-[#F2F2F2] truncate">
+          <h1 className="text-[22px] leading-[28px] font-semibold text-primary truncate">
             {displayName}
           </h1>
           {tagline && (
-            <p className="text-[14px] leading-[20px] text-[#9A9AA0] line-clamp-2">
+            <p className="text-[14px] leading-[20px] text-muted line-clamp-2">
               {tagline}
             </p>
           )}
@@ -146,9 +146,9 @@ export function MobileCharacterInspectorSheet({
           type="button"
           onClick={onClose}
           aria-label="Закрыть инспектор"
-          className="w-12 h-12 shrink-0 self-start flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+          className="w-12 h-12 shrink-0 self-start flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
         >
-          <X className="w-6 h-6" strokeWidth={1.8} />
+          <CloseIcon className="w-6 h-6" strokeWidth={1.8} />
         </button>
       </header>
 
@@ -158,7 +158,7 @@ export function MobileCharacterInspectorSheet({
           {tags.slice(0, 8).map((tag) => (
             <span
               key={tag}
-              className="px-3 py-1.5 rounded-[14px] bg-[#2A1512] text-[#F07A62] text-[13px] leading-[16px]"
+              className="px-3 py-1.5 rounded-[14px] bg-accent-subtle text-accent text-[13px] leading-[16px]"
             >
               {tag}
             </span>
@@ -167,7 +167,7 @@ export function MobileCharacterInspectorSheet({
       )}
 
       {/* Segmented tabs: Персонаж | Модель */}
-      <div className="shrink-0 mx-5 mt-4 p-1 rounded-[16px] bg-[#1A1A1A] flex gap-1">
+      <div className="shrink-0 mx-5 mt-4 p-1 rounded-[16px] bg-elevated flex gap-1">
         <button
           type="button"
           aria-pressed={tab === "persona"}
@@ -175,8 +175,8 @@ export function MobileCharacterInspectorSheet({
           className={[
             "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
             tab === "persona"
-              ? "bg-[#2E2E2E] text-[#F2F2F2]"
-              : "bg-transparent text-[#9A9AA0]",
+              ? "bg-[var(--seg-pill-bg)] text-primary"
+              : "bg-transparent text-muted",
           ].join(" ")}
         >
           Персонаж
@@ -188,8 +188,8 @@ export function MobileCharacterInspectorSheet({
           className={[
             "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
             tab === "model"
-              ? "bg-[#2E2E2E] text-[#F2F2F2]"
-              : "bg-transparent text-[#9A9AA0]",
+              ? "bg-[var(--seg-pill-bg)] text-primary"
+              : "bg-transparent text-muted",
           ].join(" ")}
         >
           Модель
@@ -202,10 +202,10 @@ export function MobileCharacterInspectorSheet({
           <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-5 pb-4 flex flex-col gap-5">
             {descriptionText && (
               <section className="flex flex-col gap-2">
-                <h2 className="text-[13px] leading-[16px] font-medium text-[#9A9AA0]">
+                <h2 className="text-[13px] leading-[16px] font-medium text-muted">
                   О персонаже
                 </h2>
-                <p className="text-[16px] leading-[24px] text-[#F2F2F2] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <p className="text-[16px] leading-[24px] text-primary whitespace-pre-wrap [overflow-wrap:anywhere]">
                   {descriptionText}
                 </p>
               </section>
@@ -213,36 +213,36 @@ export function MobileCharacterInspectorSheet({
 
             {scenarioText && (
               <section className="flex flex-col gap-2">
-                <h2 className="text-[13px] leading-[16px] font-medium text-[#9A9AA0]">
+                <h2 className="text-[13px] leading-[16px] font-medium text-muted">
                   Сценарий
                 </h2>
-                <p className="text-[16px] leading-[24px] text-[#F2F2F2] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <p className="text-[16px] leading-[24px] text-primary whitespace-pre-wrap [overflow-wrap:anywhere]">
                   {scenarioText}
                 </p>
               </section>
             )}
 
             {!descriptionText && !scenarioText && (
-              <p className="text-[15px] leading-[22px] text-[#9A9AA0]">
+              <p className="text-[15px] leading-[22px] text-muted">
                 Описание и сценарий персонажа пока не заполнены.
               </p>
             )}
 
             {systemPromptText && (
-              <section className="rounded-[16px] bg-[#1A1A1A] flex flex-col overflow-hidden">
+              <section className="rounded-[16px] bg-elevated flex flex-col overflow-hidden">
                 <button
                   type="button"
                   aria-expanded={promptOpen}
                   onClick={() => setPromptOpen((v) => !v)}
-                  className="h-[56px] px-4 flex items-center justify-between text-[16px] text-[#F2F2F2] cursor-pointer"
+                  className="h-[56px] px-4 flex items-center justify-between text-[16px] text-primary cursor-pointer"
                 >
                   <span>Системный промпт</span>
-                  <span className="text-[13px] text-[#F07A62]">
+                  <span className="text-[13px] text-accent">
                     {promptOpen ? "Скрыть" : "Показать"}
                   </span>
                 </button>
                 {promptOpen && (
-                  <p className="px-4 pb-4 text-[14px] leading-[22px] text-[#B8B8BE] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <p className="px-4 pb-4 text-[14px] leading-[22px] text-secondary whitespace-pre-wrap [overflow-wrap:anywhere]">
                     {systemPromptText}
                   </p>
                 )}
@@ -251,7 +251,7 @@ export function MobileCharacterInspectorSheet({
           </div>
 
           {activeCharacter && onEditCharacter && (
-            <div className="shrink-0 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#222222]">
+            <div className="shrink-0 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-hairline">
               <button
                 type="button"
                 onClick={() => {
@@ -259,7 +259,7 @@ export function MobileCharacterInspectorSheet({
                   onClose();
                   onEditCharacter(charId);
                 }}
-                className="w-full h-[52px] rounded-[26px] bg-[#DB5A42] active:opacity-90 text-white text-[16px] font-semibold cursor-pointer"
+                className="w-full h-[52px] rounded-[26px] bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
               >
                 Редактировать персонажа
               </button>
@@ -280,32 +280,32 @@ export function MobileCharacterInspectorSheet({
                   onOpenGenerationSettings();
                 }
               }}
-              className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[16px] bg-[#1A1A1A] active:bg-[#222222] text-[#F2F2F2] flex items-center justify-between gap-3 text-left cursor-pointer"
+              className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[16px] bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary flex items-center justify-between gap-3 text-left cursor-pointer"
             >
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className="text-[16px] leading-[22px] font-medium truncate">
                   {modelTitle}
                 </span>
-                <span className="text-[13px] leading-[16px] text-[#9A9AA0] truncate">
+                <span className="text-[13px] leading-[16px] text-muted truncate">
                   {providerTitle}
                 </span>
               </span>
-              <ChevronRight
-                className="w-5 h-5 text-[#9A9AA0] shrink-0"
+              <ChevronRightIcon
+                className="w-5 h-5 text-muted shrink-0"
                 strokeWidth={1.8}
               />
             </button>
 
             {/* Temperature slider card */}
-            <div className="p-4 rounded-[16px] bg-[#1A1A1A] flex flex-col gap-1">
+            <div className="p-4 rounded-[16px] bg-elevated flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="mobile-inspector-temp"
-                  className="text-[16px] font-medium text-[#F2F2F2]"
+                  className="text-[16px] font-medium text-primary"
                 >
                   Разнообразие ответов
                 </label>
-                <span className="px-2.5 py-0.5 rounded-[10px] bg-[#2A1512] text-[#F07A62] text-[14px] font-medium tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-[10px] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
                   {tempText}
                 </span>
               </div>
@@ -329,25 +329,25 @@ export function MobileCharacterInspectorSheet({
                   }));
                 }}
               />
-              <div className="flex justify-between text-[12px] text-[#9A9AA0] -mt-1">
+              <div className="flex justify-between text-[12px] text-muted -mt-1">
                 <span>Точнее</span>
                 <span>Смелее</span>
               </div>
               {tempValue === 0 && (
-                <p className="mt-2 text-[13px] leading-[18px] text-[#B8B8BE]">
+                <p className="mt-2 text-[13px] leading-[18px] text-secondary">
                   При нуле повторная генерация почти не меняет ответ.
                 </p>
               )}
             </div>
 
             {/* Context & card token metrics */}
-            <div className="px-4 py-1 rounded-[16px] bg-[#1A1A1A] flex flex-col">
-              <div className="py-3.5 flex flex-col gap-2 border-b border-[#2A2A2A]">
+            <div className="px-4 py-1 rounded-[16px] bg-elevated flex flex-col">
+              <div className="py-3.5 flex flex-col gap-2 border-b border-hairline">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-[15px] text-[#F2F2F2]">
+                  <span className="text-[15px] text-primary">
                     Память (контекст)
                   </span>
-                  <span className="text-[14px] text-[#9A9AA0] tabular-nums">
+                  <span className="text-[14px] text-muted tabular-nums">
                     {contextPreview
                       ? `${contextPreview.totalEstimatedTokens.toLocaleString("ru-RU")} / ${contextPreview.contextLimit.toLocaleString("ru-RU")}`
                       : formatRussianTokens(settings.generation.contextLength)}
@@ -372,24 +372,24 @@ export function MobileCharacterInspectorSheet({
                 )}
               </div>
               <div className="min-h-[54px] flex items-center justify-between gap-3">
-                <span className="text-[15px] text-[#F2F2F2]">
+                <span className="text-[15px] text-primary">
                   Карточка персонажа
                 </span>
-                <span className="text-[15px] text-[#9A9AA0]">
+                <span className="text-[15px] text-muted">
                   ~{formatRussianTokens(cardTokens)}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="shrink-0 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#222222]">
+          <div className="shrink-0 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-hairline">
             <button
               type="button"
               onClick={() => {
                 onClose();
                 onOpenGenerationSettings();
               }}
-              className="w-full h-[52px] rounded-[26px] border border-[#2A2A2A] bg-[#1A1A1A] active:bg-[#222222] text-[#F2F2F2] text-[16px] font-medium cursor-pointer"
+              className="w-full h-[52px] rounded-[26px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[16px] font-medium cursor-pointer"
             >
               Все параметры генерации
             </button>

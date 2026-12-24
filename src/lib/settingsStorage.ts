@@ -1,5 +1,6 @@
 import type {
   ApiProfile,
+  AppearanceSettings,
   AppSettings,
   ArchivistSettings,
   ArchivistTriggerMode,
@@ -15,6 +16,13 @@ import type {
   TtsProvider,
   TtsSettings,
 } from "../types";
+import {
+  DEFAULT_CUSTOM_THEME,
+  DEFAULT_THEME_PRESET,
+  getThemePreset,
+  isThemeSelectionId,
+  normalizeHex,
+} from "./themes";
 import {
   isTauriRuntime,
   loadSettingsIpc,
@@ -92,6 +100,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     musicVolume: 25,
   },
   appearance: {
+    themePreset: DEFAULT_THEME_PRESET,
+    customTheme: { ...DEFAULT_CUSTOM_THEME },
     readingFontSize: 15,
     readingLineHeight: 1.65,
     readingMaxWidth: 720,
@@ -509,6 +519,76 @@ function mergeTts(rawTts: unknown): TtsSettings {
   };
 }
 
+function mergeAppearance(rawAppearance: unknown): AppearanceSettings {
+  const def = DEFAULT_SETTINGS.appearance;
+  if (
+    !rawAppearance ||
+    typeof rawAppearance !== "object" ||
+    Array.isArray(rawAppearance)
+  ) {
+    return {
+      ...def,
+      customTheme: { ...def.customTheme },
+    };
+  }
+
+  const obj = rawAppearance as Record<string, unknown>;
+  const themePreset = isThemeSelectionId(obj.themePreset)
+    ? obj.themePreset
+    : def.themePreset;
+  const presetFallback =
+    themePreset === "custom"
+      ? DEFAULT_CUSTOM_THEME
+      : getThemePreset(themePreset).colors;
+  const rawCustom =
+    obj.customTheme &&
+    typeof obj.customTheme === "object" &&
+    !Array.isArray(obj.customTheme)
+      ? (obj.customTheme as Record<string, unknown>)
+      : null;
+
+  return {
+    themePreset,
+    customTheme: {
+      background:
+        normalizeHex(
+          typeof rawCustom?.background === "string" ? rawCustom.background : ""
+        ) ?? presetFallback.background,
+      foreground:
+        normalizeHex(
+          typeof rawCustom?.foreground === "string" ? rawCustom.foreground : ""
+        ) ?? presetFallback.foreground,
+      accent:
+        normalizeHex(
+          typeof rawCustom?.accent === "string" ? rawCustom.accent : ""
+        ) ?? presetFallback.accent,
+    },
+    readingFontSize:
+      typeof obj.readingFontSize === "number" &&
+      Number.isFinite(obj.readingFontSize)
+        ? obj.readingFontSize
+        : def.readingFontSize,
+    readingLineHeight:
+      typeof obj.readingLineHeight === "number" &&
+      Number.isFinite(obj.readingLineHeight)
+        ? obj.readingLineHeight
+        : def.readingLineHeight,
+    readingMaxWidth:
+      typeof obj.readingMaxWidth === "number" &&
+      Number.isFinite(obj.readingMaxWidth)
+        ? obj.readingMaxWidth
+        : def.readingMaxWidth,
+    showTimestamps:
+      typeof obj.showTimestamps === "boolean"
+        ? obj.showTimestamps
+        : def.showTimestamps,
+    showTokenCount:
+      typeof obj.showTokenCount === "boolean"
+        ? obj.showTokenCount
+        : def.showTokenCount,
+  };
+}
+
 export function mergeSettings(raw: Partial<AppSettings>): AppSettings {
   const profiles =
     Array.isArray(raw.connections?.profiles) &&
@@ -525,7 +605,7 @@ export function mergeSettings(raw: Partial<AppSettings>): AppSettings {
   return {
     version: 2,
     general: mergeGeneral(raw.general),
-    appearance: { ...DEFAULT_SETTINGS.appearance, ...raw.appearance },
+    appearance: mergeAppearance(raw.appearance),
     connections: {
       activeProfileId,
       profiles,

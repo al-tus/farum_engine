@@ -1,19 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Pencil,
-  SlidersHorizontal,
-  Sparkles,
-  UserRound,
-  X,
-} from "lucide-react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { useBackHandler } from "../../lib/backHandler";
 import { estimateTokens, getInitials } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
@@ -26,8 +17,11 @@ import {
 import type { CodexEntryType } from "../../types";
 import { InspectorGmConsole, type GmInspectorTab } from "../gm";
 import {
+  InspectorContextXRay,
   InspectorGenerationFooter,
   InspectorSectionHeader,
+  InspectorTabs,
+  type InspectorTabItem,
 } from "../inspector";
 import {
   MobileCharacterInspectorSheet,
@@ -36,7 +30,19 @@ import {
 } from "../mobile";
 import { PersonaAvatarCircle } from "../personas/PersonaAvatar";
 import { InspectorStoryConsole, type StoryInspectorTab } from "../story";
-import { SplitMaximizeIcon, TextArea } from "../ui";
+import {
+  AiImportIcon,
+  CharacterIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  ContextIcon,
+  EditIcon,
+  OpenCardIcon,
+  SplitMaximizeIcon,
+  TextArea,
+} from "../ui";
 
 function formatCompactTokens(n: number): string {
   if (n >= 1000) {
@@ -48,10 +54,19 @@ function formatCompactTokens(n: number): string {
   return String(n);
 }
 
+export type DialogInspectorTab = "character" | "xray";
+
+const DIALOG_TABS: InspectorTabItem<DialogInspectorTab>[] = [
+  { id: "character", label: "Персонаж" },
+  { id: "xray", label: "Контекст" },
+];
+
 interface InspectorDrawerProps {
   isOpen: boolean;
   isCompact?: boolean;
   onClose?: () => void;
+  activeDialogTab?: DialogInspectorTab;
+  onChangeDialogTab?: (tab: DialogInspectorTab) => void;
   activeGmTab?: GmInspectorTab;
   onChangeGmTab?: (tab: GmInspectorTab) => void;
   activeStoryTab?: StoryInspectorTab;
@@ -73,6 +88,8 @@ export function InspectorDrawer({
   isOpen,
   isCompact = false,
   onClose,
+  activeDialogTab,
+  onChangeDialogTab,
   activeGmTab = "scene",
   onChangeGmTab,
   activeStoryTab = "style",
@@ -94,6 +111,8 @@ export function InspectorDrawer({
     activePersonaName,
     messages,
     contextPreview,
+    isLoadingPreview,
+    refreshContextPreview,
     saveCharacter,
     setChatPersona,
   } = useChat();
@@ -108,6 +127,20 @@ export function InspectorDrawer({
   const isStoryMode = activeChat?.mode === "story";
   const isWideConsole = isGmMode || isStoryMode;
 
+  // 1-on-1 Inspector tab (controlled if activeDialogTab is supplied)
+  const [internalDialogTab, setInternalDialogTab] =
+    useState<DialogInspectorTab>("character");
+  const isDialogTabControlled = activeDialogTab !== undefined;
+  const effectiveDialogTab = isDialogTabControlled
+    ? activeDialogTab
+    : internalDialogTab;
+  const handleChangeDialogTab = (tab: DialogInspectorTab) => {
+    if (!isDialogTabControlled) {
+      setInternalDialogTab(tab);
+    }
+    onChangeDialogTab?.(tab);
+  };
+
   // Standard character editing state
   const [isEditing, setIsEditing] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState("");
@@ -115,6 +148,8 @@ export function InspectorDrawer({
   const [systemPromptDraft, setSystemPromptDraft] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const saveSuccessTimerRef = useRef<number | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [areTagsExpanded, setAreTagsExpanded] = useState(false);
   const [tagAnimCycle, setTagAnimCycle] = useState(0);
@@ -126,6 +161,8 @@ export function InspectorDrawer({
   const headerTextRef = useRef<HTMLDivElement>(null);
   const measureContainerRef = useRef<HTMLDivElement>(null);
   const tagSlotContainerRef = useRef<HTMLDivElement>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const lightboxCloseBtnRef = useRef<HTMLButtonElement>(null);
 
   const characterTags = useMemo(
     () => activeCharacter?.tags ?? [],
@@ -143,8 +180,21 @@ export function InspectorDrawer({
   const avatarUrl = useAvatarUrl(activeCharacter?.avatarPath);
 
   useEffect(() => {
+    return () => {
+      if (saveSuccessTimerRef.current !== null) {
+        window.clearTimeout(saveSuccessTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     setIsEditing(false);
     setSaveError(null);
+    setSaveSuccess(false);
+    if (saveSuccessTimerRef.current !== null) {
+      window.clearTimeout(saveSuccessTimerRef.current);
+      saveSuccessTimerRef.current = null;
+    }
     setAreTagsExpanded(false);
     setIsLightboxOpen(false);
     setIsPersonaPickerOpen(false);
@@ -159,7 +209,7 @@ export function InspectorDrawer({
   }, [isOpen, activeCharacter?.id]);
 
   useLayoutEffect(() => {
-    if (!isOpen || isWideConsole || !activeCharacter) return;
+    if (!isOpen || isWideConsole || effectiveDialogTab !== "character" || !activeCharacter) return;
 
     const tags = activeCharacter.tags;
     if (tags.length === 0) {
@@ -264,6 +314,7 @@ export function InspectorDrawer({
   }, [
     isOpen,
     isWideConsole,
+    effectiveDialogTab,
     activeCharacter,
     activeCharacter?.id,
     activeCharacter?.name,
@@ -271,6 +322,10 @@ export function InspectorDrawer({
     characterTags,
     avatarUrl,
   ]);
+
+  useDialogFocusTrap(isLightboxOpen, lightboxRef, {
+    initialFocusRef: lightboxCloseBtnRef,
+  });
 
   useBackHandler(isLightboxOpen, () => setIsLightboxOpen(false), 100);
 
@@ -283,13 +338,18 @@ export function InspectorDrawer({
         setIsLightboxOpen(false);
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [isLightboxOpen]);
 
   const startEditing = () => {
     if (!activeCharacter) return;
     setSaveError(null);
+    setSaveSuccess(false);
+    if (saveSuccessTimerRef.current !== null) {
+      window.clearTimeout(saveSuccessTimerRef.current);
+      saveSuccessTimerRef.current = null;
+    }
     setDescriptionDraft(activeCharacter.description);
     setScenarioDraft(activeCharacter.scenario);
     setSystemPromptDraft(activeCharacter.systemPrompt);
@@ -299,6 +359,11 @@ export function InspectorDrawer({
   const handleSaveCharacter = async () => {
     if (!activeCharacter) return;
     setSaveError(null);
+    setSaveSuccess(false);
+    if (saveSuccessTimerRef.current !== null) {
+      window.clearTimeout(saveSuccessTimerRef.current);
+      saveSuccessTimerRef.current = null;
+    }
     setIsSaving(true);
     try {
       await saveCharacter({
@@ -308,9 +373,20 @@ export function InspectorDrawer({
         systemPrompt: systemPromptDraft,
       });
       setIsEditing(false);
+      setSaveSuccess(true);
+      saveSuccessTimerRef.current = window.setTimeout(() => {
+        setSaveSuccess(false);
+        saveSuccessTimerRef.current = null;
+      }, 2500);
     } catch (err) {
       console.error("Failed to save character:", err);
-      setSaveError("Не удалось сохранить изменения");
+      const message =
+        err instanceof Error && err.message.trim()
+          ? err.message.trim()
+          : typeof err === "string" && err.trim()
+            ? err.trim()
+            : "Не удалось сохранить изменения";
+      setSaveError(message);
     } finally {
       setIsSaving(false);
     }
@@ -336,25 +412,53 @@ export function InspectorDrawer({
     />
   ) : (
     <div className="w-full h-full flex flex-col bg-recessed overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
+      <InspectorTabs
+        tabs={DIALOG_TABS}
+        activeTab={effectiveDialogTab}
+        onChangeTab={handleChangeDialogTab}
+        ariaLabel="Разделы инспектора персонажа"
+        idPrefix="dialog-inspector"
+        layoutId="dialog-inspector-tab-pill"
+      />
+
+      <div
+        role="tabpanel"
+        id={`dialog-inspector-panel-${effectiveDialogTab}`}
+        aria-labelledby={`dialog-inspector-tab-${effectiveDialogTab}`}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col"
+      >
+        {effectiveDialogTab === "character" ? (
+          <>
                   {/* Character summary */}
                   <section className="px-3.5 py-3 border-b border-hairline space-y-3 min-w-0">
                     <InspectorSectionHeader
                       icon={
-                        <UserRound className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <CharacterIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       }
                       title="Персонаж"
                       action={
                         activeCharacter && !isEditing ? (
-                          <button
-                            type="button"
-                            onClick={startEditing}
-                            aria-label="Редактировать персонажа"
-                            title="Быстрое редактирование"
-                            className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
-                          >
-                            <Pencil className="w-3 h-3" strokeWidth={1.6} />
-                          </button>
+                          <>
+                            {saveSuccess && (
+                              <span
+                                role="status"
+                                aria-live="polite"
+                                className="text-[11px] font-medium text-accent inline-flex items-center gap-1"
+                              >
+                                <CheckIcon className="w-3 h-3" strokeWidth={2} />
+                                <span>Сохранено</span>
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={startEditing}
+                              aria-label="Редактировать персонажа"
+                              title="Быстрое редактирование"
+                              className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                            >
+                              <EditIcon className="w-3 h-3" strokeWidth={1.6} />
+                            </button>
+                          </>
                         ) : undefined
                       }
                     />
@@ -371,7 +475,7 @@ export function InspectorDrawer({
                             {activeCharacter.tags.map((tag, idx) => (
                               <span
                                 key={`measure-${idx}`}
-                                className="inline-flex items-center max-w-full text-[11px] px-2 py-0.5 rounded-[var(--radius-sm)] border font-medium leading-tight whitespace-nowrap"
+                                className="inline-flex items-center max-w-full px-2 py-0.5 rounded-[5px] text-[11px] font-medium border leading-tight whitespace-nowrap"
                               >
                                 <span>{tag}</span>
                               </span>
@@ -405,7 +509,7 @@ export function InspectorDrawer({
                                     aria-hidden="true"
                                     className="absolute inset-0 bg-black/45 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-center justify-center"
                                   >
-                                    <SplitMaximizeIcon />
+                                    <SplitMaximizeIcon className="text-white overflow-visible" />
                                   </span>
                                 </button>
                               ) : (
@@ -444,7 +548,7 @@ export function InspectorDrawer({
                                         style={{
                                           animationDelay: `${Math.min(orderIdx, 10) * 35}ms`,
                                         }}
-                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-surface text-accent border border-accent/30 font-medium leading-tight"
+                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary leading-tight"
                                       >
                                         <span className="truncate">{tag}</span>
                                       </span>
@@ -490,7 +594,7 @@ export function InspectorDrawer({
                                         style={{
                                           animationDelay: `${Math.min(animIdx, 10) * 35}ms`,
                                         }}
-                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] text-[11px] px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-surface text-accent border border-accent/30 font-medium leading-tight"
+                                        className="animate-tag-spring inline-flex items-center max-w-full min-w-0 [overflow-wrap:anywhere] px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary leading-tight"
                                       >
                                         <span className="truncate">{tag}</span>
                                       </span>
@@ -504,7 +608,7 @@ export function InspectorDrawer({
                                         animationDelay: `${Math.min(tagLayout.sideIndices.length + displayedBottomIndices.length, 10) * 35}ms`,
                                       }}
                                       title="Показать все теги"
-                                      className="animate-tag-spring inline-flex items-center max-w-full min-w-0 text-[11px] px-2 py-0.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 text-[var(--text-secondary)] hover:text-primary border border-hairline leading-tight transition-colors duration-150 cursor-pointer"
+                                      className="animate-tag-spring inline-flex items-center max-w-full min-w-0 px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-elevated hover:bg-surface text-secondary hover:text-primary border border-hairline leading-tight transition-colors duration-150 cursor-pointer"
                                     >
                                       <span>+{hiddenCount}</span>
                                     </button>
@@ -559,7 +663,7 @@ export function InspectorDrawer({
                             {saveError && (
                               <div
                                 role="alert"
-                                className="text-[11px] text-danger text-right"
+                                className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-2.5 py-2 text-[11.5px] leading-snug text-danger [overflow-wrap:anywhere]"
                               >
                                 {saveError}
                               </div>
@@ -574,7 +678,7 @@ export function InspectorDrawer({
                                 }}
                                 className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
                               >
-                                <X className="w-3 h-3" strokeWidth={1.6} />
+                                <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                                 <span>Отмена</span>
                               </button>
                               <button
@@ -583,7 +687,7 @@ export function InspectorDrawer({
                                 onClick={() => void handleSaveCharacter()}
                                 className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                               >
-                                <Check className="w-3 h-3" strokeWidth={1.8} />
+                                <CheckIcon className="w-3 h-3" strokeWidth={1.8} />
                                 <span>Сохранить</span>
                               </button>
                             </div>
@@ -702,6 +806,24 @@ export function InspectorDrawer({
                                     </p>
                                   </div>
                                 )}
+
+                                {onEditCharacter && (
+                                  <div className="pt-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onEditCharacter(activeCharacter.id)
+                                      }
+                                      className="w-full h-8 px-3 rounded-[var(--radius-sm)] bg-surface border border-hairline hover:border-accent/40 hover:bg-[var(--inspector-surface-hover)] text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                                    >
+                                      <OpenCardIcon
+                                        className="w-3.5 h-3.5 text-muted"
+                                        strokeWidth={1.6}
+                                      />
+                                      <span>Полная карточка</span>
+                                    </button>
+                                  </div>
+                                )}
                               </>
                             );
                           })()
@@ -753,7 +875,7 @@ export function InspectorDrawer({
                               </div>
                             </div>
                           </div>
-                          <ChevronDown
+                          <ChevronDownIcon
                             className={[
                               "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
                               isPersonaPickerOpen ? "rotate-180 text-accent" : "",
@@ -809,7 +931,7 @@ export function InspectorDrawer({
                                         )}
                                       </div>
                                       {isSelected && (
-                                        <Check
+                                        <CheckIcon
                                           className="w-3.5 h-3.5 text-accent shrink-0"
                                           strokeWidth={2}
                                         />
@@ -848,7 +970,7 @@ export function InspectorDrawer({
                             className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
                           >
                             <span className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--inspector-ink)] min-w-0">
-                              <ChevronRight
+                              <ChevronRightIcon
                                 className={[
                                   "w-3.5 h-3.5 shrink-0 transition-transform duration-150",
                                   isSystemPromptOpen
@@ -857,7 +979,7 @@ export function InspectorDrawer({
                                 ].join(" ")}
                                 strokeWidth={1.7}
                               />
-                              <Sparkles
+                              <AiImportIcon
                                 className="w-3.5 h-3.5 shrink-0 text-[var(--inspector-ink-muted)]"
                                 strokeWidth={1.6}
                               />
@@ -932,12 +1054,21 @@ export function InspectorDrawer({
                       <section className="px-3.5 py-3 space-y-2.5">
                         <InspectorSectionHeader
                           icon={
-                            <SlidersHorizontal
+                            <ContextIcon
                               className="w-3.5 h-3.5"
                               strokeWidth={1.6}
                             />
                           }
-                          title="Контекст и параметры"
+                          title="Контекст"
+                          action={
+                            <button
+                              type="button"
+                              onClick={() => handleChangeDialogTab("xray")}
+                              className="text-[11px] font-medium text-accent hover:text-accent-hover transition-colors cursor-pointer"
+                            >
+                              Подробнее
+                            </button>
+                          }
                         />
 
                         <div
@@ -986,32 +1117,18 @@ export function InspectorDrawer({
                             />
                           </div>
                         </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="rounded-[var(--radius-md)] bg-surface border border-hairline px-3 py-2">
-                            <div className="text-[11px] text-muted">
-                              Температура
-                            </div>
-                            <div className="text-[13.5px] font-mono text-primary mt-0.5 tabular-nums">
-                              {generation.temperature.enabled
-                                ? generation.temperature.value.toFixed(2)
-                                : "Выкл"}
-                            </div>
-                          </div>
-                          <div className="rounded-[var(--radius-md)] bg-surface border border-hairline px-3 py-2">
-                            <div className="text-[11px] text-muted">
-                              Макс. токенов
-                            </div>
-                            <div className="text-[13.5px] font-mono text-primary mt-0.5 tabular-nums">
-                              {generation.max_tokens.enabled
-                                ? generation.max_tokens.value
-                                : "Авто"}
-                            </div>
-                          </div>
-                        </div>
                       </section>
                     );
                   })()}
+          </>
+        ) : (
+          <InspectorContextXRay
+            contextPreview={contextPreview}
+            fallbackContextLimit={generation.contextLength}
+            isLoading={isLoadingPreview}
+            onRefresh={() => void refreshContextPreview()}
+          />
+        )}
       </div>
       <InspectorGenerationFooter
         modelId={activeProfile?.modelId}
@@ -1096,6 +1213,8 @@ export function InspectorDrawer({
         <AnimatePresence>
           {isLightboxOpen && avatarUrl && activeCharacter && (
             <motion.div
+              ref={lightboxRef}
+              tabIndex={-1}
               key="character-avatar-lightbox"
               role="dialog"
               aria-modal="true"
@@ -1105,9 +1224,10 @@ export function InspectorDrawer({
               exit={{ opacity: 0 }}
               transition={FADE_CRISP}
               onClick={() => setIsLightboxOpen(false)}
-              className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-6"
+              className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-6 focus:outline-none"
             >
               <button
+                ref={lightboxCloseBtnRef}
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1116,7 +1236,7 @@ export function InspectorDrawer({
                 aria-label="Закрыть изображение"
                 className="fixed top-4 right-4 w-9 h-9 rounded-[var(--radius-sm)] bg-elevated/90 border border-hairline text-muted hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
               >
-                <X className="w-4 h-4" strokeWidth={1.6} />
+                <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
               </button>
 
               <motion.img

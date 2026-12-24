@@ -5,7 +5,7 @@ import {
   type InputHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { HideIcon, ShowIcon } from "./Icons";
 import { estimateTokens } from "../../lib/format";
 
 type TextInputProps = InputHTMLAttributes<HTMLInputElement>;
@@ -15,7 +15,7 @@ export function TextInput({ className = "", ...props }: TextInputProps) {
     <input
       {...props}
       className={[
-        "w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] text-[13px] text-primary placeholder:text-muted focus:outline-none transition-[border-color,background-color] duration-150",
+        "w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] text-[13px] text-primary placeholder:text-muted focus:outline-none transition-[border-color,background-color] duration-150",
         className,
       ].join(" ")}
     />
@@ -33,7 +33,7 @@ export function SecretInput({ className = "", ...props }: SecretInputProps) {
         {...props}
         type={isVisible ? "text" : "password"}
         className={[
-          "w-full h-8 pl-2.5 pr-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] font-mono text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-[border-color,background-color] duration-150",
+          "w-full h-8 pl-2.5 pr-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] font-mono text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-[border-color,background-color] duration-150",
           className,
         ].join(" ")}
       />
@@ -45,9 +45,9 @@ export function SecretInput({ className = "", ...props }: SecretInputProps) {
         className="absolute right-1.5 w-6 h-6 rounded-[4px] flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
       >
         {isVisible ? (
-          <EyeOff className="w-3.5 h-3.5" strokeWidth={1.6} />
+          <HideIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
         ) : (
-          <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
+          <ShowIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
         )}
       </button>
     </div>
@@ -125,7 +125,7 @@ export function TextArea({
             : props.style
         }
         className={[
-          "w-full rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-white/15 focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] px-3 py-2 leading-[1.55] text-primary placeholder:text-muted focus:outline-none",
+          "w-full rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-[var(--inspector-input-focus-bg)] px-3 py-2 leading-[1.55] text-primary placeholder:text-muted focus:outline-none",
           hasCustomTextSize ? "" : "text-[13px]",
           autoGrow
             ? "resize-none transition-[height,border-color,background-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]"

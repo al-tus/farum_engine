@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Loader2,
-  RefreshCw,
-} from "lucide-react";
+  ArrowLeftIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  HideIcon,
+  LoaderIcon,
+  RefreshIcon,
+  ShowIcon,
+} from "../ui/Icons";
 import { useSettings } from "../../context/SettingsContext";
 import { readTextFromClipboard } from "../../lib/clipboard";
 import { isTauriRuntime, testConnection } from "../../lib/tauriApi";
@@ -151,16 +151,16 @@ export function MobileConnectionsListScreen({
   };
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -171,7 +171,7 @@ export function MobileConnectionsListScreen({
       />
 
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
-        <p className="px-1 text-[15px] leading-[22px] text-[#B8B8BE]">
+        <p className="px-1 text-[15px] leading-[22px] text-secondary">
           Выберите, кто будет отвечать за ваших персонажей.
         </p>
 
@@ -180,21 +180,21 @@ export function MobileConnectionsListScreen({
           <button
             type="button"
             onClick={() => onEditProfile(activeProfile.id)}
-            className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[20px] border border-[#DB5A42] bg-[#1A100E] text-[#F2F2F2] text-left flex items-center gap-3 active:opacity-90 cursor-pointer"
+            className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[20px] border border-accent bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer"
           >
             <span className="flex-1 min-w-0 flex flex-col gap-1">
               <span className="text-[16px] leading-[20px] font-semibold truncate">
                 {activeProfile.name}
               </span>
-              <span className="text-[14px] leading-[20px] text-[#B8B8BE] truncate">
+              <span className="text-[14px] leading-[20px] text-secondary truncate">
                 {activeProfile.modelId.trim() || "Модель не выбрана"}
               </span>
             </span>
-            <span className="text-[13px] font-medium text-[#F07A62] shrink-0">
+            <span className="text-[13px] font-medium text-accent shrink-0">
               Выбрано
             </span>
-            <Check
-              className="w-5 h-5 text-[#F07A62] shrink-0"
+            <CheckIcon
+              className="w-5 h-5 text-accent shrink-0"
               strokeWidth={2.2}
             />
           </button>
@@ -203,10 +203,10 @@ export function MobileConnectionsListScreen({
         {/* Other saved profiles + quick provider presets */}
         {(otherProfiles.length > 0 || availableTemplates.length > 0) && (
           <section className="min-w-0 flex flex-col gap-2">
-            <h2 className="px-1 text-[14px] leading-[20px] font-medium text-[#9A9AA0]">
+            <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
               Другие подключения
             </h2>
-            <div className="w-full min-w-0 rounded-[20px] bg-[#141414] flex flex-col overflow-hidden divide-y divide-[#1F1F1F]">
+            <div className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden divide-y divide-[var(--inspector-divider)]">
               {otherProfiles.map((profile) => {
                 const tpl = findTemplateForProfile(profile);
                 return (
@@ -214,20 +214,20 @@ export function MobileConnectionsListScreen({
                     key={profile.id}
                     type="button"
                     onClick={() => onEditProfile(profile.id)}
-                    className="w-full min-w-0 min-h-[68px] px-4 py-3 text-[#F2F2F2] text-left flex items-center gap-3 active:bg-white/5 cursor-pointer"
+                    className="w-full min-w-0 min-h-[68px] px-4 py-3 text-primary text-left flex items-center gap-3 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
                     <span className="flex-1 min-w-0 flex flex-col gap-1">
                       <span className="text-[16px] leading-[20px] truncate">
                         {profile.name}
                       </span>
-                      <span className="text-[13px] leading-[16px] text-[#9A9AA0] truncate">
+                      <span className="text-[13px] leading-[16px] text-muted truncate">
                         {profile.modelId.trim() ||
                           tpl?.subtitle ||
                           profile.baseUrl}
                       </span>
                     </span>
-                    <ChevronRight
-                      className="w-[18px] h-[18px] text-[#8E8E93] shrink-0"
+                    <ChevronRightIcon
+                      className="w-[18px] h-[18px] text-muted shrink-0"
                       strokeWidth={1.8}
                     />
                   </button>
@@ -239,18 +239,18 @@ export function MobileConnectionsListScreen({
                   key={tpl.id}
                   type="button"
                   onClick={() => handleCreateFromTemplate(tpl)}
-                  className="w-full min-w-0 min-h-[68px] px-4 py-3 text-[#F2F2F2] text-left flex items-center gap-3 active:bg-white/5 cursor-pointer"
+                  className="w-full min-w-0 min-h-[68px] px-4 py-3 text-primary text-left flex items-center gap-3 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                 >
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
                     <span className="text-[16px] leading-[20px] truncate">
                       {tpl.name}
                     </span>
-                    <span className="text-[13px] leading-[16px] text-[#9A9AA0] truncate">
+                    <span className="text-[13px] leading-[16px] text-muted truncate">
                       {tpl.subtitle}
                     </span>
                   </span>
-                  <ChevronRight
-                    className="w-[18px] h-[18px] text-[#8E8E93] shrink-0"
+                  <ChevronRightIcon
+                    className="w-[18px] h-[18px] text-muted shrink-0"
                     strokeWidth={1.8}
                   />
                 </button>
@@ -262,7 +262,7 @@ export function MobileConnectionsListScreen({
         <button
           type="button"
           onClick={handleAddCustomProfile}
-          className="h-[52px] rounded-[26px] border border-[#2A2A2A] bg-[#141414] active:bg-[#1E1E1E] text-[#F2F2F2] text-[16px] font-medium cursor-pointer shrink-0"
+          className="h-[52px] rounded-[26px] border border-hairline bg-surface active:bg-[var(--inspector-surface-hover)] text-primary text-[16px] font-medium cursor-pointer shrink-0"
         >
           + Добавить подключение
         </button>
@@ -443,16 +443,16 @@ export function MobileConnectionEditScreen({
     (Boolean(profile.apiKey.trim()) || isLocalHost);
 
   return (
-    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-[#0A0A0A] text-[#F2F2F2]">
+    <div className="w-full min-w-0 flex-1 min-h-0 flex flex-col overflow-x-hidden bg-canvas text-primary">
       <MobileHeader
         left={
           <button
             type="button"
             onClick={onBack}
             aria-label="Назад"
-            className="w-12 h-12 shrink-0 flex items-center justify-center text-[#F2F2F2] active:opacity-70 cursor-pointer"
+            className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
           >
-            <ArrowLeft className="w-6 h-6" strokeWidth={1.8} />
+            <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
           </button>
         }
         center={
@@ -467,11 +467,11 @@ export function MobileConnectionEditScreen({
         <section className="flex flex-col gap-2">
           <label
             htmlFor="mobile-conn-api-key"
-            className="px-1 text-[16px] leading-[22px] font-semibold text-[#F2F2F2]"
+            className="px-1 text-[16px] leading-[22px] font-semibold text-primary"
           >
             Ключ доступа (API)
           </label>
-          <div className="h-[56px] pl-4 pr-1 rounded-[16px] border border-[#2A2A2A] bg-[#161616] focus-within:border-[#4A4A4A] flex items-center gap-1">
+          <div className="h-[56px] pl-4 pr-1 rounded-[16px] border border-hairline bg-elevated focus-within:border-accent flex items-center gap-1">
             <input
               id="mobile-conn-api-key"
               type={showKey ? "text" : "password"}
@@ -481,13 +481,13 @@ export function MobileConnectionEditScreen({
                 isLocalHost ? "Необязательно для локального сервера" : "Вставьте ключ"
               }
               autoComplete="off"
-              className="flex-1 min-w-0 h-[52px] bg-transparent border-0 text-[16px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:outline-none"
+              className="flex-1 min-w-0 h-[52px] bg-transparent border-0 text-[16px] text-primary placeholder:text-muted focus:outline-none"
             />
             {!profile.apiKey ? (
               <button
                 type="button"
                 onClick={() => void handlePasteKey()}
-                className="h-12 px-3.5 text-[#F07A62] text-[15px] font-medium cursor-pointer shrink-0"
+                className="h-12 px-3.5 text-accent text-[15px] font-medium cursor-pointer shrink-0"
               >
                 Вставить
               </button>
@@ -496,12 +496,12 @@ export function MobileConnectionEditScreen({
                 type="button"
                 aria-label="Показать или скрыть ключ"
                 onClick={() => setShowKey((v) => !v)}
-                className="w-12 h-12 flex items-center justify-center text-[#9A9AA0] active:text-[#F2F2F2] cursor-pointer shrink-0"
+                className="w-12 h-12 flex items-center justify-center text-muted active:text-primary cursor-pointer shrink-0"
               >
                 {showKey ? (
-                  <EyeOff className="w-[22px] h-[22px]" strokeWidth={1.8} />
+                  <HideIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                 ) : (
-                  <Eye className="w-[22px] h-[22px]" strokeWidth={1.8} />
+                  <ShowIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                 )}
               </button>
             )}
@@ -512,7 +512,7 @@ export function MobileConnectionEditScreen({
               href={tpl.keyHelpUrl}
               target="_blank"
               rel="noreferrer"
-              className="self-start min-h-[44px] px-1 text-[14px] text-[#F07A62] inline-flex items-center"
+              className="self-start min-h-[44px] px-1 text-[14px] text-accent inline-flex items-center"
             >
               {tpl.keyHelpLabel}
             </a>
@@ -521,7 +521,7 @@ export function MobileConnectionEditScreen({
 
         {/* Model selector */}
         <section className="min-w-0 flex flex-col gap-2">
-          <h2 className="px-1 text-[16px] leading-[22px] font-semibold text-[#F2F2F2]">
+          <h2 className="px-1 text-[16px] leading-[22px] font-semibold text-primary">
             Модель
           </h2>
           <button
@@ -530,61 +530,61 @@ export function MobileConnectionEditScreen({
               setModelSearch("");
               setIsModelPickerOpen(true);
             }}
-            className="w-full min-w-0 min-h-[56px] px-4 rounded-[16px] border border-[#2A2A2A] bg-[#161616] active:bg-[#1E1E1E] text-[#F2F2F2] text-[16px] flex items-center justify-between gap-3 text-left cursor-pointer"
+            className="w-full min-w-0 min-h-[56px] px-4 rounded-[16px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[16px] flex items-center justify-between gap-3 text-left cursor-pointer"
           >
             <span className="flex-1 min-w-0 truncate">
               {profile.modelId.trim() || "Выбрать модель…"}
             </span>
-            <ChevronDown
-              className="w-5 h-5 text-[#9A9AA0] shrink-0"
+            <ChevronDownIcon
+              className="w-5 h-5 text-muted shrink-0"
               strokeWidth={1.8}
             />
           </button>
         </section>
 
         {/* Advanced accordion */}
-        <section className="rounded-[16px] bg-[#141414] flex flex-col overflow-hidden">
+        <section className="rounded-[16px] bg-surface flex flex-col overflow-hidden">
           <button
             type="button"
             aria-expanded={showAdvanced}
             onClick={() => setShowAdvanced((v) => !v)}
-            className="h-[56px] px-4 flex items-center justify-between text-[16px] text-[#F2F2F2] cursor-pointer"
+            className="h-[56px] px-4 flex items-center justify-between text-[16px] text-primary cursor-pointer"
           >
             <span>Расширенные</span>
-            <span className="text-[13px] text-[#F07A62]">
+            <span className="text-[13px] text-accent">
               {showAdvanced ? "Скрыть" : "Показать"}
             </span>
           </button>
 
           {showAdvanced && (
             <div className="px-4 pb-4 flex flex-col gap-3">
-              <label className="flex flex-col gap-1.5 text-[13px] text-[#9A9AA0]">
+              <label className="flex flex-col gap-1.5 text-[13px] text-muted">
                 Название
                 <input
                   type="text"
                   value={profile.name}
                   onChange={(e) => updateProfile({ name: e.target.value })}
-                  className="h-12 px-3.5 rounded-[12px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] focus:border-[#DB5A42] focus:outline-none"
+                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] text-[16px] text-primary focus:border-accent focus:outline-none"
                 />
               </label>
 
-              <label className="flex flex-col gap-1.5 text-[13px] text-[#9A9AA0]">
+              <label className="flex flex-col gap-1.5 text-[13px] text-muted">
                 Base URL
                 <input
                   type="url"
                   value={profile.baseUrl}
                   onChange={(e) => updateProfile({ baseUrl: e.target.value })}
-                  className="h-12 px-3.5 rounded-[12px] border border-[#2A2A2A] bg-[#0E0E0E] font-mono text-[14px] text-[#F2F2F2] focus:border-[#DB5A42] focus:outline-none"
+                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
                 />
               </label>
 
-              <label className="flex flex-col gap-1.5 text-[13px] text-[#9A9AA0]">
+              <label className="flex flex-col gap-1.5 text-[13px] text-muted">
                 Model ID
                 <input
                   type="text"
                   value={profile.modelId}
                   onChange={(e) => updateProfile({ modelId: e.target.value })}
-                  className="h-12 px-3.5 rounded-[12px] border border-[#2A2A2A] bg-[#0E0E0E] font-mono text-[14px] text-[#F2F2F2] focus:border-[#DB5A42] focus:outline-none"
+                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
                 />
               </label>
 
@@ -592,7 +592,7 @@ export function MobileConnectionEditScreen({
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="h-12 mt-2 text-[#F07A62] text-[15px] font-medium cursor-pointer"
+                  className="h-12 mt-2 text-accent text-[15px] font-medium cursor-pointer"
                 >
                   Удалить подключение
                 </button>
@@ -603,11 +603,11 @@ export function MobileConnectionEditScreen({
       </main>
 
       {/* Sticky footer */}
-      <footer className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-[#1F1F1F] flex flex-col gap-2.5">
+      <footer className="shrink-0 px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] border-t border-hairline flex flex-col gap-2.5">
         {testState.status === "success" && (
           <p
             role="status"
-            className="text-[14px] leading-[20px] text-center text-[#8FD6A0]"
+            className="text-[14px] leading-[20px] text-center text-emerald-600 dark:text-emerald-400"
           >
             {testState.message}
           </p>
@@ -615,7 +615,7 @@ export function MobileConnectionEditScreen({
         {testState.status === "error" && (
           <p
             role="alert"
-            className="text-[13.5px] leading-[19px] text-center text-[#F07A62] [overflow-wrap:anywhere]"
+            className="text-[13.5px] leading-[19px] text-center text-accent [overflow-wrap:anywhere]"
           >
             {testState.message}
           </p>
@@ -628,12 +628,12 @@ export function MobileConnectionEditScreen({
           className={[
             "h-[52px] rounded-[26px] text-[16px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-default",
             isReadyToConnect
-              ? "bg-[#DB5A42] text-white active:opacity-90"
-              : "bg-[#1C1C1C] text-[#8E8E93]",
+              ? "bg-accent text-on-accent active:opacity-90"
+              : "bg-elevated text-muted",
           ].join(" ")}
         >
           {testState.status === "testing" && (
-            <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
+            <LoaderIcon className="w-4 h-4 animate-spin" strokeWidth={2} />
           )}
           <span>
             {testState.status === "testing"
@@ -653,14 +653,14 @@ export function MobileConnectionEditScreen({
       >
         <div className="px-4 pt-1 pb-2 flex flex-col gap-3 max-h-[70dvh]">
           <div className="flex items-center justify-between gap-2 px-1">
-            <h2 className="text-[18px] font-semibold text-[#F2F2F2]">Модель</h2>
+            <h2 className="text-[18px] font-semibold text-primary">Модель</h2>
             <button
               type="button"
               disabled={testState.status === "testing"}
               onClick={() => void handleCheckAndConnect()}
-              className="h-9 px-3 rounded-[14px] bg-[#1E1E1E] text-[13px] text-[#F07A62] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-9 px-3 rounded-[14px] bg-elevated text-[13px] text-accent inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw
+              <RefreshIcon
                 className={[
                   "w-3.5 h-3.5",
                   testState.status === "testing" ? "animate-spin" : "",
@@ -676,7 +676,7 @@ export function MobileConnectionEditScreen({
             value={modelSearch}
             onChange={(e) => setModelSearch(e.target.value)}
             placeholder="Поиск или введите Model ID…"
-            className="h-12 px-4 rounded-[16px] border border-[#2A2A2A] bg-[#0E0E0E] text-[16px] text-[#F2F2F2] placeholder:text-[#8E8E93] focus:border-[#DB5A42] focus:outline-none"
+            className="h-12 px-4 rounded-[16px] border border-hairline bg-[var(--inspector-input-bg)] text-[16px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
           />
 
           <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1">
@@ -688,19 +688,19 @@ export function MobileConnectionEditScreen({
                     updateProfile({ modelId: modelSearch.trim() });
                     setIsModelPickerOpen(false);
                   }}
-                  className="w-full min-w-0 min-h-[52px] px-4 py-2.5 rounded-[14px] bg-[#1A100E] border border-[#5A2A22] text-left flex items-center justify-between gap-2 cursor-pointer"
+                  className="w-full min-w-0 min-h-[52px] px-4 py-2.5 rounded-[14px] bg-accent-surface border border-accent/40 text-left flex items-center justify-between gap-2 cursor-pointer"
                 >
-                  <span className="flex-1 min-w-0 text-[15px] text-[#F2F2F2] truncate">
+                  <span className="flex-1 min-w-0 text-[15px] text-primary truncate">
                     Использовать «{modelSearch.trim()}»
                   </span>
-                  <span className="text-[13px] text-[#F07A62] shrink-0">
+                  <span className="text-[13px] text-accent shrink-0">
                     Выбрать
                   </span>
                 </button>
               )}
 
             {filteredModels.length === 0 ? (
-              <p className="py-6 text-center text-[14px] text-[#9A9AA0]">
+              <p className="py-6 text-center text-[14px] text-muted">
                 {cachedModels.length === 0
                   ? "Нажмите «Загрузить список» или введите ID модели выше."
                   : "Ничего не найдено."}
@@ -719,23 +719,23 @@ export function MobileConnectionEditScreen({
                     className={[
                       "w-full min-w-0 min-h-[52px] px-4 py-2.5 rounded-[14px] text-left flex items-center justify-between gap-3 cursor-pointer",
                       isSelected
-                        ? "bg-[#1A100E] border border-[#5A2A22]"
-                        : "active:bg-white/5",
+                        ? "bg-accent-surface border border-accent/40"
+                        : "active:bg-[var(--inspector-surface-hover)]",
                     ].join(" ")}
                   >
                     <span className="flex-1 min-w-0 flex flex-col">
-                      <span className="text-[15px] text-[#F2F2F2] truncate">
+                      <span className="text-[15px] text-primary truncate">
                         {m.id}
                       </span>
                       {m.contextLength && (
-                        <span className="text-[12px] text-[#9A9AA0]">
+                        <span className="text-[12px] text-muted">
                           Контекст: {m.contextLength.toLocaleString("ru-RU")}
                         </span>
                       )}
                     </span>
                     {isSelected && (
-                      <Check
-                        className="w-5 h-5 text-[#F07A62] shrink-0"
+                      <CheckIcon
+                        className="w-5 h-5 text-accent shrink-0"
                         strokeWidth={2}
                       />
                     )}

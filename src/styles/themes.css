@@ -1,0 +1,507 @@
+/* Темы: <html data-theme="midnight">. Без атрибута действует исходная тема из :root.
+   Подключать ПОСЛЕ файла с :root. Шрифты, отступы и радиусы не переопределяются. */
+
+/* Серебро */
+:root[data-theme="silver"] {
+  color-scheme: dark;
+
+  /* Поверхности */
+  --bg-canvas: #0E0F10;
+  --bg-recessed: #08090A;
+  --bg-surface: #151618;
+  --bg-elevated: #1B1C1F;
+  --border-hairline: rgba(255, 255, 255, 0.1);
+
+  /* Текст и акцент */
+  --text-primary: #F1F2F3;
+  --text-secondary: #94979D;
+  --accent: #C9CED6;
+  --accent-hover: #DDE1E7;
+  --accent-subtle: rgba(201, 206, 214, 0.14);
+  --accent-surface: #1A1C1F;
+  --text-on-accent: #0C0D0F;
+
+  /* Story Studio */
+  --story-desk: #0F1011;
+  --story-rail: #111214;
+  --story-surface: #18191B;
+  --story-surface-hover: #1F2023;
+  --story-border: rgba(255, 255, 255, 0.1);
+  --story-ink: #ECEDEE;
+  --story-ink-muted: #989BA0;
+
+  /* Статусы */
+  --danger: #D9706A;
+  --danger-subtle: rgba(217, 112, 106, 0.14);
+  --warning: #D4A65A;
+
+  /* Контролы */
+  --control-track-off: #282A2E;
+  --control-border-off: rgba(255, 255, 255, 0.09);
+  --control-border-off-hover: rgba(255, 255, 255, 0.2);
+  --control-thumb-off: #D3D5D9;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: #17181B;
+  --seg-track-border: var(--border-hairline);
+  --seg-pill-bg: #26282C;
+  --seg-pill-border: rgba(255, 255, 255, 0.09);
+
+  /* Инспектор */
+  --inspector-rail-bg: var(--bg-recessed);
+  --inspector-surface: var(--bg-surface);
+  --inspector-surface-hover: #1C1D20;
+  --inspector-card-bg: #111214;
+  --inspector-input-bg: #16171A;
+  --inspector-input-focus-bg: #1C1E21;
+  --inspector-chip-bg: #191B1E;
+  --inspector-track-bg: #1E2023;
+  --inspector-divider: rgba(255, 255, 255, 0.07);
+  --inspector-border: var(--border-hairline);
+  --inspector-ink: var(--text-primary);
+  --inspector-ink-secondary: #D3D5D9;
+  --inspector-ink-muted: var(--text-secondary);
+
+  /* X-Ray */
+  --xray-system: #74777E;
+  --xray-world-state: #6B8CAE;
+  --xray-lore: #63A696;
+  --xray-lore-radar: #4C4F56;
+  --xray-scenes: #937F5A;
+  --xray-pinned: #8377A3;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #AD716C;
+}
+
+/* Полночь */
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+
+  /* Поверхности */
+  --bg-canvas: #0A0E16;
+  --bg-recessed: #060910;
+  --bg-surface: #101624;
+  --bg-elevated: #161D2D;
+  --border-hairline: rgba(190, 210, 255, 0.1);
+
+  /* Текст и акцент */
+  --text-primary: #EAEFF8;
+  --text-secondary: #8D99B0;
+  --accent: #8FB3EA;
+  --accent-hover: #A8C5F2;
+  --accent-subtle: rgba(143, 179, 234, 0.14);
+  --accent-surface: #131E33;
+  --text-on-accent: #080D17;
+
+  /* Story Studio */
+  --story-desk: #0B0F18;
+  --story-rail: #0D121C;
+  --story-surface: #131A28;
+  --story-surface-hover: #192133;
+  --story-border: rgba(190, 210, 255, 0.1);
+  --story-ink: #E8ECF5;
+  --story-ink-muted: #929DB3;
+
+  /* Статусы */
+  --danger: #E0716E;
+  --danger-subtle: rgba(224, 113, 110, 0.14);
+  --warning: #DBAA5C;
+
+  /* Контролы */
+  --control-track-off: #232C3F;
+  --control-border-off: rgba(190, 210, 255, 0.09);
+  --control-border-off-hover: rgba(190, 210, 255, 0.2);
+  --control-thumb-off: #CAD4E6;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: #121929;
+  --seg-track-border: var(--border-hairline);
+  --seg-pill-bg: #212B40;
+  --seg-pill-border: rgba(190, 210, 255, 0.09);
+
+  /* Инспектор */
+  --inspector-rail-bg: var(--bg-recessed);
+  --inspector-surface: var(--bg-surface);
+  --inspector-surface-hover: #172033;
+  --inspector-card-bg: #0D1320;
+  --inspector-input-bg: #111828;
+  --inspector-input-focus-bg: #172034;
+  --inspector-chip-bg: #151D2E;
+  --inspector-track-bg: #1A2336;
+  --inspector-divider: rgba(190, 210, 255, 0.07);
+  --inspector-border: var(--border-hairline);
+  --inspector-ink: var(--text-primary);
+  --inspector-ink-secondary: #CAD4E6;
+  --inspector-ink-muted: var(--text-secondary);
+
+  /* X-Ray */
+  --xray-system: #727D92;
+  --xray-world-state: #4DA3B3;
+  --xray-lore: #74AB78;
+  --xray-lore-radar: #465068;
+  --xray-scenes: #9A8558;
+  --xray-pinned: #8E7CB8;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #B5706E;
+}
+
+/* Хвоя */
+:root[data-theme="pine"] {
+  color-scheme: dark;
+
+  /* Поверхности */
+  --bg-canvas: #0A0F0C;
+  --bg-recessed: #060A08;
+  --bg-surface: #101713;
+  --bg-elevated: #161F1A;
+  --border-hairline: rgba(205, 235, 214, 0.1);
+
+  /* Текст и акцент */
+  --text-primary: #EBF1ED;
+  --text-secondary: #8B9A91;
+  --accent: #8FC29C;
+  --accent-hover: #A6D2B1;
+  --accent-subtle: rgba(143, 194, 156, 0.14);
+  --accent-surface: #14211A;
+  --text-on-accent: #08100B;
+
+  /* Story Studio */
+  --story-desk: #0B100D;
+  --story-rail: #0D1310;
+  --story-surface: #141B17;
+  --story-surface-hover: #1A231E;
+  --story-border: rgba(205, 235, 214, 0.1);
+  --story-ink: #E9EEE9;
+  --story-ink-muted: #929F96;
+
+  /* Статусы */
+  --danger: #DB7268;
+  --danger-subtle: rgba(219, 114, 104, 0.14);
+  --warning: #D8A955;
+
+  /* Контролы */
+  --control-track-off: #243029;
+  --control-border-off: rgba(205, 235, 214, 0.09);
+  --control-border-off-hover: rgba(205, 235, 214, 0.2);
+  --control-thumb-off: #CBD6CF;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: #131C17;
+  --seg-track-border: var(--border-hairline);
+  --seg-pill-bg: #223029;
+  --seg-pill-border: rgba(205, 235, 214, 0.09);
+
+  /* Инспектор */
+  --inspector-rail-bg: var(--bg-recessed);
+  --inspector-surface: var(--bg-surface);
+  --inspector-surface-hover: #19231E;
+  --inspector-card-bg: #0D1410;
+  --inspector-input-bg: #121A16;
+  --inspector-input-focus-bg: #18221D;
+  --inspector-chip-bg: #16201A;
+  --inspector-track-bg: #1B2620;
+  --inspector-divider: rgba(205, 235, 214, 0.07);
+  --inspector-border: var(--border-hairline);
+  --inspector-ink: var(--text-primary);
+  --inspector-ink-secondary: #CBD6CF;
+  --inspector-ink-muted: var(--text-secondary);
+
+  /* X-Ray */
+  --xray-system: #75827A;
+  --xray-world-state: #7189C4;
+  --xray-lore: #47A0AD;
+  --xray-lore-radar: #48554D;
+  --xray-scenes: #9C8652;
+  --xray-pinned: #8A78AA;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #B3706A;
+}
+
+/* Слива */
+:root[data-theme="plum"] {
+  color-scheme: dark;
+
+  /* Поверхности */
+  --bg-canvas: #0F0B14;
+  --bg-recessed: #09060D;
+  --bg-surface: #17121F;
+  --bg-elevated: #1E1828;
+  --border-hairline: rgba(230, 212, 255, 0.1);
+
+  /* Текст и акцент */
+  --text-primary: #F0ECF5;
+  --text-secondary: #9B91A9;
+  --accent: #BBA0E2;
+  --accent-hover: #CDB6EE;
+  --accent-subtle: rgba(187, 160, 226, 0.14);
+  --accent-surface: #221930;
+  --text-on-accent: #0F0A17;
+
+  /* Story Studio */
+  --story-desk: #100C14;
+  --story-rail: #130F18;
+  --story-surface: #1A1521;
+  --story-surface-hover: #221B2B;
+  --story-border: rgba(230, 212, 255, 0.1);
+  --story-ink: #EEEAF2;
+  --story-ink-muted: #A096AC;
+
+  /* Статусы */
+  --danger: #E07074;
+  --danger-subtle: rgba(224, 112, 116, 0.14);
+  --warning: #DBA95B;
+
+  /* Контролы */
+  --control-track-off: #2E263B;
+  --control-border-off: rgba(230, 212, 255, 0.09);
+  --control-border-off-hover: rgba(230, 212, 255, 0.2);
+  --control-thumb-off: #D6CDE1;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: #1A1423;
+  --seg-track-border: var(--border-hairline);
+  --seg-pill-bg: #2C2439;
+  --seg-pill-border: rgba(230, 212, 255, 0.09);
+
+  /* Инспектор */
+  --inspector-rail-bg: var(--bg-recessed);
+  --inspector-surface: var(--bg-surface);
+  --inspector-surface-hover: #211A2C;
+  --inspector-card-bg: #130F1A;
+  --inspector-input-bg: #191421;
+  --inspector-input-focus-bg: #20192B;
+  --inspector-chip-bg: #1D1727;
+  --inspector-track-bg: #241C30;
+  --inspector-divider: rgba(230, 212, 255, 0.07);
+  --inspector-border: var(--border-hairline);
+  --inspector-ink: var(--text-primary);
+  --inspector-ink-secondary: #D6CDE1;
+  --inspector-ink-muted: var(--text-secondary);
+
+  /* X-Ray */
+  --xray-system: #807689;
+  --xray-world-state: #6B8FBF;
+  --xray-lore: #5FA693;
+  --xray-lore-radar: #534A60;
+  --xray-scenes: #9A8456;
+  --xray-pinned: #BC7599;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #BA6F58;
+}
+
+/* Медь */
+:root[data-theme="copper"] {
+  color-scheme: dark;
+
+  /* Поверхности */
+  --bg-canvas: #110D0B;
+  --bg-recessed: #0A0706;
+  --bg-surface: #1A1411;
+  --bg-elevated: #211A16;
+  --border-hairline: rgba(255, 225, 205, 0.1);
+
+  /* Текст и акцент */
+  --text-primary: #F4EEEA;
+  --text-secondary: #A0948C;
+  --accent: #DB9268;
+  --accent-hover: #E8A780;
+  --accent-subtle: rgba(219, 146, 104, 0.14);
+  --accent-surface: #291A12;
+  --text-on-accent: #140B06;
+
+  /* Story Studio */
+  --story-desk: #120E0B;
+  --story-rail: #15100D;
+  --story-surface: #1D1713;
+  --story-surface-hover: #251D18;
+  --story-border: rgba(255, 225, 205, 0.1);
+  --story-ink: #F1EAE4;
+  --story-ink-muted: #A3978E;
+
+  /* Статусы */
+  --danger: #E5656B;
+  --danger-subtle: rgba(229, 101, 107, 0.14);
+  --warning: #DDB252;
+
+  /* Контролы */
+  --control-track-off: #322822;
+  --control-border-off: rgba(255, 225, 205, 0.09);
+  --control-border-off-hover: rgba(255, 225, 205, 0.2);
+  --control-thumb-off: #DDD2CB;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: #1C1612;
+  --seg-track-border: var(--border-hairline);
+  --seg-pill-bg: #302620;
+  --seg-pill-border: rgba(255, 225, 205, 0.09);
+
+  /* Инспектор */
+  --inspector-rail-bg: var(--bg-recessed);
+  --inspector-surface: var(--bg-surface);
+  --inspector-surface-hover: #251D18;
+  --inspector-card-bg: #15100D;
+  --inspector-input-bg: #1B1512;
+  --inspector-input-focus-bg: #231B17;
+  --inspector-chip-bg: #1F1814;
+  --inspector-track-bg: #271E19;
+  --inspector-divider: rgba(255, 225, 205, 0.07);
+  --inspector-border: var(--border-hairline);
+  --inspector-ink: var(--text-primary);
+  --inspector-ink-secondary: #DDD2CB;
+  --inspector-ink-muted: var(--text-secondary);
+
+  /* X-Ray */
+  --xray-system: #857A73;
+  --xray-world-state: #6E93B5;
+  --xray-lore: #62A590;
+  --xray-lore-radar: #584E48;
+  --xray-scenes: #9C9650;
+  --xray-pinned: #8B79AD;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #B3688E;
+}
+
+/* Пергамент */
+:root[data-theme="parchment"] {
+  color-scheme: light;
+
+  /* Поверхности */
+  --bg-canvas: #F6F1E7;
+  --bg-recessed: #ECE5D7;
+  --bg-surface: #FCF9F2;
+  --bg-elevated: #FFFFFF;
+  --border-hairline: rgba(60, 40, 20, 0.13);
+
+  /* Текст и акцент */
+  --text-primary: #2A241C;
+  --text-secondary: #6B6153;
+  --accent: #86591B;
+  --accent-hover: #6F4813;
+  --accent-subtle: rgba(134, 89, 27, 0.12);
+  --accent-surface: #F1E4CC;
+  --text-on-accent: #FFFAF0;
+
+  /* Story Studio */
+  --story-desk: #EDE6D8;
+  --story-rail: #E8E0D0;
+  --story-surface: #FCF8EF;
+  --story-surface-hover: #F5EEE0;
+  --story-border: rgba(60, 40, 20, 0.13);
+  --story-ink: #2C251C;
+  --story-ink-muted: #6A6051;
+
+  /* Статусы */
+  --danger: #AC3B32;
+  --danger-subtle: rgba(172, 59, 50, 0.1);
+  --warning: #875500;
+
+  /* Контролы */
+  --control-track-off: #CFC5B3;
+  --control-border-off: rgba(60, 40, 20, 0.16);
+  --control-border-off-hover: rgba(60, 40, 20, 0.3);
+  --control-thumb-off: #FFFFFF;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: #E8E0D0;
+  --seg-track-border: var(--border-hairline);
+  --seg-pill-bg: #FFFFFF;
+  --seg-pill-border: rgba(60, 40, 20, 0.14);
+
+  /* Инспектор */
+  --inspector-rail-bg: var(--bg-recessed);
+  --inspector-surface: var(--bg-surface);
+  --inspector-surface-hover: #F3ECDF;
+  --inspector-card-bg: #F8F3E9;
+  --inspector-input-bg: #FFFFFF;
+  --inspector-input-focus-bg: #FFFFFF;
+  --inspector-chip-bg: #EEE6D7;
+  --inspector-track-bg: #DDD4C3;
+  --inspector-divider: rgba(60, 40, 20, 0.09);
+  --inspector-border: var(--border-hairline);
+  --inspector-ink: var(--text-primary);
+  --inspector-ink-secondary: #453C30;
+  --inspector-ink-muted: var(--text-secondary);
+
+  /* X-Ray */
+  --xray-system: #7D776D;
+  --xray-world-state: #3F6D96;
+  --xray-lore: #2F7C6B;
+  --xray-lore-radar: #A9A192;
+  --xray-scenes: #7D7A2C;
+  --xray-pinned: #6F5C9A;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #A5504F;
+
+  /* Тени */
+  --shadow-popover: 0 10px 28px rgba(60, 40, 20, 0.12), 0 2px 6px rgba(60, 40, 20, 0.06);
+  --shadow-modal: 0 20px 56px rgba(60, 40, 20, 0.16), 0 4px 14px rgba(60, 40, 20, 0.08);
+}
+
+/* Туман */
+:root[data-theme="mist"] {
+  color-scheme: light;
+
+  /* Поверхности */
+  --bg-canvas: #F3F5F8;
+  --bg-recessed: #E8EBF0;
+  --bg-surface: #FBFCFD;
+  --bg-elevated: #FFFFFF;
+  --border-hairline: rgba(20, 35, 65, 0.13);
+
+  /* Текст и акцент */
+  --text-primary: #1A1E26;
+  --text-secondary: #59616F;
+  --accent: #2F5EA8;
+  --accent-hover: #244C8C;
+  --accent-subtle: rgba(47, 94, 168, 0.12);
+  --accent-surface: #E0E9F7;
+  --text-on-accent: #FFFFFF;
+
+  /* Story Studio */
+  --story-desk: #E9ECF1;
+  --story-rail: #E3E7ED;
+  --story-surface: #FBFCFD;
+  --story-surface-hover: #F1F4F8;
+  --story-border: rgba(20, 35, 65, 0.13);
+  --story-ink: #1E222A;
+  --story-ink-muted: #596170;
+
+  /* Статусы */
+  --danger: #B3363B;
+  --danger-subtle: rgba(179, 54, 59, 0.1);
+  --warning: #855600;
+
+  /* Контролы */
+  --control-track-off: #C5CBD5;
+  --control-border-off: rgba(20, 35, 65, 0.16);
+  --control-border-off-hover: rgba(20, 35, 65, 0.3);
+  --control-thumb-off: #FFFFFF;
+  --control-thumb-on: var(--text-on-accent);
+  --seg-track-bg: #E3E7ED;
+  --seg-track-border: var(--border-hairline);
+  --seg-pill-bg: #FFFFFF;
+  --seg-pill-border: rgba(20, 35, 65, 0.14);
+
+  /* Инспектор */
+  --inspector-rail-bg: var(--bg-recessed);
+  --inspector-surface: var(--bg-surface);
+  --inspector-surface-hover: #EFF2F6;
+  --inspector-card-bg: #F6F8FA;
+  --inspector-input-bg: #FFFFFF;
+  --inspector-input-focus-bg: #FFFFFF;
+  --inspector-chip-bg: #E8ECF2;
+  --inspector-track-bg: #D8DDE5;
+  --inspector-divider: rgba(20, 35, 65, 0.09);
+  --inspector-border: var(--border-hairline);
+  --inspector-ink: var(--text-primary);
+  --inspector-ink-secondary: #343B48;
+  --inspector-ink-muted: var(--text-secondary);
+
+  /* X-Ray */
+  --xray-system: #727A87;
+  --xray-world-state: #1F8296;
+  --xray-lore: #3B7F55;
+  --xray-lore-radar: #A3ABB8;
+  --xray-scenes: #8A7030;
+  --xray-pinned: #7657A6;
+  --xray-history: var(--accent);
+  --xray-scratchpad: #AD4F4C;
+
+  /* Тени */
+  --shadow-popover: 0 10px 28px rgba(20, 35, 65, 0.12), 0 2px 6px rgba(20, 35, 65, 0.06);
+  --shadow-modal: 0 20px 56px rgba(20, 35, 65, 0.16), 0 4px 14px rgba(20, 35, 65, 0.08);
+}

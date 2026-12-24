@@ -1,3 +1,6 @@
+import type { ThemeColors, ThemeSelectionId } from "../lib/themes";
+export type { ThemeColors, ThemeSelectionId };
+
 export type SendShortcut = "enter" | "ctrl_enter";
 
 export type GenerationPresetId =
@@ -69,6 +72,8 @@ export interface GeneralSettings {
 }
 
 export interface AppearanceSettings {
+  themePreset: ThemeSelectionId;
+  customTheme: ThemeColors;
   readingFontSize: number;
   readingLineHeight: number;
   readingMaxWidth: number;

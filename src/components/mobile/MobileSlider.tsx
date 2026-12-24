@@ -40,16 +40,14 @@ export function MobileSlider({
     >
       {/* Background track */}
       <div
-        className="relative w-full h-[6px] rounded-full bg-[#242424] overflow-hidden"
-        style={{ boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.65)" }}
+        className="relative w-full h-[6px] rounded-full bg-[var(--control-track-off)] overflow-hidden"
+        style={{ boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.18)" }}
       >
-        {/* Filled coral gradient */}
+        {/* Filled accent bar */}
         <div
-          className="absolute left-0 top-0 bottom-0 rounded-full"
+          className="absolute left-0 top-0 bottom-0 rounded-full bg-accent"
           style={{
             width: `${percent}%`,
-            background:
-              "linear-gradient(90deg, #B8422E 0%, #DB5A42 60%, #F07A62 100%)",
             transition: active ? "none" : "width 0.08s ease-out",
           }}
         />
@@ -61,7 +59,7 @@ export function MobileSlider({
           {Array.from({ length: ticks }).map((_, i) => (
             <span
               key={i}
-              className="w-[2px] h-[2px] rounded-full bg-white/30"
+              className="w-[2px] h-[2px] rounded-full bg-primary/30"
             />
           ))}
         </div>
@@ -70,12 +68,12 @@ export function MobileSlider({
       {/* Custom thumb */}
       <div
         aria-hidden="true"
-        className="absolute w-[22px] h-[22px] rounded-full bg-[#F5F5F7] border-[2.5px] border-[#DB5A42] pointer-events-none"
+        className="absolute w-[22px] h-[22px] rounded-full bg-elevated border-[2.5px] border-accent pointer-events-none"
         style={{
           left: `calc(${percent}% - 11px)`,
           boxShadow: active
-            ? "0 0 0 7px rgba(219, 90, 66, 0.24), 0 3px 10px rgba(0,0,0,0.65)"
-            : "0 2px 6px rgba(0,0,0,0.55)",
+            ? "0 0 0 7px var(--accent-subtle), 0 3px 10px rgba(0,0,0,0.22)"
+            : "0 2px 6px rgba(0,0,0,0.2)",
           transform: active ? "scale(1.1)" : "scale(1)",
           transition: active
             ? "transform 0.1s ease, box-shadow 0.12s ease"

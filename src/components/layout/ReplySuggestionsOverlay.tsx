@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
+import {
+  AlertCircleIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  RefreshIcon,
+} from "../ui/Icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
 import type { ReplySuggestion } from "../../types";
@@ -184,8 +190,8 @@ export function ReplySuggestionsOverlay({
             <div
               style={{
                 background: isCompact
-                  ? "linear-gradient(to top, rgba(10, 10, 10, 0.995) 0%, rgba(10, 10, 10, 0.985) 66%, rgba(10, 10, 10, 0.88) 80%, rgba(10, 10, 10, 0.45) 91%, rgba(10, 10, 10, 0) 100%)"
-                  : "radial-gradient(118% 82% at 50% 100%, rgba(10, 10, 10, 0.995) 0%, rgba(10, 10, 10, 0.985) 55%, rgba(10, 10, 10, 0.94) 72%, rgba(10, 10, 10, 0.72) 80%, rgba(10, 10, 10, 0.40) 87%, rgba(10, 10, 10, 0.14) 93%, rgba(10, 10, 10, 0.03) 97%, rgba(10, 10, 10, 0) 100%)",
+                  ? "linear-gradient(to top, color-mix(in srgb, var(--bg-canvas) 99.5%, transparent) 0%, color-mix(in srgb, var(--bg-canvas) 98.5%, transparent) 66%, color-mix(in srgb, var(--bg-canvas) 88%, transparent) 80%, color-mix(in srgb, var(--bg-canvas) 45%, transparent) 91%, transparent 100%)"
+                  : "radial-gradient(118% 82% at 50% 100%, color-mix(in srgb, var(--bg-canvas) 99.5%, transparent) 0%, color-mix(in srgb, var(--bg-canvas) 98.5%, transparent) 55%, color-mix(in srgb, var(--bg-canvas) 94%, transparent) 72%, color-mix(in srgb, var(--bg-canvas) 72%, transparent) 80%, color-mix(in srgb, var(--bg-canvas) 40%, transparent) 87%, color-mix(in srgb, var(--bg-canvas) 14%, transparent) 93%, color-mix(in srgb, var(--bg-canvas) 3%, transparent) 97%, transparent 100%)",
               }}
               className="absolute inset-0"
             />
@@ -194,8 +200,8 @@ export function ReplySuggestionsOverlay({
             <div
               style={{
                 background: isLoading
-                  ? "radial-gradient(56% 42% at 50% 100%, rgba(200, 164, 100, 0.14) 0%, rgba(200, 164, 100, 0) 100%)"
-                  : "radial-gradient(56% 42% at 50% 100%, rgba(200, 164, 100, 0.11) 0%, rgba(200, 164, 100, 0) 100%)",
+                  ? "radial-gradient(56% 42% at 50% 100%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 100%)"
+                  : "radial-gradient(56% 42% at 50% 100%, color-mix(in srgb, var(--accent) 11%, transparent) 0%, transparent 100%)",
               }}
               className={[
                 "absolute inset-0 transition-opacity duration-300",
@@ -210,13 +216,15 @@ export function ReplySuggestionsOverlay({
               {isLoading ? (
                 <motion.div
                   key="suggestions-loading-quiet"
+                  role="status"
+                  aria-live="polite"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.18 }}
                   className="min-h-[120px] sm:min-h-[160px] flex items-center justify-center"
                 >
-                  <span className="text-[11.5px] text-muted/50 tracking-wide select-none">
+                  <span className="text-[11.5px] text-secondary tracking-wide select-none">
                     Подбираю варианты...
                   </span>
                 </motion.div>
@@ -233,7 +241,7 @@ export function ReplySuggestionsOverlay({
                 >
                   <div className="rounded-[10px] border border-danger/40 bg-danger-subtle/90 px-3.5 py-2.5 flex items-center justify-between gap-3">
                     <div className="flex items-start gap-2.5 min-w-0">
-                      <AlertCircle
+                      <AlertCircleIcon
                         className="w-4 h-4 text-danger shrink-0 mt-0.5"
                         strokeWidth={1.7}
                       />
@@ -257,7 +265,7 @@ export function ReplySuggestionsOverlay({
                         aria-label="Закрыть подсказки"
                         className="w-7 h-7 rounded-[var(--radius-sm)] text-muted hover:text-primary hover:bg-elevated flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent shrink-0 transition-colors"
                       >
-                        <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
                     </div>
                   </div>
@@ -298,7 +306,7 @@ export function ReplySuggestionsOverlay({
                         aria-label="Предыдущий вариант"
                         className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
-                        <ChevronLeft className="w-4 h-4" strokeWidth={1.7} />
+                        <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.7} />
                       </button>
 
                       <span className="px-2 text-[11.5px] font-mono text-muted tabular-nums select-none">
@@ -313,7 +321,7 @@ export function ReplySuggestionsOverlay({
                         aria-label="Следующий вариант"
                         className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
-                        <ChevronRight className="w-4 h-4" strokeWidth={1.7} />
+                        <ChevronRightIcon className="w-4 h-4" strokeWidth={1.7} />
                       </button>
                     </div>
 
@@ -326,7 +334,7 @@ export function ReplySuggestionsOverlay({
                         aria-label="Перегенерировать варианты"
                         className="w-8 h-8 rounded-md text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <RefreshIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
                       <button
                         type="button"
@@ -336,7 +344,7 @@ export function ReplySuggestionsOverlay({
                         aria-label="Закрыть подсказки"
                         className="w-8 h-8 rounded-md text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
-                        <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
                     </div>
                   </div>
@@ -389,7 +397,7 @@ export function ReplySuggestionsOverlay({
                         aria-label="Перегенерировать варианты"
                         className="w-6 h-6 rounded-[6px] text-secondary hover:text-primary hover:bg-surface flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <RefreshIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
                       <button
                         type="button"
@@ -399,7 +407,7 @@ export function ReplySuggestionsOverlay({
                         aria-label="Закрыть подсказки"
                         className="w-6 h-6 rounded-[6px] text-secondary hover:text-primary hover:bg-surface flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
-                        <X className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
                     </div>
                   </motion.div>

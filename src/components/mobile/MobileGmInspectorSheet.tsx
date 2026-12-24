@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Activity,
-  Anchor,
-  BookMarked,
-  BookOpen,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Compass,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  Minus,
-  Plus,
-  RefreshCw,
-  SlidersHorizontal,
-  Sparkles,
-  Trash2,
-  UserPlus,
-  X,
-} from "lucide-react";
+  AdventureIcon,
+  AiGenerateIcon,
+  AnchorIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  CodexIcon,
+  ContextIcon,
+  DeleteIcon,
+  HideIcon,
+  JournalIcon,
+  LoaderIcon,
+  LockIcon,
+  MinusIcon,
+  ParametersIcon,
+  PlusIcon,
+  RefreshIcon,
+  ShowIcon,
+  SyncMemoryIcon,
+  UserPlusIcon,
+} from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { applyMessageMacros } from "../../lib/macros";
@@ -57,15 +58,15 @@ interface MobileGmInspectorSheetProps {
 type MobileGmTab = "scene" | "screen" | "xray";
 
 const CATEGORY_COLOR: Record<string, string> = {
-  system: "bg-zinc-400",
-  world_state: "bg-sky-500",
-  lore: "bg-emerald-500",
-  lore_mentions: "bg-teal-400",
-  lore_radar: "bg-zinc-500",
-  scenes: "bg-amber-500",
-  pinned: "bg-violet-400",
-  history: "bg-[#DB5A42]",
-  scratchpad: "bg-rose-400",
+  system: "bg-[var(--xray-system)]",
+  world_state: "bg-[var(--xray-world-state)]",
+  lore: "bg-[var(--xray-lore)]",
+  lore_mentions: "bg-[var(--xray-lore)]",
+  lore_radar: "bg-[var(--xray-lore-radar)]",
+  scenes: "bg-[var(--xray-scenes)]",
+  pinned: "bg-[var(--xray-pinned)]",
+  history: "bg-[var(--xray-history)]",
+  scratchpad: "bg-[var(--xray-scratchpad)]",
 };
 
 const ENTRY_TYPE_RU: Record<string, string> = {
@@ -328,10 +329,10 @@ export function MobileGmInspectorSheet({
           {/* Header */}
           <div className="px-4 pt-1 pb-3 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-9 h-9 rounded-[11px] bg-[#2A1512] border border-[#5A2A22]/70 text-[#F07A62] flex items-center justify-center shrink-0">
-                <Compass className="w-5 h-5" strokeWidth={1.8} />
+              <span className="w-9 h-9 rounded-[11px] bg-accent-subtle border border-accent/40/70 text-accent flex items-center justify-center shrink-0">
+                <AdventureIcon className="w-5 h-5" strokeWidth={1.8} />
               </span>
-              <h2 className="text-[19px] leading-[24px] font-semibold text-[#F2F2F2] truncate">
+              <h2 className="text-[19px] leading-[24px] font-semibold text-primary truncate">
                 Консоль Мастера
               </h2>
             </div>
@@ -341,17 +342,17 @@ export function MobileGmInspectorSheet({
                 type="button"
                 onClick={() => onOpenCodex()}
                 aria-label="Живой Кодекс"
-                className="w-11 h-11 rounded-[12px] flex items-center justify-center text-[#F07A62] active:bg-white/5 cursor-pointer"
+                className="w-11 h-11 rounded-[12px] flex items-center justify-center text-accent active:bg-[var(--inspector-surface-hover)] cursor-pointer"
               >
-                <BookOpen className="w-[21px] h-[21px]" strokeWidth={1.8} />
+                <CodexIcon className="w-[21px] h-[21px]" strokeWidth={1.8} />
               </button>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть Консоль Мастера"
-                className="w-11 h-11 rounded-[12px] flex items-center justify-center text-[#9A9AA0] active:text-[#F2F2F2] active:bg-white/5 cursor-pointer"
+                className="w-11 h-11 rounded-[12px] flex items-center justify-center text-muted active:text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
               >
-                <X className="w-6 h-6" strokeWidth={1.8} />
+                <CloseIcon className="w-6 h-6" strokeWidth={1.8} />
               </button>
             </div>
           </div>
@@ -361,7 +362,7 @@ export function MobileGmInspectorSheet({
             <div
               role="tablist"
               aria-label="Разделы Консоли Мастера"
-              className="grid grid-cols-3 gap-1 p-1 rounded-[14px] bg-[#0A0A0A] border border-[#222222]"
+              className="grid grid-cols-3 gap-1 p-1 rounded-[14px] bg-canvas border border-hairline"
             >
               {(
                 [
@@ -381,8 +382,8 @@ export function MobileGmInspectorSheet({
                     className={[
                       "h-[38px] rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
                       active
-                        ? "bg-[#242424] text-[#F2F2F2] shadow-sm"
-                        : "text-[#8E8E93] active:text-[#F2F2F2]",
+                        ? "bg-[var(--inspector-divider)] text-primary shadow-sm"
+                        : "text-muted active:text-primary",
                     ].join(" ")}
                   >
                     {tab.label}
@@ -402,22 +403,22 @@ export function MobileGmInspectorSheet({
                   type="button"
                   disabled={isArchivingActiveChat}
                   onClick={() => void runArchivist({ type: "sinceLastSync" })}
-                  className="w-full rounded-[18px] bg-[#1A100E] border border-[#5A2A22] px-4 py-3.5 flex items-center gap-3.5 text-left active:opacity-85 transition-opacity cursor-pointer disabled:opacity-60"
+                  className="w-full rounded-[18px] bg-accent-surface border border-accent/40 px-4 py-3.5 flex items-center gap-3.5 text-left active:opacity-85 transition-opacity cursor-pointer disabled:opacity-60"
                 >
-                  <span className="w-11 h-11 rounded-[14px] bg-[#2A1512] text-[#F07A62] flex items-center justify-center shrink-0">
+                  <span className="w-11 h-11 rounded-[14px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
                     {isArchivingActiveChat ? (
-                      <Loader2 className="w-5 h-5 animate-spin" strokeWidth={2} />
+                      <LoaderIcon className="w-5 h-5 animate-spin" strokeWidth={2} />
                     ) : (
-                      <Sparkles className="w-5 h-5" strokeWidth={1.8} />
+                      <SyncMemoryIcon className="w-5 h-5" strokeWidth={1.8} />
                     )}
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15.5px] font-semibold text-[#F2F2F2]">
+                    <span className="block text-[15.5px] font-semibold text-primary">
                       {isArchivingActiveChat
                         ? "Синхронизация памяти…"
                         : "Синхронизировать память"}
                     </span>
-                    <span className="block text-[13px] leading-[1.35] text-[#B8B8BE] mt-0.5">
+                    <span className="block text-[13px] leading-[1.35] text-secondary mt-0.5">
                       Обновить локацию, NPC и цели из последних реплик
                     </span>
                   </span>
@@ -427,23 +428,23 @@ export function MobileGmInspectorSheet({
                   <button
                     type="button"
                     onClick={onOpenArchivistReview}
-                    className="w-full rounded-[16px] bg-[#241310] border border-[#DB5A42]/60 px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer active:opacity-85"
+                    className="w-full rounded-[16px] bg-accent-subtle border border-accent/60 px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer active:opacity-85"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <BookMarked className="w-5 h-5 text-[#F07A62] shrink-0" strokeWidth={1.8} />
-                      <span className="text-[14.5px] font-medium text-[#F2F2F2] truncate">
+                      <JournalIcon className="w-5 h-5 text-accent shrink-0" strokeWidth={1.8} />
+                      <span className="text-[14.5px] font-medium text-primary truncate">
                         Новые предложения Архивариуса
                       </span>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-[#DB5A42] text-white text-[12.5px] font-semibold shrink-0">
+                    <span className="px-2.5 py-1 rounded-full bg-accent text-on-accent text-[12.5px] font-semibold shrink-0">
                       +{pendingPatchesCount}
                     </span>
                   </button>
                 )}
 
                 {archivistError && (
-                  <div className="rounded-[16px] bg-[#1E100E] border border-[#DB5A42]/50 p-3.5 space-y-2.5">
-                    <p className="text-[13.5px] leading-[1.45] text-[#F2F2F2]">
+                  <div className="rounded-[16px] bg-accent-surface border border-danger/45 p-3.5 space-y-2.5">
+                    <p className="text-[13.5px] leading-[1.45] text-primary">
                       {archivistError}
                     </p>
                     <div className="flex items-center gap-2">
@@ -451,7 +452,7 @@ export function MobileGmInspectorSheet({
                         <button
                           type="button"
                           onClick={onOpenArchivistSettings}
-                          className="h-9 px-3.5 rounded-[18px] bg-[#2A1512] border border-[#5A2A22] text-[13px] font-medium text-[#F07A62] cursor-pointer"
+                          className="h-9 px-3.5 rounded-[18px] bg-accent-subtle border border-accent/40 text-[13px] font-medium text-accent cursor-pointer"
                         >
                           Настроить Архивариуса
                         </button>
@@ -459,7 +460,7 @@ export function MobileGmInspectorSheet({
                       <button
                         type="button"
                         onClick={clearArchivistError}
-                        className="h-9 px-3 text-[13px] text-[#9A9AA0] cursor-pointer"
+                        className="h-9 px-3 text-[13px] text-muted cursor-pointer"
                       >
                         Скрыть
                       </button>
@@ -468,14 +469,14 @@ export function MobileGmInspectorSheet({
                 )}
 
                 {/* World State Card */}
-                <section className="rounded-[20px] bg-[#161616] border border-[#242424] p-4 space-y-3.5">
+                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
                       Состояние мира
                     </span>
                     {hudSavedNotice && (
-                      <span className="text-[12px] text-[#34C759] inline-flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                      <span className="text-[12px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                        <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                         <span>Сохранено</span>
                       </span>
                     )}
@@ -483,7 +484,7 @@ export function MobileGmInspectorSheet({
 
                   {/* Location + Codex picker */}
                   <div className="space-y-1.5">
-                    <label className="text-[13px] text-[#9A9AA0] block">
+                    <label className="text-[13px] text-muted block">
                       Текущая локация
                     </label>
                     <div className="flex items-center gap-2">
@@ -498,16 +499,16 @@ export function MobileGmInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="Таверна «Старый маяк»"
-                        className="flex-1 min-w-0 h-[48px] px-3.5 rounded-[14px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                        className="flex-1 min-w-0 h-[48px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                       />
                       {locations.length > 0 && (
                         <button
                           type="button"
                           onClick={() => setIsLocationPickerOpen(true)}
-                          className="h-[48px] px-3 rounded-[14px] bg-[#1E1E1E] border border-[#2C2C2C] text-[13.5px] font-medium text-[#F07A62] inline-flex items-center gap-1 shrink-0 cursor-pointer active:bg-[#262626]"
+                          className="h-[48px] px-3 rounded-[14px] bg-elevated border border-hairline text-[13.5px] font-medium text-accent inline-flex items-center gap-1 shrink-0 cursor-pointer active:bg-[var(--inspector-surface-hover)]"
                         >
                           <span>Кодекс</span>
-                          <ChevronDown className="w-4 h-4" strokeWidth={1.8} />
+                          <ChevronDownIcon className="w-4 h-4" strokeWidth={1.8} />
                         </button>
                       )}
                     </div>
@@ -516,7 +517,7 @@ export function MobileGmInspectorSheet({
                   {/* Date & Time 2-col */}
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="space-y-1.5 min-w-0">
-                      <label className="text-[13px] text-[#9A9AA0] block">
+                      <label className="text-[13px] text-muted block">
                         Дата / день
                       </label>
                       <input
@@ -527,11 +528,11 @@ export function MobileGmInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="День 1"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                       />
                     </div>
                     <div className="space-y-1.5 min-w-0">
-                      <label className="text-[13px] text-[#9A9AA0] block">
+                      <label className="text-[13px] text-muted block">
                         Время суток
                       </label>
                       <input
@@ -542,14 +543,14 @@ export function MobileGmInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="Поздний вечер"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   {/* Protagonist status */}
                   <div className="space-y-1.5">
-                    <label className="text-[13px] text-[#9A9AA0] block">
+                    <label className="text-[13px] text-muted block">
                       Состояние протагониста
                     </label>
                     <input
@@ -563,13 +564,13 @@ export function MobileGmInspectorSheet({
                       }
                       onBlur={() => void persistHud(hudDraft)}
                       placeholder="Здоров, уставший, скрытный…"
-                      className="w-full h-[46px] px-3.5 rounded-[14px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                      className="w-full h-[46px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                     />
                   </div>
 
                   {/* Inventory */}
                   <div className="space-y-2">
-                    <span className="text-[13px] text-[#9A9AA0] block">
+                    <span className="text-[13px] text-muted block">
                       Инвентарь
                     </span>
                     {hudDraft.inventory.length > 0 && (
@@ -577,7 +578,7 @@ export function MobileGmInspectorSheet({
                         {hudDraft.inventory.map((item, idx) => (
                           <span
                             key={`${item}-${idx}`}
-                            className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full bg-[#1E1E1E] border border-[#2E2E2E] text-[13.5px] text-[#F2F2F2]"
+                            className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full bg-elevated border border-hairline text-[13.5px] text-primary"
                           >
                             <span>{item}</span>
                             <button
@@ -591,9 +592,9 @@ export function MobileGmInspectorSheet({
                                   ),
                                 })
                               }
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-[#8E8E93] active:text-[#F07A62] cursor-pointer"
+                              className="w-5 h-5 rounded-full flex items-center justify-center text-muted active:text-accent cursor-pointer"
                             >
-                              <X className="w-3.5 h-3.5" />
+                              <CloseIcon className="w-3.5 h-3.5" />
                             </button>
                           </span>
                         ))}
@@ -616,7 +617,7 @@ export function MobileGmInspectorSheet({
                           }
                         }}
                         placeholder="Добавить предмет…"
-                        className="flex-1 min-w-0 h-[44px] px-3.5 rounded-[14px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                        className="flex-1 min-w-0 h-[44px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                       />
                       <button
                         type="button"
@@ -631,16 +632,16 @@ export function MobileGmInspectorSheet({
                             inventory: [...hudDraft.inventory, val],
                           });
                         }}
-                        className="w-[44px] h-[44px] rounded-[14px] bg-[#242424] border border-[#323232] text-[#F07A62] disabled:opacity-40 flex items-center justify-center shrink-0 cursor-pointer"
+                        className="w-[44px] h-[44px] rounded-[14px] bg-[var(--inspector-divider)] border border-hairline text-accent disabled:opacity-40 flex items-center justify-center shrink-0 cursor-pointer"
                       >
-                        <Plus className="w-5 h-5" strokeWidth={2} />
+                        <PlusIcon className="w-5 h-5" strokeWidth={2} />
                       </button>
                     </div>
                   </div>
 
                   {/* Active quests */}
                   <div className="space-y-2">
-                    <span className="text-[13px] text-[#9A9AA0] block">
+                    <span className="text-[13px] text-muted block">
                       Активные цели
                     </span>
                     {hudDraft.activeQuests.length > 0 && (
@@ -648,7 +649,7 @@ export function MobileGmInspectorSheet({
                         {hudDraft.activeQuests.map((quest, idx) => (
                           <div
                             key={`${quest}-${idx}`}
-                            className="px-3.5 py-2.5 rounded-[14px] bg-[#101010] border border-[#242424] flex items-center justify-between gap-2.5 text-[14px] text-[#F2F2F2]"
+                            className="px-3.5 py-2.5 rounded-[14px] bg-surface border border-hairline flex items-center justify-between gap-2.5 text-[14px] text-primary"
                           >
                             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                               {quest}
@@ -664,9 +665,9 @@ export function MobileGmInspectorSheet({
                                   ),
                                 })
                               }
-                              className="w-7 h-7 rounded-full flex items-center justify-center text-[#8E8E93] active:text-[#F07A62] shrink-0 cursor-pointer"
+                              className="w-7 h-7 rounded-full flex items-center justify-center text-muted active:text-accent shrink-0 cursor-pointer"
                             >
-                              <X className="w-4 h-4" />
+                              <CloseIcon className="w-4 h-4" />
                             </button>
                           </div>
                         ))}
@@ -689,7 +690,7 @@ export function MobileGmInspectorSheet({
                           }
                         }}
                         placeholder="Добавить цель…"
-                        className="flex-1 min-w-0 h-[44px] px-3.5 rounded-[14px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                        className="flex-1 min-w-0 h-[44px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                       />
                       <button
                         type="button"
@@ -704,9 +705,9 @@ export function MobileGmInspectorSheet({
                             activeQuests: [...hudDraft.activeQuests, val],
                           });
                         }}
-                        className="w-[44px] h-[44px] rounded-[14px] bg-[#242424] border border-[#323232] text-[#F07A62] disabled:opacity-40 flex items-center justify-center shrink-0 cursor-pointer"
+                        className="w-[44px] h-[44px] rounded-[14px] bg-[var(--inspector-divider)] border border-hairline text-accent disabled:opacity-40 flex items-center justify-center shrink-0 cursor-pointer"
                       >
-                        <Plus className="w-5 h-5" strokeWidth={2} />
+                        <PlusIcon className="w-5 h-5" strokeWidth={2} />
                       </button>
                     </div>
                   </div>
@@ -715,15 +716,15 @@ export function MobileGmInspectorSheet({
                 {/* Active Cast in Scene */}
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
                       В сцене ({activeCastEntries.length})
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowQuickNpc((v) => !v)}
-                      className="h-8 px-3 rounded-full bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-8 px-3 rounded-full bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <UserPlus className="w-3.5 h-3.5" strokeWidth={1.9} />
+                      <UserPlusIcon className="w-3.5 h-3.5" strokeWidth={1.9} />
                       <span>Персонаж</span>
                     </button>
                   </div>
@@ -737,14 +738,14 @@ export function MobileGmInspectorSheet({
                         transition={SPRING_COLLAPSE}
                         className="overflow-hidden"
                       >
-                        <div className="rounded-[18px] bg-[#161616] border border-[#2C2C2C] p-3.5 space-y-2.5">
+                        <div className="rounded-[18px] bg-elevated border border-hairline p-3.5 space-y-2.5">
                           <input
                             type="text"
                             autoFocus
                             value={quickNpcName}
                             onChange={(e) => setQuickNpcName(e.target.value)}
                             placeholder="Имя NPC…"
-                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                           />
                           <input
                             type="text"
@@ -757,13 +758,13 @@ export function MobileGmInspectorSheet({
                               }
                             }}
                             placeholder="Роль (опционально)…"
-                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
                           />
                           <div className="flex items-center gap-2 pt-0.5">
                             <button
                               type="button"
                               onClick={() => setShowQuickNpc(false)}
-                              className="flex-1 h-10 rounded-[20px] border border-[#2A2A2A] text-[14px] text-[#F2F2F2] cursor-pointer"
+                              className="flex-1 h-10 rounded-[20px] border border-hairline text-[14px] text-primary cursor-pointer"
                             >
                               Отмена
                             </button>
@@ -771,7 +772,7 @@ export function MobileGmInspectorSheet({
                               type="button"
                               disabled={!quickNpcName.trim()}
                               onClick={() => void handleCreateQuickNpc()}
-                              className="flex-1 h-10 rounded-[20px] bg-[#DB5A42] disabled:opacity-45 text-[14px] font-semibold text-white cursor-pointer"
+                              className="flex-1 h-10 rounded-[20px] bg-accent disabled:opacity-45 text-[14px] font-semibold text-on-accent cursor-pointer"
                             >
                               Добавить
                             </button>
@@ -782,11 +783,11 @@ export function MobileGmInspectorSheet({
                   </AnimatePresence>
 
                   {activeCastEntries.length === 0 ? (
-                    <div className="rounded-[18px] bg-[#161616] border border-[#242424] px-4 py-6 text-center text-[14px] text-[#8E8E93]">
+                    <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-muted">
                       В текущей сцене никого из Кодекса нет.
                     </div>
                   ) : (
-                    <div className="rounded-[20px] bg-[#161616] border border-[#242424] overflow-hidden divide-y divide-[#222222]">
+                    <div className="rounded-[20px] bg-elevated border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
                       {activeCastEntries.map((entry) => {
                         const npcDyn =
                           entry.entryType === "npc"
@@ -812,26 +813,26 @@ export function MobileGmInspectorSheet({
                               className="flex-1 min-w-0 text-left cursor-pointer active:opacity-80"
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-[15.5px] font-medium text-[#F2F2F2] truncate">
+                                <span className="text-[15.5px] font-medium text-primary truncate">
                                   {entry.name}
                                 </span>
                                 {entry.updatedByAi && (
-                                  <Sparkles className="w-3.5 h-3.5 text-[#F07A62] shrink-0" />
+                                  <AiGenerateIcon className="w-3.5 h-3.5 text-accent shrink-0" />
                                 )}
                               </div>
-                              <div className="mt-1 flex items-center gap-1.5 min-w-0 text-[12.5px] text-[#8E8E93]">
-                                <span className="px-2 py-0.5 rounded-[6px] bg-[#242424] text-[#B8B8BE] text-[11px] font-medium shrink-0">
+                              <div className="mt-1 flex items-center gap-1.5 min-w-0 text-[12.5px] text-muted">
+                                <span className="px-2 py-0.5 rounded-[6px] bg-[var(--inspector-divider)] text-secondary text-[11px] font-medium shrink-0">
                                   {typeLabel}
                                 </span>
                                 {entry.alwaysInclude && (
-                                  <span className="text-[11.5px] text-[#F07A62] shrink-0">
+                                  <span className="text-[11.5px] text-accent shrink-0">
                                     Всегда
                                   </span>
                                 )}
                                 {entry.entryType === "npc" && effectiveStatus && (
                                   <span className="inline-flex items-center gap-1 min-w-0 truncate">
                                     {isAnchored && (
-                                      <Anchor className="w-3 h-3 shrink-0" />
+                                      <AnchorIcon className="w-3 h-3 shrink-0" />
                                     )}
                                     <span className="truncate">
                                       {applyMessageMacros(
@@ -862,10 +863,10 @@ export function MobileGmInspectorSheet({
                     <button
                       type="button"
                       onClick={() => setIsNpcPickerOpen(true)}
-                      className="w-full h-[48px] px-4 rounded-[16px] bg-[#161616] border border-[#242424] text-[14.5px] font-medium text-[#F07A62] flex items-center justify-between cursor-pointer active:bg-[#1E1E1E]"
+                      className="w-full h-[48px] px-4 rounded-[16px] bg-elevated border border-hairline text-[14.5px] font-medium text-accent flex items-center justify-between cursor-pointer active:bg-[var(--inspector-surface-hover)]"
                     >
                       <span>Ввести NPC из Кодекса ({inactiveNpcs.length})</span>
-                      <ChevronDown className="w-4 h-4" strokeWidth={1.8} />
+                      <ChevronDownIcon className="w-4 h-4" strokeWidth={1.8} />
                     </button>
                   )}
                 </section>
@@ -876,13 +877,13 @@ export function MobileGmInspectorSheet({
             {effectiveTab === "screen" && (
               <>
                 {/* Secret Scratchpad Card */}
-                <section className="rounded-[20px] bg-[#161616] border border-[#242424] p-4 space-y-3">
+                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#F07A62]">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-accent">
                       Ширма Мастера
                     </span>
-                    <span className="text-[12px] text-[#34C759] inline-flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                    <span className="text-[12px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                      <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                       <span>
                         {scratchSavedNotice ? "Сохранено" : "Автосохранение"}
                       </span>
@@ -893,15 +894,15 @@ export function MobileGmInspectorSheet({
                     <button
                       type="button"
                       onClick={() => setScratchUnlocked(true)}
-                      className="w-full rounded-[16px] bg-[#120D0C] border border-[#5A2A22]/70 px-4 py-6 flex flex-col items-center justify-center gap-2 text-center cursor-pointer active:opacity-85"
+                      className="w-full rounded-[16px] bg-accent-surface border border-accent/40/70 px-4 py-6 flex flex-col items-center justify-center gap-2 text-center cursor-pointer active:opacity-85"
                     >
-                      <span className="w-11 h-11 rounded-full bg-[#2A1512] text-[#F07A62] flex items-center justify-center">
-                        <Lock className="w-5 h-5" strokeWidth={1.8} />
+                      <span className="w-11 h-11 rounded-full bg-accent-subtle text-accent flex items-center justify-center">
+                        <LockIcon className="w-5 h-5" strokeWidth={1.8} />
                       </span>
-                      <span className="text-[15.5px] font-semibold text-[#F2F2F2]">
+                      <span className="text-[15.5px] font-semibold text-primary">
                         Скрытый секрет
                       </span>
-                      <span className="text-[13px] text-[#9A9AA0]">
+                      <span className="text-[13px] text-muted">
                         Нажмите, чтобы открыть тайные заметки Мастера
                       </span>
                     </button>
@@ -913,7 +914,7 @@ export function MobileGmInspectorSheet({
                         onChange={(e) => setScratchDraft(e.target.value)}
                         onBlur={() => void persistScratchpad(scratchDraft)}
                         placeholder="Тайные мотивы, предстоящие засады, триггеры, секреты сцены…"
-                        className="w-full rounded-[14px] bg-[#0E0E0E] border border-[#5A2A22] focus:border-[#DB5A42] px-3.5 py-3 text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none resize-y"
+                        className="w-full rounded-[14px] bg-[var(--inspector-input-bg)] border border-accent/40 focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
                       />
                       <div className="flex items-center justify-between gap-2">
                         <button
@@ -922,15 +923,15 @@ export function MobileGmInspectorSheet({
                             void persistScratchpad(scratchDraft);
                             setScratchUnlocked(false);
                           }}
-                          className="h-9 px-3.5 rounded-[18px] border border-[#2C2C2C] text-[13px] text-[#B8B8BE] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="h-9 px-3.5 rounded-[18px] border border-hairline text-[13px] text-secondary inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <EyeOff className="w-3.5 h-3.5" />
+                          <HideIcon className="w-3.5 h-3.5" />
                           <span>Скрыть</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => void persistScratchpad(scratchDraft)}
-                          className="h-9 px-4 rounded-[18px] bg-[#DB5A42] text-[13.5px] font-semibold text-white cursor-pointer"
+                          className="h-9 px-4 rounded-[18px] bg-accent text-[13.5px] font-semibold text-on-accent cursor-pointer"
                         >
                           Сохранить
                         </button>
@@ -940,21 +941,21 @@ export function MobileGmInspectorSheet({
                 </section>
 
                 {/* Campaign Directives */}
-                <section className="rounded-[20px] bg-[#161616] border border-[#242424] p-4 space-y-3.5">
+                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
                       Директивы кампании
                     </span>
                     {gmSavedNotice && (
-                      <span className="text-[12px] text-[#34C759] inline-flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                      <span className="text-[12px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                        <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                         <span>Сохранено</span>
                       </span>
                     )}
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] text-[#9A9AA0] block">
+                    <label className="text-[13px] text-muted block">
                       Системный промпт Мастера
                     </label>
                     <textarea
@@ -965,17 +966,17 @@ export function MobileGmInspectorSheet({
                       }
                       onBlur={() => void persistGmConfig(gmDraft)}
                       placeholder="Сеттинг, тон, формат…"
-                      className="w-full rounded-[14px] bg-[#0E0E0E] border border-[#282828] focus:border-[#DB5A42] px-3.5 py-3 text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
                     />
                   </div>
 
                   {/* OOC TTL Stepper */}
                   <div className="pt-1 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-[15px] font-medium text-[#F2F2F2]">
+                      <div className="text-[15px] font-medium text-primary">
                         Срок OOC-правок
                       </div>
-                      <div className="text-[12.5px] text-[#8E8E93]">
+                      <div className="text-[12.5px] text-muted">
                         Сколько ходов действует правка
                       </div>
                     </div>
@@ -990,11 +991,11 @@ export function MobileGmInspectorSheet({
                             defaultOocTtl: Math.max(1, gmDraft.defaultOocTtl - 1),
                           })
                         }
-                        className="w-10 h-10 rounded-[12px] bg-[#222222] border border-[#303030] text-[#F2F2F2] disabled:opacity-35 flex items-center justify-center cursor-pointer active:bg-[#2C2C2C]"
+                        className="w-10 h-10 rounded-[12px] bg-[var(--inspector-divider)] border border-hairline text-primary disabled:opacity-35 flex items-center justify-center cursor-pointer active:bg-[var(--inspector-surface-hover)]"
                       >
-                        <Minus className="w-4 h-4" strokeWidth={2} />
+                        <MinusIcon className="w-4 h-4" strokeWidth={2} />
                       </button>
-                      <span className="w-9 text-center font-mono text-[16px] font-semibold text-[#F07A62] tabular-nums">
+                      <span className="w-9 text-center font-mono text-[16px] font-semibold text-accent tabular-nums">
                         {gmDraft.defaultOocTtl}
                       </span>
                       <button
@@ -1007,9 +1008,9 @@ export function MobileGmInspectorSheet({
                             defaultOocTtl: Math.min(20, gmDraft.defaultOocTtl + 1),
                           })
                         }
-                        className="w-10 h-10 rounded-[12px] bg-[#222222] border border-[#303030] text-[#F2F2F2] disabled:opacity-35 flex items-center justify-center cursor-pointer active:bg-[#2C2C2C]"
+                        className="w-10 h-10 rounded-[12px] bg-[var(--inspector-divider)] border border-hairline text-primary disabled:opacity-35 flex items-center justify-center cursor-pointer active:bg-[var(--inspector-surface-hover)]"
                       >
-                        <Plus className="w-4 h-4" strokeWidth={2} />
+                        <PlusIcon className="w-4 h-4" strokeWidth={2} />
                       </button>
                     </div>
                   </div>
@@ -1018,15 +1019,15 @@ export function MobileGmInspectorSheet({
                 {/* Hidden Rules */}
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
                       Скрытые правила ({enabledRulesCount}/{gmDraft.hiddenRules.length})
                     </span>
                     <button
                       type="button"
                       onClick={handleAddRule}
-                      className="h-8 px-3 rounded-full bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] text-[13px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                      className="h-8 px-3 rounded-full bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                      <PlusIcon className="w-3.5 h-3.5" strokeWidth={2} />
                       <span>Добавить</span>
                     </button>
                   </div>
@@ -1037,7 +1038,7 @@ export function MobileGmInspectorSheet({
                       return (
                         <div
                           key={rule.id}
-                          className="rounded-[18px] bg-[#161616] border border-[#242424] overflow-hidden"
+                          className="rounded-[18px] bg-elevated border border-hairline overflow-hidden"
                         >
                           <div className="px-4 py-3 flex items-center justify-between gap-2.5">
                             <button
@@ -1050,14 +1051,14 @@ export function MobileGmInspectorSheet({
                               }
                               className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
                             >
-                              <ChevronRight
+                              <ChevronRightIcon
                                 className={[
-                                  "w-4 h-4 text-[#8E8E93] shrink-0 transition-transform",
+                                  "w-4 h-4 text-muted shrink-0 transition-transform",
                                   isExpanded ? "rotate-90" : "",
                                 ].join(" ")}
                                 strokeWidth={1.8}
                               />
-                              <span className="text-[15px] font-medium text-[#F2F2F2] truncate">
+                              <span className="text-[15px] font-medium text-primary truncate">
                                 {rule.title}
                               </span>
                             </button>
@@ -1083,9 +1084,9 @@ export function MobileGmInspectorSheet({
                                 animate={{ height: "auto", opacity: 1 }}
                                 exit={{ height: 0, opacity: 0 }}
                                 transition={SPRING_COLLAPSE}
-                                className="overflow-hidden border-t border-[#222222]"
+                                className="overflow-hidden border-t border-hairline"
                               >
-                                <div className="p-3.5 space-y-2.5 bg-[#121212]">
+                                <div className="p-3.5 space-y-2.5 bg-surface">
                                   {!rule.builtin && (
                                     <div className="flex items-center gap-2">
                                       <input
@@ -1106,7 +1107,7 @@ export function MobileGmInspectorSheet({
                                           void persistGmConfig(gmDraft)
                                         }
                                         placeholder="Название правила…"
-                                        className="flex-1 min-w-0 h-10 px-3 rounded-[10px] bg-[#0B0B0B] border border-[#262626] focus:border-[#DB5A42] text-[16px] text-[#F2F2F2] focus:outline-none"
+                                        className="flex-1 min-w-0 h-10 px-3 rounded-[10px] bg-recessed border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
                                       />
                                       <button
                                         type="button"
@@ -1120,9 +1121,9 @@ export function MobileGmInspectorSheet({
                                             hiddenRules: next,
                                           });
                                         }}
-                                        className="w-10 h-10 rounded-[10px] bg-[#1E100E] border border-[#5A2A22] text-[#F07A62] flex items-center justify-center shrink-0 cursor-pointer"
+                                        className="w-10 h-10 rounded-[10px] bg-accent-surface border border-accent/40 text-accent flex items-center justify-center shrink-0 cursor-pointer"
                                       >
-                                        <Trash2 className="w-4 h-4" />
+                                        <DeleteIcon className="w-4 h-4" />
                                       </button>
                                     </div>
                                   )}
@@ -1143,7 +1144,7 @@ export function MobileGmInspectorSheet({
                                     }}
                                     onBlur={() => void persistGmConfig(gmDraft)}
                                     placeholder="Инструкция для Мастера…"
-                                    className="w-full rounded-[12px] bg-[#0B0B0B] border border-[#262626] focus:border-[#DB5A42] px-3 py-2.5 text-[16px] leading-[1.45] text-[#F2F2F2] placeholder:text-[#6E6E73] focus:outline-none resize-y"
+                                    className="w-full rounded-[12px] bg-recessed border border-hairline focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
                                   />
                                 </div>
                               </motion.div>
@@ -1161,8 +1162,8 @@ export function MobileGmInspectorSheet({
             {effectiveTab === "xray" && (
               <>
                 <div className="flex items-center justify-between gap-2 px-1">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93] inline-flex items-center gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-[#F07A62]" />
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted inline-flex items-center gap-1.5">
+                    <ContextIcon className="w-3.5 h-3.5 text-accent" />
                     <span>Контекст модели</span>
                   </span>
 
@@ -1173,14 +1174,14 @@ export function MobileGmInspectorSheet({
                       className={[
                         "h-8 px-3 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer",
                         hideSecretsInXRay
-                          ? "bg-[#2A1512] border-[#5A2A22] text-[#F07A62]"
-                          : "bg-[#1A1A1A] border-[#2C2C2C] text-[#9A9AA0]",
+                          ? "bg-accent-subtle border-accent/40 text-accent"
+                          : "bg-elevated border-hairline text-muted",
                       ].join(" ")}
                     >
                       {hideSecretsInXRay ? (
-                        <EyeOff className="w-3.5 h-3.5" />
+                        <HideIcon className="w-3.5 h-3.5" />
                       ) : (
-                        <Eye className="w-3.5 h-3.5" />
+                        <ShowIcon className="w-3.5 h-3.5" />
                       )}
                       <span>
                         {hideSecretsInXRay ? "Секреты скрыты" : "Секреты видны"}
@@ -1192,12 +1193,12 @@ export function MobileGmInspectorSheet({
                       disabled={isLoadingPreview}
                       onClick={() => void refreshContextPreview()}
                       aria-label="Обновить контекст"
-                      className="w-8 h-8 rounded-full bg-[#1A1A1A] border border-[#2C2C2C] text-[#F2F2F2] flex items-center justify-center cursor-pointer disabled:opacity-50"
+                      className="w-8 h-8 rounded-full bg-elevated border border-hairline text-primary flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
-                      <RefreshCw
+                      <RefreshIcon
                         className={[
                           "w-3.5 h-3.5",
-                          isLoadingPreview ? "animate-spin text-[#F07A62]" : "",
+                          isLoadingPreview ? "animate-spin text-accent" : "",
                         ].join(" ")}
                       />
                     </button>
@@ -1205,16 +1206,16 @@ export function MobileGmInspectorSheet({
                 </div>
 
                 {/* Segmented Token Bar Card */}
-                <section className="rounded-[20px] bg-[#161616] border border-[#242424] p-4 space-y-3">
+                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[14px] text-[#B8B8BE]">
+                    <span className="text-[14px] text-secondary">
                       Собранный контекст
                     </span>
-                    <span className="font-mono text-[14px] font-semibold text-[#F2F2F2]">
+                    <span className="font-mono text-[14px] font-semibold text-primary">
                       {hasContextPreview ? formatCompactTokens(totalTokens) : "—"} /{" "}
                       {formatCompactTokens(contextLimit)}
                       {hasContextPreview && (
-                        <span className="text-[#8E8E93] font-normal">
+                        <span className="text-muted font-normal">
                           {" "}
                           ({fillPct}%)
                         </span>
@@ -1222,7 +1223,7 @@ export function MobileGmInspectorSheet({
                     </span>
                   </div>
 
-                  <div className="h-2.5 w-full rounded-full bg-[#0A0A0A] overflow-hidden flex gap-0.5">
+                  <div className="h-2.5 w-full rounded-full bg-canvas overflow-hidden flex gap-0.5">
                     {(contextPreview?.blocks ?? []).map((block) => {
                       const widthPct =
                         contextLimit > 0
@@ -1232,7 +1233,7 @@ export function MobileGmInspectorSheet({
                             )
                           : 0;
                       const barColor =
-                        CATEGORY_COLOR[block.category] ?? "bg-zinc-400";
+                        CATEGORY_COLOR[block.category] ?? "bg-muted";
                       return (
                         <div
                           key={block.id}
@@ -1247,18 +1248,18 @@ export function MobileGmInspectorSheet({
                 {/* Token Breakdown Accordions */}
                 <div className="space-y-2">
                   {(contextPreview?.blocks ?? []).length === 0 ? (
-                    <div className="rounded-[18px] bg-[#161616] border border-[#242424] px-4 py-6 text-center text-[14px] text-[#8E8E93]">
+                    <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-muted">
                       Блоки контекста пока пусты.
                     </div>
                   ) : (
                     contextPreview?.blocks.map((block) => {
                       const isExpanded = Boolean(expandedBlocks[block.id]);
                       const dotColor =
-                        CATEGORY_COLOR[block.category] ?? "bg-zinc-400";
+                        CATEGORY_COLOR[block.category] ?? "bg-muted";
                       return (
                         <div
                           key={block.id}
-                          className="rounded-[18px] bg-[#161616] border border-[#242424] overflow-hidden"
+                          className="rounded-[18px] bg-elevated border border-hairline overflow-hidden"
                         >
                           <button
                             type="button"
@@ -1268,23 +1269,23 @@ export function MobileGmInspectorSheet({
                                 [block.id]: !prev[block.id],
                               }))
                             }
-                            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-2.5 text-left active:bg-white/5 cursor-pointer"
+                            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-2.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                           >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               <span
                                 className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`}
                               />
-                              <span className="text-[14.5px] font-medium text-[#F2F2F2] truncate">
+                              <span className="text-[14.5px] font-medium text-primary truncate">
                                 {block.label}
                               </span>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[12.5px] font-mono text-[#9A9AA0]">
+                              <span className="text-[12.5px] font-mono text-muted">
                                 ~{block.estimatedTokens}
                               </span>
-                              <ChevronRight
+                              <ChevronRightIcon
                                 className={[
-                                  "w-4 h-4 text-[#8E8E93] transition-transform",
+                                  "w-4 h-4 text-muted transition-transform",
                                   isExpanded ? "rotate-90" : "",
                                 ].join(" ")}
                               />
@@ -1298,16 +1299,16 @@ export function MobileGmInspectorSheet({
                                 animate={{ height: "auto", opacity: 1 }}
                                 exit={{ height: 0, opacity: 0 }}
                                 transition={SPRING_COLLAPSE}
-                                className="overflow-hidden border-t border-[#222222]"
+                                className="overflow-hidden border-t border-hairline"
                               >
-                                <div className="px-4 py-3 bg-[#0E0E0E] text-[12.5px] leading-[1.55] font-mono text-[#B8B8BE] whitespace-pre-wrap [overflow-wrap:anywhere] max-h-64 overflow-y-auto">
+                                <div className="px-4 py-3 bg-[var(--inspector-input-bg)] text-[12.5px] leading-[1.55] font-mono text-secondary whitespace-pre-wrap [overflow-wrap:anywhere] max-h-64 overflow-y-auto">
                                   {hideSecretsInXRay
                                     ? maskSecretsForXRay(block).map(
                                         (part, idx, arr) => (
                                           <span key={idx}>
                                             {part}
                                             {idx < arr.length - 1 && (
-                                              <span className="inline-block px-1.5 py-0.5 mx-0.5 rounded-[5px] bg-[#241310] border border-[#5A2A22] text-[#F07A62] text-[11px] select-none">
+                                              <span className="inline-block px-1.5 py-0.5 mx-0.5 rounded-[5px] bg-accent-subtle border border-accent/40 text-accent text-[11px] select-none">
                                                 [Секрет ГМа скрыт]
                                               </span>
                                             )}
@@ -1326,13 +1327,13 @@ export function MobileGmInspectorSheet({
                 </div>
 
                 {/* Model & Generation Card */}
-                <section className="rounded-[20px] bg-[#161616] border border-[#242424] p-4 space-y-3">
+                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93] inline-flex items-center gap-1.5">
-                      <SlidersHorizontal className="w-3.5 h-3.5 text-[#F07A62]" />
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted inline-flex items-center gap-1.5">
+                      <ParametersIcon className="w-3.5 h-3.5 text-accent" />
                       <span>Модель и генерация</span>
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#2A1512] text-[#F07A62] font-mono text-[12px] font-semibold shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent font-mono text-[12px] font-semibold shrink-0">
                       T ={" "}
                       {generation.temperature.enabled
                         ? generation.temperature.value.toFixed(2)
@@ -1340,7 +1341,7 @@ export function MobileGmInspectorSheet({
                     </span>
                   </div>
 
-                  <div className="w-full min-w-0 px-3.5 py-2.5 rounded-[12px] bg-[#0E0E0E] border border-[#242424] font-mono text-[13.5px] text-[#F2F2F2] truncate">
+                  <div className="w-full min-w-0 px-3.5 py-2.5 rounded-[12px] bg-[var(--inspector-input-bg)] border border-hairline font-mono text-[13.5px] text-primary truncate">
                     {activeProfile?.modelId || activeProfile?.name || "Не выбрана"}
                   </div>
 
@@ -1350,7 +1351,7 @@ export function MobileGmInspectorSheet({
                       onClose();
                       onOpenGenerationSettings();
                     }}
-                    className="w-full h-[46px] rounded-[23px] bg-[#242424] border border-[#323232] text-[14.5px] font-medium text-[#F2F2F2] active:bg-[#2E2E2E] cursor-pointer"
+                    className="w-full h-[46px] rounded-[23px] bg-[var(--inspector-divider)] border border-hairline text-[14.5px] font-medium text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
                   >
                     Параметры генерации…
                   </button>
@@ -1370,7 +1371,7 @@ export function MobileGmInspectorSheet({
         zIndexClass="z-[70]"
       >
         <div className="px-4 pt-1 pb-4 space-y-2 overflow-y-auto">
-          <h3 className="px-1 pb-1 text-[18px] font-semibold text-[#F2F2F2]">
+          <h3 className="px-1 pb-1 text-[18px] font-semibold text-primary">
             Локация из Кодекса
           </h3>
           <button
@@ -1382,13 +1383,13 @@ export function MobileGmInspectorSheet({
             className={[
               "w-full min-h-[52px] px-4 rounded-[14px] border flex items-center justify-between text-left text-[15px] cursor-pointer",
               !hudDraft.currentLocationId
-                ? "bg-[#1A100E] border-[#DB5A42] text-[#F2F2F2]"
-                : "bg-[#141414] border-[#242424] text-[#B8B8BE]",
+                ? "bg-accent-surface border-accent text-primary"
+                : "bg-surface border-hairline text-secondary",
             ].join(" ")}
           >
             <span>Без привязки к Кодексу</span>
             {!hudDraft.currentLocationId && (
-              <Check className="w-4 h-4 text-[#F07A62]" />
+              <CheckIcon className="w-4 h-4 text-accent" />
             )}
           </button>
           {locations.map((loc) => {
@@ -1408,13 +1409,13 @@ export function MobileGmInspectorSheet({
                 className={[
                   "w-full min-h-[52px] px-4 rounded-[14px] border flex items-center justify-between gap-2 text-left text-[15px] cursor-pointer",
                   selected
-                    ? "bg-[#1A100E] border-[#DB5A42] text-[#F2F2F2]"
-                    : "bg-[#141414] border-[#242424] text-[#F2F2F2]",
+                    ? "bg-accent-surface border-accent text-primary"
+                    : "bg-surface border-hairline text-primary",
                 ].join(" ")}
               >
                 <span className="truncate">{loc.name}</span>
                 {selected && (
-                  <Check className="w-4 h-4 text-[#F07A62] shrink-0" />
+                  <CheckIcon className="w-4 h-4 text-accent shrink-0" />
                 )}
               </button>
             );
@@ -1431,7 +1432,7 @@ export function MobileGmInspectorSheet({
         zIndexClass="z-[70]"
       >
         <div className="px-4 pt-1 pb-4 space-y-2 overflow-y-auto">
-          <h3 className="px-1 pb-1 text-[18px] font-semibold text-[#F2F2F2]">
+          <h3 className="px-1 pb-1 text-[18px] font-semibold text-primary">
             Ввести NPC в сцену
           </h3>
           {inactiveNpcs.map((npc) => (
@@ -1442,10 +1443,10 @@ export function MobileGmInspectorSheet({
                 setIsNpcPickerOpen(false);
                 void toggleEntryActiveInScene(npc.id, true);
               }}
-              className="w-full min-h-[52px] px-4 rounded-[14px] bg-[#141414] border border-[#242424] flex items-center justify-between gap-2 text-left text-[15px] text-[#F2F2F2] active:bg-[#1E1E1E] cursor-pointer"
+              className="w-full min-h-[52px] px-4 rounded-[14px] bg-surface border border-hairline flex items-center justify-between gap-2 text-left text-[15px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
             >
               <span className="truncate">{npc.name}</span>
-              <Plus className="w-4 h-4 text-[#F07A62] shrink-0" />
+              <PlusIcon className="w-4 h-4 text-accent shrink-0" />
             </button>
           ))}
         </div>

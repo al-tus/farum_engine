@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import { useSettings } from "../../context/SettingsContext";
 import { isTauriRuntime, testConnection } from "../../lib/tauriApi";
 import type { ApiProfile, ModelCapabilities } from "../../types";
-import { SecretInput, TextInput } from "../ui";
+import { RefreshIcon, SecretInput, TextInput } from "../ui";
 
 interface AssistantConnectionPickerProps {
   profileId: string | null;
@@ -273,7 +272,7 @@ export function AssistantConnectionPicker({
             aria-label="Обновить список моделей"
             className="w-8 h-8 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:border-accent/50 text-muted hover:text-primary inline-flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw
+            <RefreshIcon
               className={[
                 "w-3.5 h-3.5",
                 isRefreshingModels ? "animate-spin text-accent" : "",
