@@ -38,6 +38,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { Scene } from "../../types";
 import { MobileBottomSheet, MobileSwitch } from "../mobile";
 import { Select, ModalHeader, ModalShell, SegmentedControl, TextInput, Toggle } from "../ui";
+import { formatCount } from "../../lib/format";
 
 export type StoryIoTab = "export" | "import";
 type ImportDestination = "new_story" | "new_chapters" | "current_chapter";
@@ -98,14 +99,7 @@ const FORMAT_OPTIONS: Array<{
 ];
 
 function formatWordCount(count: number): string {
-  const mod100 = count % 100;
-  const mod10 = count % 10;
-  let word = "слов";
-  if (mod100 < 11 || mod100 > 19) {
-    if (mod10 === 1) word = "слово";
-    else if (mod10 >= 2 && mod10 <= 4) word = "слова";
-  }
-  return `${count.toLocaleString("ru-RU")} ${word}`;
+  return formatCount(count, "слово", "слова", "слов");
 }
 
 export function StoryDocumentIoModal({
@@ -346,7 +340,7 @@ export function StoryDocumentIoModal({
               disabled={isExporting || isImporting}
               onClick={onClose}
               aria-label="Закрыть"
-              className="w-10 h-10 rounded-full bg-elevated text-secondary active:text-primary flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
+              className="w-11 h-11 rounded-full bg-elevated text-secondary active:text-primary flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
             >
               <CloseIcon className="w-5 h-5" strokeWidth={1.8} />
             </button>
@@ -354,35 +348,21 @@ export function StoryDocumentIoModal({
 
           {/* Export / Import tabs */}
           {!newStoryOnly && canUseActiveStory && (
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-[14px] bg-canvas border border-hairline shrink-0">
-              {(
-                [
-                  { value: "export", label: "Экспорт" },
-                  { value: "import", label: "Импорт" },
-                ] as const
-              ).map((item) => {
-                const active = tab === item.value;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => {
-                      setTab(item.value);
-                      setExportStatus(null);
-                      setImportError(null);
-                    }}
-                    className={[
-                      "h-[38px] rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
-                      active
-                        ? "bg-divider text-primary"
-                        : "text-secondary",
-                    ].join(" ")}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl<typeof tab>
+              size="touch"
+              semantics="tabs"
+              ariaLabel="Экспорт или импорт"
+              value={tab}
+              options={[
+                { value: "export", label: "Экспорт" },
+                { value: "import", label: "Импорт" },
+              ]}
+              onChange={(next) => {
+                setTab(next);
+                setExportStatus(null);
+                setImportError(null);
+              }}
+            />
           )}
 
           {tab === "export" && canUseActiveStory ? (
@@ -405,7 +385,7 @@ export function StoryDocumentIoModal({
                           setExportStatus(null);
                         }}
                         className={[
-                          "text-left p-3.5 rounded-[16px] border transition-colors cursor-pointer flex flex-col gap-1.5",
+                          "text-left p-3.5 rounded-[var(--radius-card)] border transition-colors cursor-pointer flex flex-col gap-1.5",
                           selected
                             ? "bg-accent-surface border-accent text-primary"
                             : "bg-elevated border-hairline text-primary",
@@ -440,37 +420,19 @@ export function StoryDocumentIoModal({
                 <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary">
                   Что экспортировать
                 </div>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-recessed border border-hairline">
-                  {(
-                    [
-                      {
-                        value: "all",
-                        label: `Вся история (${sortedScenes.length} гл.)`,
-                      },
-                      { value: "chapter", label: "Текущая глава" },
-                    ] as const
-                  ).map((opt) => {
-                    const active = exportScope === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          setExportScope(opt.value);
-                          setExportStatus(null);
-                        }}
-                        className={[
-                          "h-[38px] px-2 rounded-[9px] text-[13.5px] font-medium truncate cursor-pointer",
-                          active
-                            ? "bg-divider text-primary"
-                            : "text-secondary",
-                        ].join(" ")}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <SegmentedControl<StoryExportScope>
+                  size="touch"
+                  ariaLabel="Что экспортировать"
+                  value={exportScope}
+                  options={[
+                    { value: "all", label: `Вся история (${sortedScenes.length} гл.)` },
+                    { value: "chapter", label: "Текущая глава" },
+                  ]}
+                  onChange={(scope) => {
+                    setExportScope(scope);
+                    setExportStatus(null);
+                  }}
+                />
 
                 {exportScope === "chapter" && sortedScenes.length > 1 && (
                   <Select
@@ -490,7 +452,7 @@ export function StoryDocumentIoModal({
 
               {/* Include Synopsis */}
               {exportScope === "all" && hasSynopsis && (
-                <div className="rounded-[16px] bg-elevated border border-hairline px-4 py-3.5 flex items-center justify-between gap-3">
+                <div className="rounded-[var(--radius-card)] bg-elevated border border-hairline px-4 py-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-[15px] font-medium text-primary">
                       Включить синопсис
@@ -510,7 +472,7 @@ export function StoryDocumentIoModal({
               {exportStatus && (
                 <div
                   className={[
-                    "rounded-[14px] border px-3.5 py-3 text-[13px] flex items-start gap-2.5",
+                    "rounded-[var(--radius-touch)] border px-3.5 py-3 text-[13px] flex items-start gap-2.5",
                     exportStatus.kind === "success"
                       ? "bg-accent-subtle border-accent/35 text-primary"
                       : "bg-danger-subtle border-danger/35 text-danger",
@@ -531,12 +493,12 @@ export function StoryDocumentIoModal({
                 type="button"
                 disabled={isExporting}
                 onClick={() => void handleExport()}
-                className="w-full h-[52px] rounded-[26px] bg-accent disabled:opacity-50 text-on-accent text-[16px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:opacity-90 shrink-0"
+                className="w-full h-[52px] rounded-full bg-accent disabled:opacity-50 text-on-accent text-[16px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:opacity-90 shrink-0"
               >
                 {isExporting ? (
                   <LoaderIcon className="w-5 h-5 animate-spin" />
                 ) : (
-                  <ExportIcon className="w-5 h-5" strokeWidth={2} />
+                  <ExportIcon className="w-5 h-5" strokeWidth={1.8} />
                 )}
                 <span>
                   {isExporting
@@ -562,7 +524,7 @@ export function StoryDocumentIoModal({
                   type="button"
                   disabled={isParsing}
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full rounded-[18px] border border-dashed border-hairline bg-surface px-5 py-9 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer active:bg-hover disabled:opacity-60"
+                  className="w-full rounded-[var(--radius-card)] border border-dashed border-hairline bg-surface px-5 py-9 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer active:bg-hover disabled:opacity-60"
                 >
                   {isParsing ? (
                     <>
@@ -574,9 +536,9 @@ export function StoryDocumentIoModal({
                   ) : (
                     <>
                       <span className="w-12 h-12 rounded-full bg-accent-subtle text-accent flex items-center justify-center">
-                        <ImportIcon className="w-5 h-5" strokeWidth={1.9} />
+                        <ImportIcon className="w-5 h-5" strokeWidth={1.8} />
                       </span>
-                      <div className="text-[15.5px] font-semibold text-primary">
+                      <div className="text-[15px] font-semibold text-primary">
                         Выбрать файл с устройства
                       </div>
                       <div className="text-[13px] text-secondary">
@@ -587,14 +549,14 @@ export function StoryDocumentIoModal({
                 </button>
               ) : (
                 <div className="space-y-3.5">
-                  <div className="rounded-[16px] bg-elevated border border-hairline p-3.5 space-y-2.5">
+                  <div className="rounded-[var(--radius-card)] bg-elevated border border-hairline p-3.5 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-[6px] bg-accent-subtle text-accent text-[11px] font-mono uppercase">
+                          <span className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-subtle text-accent text-[11px] font-mono uppercase">
                             {parsedDoc.format}
                           </span>
-                          <span className="text-[14.5px] font-medium text-primary truncate">
+                          <span className="text-[14px] font-medium text-primary truncate">
                             {parsedDoc.fileName}
                           </span>
                         </div>
@@ -656,15 +618,16 @@ export function StoryDocumentIoModal({
                           <button
                             key={opt.id}
                             type="button"
+                            data-press="card"
                             onClick={() => setDestination(opt.id)}
                             className={[
-                              "w-full text-left px-4 py-3 rounded-[14px] border cursor-pointer",
+                              "w-full text-left px-4 py-3 rounded-[var(--radius-touch)] border cursor-pointer",
                               selected
                                 ? "bg-accent-surface border-accent text-primary"
                                 : "bg-elevated border-hairline text-primary",
                             ].join(" ")}
                           >
-                            <div className="text-[14.5px] font-medium">
+                            <div className="text-[14px] font-medium">
                               {opt.title}
                             </div>
                             <div className="text-[12.5px] text-secondary mt-0.5">
@@ -678,15 +641,16 @@ export function StoryDocumentIoModal({
 
                   {(destination === "new_story" || !canUseActiveStory) && (
                     <div className="space-y-1.5">
-                      <label className="text-[13px] text-secondary block">
+                      <label htmlFor="story-document-io-modal-new-story-title-1" className="text-[13px] text-secondary block">
                         Название новой Истории
                       </label>
                       <input
+                        id="story-document-io-modal-new-story-title-1"
                         type="text"
                         value={newStoryTitle}
                         onChange={(e) => setNewStoryTitle(e.target.value)}
                         placeholder="Название рукописи…"
-                        className="w-full h-[48px] px-4 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary"
+                        className="w-full h-[48px] px-4 rounded-[var(--radius-touch)] bg-input border border-hairline focus:border-accent text-[16px] text-primary"
                       />
                     </div>
                   )}
@@ -701,12 +665,12 @@ export function StoryDocumentIoModal({
                         !newStoryTitle.trim())
                     }
                     onClick={() => void handleConfirmImport()}
-                    className="w-full h-[52px] rounded-[26px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                    className="w-full h-[52px] rounded-full bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
                   >
                     {isImporting ? (
                       <LoaderIcon className="w-5 h-5 animate-spin" />
                     ) : (
-                      <ImportIcon className="w-5 h-5" strokeWidth={2} />
+                      <ImportIcon className="w-5 h-5" strokeWidth={1.8} />
                     )}
                     <span>{isImporting ? "Импорт…" : "Импортировать"}</span>
                   </button>
@@ -716,7 +680,7 @@ export function StoryDocumentIoModal({
               {importError && (
                 <div
                   role="alert"
-                  className="rounded-[14px] border border-danger/35 bg-danger-subtle px-3.5 py-3 text-[13px] text-danger flex items-start gap-2"
+                  className="rounded-[var(--radius-touch)] border border-danger/35 bg-danger-subtle px-3.5 py-3 text-[13px] text-danger flex items-start gap-2"
                 >
                   <AlertCircleIcon className="w-4 h-4 shrink-0 mt-0.5" />
                   <span className="[overflow-wrap:anywhere]">{importError}</span>
@@ -799,7 +763,7 @@ export function StoryDocumentIoModal({
                               "w-4 h-4 mt-0.5 shrink-0",
                               selected ? "text-accent" : "text-story-ink-muted",
                             ].join(" ")}
-                            strokeWidth={1.7}
+                            strokeWidth={1.6}
                           />
                           <div className="min-w-0">
                             <div className="text-[13px] font-medium flex items-center gap-1.5">
@@ -843,7 +807,7 @@ export function StoryDocumentIoModal({
                     <div className="space-y-1">
                       <label
                         htmlFor="story-io-export-chapter"
-                        className="text-[11.5px] text-story-ink-muted block"
+                        className="text-[12px] text-story-ink-muted block"
                       >
                         Глава для экспорта
                       </label>
@@ -945,7 +909,7 @@ export function StoryDocumentIoModal({
                         <div className="text-[13px] font-medium">
                           Чтение и разбор документа…
                         </div>
-                        <div className="text-[11.5px] text-story-ink-muted">
+                        <div className="text-[12px] text-story-ink-muted">
                           Определяем главы и абзацы
                         </div>
                       </>
@@ -953,12 +917,12 @@ export function StoryDocumentIoModal({
                       <>
                         <ImportIcon
                           className="w-6 h-6 text-accent"
-                          strokeWidth={1.6}
+                          strokeWidth={1.8}
                         />
-                        <div className="text-[13.5px] font-medium">
+                        <div className="text-[13px] font-medium">
                           Выберите или перетащите файл
                         </div>
-                        <div className="text-[11.5px] text-story-ink-muted text-center">
+                        <div className="text-[12px] text-story-ink-muted text-center">
                           Поддерживаются{" "}
                           <span className="font-mono text-story-ink/85">
                             .txt
@@ -986,14 +950,14 @@ export function StoryDocumentIoModal({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-mono uppercase">
+                            <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-subtle text-accent text-[11px] font-mono uppercase">
                               {parsedDoc.format}
                             </span>
                             <span className="text-[13px] font-medium text-story-ink truncate">
                               {parsedDoc.fileName}
                             </span>
                           </div>
-                          <div className="text-[11.5px] text-story-ink-muted mt-1">
+                          <div className="text-[12px] text-story-ink-muted mt-1">
                             {effectiveChapters.length} гл. ·{" "}
                             {formatWordCount(parsedDoc.totalWords)}
                           </div>
@@ -1002,7 +966,7 @@ export function StoryDocumentIoModal({
                           type="button"
                           disabled={isImporting}
                           onClick={() => fileInputRef.current?.click()}
-                          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink-muted hover:text-story-ink shrink-0 transition-colors cursor-pointer"
+                          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[12px] text-story-ink-muted hover:text-story-ink shrink-0 transition-colors cursor-pointer"
                         >
                           Другой файл
                         </button>
@@ -1147,7 +1111,7 @@ export function StoryDocumentIoModal({
                       effectiveChapters.length > 1 && (
                         <div
                           role="status"
-                          className="rounded-[var(--radius-sm)] border border-accent/40 bg-accent-subtle px-3 py-2 text-[11.5px] text-story-ink flex items-start gap-2"
+                          className="rounded-[var(--radius-sm)] border border-accent/40 bg-accent-subtle px-3 py-2 text-[12px] text-story-ink flex items-start gap-2"
                         >
                           <AlertCircleIcon className="w-4 h-4 text-accent shrink-0 mt-0.5" />
                           <span>
@@ -1165,7 +1129,7 @@ export function StoryDocumentIoModal({
                         <div className="space-y-1.5">
                           <label
                             htmlFor="story-io-target-chapter"
-                            className="text-[11.5px] text-story-ink-muted block"
+                            className="text-[12px] text-story-ink-muted block"
                           >
                             Целевая глава
                           </label>
@@ -1190,7 +1154,7 @@ export function StoryDocumentIoModal({
                       <div className="space-y-1.5">
                         <label
                           htmlFor="import-new-story-title"
-                          className="text-[11.5px] text-story-ink-muted block"
+                          className="text-[12px] text-story-ink-muted block"
                         >
                           Название новой Истории
                         </label>
@@ -1242,7 +1206,7 @@ export function StoryDocumentIoModal({
                 {isExporting ? (
                   <LoaderIcon className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <ExportIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                  <ExportIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 )}
                 <span>{isExporting ? "Подготовка…" : "Экспортировать"}</span>
               </button>
@@ -1262,7 +1226,7 @@ export function StoryDocumentIoModal({
                 {isImporting ? (
                   <LoaderIcon className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <ImportIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                  <ImportIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 )}
                 <span>{isImporting ? "Импорт…" : "Импортировать"}</span>
               </button>

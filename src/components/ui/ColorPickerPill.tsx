@@ -18,7 +18,7 @@ interface ColorPickerPillProps {
 }
 
 const POPOVER_WIDTH = 236;
-const POPOVER_HEIGHT = 200;
+const POPOVER_HEIGHT = 202;
 const VIEWPORT_PADDING = 10;
 
 export function ColorPickerPill({
@@ -225,7 +225,7 @@ export function ColorPickerPill({
     <>
       <div
         ref={triggerRef}
-        className="h-[32px] pl-1.5 pr-3 rounded-full bg-input border border-hairline hover:border-[var(--control-border-off-hover)] focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] inline-flex items-center gap-2 transition-colors duration-150"
+        className="h-8 pl-1.5 pr-3 rounded-full bg-input border border-hairline hover:border-[var(--control-border-off-hover)] focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] inline-flex items-center gap-2 transition-colors duration-150"
       >
         <button
           type="button"
@@ -233,7 +233,7 @@ export function ColorPickerPill({
           aria-label={`Выбрать цвет: ${ariaLabel}`}
           aria-expanded={isOpen}
           data-press="none"
-          className="w-[18px] h-[18px] rounded-[5px] border border-hairline shrink-0 cursor-pointer transition-transform"
+          className="w-[18px] h-[18px] rounded-[var(--radius-xs)] border border-hairline shrink-0 cursor-pointer transition-transform"
           style={{ backgroundColor: normalizedValue }}
         />
         <label className="flex items-center gap-0.5 cursor-text">
@@ -287,7 +287,7 @@ export function ColorPickerPill({
               left: `${popoverPos.left}px`,
               width: `${POPOVER_WIDTH}px`,
             }}
-            className="fixed z-layer-popover p-2.5 rounded-[12px] bg-elevated border border-hairline shadow-[var(--shadow-popover)]"
+            className="fixed z-layer-popover p-2.5 rounded-[var(--radius-lg)] bg-elevated border border-hairline shadow-[var(--shadow-popover)]"
           >
             <div
               ref={svRef}
@@ -301,7 +301,7 @@ export function ColorPickerPill({
               onKeyDown={handleSvKeyDown}
               onPointerDown={handleSvPointerDown}
               onPointerMove={handleSvPointerMove}
-              className="relative h-[156px] w-full rounded-[8px] cursor-crosshair select-none touch-none overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="relative h-[156px] w-full rounded-[var(--radius-md)] cursor-crosshair select-none touch-none overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               style={{
                 backgroundColor: pureHueHex,
                 backgroundImage:
@@ -331,7 +331,7 @@ export function ColorPickerPill({
               onKeyDown={handleHueKeyDown}
               onPointerDown={handleHuePointerDown}
               onPointerMove={handleHuePointerMove}
-              className="relative mt-2.5 h-[14px] w-full rounded-[7px] cursor-pointer select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="relative mt-2.5 h-[14px] w-full rounded-full cursor-pointer select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               style={{
                 backgroundImage:
                   "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)",

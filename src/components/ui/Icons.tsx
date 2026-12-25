@@ -475,7 +475,7 @@ export function JournalCountIcon({
           stroke="none"
           fontSize={count > 9 ? "8" : "9.5"}
           fontWeight="700"
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+          style={{ fontFamily: "var(--font-mono)" }}
         >
           {display}
         </text>

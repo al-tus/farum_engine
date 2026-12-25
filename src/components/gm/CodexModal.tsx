@@ -67,14 +67,16 @@ import {
   SecretField,
   SegmentedControl,
   ShieldAlertIcon,
-  ShowIcon,
   TextArea,
   TextInput,
   Toggle,
+  InlineDeleteConfirm,
 } from "../ui";
 import { AiImportModal } from "./AiImportModal";
 import { AiImportTriggerButton } from "./AiImportTriggerButton";
 import { NpcPassportView } from "./NpcPassportView";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
+import { CodexFlagButtons } from "./CodexFlagButtons";
 
 interface CodexModalProps {
   isOpen: boolean;
@@ -265,6 +267,7 @@ function CodexSidebarItem({
   return (
     <button
       type="button"
+      data-press="card"
       onClick={onClick}
       className={[
         "w-full text-left px-2.5 py-2 rounded-[var(--radius-sm)] border transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2",
@@ -376,6 +379,8 @@ export function CodexModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isAiImportOpen, setIsAiImportOpen] = useState(false);
   const [isNpcAppearanceOpen, setIsNpcAppearanceOpen] = useState(false);
+  useAutoDismiss(saveFeedback, setSaveFeedback, null, 1500);
+
   const [confirmDeleteEntry, setConfirmDeleteEntry] = useState(false);
   const [isDeletingEntry, setIsDeletingEntry] = useState(false);
   const [confirmDeleteEncounterId, setConfirmDeleteEncounterId] = useState<
@@ -733,7 +738,6 @@ export function CodexModal({
         setNpcMode("view");
       }
       setSaveFeedback("Сохранено");
-      window.setTimeout(() => setSaveFeedback(null), 1500);
       await loadEntryDetails(saved);
       return true;
     } catch (err) {
@@ -1063,7 +1067,7 @@ export function CodexModal({
                         aria-pressed={isActive}
                         onClick={() => setCategoryFilter(tab.id)}
                         className={[
-                          "relative px-2 py-0.5 rounded-[4px] text-[11px] transition-colors duration-150 cursor-pointer",
+                          "hit-area relative px-2 py-0.5 rounded-[var(--radius-xs)] text-[11px] transition-colors duration-150 cursor-pointer",
                           isActive
                             ? "text-accent font-medium"
                             : "bg-canvas border border-hairline text-secondary hover:text-primary",
@@ -1074,7 +1078,7 @@ export function CodexModal({
                             layoutId="codex-category-pill"
                             transition={SPRING_TAB}
                             aria-hidden="true"
-                            className="absolute inset-0 rounded-[4px] bg-accent-subtle border border-accent/40 pointer-events-none"
+                            className="absolute inset-0 rounded-[var(--radius-xs)] bg-accent-subtle border border-accent/40 pointer-events-none"
                           />
                         )}
                         <span className="relative z-10">{tab.label}</span>
@@ -1122,7 +1126,7 @@ export function CodexModal({
               }}
               className="flex-1 h-8 rounded-lg bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <PlusIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+              <PlusIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
               <span>Новая запись</span>
             </button>
           </div>
@@ -1137,7 +1141,7 @@ export function CodexModal({
               </span>
               {saveFeedback ? (
                 <span className="text-[11px] font-mono text-success inline-flex items-center gap-1 shrink-0">
-                  <CheckIcon className="w-3 h-3" strokeWidth={1.8} />
+                  <CheckIcon className="w-3 h-3" strokeWidth={1.6} />
                   {saveFeedback}
                 </span>
               ) : isDirty ? (
@@ -1154,48 +1158,18 @@ export function CodexModal({
               <div className="flex items-center gap-1.5 shrink-0">
                 {isNpcPassportView && draft && (
                   <>
-                    <button
-                      type="button"
-                      aria-pressed={draft.isActiveInScene}
-                      onClick={() =>
+                    <CodexFlagButtons
+                      size="sm"
+                      isActive={draft.isActiveInScene}
+                      isPinned={draft.alwaysInclude}
+                      onToggleActive={() =>
                         void toggleEntryActiveInScene(
                           draft.id,
                           !draft.isActiveInScene
                         )
                       }
-                      title="Включить или убрать NPC из текущей сцены"
-                      className={[
-                        "h-7 px-2 rounded-[var(--radius-sm)] border text-[11.5px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
-                        draft.isActiveInScene
-                          ? "border-accent/50 bg-accent/10 text-primary"
-                          : "bg-recessed border-hairline text-secondary hover:text-primary",
-                      ].join(" ")}
-                    >
-                      <ShowIcon
-                        className={[
-                          "w-3.5 h-3.5 shrink-0",
-                          draft.isActiveInScene ? "text-accent" : "text-secondary",
-                        ].join(" ")}
-                        strokeWidth={1.6}
-                      />
-                      <span>В сцене</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-pressed={draft.alwaysInclude}
-                      aria-label="Всегда в промпте (закрепить)"
-                      title="Всегда в промпте (закрепить)"
-                      onClick={() => void handleQuickTogglePin()}
-                      className={[
-                        "h-7 w-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0",
-                        draft.alwaysInclude
-                          ? "border-accent/50 bg-accent/10 text-accent"
-                          : "bg-recessed border-hairline text-secondary hover:text-primary",
-                      ].join(" ")}
-                    >
-                      <PinIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
-                    </button>
+                      onTogglePinned={() => void handleQuickTogglePin()}
+                    />
 
                     <button
                       type="button"
@@ -1254,27 +1228,11 @@ export function CodexModal({
 
               {draft?.id && (
                 confirmDeleteEntry ? (
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-[11px] text-secondary hidden sm:inline">
-                      Удалить?
-                    </span>
-                    <button
-                      type="button"
-                      disabled={isDeletingEntry}
-                      onClick={() => setConfirmDeleteEntry(false)}
-                      className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline bg-recessed text-[11px] text-secondary hover:text-primary cursor-pointer disabled:opacity-50"
-                    >
-                      Отмена
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isDeletingEntry}
-                      onClick={() => void handleDelete()}
-                      className="h-7 px-2 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer disabled:opacity-50"
-                    >
-                      {isDeletingEntry ? "…" : "Удалить"}
-                    </button>
-                  </div>
+                  <InlineDeleteConfirm
+                    isBusy={isDeletingEntry}
+                    onCancel={() => setConfirmDeleteEntry(false)}
+                    onConfirm={() => void handleDelete()}
+                  />
                 ) : (
                   <button
                     type="button"
@@ -1335,7 +1293,7 @@ export function CodexModal({
                       <button
                         type="button"
                         onClick={() => void acknowledgeAiUpdate(draft.id)}
-                        className="h-6 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/40 hover:bg-accent/20 text-[11.5px] font-medium text-accent shrink-0 cursor-pointer transition-colors"
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/40 hover:bg-accent/20 text-[12px] font-medium text-accent shrink-0 cursor-pointer transition-colors"
                       >
                         Подтвердить
                       </button>
@@ -1353,12 +1311,12 @@ export function CodexModal({
                           {dossier.location.name}
                         </h3>
                         {locStatic?.region && (
-                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-secondary">
+                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-[var(--radius-xs)] border border-hairline bg-canvas text-secondary">
                             {resolveDisplayMacro(locStatic.region, dossier.location.name)}
                           </span>
                         )}
                         {locStatic?.atmosphere && (
-                          <span className="text-[11px] px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-secondary">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-[var(--radius-xs)] border border-hairline bg-canvas text-secondary">
                             {resolveDisplayMacro(locStatic.atmosphere, dossier.location.name)}
                           </span>
                         )}
@@ -1380,7 +1338,7 @@ export function CodexModal({
                         })
                       }
                       className={[
-                        "h-7 px-2.5 rounded-[var(--radius-sm)] border text-[11.5px] shrink-0 cursor-pointer",
+                        "h-7 px-2.5 rounded-[var(--radius-sm)] border text-[12px] shrink-0 cursor-pointer",
                         worldState.currentLocationId === dossier.location.id
                           ? "bg-accent-subtle border-accent/40 text-accent font-medium"
                           : "bg-canvas border-hairline text-primary hover:border-accent",
@@ -1396,7 +1354,7 @@ export function CodexModal({
                     <div className="pt-2 border-t border-hairline grid grid-cols-1 md:grid-cols-2 gap-3 text-[12px]">
                       {locDynamic.currentCondition && (
                         <div>
-                          <span className="text-[10.5px] uppercase tracking-wider text-secondary block">
+                          <span className="text-[11px] uppercase tracking-wider text-secondary block">
                             Текущая обстановка
                           </span>
                           <span className="text-primary">
@@ -1406,7 +1364,7 @@ export function CodexModal({
                       )}
                       {locDynamic.latestEvents && (
                         <div>
-                          <span className="text-[10.5px] uppercase tracking-wider text-secondary block">
+                          <span className="text-[11px] uppercase tracking-wider text-secondary block">
                             Последние события
                           </span>
                           <span className="text-primary">
@@ -1421,7 +1379,7 @@ export function CodexModal({
                 {/* Linked NPCs Grid */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
+                    <div className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                       Связанные NPC ({dossier.linkedNpcs.length})
                     </div>
 
@@ -1447,7 +1405,7 @@ export function CodexModal({
                           onClick={() =>
                             void handleAddLink(linkTargetId, "located_in")
                           }
-                          className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] text-primary disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+                          className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] text-primary disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <PlusIcon className="w-3 h-3 text-accent" />
                           <span>Привязать NPC</span>
@@ -1491,9 +1449,9 @@ export function CodexModal({
                                   onClick={() =>
                                     selectExistingEntry(item.entry, true)
                                   }
-                                  className="text-left group cursor-pointer min-w-0"
+                                  className="text-left group hit-area cursor-pointer min-w-0"
                                 >
-                                  <div className="text-[13.5px] font-medium text-primary group-hover:text-accent truncate">
+                                  <div className="text-[13px] font-medium text-primary group-hover:text-accent truncate">
                                     {item.entry.name}
                                   </div>
                                 </button>
@@ -1501,7 +1459,7 @@ export function CodexModal({
                                 <div className="flex items-center gap-2 shrink-0">
                                   <span
                                     className={[
-                                      "text-[10.5px] px-1.5 py-0.5 rounded-[4px] border",
+                                      "text-[11px] px-1.5 py-0.5 rounded-[var(--radius-xs)] border",
                                       tone.badgeClass,
                                     ].join(" ")}
                                   >
@@ -1520,7 +1478,7 @@ export function CodexModal({
                                 </div>
                               </div>
 
-                              <div className="text-[11.5px] text-secondary truncate">
+                              <div className="text-[12px] text-secondary truncate">
                                 {resolveDisplayMacro(buildAppearanceLine(item.entry), item.entry.name)}
                               </div>
 
@@ -1532,7 +1490,7 @@ export function CodexModal({
                               )}
 
                               {encounterText && (
-                                <div className="text-[11.5px] text-secondary bg-canvas border border-hairline rounded-[var(--radius-sm)] px-2.5 py-1.5">
+                                <div className="text-[12px] text-secondary bg-canvas border border-hairline rounded-[var(--radius-sm)] px-2.5 py-1.5">
                                   <span className="text-primary/80">
                                     Последняя встреча:{" "}
                                   </span>
@@ -1547,7 +1505,7 @@ export function CodexModal({
                                 onClick={() =>
                                   selectExistingEntry(item.entry, true)
                                 }
-                                className="text-accent hover:underline cursor-pointer"
+                                className="text-accent hover:underline hit-area cursor-pointer"
                               >
                                 Открыть паспорт NPC →
                               </button>
@@ -1557,7 +1515,7 @@ export function CodexModal({
                                   onClick={() =>
                                     void handleUnlink(matchingLink.id)
                                   }
-                                  className="text-secondary hover:text-accent cursor-pointer"
+                                  className="text-secondary hover:text-accent hit-area cursor-pointer"
                                 >
                                   Отвязать
                                 </button>
@@ -1573,7 +1531,7 @@ export function CodexModal({
                 {/* Other Linked Entities */}
                 {dossier.otherLinkedEntries.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
+                    <div className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                       Связанные фракции, предметы и лор
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -1649,11 +1607,11 @@ export function CodexModal({
                         >
                           <button
                             type="button"
-                            data-press="none"
+                            data-press="card"
                             onClick={() => editAvatarInputRef.current?.click()}
                             title="Изменить фото"
                             aria-label="Изменить фото NPC"
-                            className="relative w-full h-full block active:scale-[0.97] transition-transform duration-150 cursor-pointer"
+                            className="relative w-full h-full block cursor-pointer"
                           >
                             <img
                               src={displayedEditAvatarUrl}
@@ -1667,14 +1625,14 @@ export function CodexModal({
                             >
                               <EditIcon
                                 className="w-5 h-5 text-white"
-                                strokeWidth={1.7}
+                                strokeWidth={1.8}
                               />
                             </span>
                             <span
                               aria-hidden="true"
                               className="hidden touch-ui:flex absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-primary items-center justify-center pointer-events-none"
                             >
-                              <EditIcon className="w-3 h-3" strokeWidth={1.7} />
+                              <EditIcon className="w-3 h-3" strokeWidth={1.6} />
                             </span>
                           </button>
                           <button
@@ -1685,15 +1643,15 @@ export function CodexModal({
                             }}
                             title="Убрать фото"
                             aria-label="Убрать фото"
-                            className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-secondary hover:text-danger hover:border-danger/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
+                            className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-md bg-canvas/85 border border-hairline text-secondary hover:text-danger hover:border-danger/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-[color,background-color,border-color,opacity] duration-150 flex items-center justify-center cursor-pointer z-10"
                           >
-                            <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                            <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                           </button>
                         </div>
                       ) : (
                         <button
                           type="button"
-                          data-press="none"
+                          data-press="card"
                           onClick={() => editAvatarInputRef.current?.click()}
                           onDragOver={(e) => {
                             e.preventDefault();
@@ -1702,21 +1660,21 @@ export function CodexModal({
                           onDragLeave={() => setIsDraggingAvatar(false)}
                           onDrop={handleEditAvatarDrop}
                           className={[
-                            "group aspect-[3/4] w-full rounded-lg border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 active:scale-[0.97] transition-[colors,transform] duration-150 cursor-pointer focus-visible:border-accent",
+                            "group aspect-[3/4] w-full rounded-lg border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-[colors,transform] duration-150 cursor-pointer focus-visible:border-accent",
                             isDraggingAvatar
-                              ? "border-accent bg-accent/10"
+                              ? "border-accent bg-accent-subtle"
                               : "border-hairline hover:border-accent/60 bg-elevated/40",
                           ].join(" ")}
                         >
                           <ImagePlusIcon
                             className="w-6 h-6 text-secondary group-hover:text-accent transition-colors duration-150"
-                            strokeWidth={1.5}
+                            strokeWidth={1.8}
                           />
                           <div className="space-y-0.5 leading-tight">
-                            <div className="text-[11.5px] font-medium text-primary">
+                            <div className="text-[12px] font-medium text-primary">
                               Загрузить фото
                             </div>
-                            <div className="text-[10px] text-secondary">
+                            <div className="text-[11px] text-secondary">
                               PNG, JPG, WEBP
                             </div>
                           </div>
@@ -1771,65 +1729,22 @@ export function CodexModal({
                           />
                         </label>
 
-                        <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
-                          <button
-                            type="button"
-                            aria-pressed={draft.isActiveInScene}
-                            onClick={() =>
-                              setDraft({
-                                ...draft,
-                                isActiveInScene: !draft.isActiveInScene,
-                              })
-                            }
-                            className={[
-                              "h-8 px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
-                              draft.isActiveInScene
-                                ? "border-accent/50 bg-accent/10 text-primary"
-                                : "bg-recessed border-hairline text-secondary hover:text-primary",
-                            ].join(" ")}
-                          >
-                            <ShowIcon
-                              className={[
-                                "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
-                                draft.isActiveInScene
-                                  ? "text-accent"
-                                  : "text-secondary",
-                              ].join(" ")}
-                              strokeWidth={1.6}
-                            />
-                            <span>В сцене</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            aria-pressed={draft.alwaysInclude}
-                            aria-label="Всегда в промпте (прикрепить ко всем ходам)"
-                            title="Всегда в промпте (прикрепить ко всем ходам)"
-                            onClick={() =>
-                              setDraft({
-                                ...draft,
-                                alwaysInclude: !draft.alwaysInclude,
-                              })
-                            }
-                            className={[
-                              "h-8 w-8 sm:w-auto sm:px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
-                              draft.alwaysInclude
-                                ? "border-accent/50 bg-accent/10 text-primary"
-                                : "bg-recessed border-hairline text-secondary hover:text-primary",
-                            ].join(" ")}
-                          >
-                            <PinIcon
-                              className={[
-                                "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
-                                draft.alwaysInclude
-                                  ? "text-accent"
-                                  : "text-secondary",
-                              ].join(" ")}
-                              strokeWidth={1.6}
-                            />
-                            <span className="hidden sm:inline">Закреплён</span>
-                          </button>
-                        </div>
+                        <CodexFlagButtons
+                          isActive={draft.isActiveInScene}
+                          isPinned={draft.alwaysInclude}
+                          onToggleActive={() =>
+                            setDraft({
+                              ...draft,
+                              isActiveInScene: !draft.isActiveInScene,
+                            })
+                          }
+                          onTogglePinned={() =>
+                            setDraft({
+                              ...draft,
+                              alwaysInclude: !draft.alwaysInclude,
+                            })
+                          }
+                        />
                       </div>
                     </div>
                   </div>
@@ -1880,65 +1795,22 @@ export function CodexModal({
                     />
                   </label>
 
-                  <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
-                    <button
-                      type="button"
-                      aria-pressed={draft.isActiveInScene}
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          isActiveInScene: !draft.isActiveInScene,
-                        })
-                      }
-                      className={[
-                        "h-8 px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
-                        draft.isActiveInScene
-                          ? "border-accent/50 bg-accent/10 text-primary"
-                          : "bg-recessed border-hairline text-secondary hover:text-primary",
-                      ].join(" ")}
-                    >
-                      <ShowIcon
-                        className={[
-                          "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
-                          draft.isActiveInScene
-                            ? "text-accent"
-                            : "text-secondary",
-                        ].join(" ")}
-                        strokeWidth={1.6}
-                      />
-                      <span>В сцене</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-pressed={draft.alwaysInclude}
-                      aria-label="Всегда в промпте (прикрепить ко всем ходам)"
-                      title="Всегда в промпте (прикрепить ко всем ходам)"
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          alwaysInclude: !draft.alwaysInclude,
-                        })
-                      }
-                      className={[
-                        "h-8 w-8 sm:w-auto sm:px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
-                        draft.alwaysInclude
-                          ? "border-accent/50 bg-accent/10 text-primary"
-                          : "bg-recessed border-hairline text-secondary hover:text-primary",
-                      ].join(" ")}
-                    >
-                      <PinIcon
-                        className={[
-                          "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
-                          draft.alwaysInclude
-                            ? "text-accent"
-                            : "text-secondary",
-                        ].join(" ")}
-                        strokeWidth={1.6}
-                      />
-                      <span className="hidden sm:inline">Закреплён</span>
-                    </button>
-                  </div>
+                  <CodexFlagButtons
+                          isActive={draft.isActiveInScene}
+                          isPinned={draft.alwaysInclude}
+                          onToggleActive={() =>
+                            setDraft({
+                              ...draft,
+                              isActiveInScene: !draft.isActiveInScene,
+                            })
+                          }
+                          onTogglePinned={() =>
+                            setDraft({
+                              ...draft,
+                              alwaysInclude: !draft.alwaysInclude,
+                            })
+                          }
+                        />
                 </div>
                   </>
                 )}
@@ -1947,7 +1819,7 @@ export function CodexModal({
                 {draft.entryType === "npc" && npcStatic && npcDynamic && (
                   <>
                     <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
+                      <div className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                         Статика · Паспорт NPC
                       </div>
                       {(() => {
@@ -1969,6 +1841,7 @@ export function CodexModal({
                           <div className="rounded-[var(--radius-sm)] border border-hairline bg-canvas/50 overflow-hidden">
                             <button
                               type="button"
+                              data-press="card"
                               aria-expanded={isNpcAppearanceOpen}
                               onClick={() => setIsNpcAppearanceOpen((v) => !v)}
                               className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-elevated/50 transition-colors cursor-pointer"
@@ -1979,13 +1852,13 @@ export function CodexModal({
                                     "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
                                     isNpcAppearanceOpen ? "rotate-90" : "",
                                   ].join(" ")}
-                                  strokeWidth={1.7}
+                                  strokeWidth={1.6}
                                 />
                                 <span className="truncate">
                                   Внешность и паспортные данные
                                 </span>
                               </span>
-                              <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline font-mono text-[10.5px] text-secondary tabular-nums shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline font-mono text-[11px] text-secondary tabular-nums shrink-0">
                                 {filledAppearanceCount}/9
                               </span>
                             </button>
@@ -2048,7 +1921,7 @@ export function CodexModal({
                     </div>
 
                     <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
+                      <div className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                         Динамика · Текущее состояние
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -2151,6 +2024,7 @@ export function CodexModal({
                             />
                           </div>
                           <TextInput
+                            aria-label="Текущий статус"
                             value={npcDynamic.status ?? ""}
                             onChange={(e) =>
                               setDraft({
@@ -2174,7 +2048,7 @@ export function CodexModal({
                             "transient" &&
                             npcDynamic.statusStale &&
                             (npcDynamic.status ?? "").trim() && (
-                              <div className="flex items-center justify-between gap-2 text-[11.5px] text-secondary">
+                              <div className="flex items-center justify-between gap-2 text-[12px] text-secondary">
                                 <span className="min-w-0 truncate">
                                   В контекст идёт:{" "}
                                   {formatEffectiveNpcStatus(npcDynamic)}
@@ -2194,7 +2068,7 @@ export function CodexModal({
                                       void saveCodexEntry(nextEntry);
                                     }
                                   }}
-                                  className="text-accent hover:underline cursor-pointer shrink-0"
+                                  className="text-accent hover:underline hit-area cursor-pointer shrink-0"
                                 >
                                   Актуализировать
                                 </button>
@@ -2262,7 +2136,7 @@ export function CodexModal({
                     {/* Encounter Logs (only for persisted NPCs) */}
                     {draft.id && (
                       <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                        <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
+                        <div className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                           Журнал встреч ({encounterLogs.length})
                         </div>
 
@@ -2297,6 +2171,7 @@ export function CodexModal({
                           </Select>
 
                           <TextInput
+                            aria-label="Итог встречи"
                             value={encOutcome}
                             onChange={(e) => setEncOutcome(e.target.value)}
                             placeholder="Чем закончилась встреча…"
@@ -2308,7 +2183,7 @@ export function CodexModal({
                           type="button"
                           disabled={!encOutcome.trim()}
                           onClick={() => void handleAddEncounter()}
-                          className="h-7 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[11.5px] text-primary disabled:opacity-40 cursor-pointer"
+                          className="h-7 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] text-primary disabled:opacity-40 cursor-pointer"
                         >
                           + Зафиксировать встречу
                         </button>
@@ -2329,7 +2204,7 @@ export function CodexModal({
                                     <div className="flex items-center gap-2 flex-wrap">
                                       <span
                                         className={[
-                                          "text-[10px] px-1.5 py-0.5 rounded-[4px] border",
+                                          "text-[11px] px-1.5 py-0.5 rounded-[var(--radius-xs)] border",
                                           toneMeta.badgeClass,
                                         ].join(" ")}
                                       >
@@ -2346,26 +2221,10 @@ export function CodexModal({
                                     </div>
                                   </div>
                                   {confirmDeleteEncounterId === log.id ? (
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setConfirmDeleteEncounterId(null)
-                                        }
-                                        className="h-6 px-1.5 rounded-[var(--radius-sm)] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
-                                      >
-                                        Отмена
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          void handleRemoveEncounter(log.id)
-                                        }
-                                        className="h-6 px-1.5 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer"
-                                      >
-                                        Удалить
-                                      </button>
-                                    </div>
+                                    <InlineDeleteConfirm
+                                      onCancel={() => setConfirmDeleteEncounterId(null)}
+                                      onConfirm={() => void handleRemoveEncounter(log.id)}
+                                    />
                                   ) : (
                                     <button
                                       type="button"
@@ -2374,7 +2233,7 @@ export function CodexModal({
                                       onClick={() =>
                                         setConfirmDeleteEncounterId(log.id)
                                       }
-                                      className="text-secondary hover:text-danger transition-colors cursor-pointer shrink-0"
+                                      className="text-secondary hover:text-danger transition-colors hit-area cursor-pointer shrink-0"
                                     >
                                       <DeleteIcon className="w-3.5 h-3.5" />
                                     </button>
@@ -2392,7 +2251,7 @@ export function CodexModal({
                 {/* Location Fields */}
                 {draft.entryType === "location" && locStatic && locDynamic && (
                   <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
+                    <div className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                       Паспорт локации
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -2515,7 +2374,7 @@ export function CodexModal({
                   draft.entryType !== "location" &&
                   genStatic && (
                     <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
+                      <div className="text-[11px] font-medium uppercase tracking-wider text-secondary">
                         Описание и факты
                       </div>
                       <label className="block space-y-1">
@@ -2589,7 +2448,7 @@ export function CodexModal({
                 {/* Links section for persisted entry */}
                 {draft.id && (
                   <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-secondary">
+                    <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-secondary">
                       <LinkIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       <span>Связи Кодекса ({entryLinks.length})</span>
                     </div>
@@ -2618,7 +2477,7 @@ export function CodexModal({
                                   onClick={() =>
                                     other && selectExistingEntry(other, true)
                                   }
-                                  className="font-medium text-primary hover:text-accent truncate cursor-pointer"
+                                  className="min-h-7 font-medium text-primary hover:text-accent truncate cursor-pointer"
                                 >
                                   {other?.name ?? otherId}
                                 </button>
@@ -2629,29 +2488,17 @@ export function CodexModal({
                                 )}
                               </div>
                               {confirmDeleteLinkId === l.id ? (
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteLinkId(null)}
-                                    className="h-6 px-1.5 rounded-[var(--radius-sm)] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
-                                  >
-                                    Отмена
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleUnlink(l.id)}
-                                    className="h-6 px-1.5 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer"
-                                  >
-                                    Удалить
-                                  </button>
-                                </div>
+                                <InlineDeleteConfirm
+                                  onCancel={() => setConfirmDeleteLinkId(null)}
+                                  onConfirm={() => void handleUnlink(l.id)}
+                                />
                               ) : (
                                 <button
                                   type="button"
                                   aria-label="Удалить связь"
                                   title="Удалить связь"
                                   onClick={() => setConfirmDeleteLinkId(l.id)}
-                                  className="text-secondary hover:text-danger transition-colors cursor-pointer shrink-0"
+                                  className="text-secondary hover:text-danger transition-colors hit-area cursor-pointer shrink-0"
                                 >
                                   <DeleteIcon className="w-3.5 h-3.5" />
                                 </button>
@@ -2690,6 +2537,7 @@ export function CodexModal({
                           ))}
                         </Select>
                         <TextInput
+                          aria-label="Примечание к связи"
                           value={linkNote}
                           onChange={(e) => setLinkNote(e.target.value)}
                           placeholder="Примечание к связи…"
@@ -2709,7 +2557,7 @@ export function CodexModal({
 
                 {/* GM Secrets Block */}
                 <div className="rounded-[var(--radius-md)] border border-accent/40 bg-recessed p-4 space-y-2">
-                  <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-accent">
+                  <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-accent">
                     <ShieldAlertIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     <span>За ширмой · Секреты ГМа (скрыто от игрока)</span>
                   </div>

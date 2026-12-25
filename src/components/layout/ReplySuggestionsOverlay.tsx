@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { EASE_CRISP, FADE_CRISP } from "../../lib/motion";
 import type { ReplySuggestion } from "../../types";
 import { SuggestionItem } from "./SuggestionItem";
+import { observeResize } from "../../lib/observeResize";
 
 interface ReplySuggestionsOverlayProps {
   isOpen: boolean;
@@ -60,10 +61,7 @@ export function ReplySuggestionsOverlay({
     if (!isOpen || !el || !onHeightChange) return;
     const report = () => onHeightChange(el.offsetHeight);
     report();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(report);
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeResize([el], report);
   }, [isOpen, onHeightChange]);
 
   useEffect(() => {
@@ -215,11 +213,11 @@ export function ReplySuggestionsOverlay({
                   onClick={(e) => e.stopPropagation()}
                   className="py-3"
                 >
-                  <div className="rounded-[10px] border border-danger/40 bg-danger-subtle/90 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                  <div className="rounded-[var(--radius-lg)] border border-danger/40 bg-danger-subtle/90 px-3.5 py-2.5 flex items-center justify-between gap-3">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <AlertCircleIcon
                         className="w-4 h-4 text-danger shrink-0 mt-0.5"
-                        strokeWidth={1.7}
+                        strokeWidth={1.6}
                       />
                       <span className="text-[12.5px] leading-snug text-primary [overflow-wrap:anywhere]">
                         {error}
@@ -264,7 +262,7 @@ export function ReplySuggestionsOverlay({
                   >
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="pointer-events-auto inline-flex items-center gap-0.5 p-0.5 rounded-[8px] bg-canvas/95 border border-hairline/80 shadow-[var(--shadow-popover)]"
+                      className="pointer-events-auto inline-flex items-center gap-0.5 p-0.5 rounded-[var(--radius-md)] bg-canvas/95 border border-hairline/80 shadow-[var(--shadow-popover)]"
                     >
                       <button
                         type="button"

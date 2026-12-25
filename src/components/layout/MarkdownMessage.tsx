@@ -3,6 +3,7 @@ import { CheckIcon, CopyIcon } from "../ui/Icons";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { copyTextToClipboard } from "../../lib/clipboard";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
 
 interface MarkdownMessageProps {
   content: string;
@@ -18,11 +19,12 @@ function CodeBlock({
 }) {
   const [copied, setCopied] = useState(false);
 
+  useAutoDismiss(copied, setCopied, false, 1500);
+
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(code);
     if (ok) {
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
     }
   };
 
@@ -33,7 +35,7 @@ function CodeBlock({
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex items-center gap-1 text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
+          className="inline-flex items-center gap-1 text-secondary hover:text-primary transition-colors duration-150 hit-area cursor-pointer"
         >
           {copied ? (
             <>
@@ -149,7 +151,7 @@ export function MarkdownMessage({
             }
 
             return (
-              <code className="px-1.5 py-0.5 rounded-[4px] bg-recessed border border-hairline font-mono text-[0.88em] text-primary">
+              <code className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-recessed border border-hairline font-mono text-[0.88em] text-primary">
                 {children}
               </code>
             );

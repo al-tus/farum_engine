@@ -19,6 +19,8 @@ import {
   InspectorInlineField,
   InspectorSectionHeader,
   InspectorTabs,
+  InspectorCodexRow,
+  InspectorQuickNpcForm,
 } from "../inspector";
 import {
   Select,
@@ -32,11 +34,11 @@ import {
   StoryIcon,
   TextArea,
   TextInput,
-  Toggle,
   UserPlusIcon,
 } from "../ui";
 import { ENTRY_TYPE_LABELS_RU } from "../../lib/codexLabels";
 import { formatNumberedTitle } from "../../lib/format";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
 
 export type StoryInspectorTab = "style" | "chapter" | "codex" | "xray";
 
@@ -109,8 +111,6 @@ export function InspectorStoryConsole({
   const [chapterSummaryError, setChapterSummaryError] = useState(false);
 
   const [showQuickChar, setShowQuickChar] = useState(false);
-  const [quickCharName, setQuickCharName] = useState("");
-  const [quickCharRole, setQuickCharRole] = useState("");
 
   const [codexSearch, setCodexSearch] = useState("");
   const [codexFilter, setCodexFilter] = useState<"all" | CodexEntryType>("all");
@@ -138,6 +138,13 @@ export function InspectorStoryConsole({
     setChapterSummaryDraft(activeChapter?.summary ?? "");
   }, [activeChapter?.id, activeChapter?.summary]);
 
+  useAutoDismiss(styleSavedNotice, setStyleSavedNotice, false, 1200);
+  useAutoDismiss(styleError, setStyleError, false, 3000);
+  useAutoDismiss(hudSavedNotice, setHudSavedNotice, false, 1200);
+  useAutoDismiss(hudError, setHudError, false, 3000);
+  useAutoDismiss(chapterSummarySavedNotice, setChapterSummarySavedNotice, false, 1200);
+  useAutoDismiss(chapterSummaryError, setChapterSummaryError, false, 3000);
+
   const persistChapterSummary = async () => {
     if (!activeChapter) return;
     const trimmed = chapterSummaryDraft.trim();
@@ -147,12 +154,10 @@ export function InspectorStoryConsole({
       await updateScene(activeChapter.id, { summary: trimmed });
       setChapterSummaryDraft(trimmed);
       setChapterSummarySavedNotice(true);
-      window.setTimeout(() => setChapterSummarySavedNotice(false), 1200);
     } catch (err) {
       console.error("Failed to save chapter summary:", err);
       setChapterSummaryDraft(activeChapter.summary);
       setChapterSummaryError(true);
-      window.setTimeout(() => setChapterSummaryError(false), 3000);
     }
   };
 
@@ -202,12 +207,10 @@ export function InspectorStoryConsole({
     try {
       await updateStoryConfig(activeChat.id, next);
       setStyleSavedNotice(true);
-      window.setTimeout(() => setStyleSavedNotice(false), 1200);
     } catch (err) {
       console.error("Failed to save story style:", err);
       setStyleDraft(activeChat.storyConfig ?? createDefaultStoryConfig());
       setStyleError(true);
-      window.setTimeout(() => setStyleError(false), 3000);
     }
   };
 
@@ -217,18 +220,15 @@ export function InspectorStoryConsole({
     try {
       await updateWorldState(next);
       setHudSavedNotice(true);
-      window.setTimeout(() => setHudSavedNotice(false), 1200);
     } catch (err) {
       console.error("Failed to save world state:", err);
       setHudDraft(worldState);
       setHudError(true);
-      window.setTimeout(() => setHudError(false), 3000);
     }
   };
 
-  const handleCreateQuickChar = async () => {
-    const name = quickCharName.trim();
-    if (!name || !activeChat) return;
+  const handleCreateQuickChar = async (name: string, role: string): Promise<boolean> => {
+    if (!activeChat) return false;
     setHudError(false);
     try {
       await saveCodexEntry({
@@ -238,7 +238,7 @@ export function InspectorStoryConsole({
         name,
         aliases: [],
         staticTraits: {
-          role: quickCharRole.trim() || undefined,
+          role: role || undefined,
           facts: [],
         },
         dynamicState: {
@@ -255,13 +255,11 @@ export function InspectorStoryConsole({
         createdAt: "",
         updatedAt: "",
       });
-      setQuickCharName("");
-      setQuickCharRole("");
-      setShowQuickChar(false);
+      return true;
     } catch (err) {
       console.error("Failed to create quick character:", err);
       setHudError(true);
-      window.setTimeout(() => setHudError(false), 3000);
+      return false;
     }
   };
 
@@ -297,7 +295,7 @@ export function InspectorStoryConsole({
         role="tabpanel"
         id={`story-inspector-panel-${activeTab}`}
         aria-labelledby={`story-inspector-tab-${activeTab}`}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col"
       >
         {activeTab === "style" && (
           <div className="divide-y divide-story-border">
@@ -332,7 +330,6 @@ export function InspectorStoryConsole({
                   autoGrow
                   maxAutoHeight={148}
                   showTokenHint
-                  focusStatusText={styleSavedNotice ? "Сохранено" : undefined}
                   value={styleDraft.synopsis}
                   onChange={(e) =>
                     setStyleDraft({ ...styleDraft, synopsis: e.target.value })
@@ -352,7 +349,6 @@ export function InspectorStoryConsole({
                   autoGrow
                   maxAutoHeight={168}
                   showTokenHint
-                  focusStatusText={styleSavedNotice ? "Сохранено" : undefined}
                   value={styleDraft.stylePassport}
                   onChange={(e) =>
                     setStyleDraft({
@@ -375,7 +371,6 @@ export function InspectorStoryConsole({
                   autoGrow
                   maxAutoHeight={148}
                   showTokenHint
-                  focusStatusText={styleSavedNotice ? "Сохранено" : undefined}
                   value={styleDraft.styleSample}
                   onChange={(e) =>
                     setStyleDraft({
@@ -393,7 +388,7 @@ export function InspectorStoryConsole({
                 <button
                   type="button"
                   onClick={() => void persistStyle(styleDraft)}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-story-surface hover:bg-story-surface-hover border border-story-border text-[11.5px] text-story-ink transition-colors cursor-pointer"
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-story-surface hover:bg-story-surface-hover border border-story-border text-[12px] text-story-ink transition-colors cursor-pointer"
                 >
                   Сохранить паспорт
                 </button>
@@ -611,12 +606,12 @@ export function InspectorStoryConsole({
                       type="button"
                       disabled={Boolean(summarizingSceneIds[activeChapter.id])}
                       onClick={() => void summarizeSceneAction(activeChapter.id)}
-                      className="h-6 px-2 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                      className="h-7 px-2 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {summarizingSceneIds[activeChapter.id] ? (
                         <LoaderIcon className="w-3 h-3 animate-spin text-accent" />
                       ) : (
-                        <AiGenerateIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                        <AiGenerateIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
                       )}
                       <span>
                         {summarizingSceneIds[activeChapter.id]
@@ -629,6 +624,7 @@ export function InspectorStoryConsole({
                   </div>
 
                   <TextArea
+                    aria-label="Сводка главы"
                     rows={3}
                     autoGrow
                     maxAutoHeight={180}
@@ -671,12 +667,13 @@ export function InspectorStoryConsole({
                 <div>
                   <button
                     type="button"
+                    data-press="card"
                     aria-expanded={isLocationPickerOpen}
                     onClick={() => setIsLocationPickerOpen((v) => !v)}
                     className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
                   >
                     <div className="min-w-0">
-                      <div className="text-[10.5px] text-story-ink-muted">
+                      <div className="text-[11px] text-story-ink-muted">
                         Локация
                       </div>
                       <div className="text-[12.5px] font-medium text-story-ink group-hover:text-accent transition-colors truncate mt-px">
@@ -688,7 +685,7 @@ export function InspectorStoryConsole({
                         "w-3.5 h-3.5 text-story-ink-muted shrink-0 transition-transform duration-150",
                         isLocationPickerOpen ? "rotate-180 text-accent" : "",
                       ].join(" ")}
-                      strokeWidth={1.7}
+                      strokeWidth={1.6}
                     />
                   </button>
 
@@ -704,6 +701,7 @@ export function InspectorStoryConsole({
                         <div className="pt-2 space-y-1.5">
                           {locations.length > 0 && (
                             <Select
+                              aria-label="Локация из Кодекса"
                               value={hudDraft.currentLocationId ?? ""}
                               onChange={(e) => {
                                 const locId = e.target.value || null;
@@ -728,6 +726,7 @@ export function InspectorStoryConsole({
                             </Select>
                           )}
                           <TextInput
+                            aria-label="Название локации"
                             value={hudDraft.currentLocationName}
                             onChange={(e) =>
                               setHudDraft({
@@ -785,9 +784,10 @@ export function InspectorStoryConsole({
                   <button
                     type="button"
                     onClick={() => setShowQuickChar((v) => !v)}
-                    className="h-6 px-2 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    aria-expanded={showQuickChar}
+                    className="h-7 px-2 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    <UserPlusIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                    <UserPlusIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
                     <span>Персонаж</span>
                   </button>
                 }
@@ -802,44 +802,14 @@ export function InspectorStoryConsole({
                     transition={SPRING_COLLAPSE}
                     className="overflow-hidden"
                   >
-                    <div className="rounded-[var(--radius-sm)] border border-story-border bg-story-desk p-2.5 space-y-2">
-                      <TextInput
-                        value={quickCharName}
-                        onChange={(e) => setQuickCharName(e.target.value)}
-                        placeholder="Имя персонажа"
-                        autoFocus
-                        className="bg-story-surface border-story-border text-story-ink"
-                      />
-                      <TextInput
-                        value={quickCharRole}
-                        onChange={(e) => setQuickCharRole(e.target.value)}
-                        placeholder="Роль (опционально)"
-                        className="bg-story-surface border-story-border text-story-ink"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            void handleCreateQuickChar();
-                          }
-                        }}
-                      />
-                      <div className="flex justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setShowQuickChar(false)}
-                          className="h-6 px-2 rounded-[var(--radius-sm)] border border-story-border text-[11px] text-story-ink-muted hover:text-story-ink cursor-pointer"
-                        >
-                          Отмена
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!quickCharName.trim()}
-                          onClick={() => void handleCreateQuickChar()}
-                          className="h-6 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11px] font-semibold text-on-accent cursor-pointer"
-                        >
-                          Добавить
-                        </button>
-                      </div>
-                    </div>
+                    <InspectorQuickNpcForm
+                      onCreate={handleCreateQuickChar}
+                      onCancel={() => setShowQuickChar(false)}
+                      onOpenCodex={() => {
+                        setShowQuickChar(false);
+                        onOpenCodex(null, "npc");
+                      }}
+                    />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -852,55 +822,18 @@ export function InspectorStoryConsole({
               ) : (
                 <div className="rounded-[var(--radius-md)] border border-story-border bg-story-desk divide-y divide-story-border overflow-hidden">
                   {activeCastEntries.map((entry) => {
-                    const isPinnedAlways = entry.alwaysInclude;
-                    const isCurrentLocOnly =
-                      !isPinnedAlways &&
-                      !entry.isActiveInScene &&
-                      worldState.currentLocationId === entry.id;
                     return (
-                      <div
+                      <InspectorCodexRow
                         key={entry.id}
-                        className="px-3 py-2 flex items-center justify-between gap-2"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onOpenCodex(entry.id)}
-                          className="text-left min-w-0 flex-1 cursor-pointer group"
-                        >
-                          <div className="text-[12.5px] font-medium text-story-ink group-hover:text-accent truncate transition-colors">
-                            {entry.name}
-                          </div>
-                          <div className="text-[11px] text-story-ink-muted truncate">
-                            {getCodexTypeLabel(entry.entryType)}
-                          </div>
-                        </button>
-                        {isPinnedAlways ? (
-                          <button
-                            type="button"
-                            onClick={() => onOpenCodex(entry.id)}
-                            title="Всегда включено в контекст. Изменить можно в Кодексе."
-                            className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-subtle border border-accent/35 text-[10.5px] font-medium text-accent shrink-0 cursor-pointer hover:bg-accent-surface transition-colors"
-                          >
-                            Всегда
-                          </button>
-                        ) : isCurrentLocOnly ? (
-                          <span
-                            title="Включено как текущая локация главы"
-                            className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-story-surface border border-story-border text-[10.5px] text-story-ink-muted shrink-0"
-                          >
-                            Локация
-                          </span>
-                        ) : (
-                          <Toggle
-                            size="sm"
-                            ariaLabel={`В главе: ${entry.name}`}
-                            checked={entry.isActiveInScene}
-                            onChange={(checked) =>
-                              void toggleEntryActiveInScene(entry.id, checked)
-                            }
-                          />
-                        )}
-                      </div>
+                        entry={entry}
+                        scopeLabel="В главе"
+                        isCurrentLocation={worldState.currentLocationId === entry.id}
+                        onOpen={() => onOpenCodex(entry.id)}
+                        onToggleActive={(active) =>
+                          void toggleEntryActiveInScene(entry.id, active)
+                        }
+                        subtitle={getCodexTypeLabel(entry.entryType)}
+                      />
                     );
                   })}
                 </div>
@@ -941,7 +874,7 @@ export function InspectorStoryConsole({
                 onClick={() => onOpenCodex()}
                 className="flex-1 h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <CodexIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <CodexIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>Открыть Кодекс</span>
               </button>
               <button
@@ -962,6 +895,7 @@ export function InspectorStoryConsole({
 
             <div className="relative">
               <TextInput
+                aria-label="Поиск по Кодексу"
                 value={codexSearch}
                 onChange={(e) => setCodexSearch(e.target.value)}
                 placeholder="Поиск по Кодексу…"
@@ -973,9 +907,9 @@ export function InspectorStoryConsole({
                   aria-label="Очистить поиск"
                   title="Очистить поиск"
                   onClick={() => setCodexSearch("")}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer"
                 >
-                  <CloseIcon className="w-3 h-3" strokeWidth={1.8} />
+                  <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                 </button>
               )}
             </div>
@@ -1028,7 +962,7 @@ export function InspectorStoryConsole({
                     <div className="text-[12.5px] font-medium text-story-ink">
                       Пока нет записей в Кодексе
                     </div>
-                    <p className="text-[11.5px] text-story-ink-muted">
+                    <p className="text-[12px] text-story-ink-muted">
                       Добавьте персонажей, локации или заметки о мире, чтобы
                       соавтор помнил детали.
                     </p>
@@ -1041,7 +975,7 @@ export function InspectorStoryConsole({
                     <button
                       type="button"
                       onClick={() => setCodexSearch("")}
-                      className="text-[11.5px] text-accent hover:underline cursor-pointer"
+                      className="text-[12px] text-accent hover:underline hit-area cursor-pointer"
                     >
                       Сбросить поиск
                     </button>
@@ -1055,46 +989,25 @@ export function InspectorStoryConsole({
             ) : (
               <div className="rounded-[var(--radius-md)] border border-story-border bg-story-desk divide-y divide-story-border overflow-hidden">
                 {filteredCodex.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="px-3 py-2 flex items-center justify-between gap-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onOpenCodex(entry.id)}
-                      className="text-left min-w-0 flex-1 cursor-pointer group"
-                    >
-                      <div className="text-[12.5px] font-medium text-story-ink group-hover:text-accent truncate transition-colors">
-                        {entry.name}
-                      </div>
-                      <div className="text-[11px] text-story-ink-muted truncate">
-                        {getCodexTypeLabel(entry.entryType)}
-                        {entry.aliases.length > 0
-                          ? ` · ${entry.aliases.join(", ")}`
-                          : ""}
-                      </div>
-                    </button>
-
-                    {entry.alwaysInclude ? (
-                      <button
-                        type="button"
-                        onClick={() => onOpenCodex(entry.id)}
-                        title="Всегда включено в контекст. Изменить можно в Кодексе."
-                        className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-subtle border border-accent/35 text-[10.5px] font-medium text-accent shrink-0 cursor-pointer hover:bg-accent-surface transition-colors"
-                      >
-                        Всегда
-                      </button>
-                    ) : (
-                      <Toggle
-                        size="sm"
-                        ariaLabel={`В главе: ${entry.name}`}
-                        checked={entry.isActiveInScene}
-                        onChange={(checked) =>
-                          void toggleEntryActiveInScene(entry.id, checked)
+                  <InspectorCodexRow
+                        key={entry.id}
+                        entry={entry}
+                        scopeLabel="В главе"
+                        onOpen={() => onOpenCodex(entry.id)}
+                        onToggleActive={(active) =>
+                          void toggleEntryActiveInScene(entry.id, active)
+                        }
+                        subtitle={
+                          <span className="truncate">
+                            {[
+                              getCodexTypeLabel(entry.entryType),
+                              entry.aliases.join(", "),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
                         }
                       />
-                    )}
-                  </div>
                 ))}
               </div>
             )}

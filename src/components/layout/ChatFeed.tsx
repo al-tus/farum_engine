@@ -49,10 +49,19 @@ import {
   TextArea,
   UndoIcon,
   VoiceIcon,
+  InlineDeleteConfirm,
 } from "../ui";
 import { ThinkingIndicator } from "../chat/ThinkingIndicator";
 import { MobileBottomSheet } from "../mobile";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { observeResize } from "../../lib/observeResize";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
+
+const COMPACT_PILL_CLASS =
+  "h-8 px-3 rounded-full bg-elevated border border-hairline text-[12.5px] text-primary inline-flex items-center gap-1.5 cursor-pointer";
+
+const SHEET_ROW_CLASS =
+  "h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[var(--radius-touch)] cursor-pointer";
 
 function stripThinkTags(text: string): string {
   if (!text.toLowerCase().includes("<think")) {
@@ -207,7 +216,7 @@ function SceneDivider({
       <div className="my-3.5 first:mt-0 space-y-2">
         <div
           className={[
-            "rounded-[18px] bg-surface border transition-colors duration-150 overflow-hidden",
+            "rounded-[var(--radius-card)] bg-surface border transition-colors duration-150 overflow-hidden",
             isCardOpen ? "border-accent/35" : "border-hairline",
           ].join(" ")}
         >
@@ -219,6 +228,7 @@ function SceneDivider({
               </span>
               {isRenaming ? (
                 <input
+                  aria-label="Название сцены"
                   type="text"
                   value={titleDraft}
                   autoFocus
@@ -233,13 +243,13 @@ function SceneDivider({
                       setIsRenaming(false);
                     }
                   }}
-                  className="flex-1 min-w-0 h-8 px-2.5 rounded-[10px] bg-input border border-accent text-[16px] text-primary"
+                  className="flex-1 min-w-0 h-8 px-2.5 rounded-[var(--radius-lg)] bg-input border border-accent text-[16px] text-primary"
                 />
               ) : (
                 <button
                   type="button"
                   onClick={() => setIsRenaming(true)}
-                  className="text-[15px] font-semibold text-primary active:text-accent truncate text-left cursor-pointer min-w-0"
+                  className="min-h-11 text-[15px] font-semibold text-primary active:text-accent truncate text-left cursor-pointer min-w-0"
                 >
                   {scene.title}
                 </button>
@@ -260,7 +270,7 @@ function SceneDivider({
                   }}
                   aria-label="Объединить с предыдущей сценой"
                   className={[
-                    "w-8 h-8 rounded-[10px] border inline-flex items-center justify-center cursor-pointer disabled:opacity-45",
+                    "w-8 h-8 rounded-[var(--radius-lg)] border inline-flex items-center justify-center cursor-pointer disabled:opacity-45",
                     confirmMergeOpen
                       ? "bg-accent-surface border-accent text-accent"
                       : "bg-elevated border-hairline text-secondary active:text-primary",
@@ -269,7 +279,7 @@ function SceneDivider({
                   {isMerging ? (
                     <LoaderIcon className="w-3.5 h-3.5 animate-spin text-accent" />
                   ) : (
-                    <UndoIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    <UndoIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                   )}
                 </button>
               )}
@@ -279,7 +289,7 @@ function SceneDivider({
                 onClick={handleToggleSummaryButton}
                 aria-expanded={showSummaryCard}
                 className={[
-                  "h-8 px-3 rounded-[16px] border text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors",
+                  "h-8 px-3 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors",
                   isCardOpen
                     ? "bg-accent-surface border-accent/35 text-accent"
                     : "bg-elevated border-hairline text-secondary active:text-primary",
@@ -297,7 +307,7 @@ function SceneDivider({
                     "w-3.5 h-3.5 shrink-0 transition-transform duration-150",
                     showSummaryCard ? "rotate-180" : "",
                   ].join(" ")}
-                  strokeWidth={1.8}
+                  strokeWidth={1.6}
                 />
               </button>
             </div>
@@ -322,7 +332,7 @@ function SceneDivider({
                       type="button"
                       disabled={isMerging}
                       onClick={() => setConfirmMergeOpen(false)}
-                      className="flex-1 h-9 rounded-[18px] border border-hairline text-[13px] text-primary cursor-pointer"
+                      className="flex-1 h-9 rounded-full border border-hairline text-[13px] text-primary cursor-pointer"
                     >
                       Отмена
                     </button>
@@ -330,7 +340,7 @@ function SceneDivider({
                       type="button"
                       disabled={isMerging}
                       onClick={() => void handleMerge()}
-                      className="flex-1 h-9 rounded-[18px] bg-accent text-[13px] font-semibold text-on-accent cursor-pointer"
+                      className="flex-1 h-9 rounded-full bg-accent text-[13px] font-semibold text-on-accent cursor-pointer"
                     >
                       {isMerging ? "Объединение…" : "Объединить"}
                     </button>
@@ -352,42 +362,18 @@ function SceneDivider({
               >
                 <div className="px-3.5 py-3 space-y-3 bg-surface">
                   {/* 3-segment mode switcher */}
-                  <div
-                    role="radiogroup"
-                    aria-label={`Режим контекста сцены ${scene.title}`}
-                    className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-recessed border border-hairline"
-                  >
-                    {(
-                      [
-                        { value: "full", label: "Полностью" },
-                        { value: "summary", label: "Сводка" },
-                        { value: "muted", label: "Скрыто" },
-                      ] as const
-                    ).map((opt) => {
-                      const active = scene.contextMode === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          onClick={() =>
-                            void onUpdateScene(scene.id, {
-                              contextMode: opt.value,
-                            })
-                          }
-                          className={[
-                            "h-[36px] rounded-[9px] text-[13px] font-medium transition-colors cursor-pointer",
-                            active
-                              ? "bg-[var(--seg-pill-bg)] text-primary shadow-sm"
-                              : "text-secondary active:text-primary",
-                          ].join(" ")}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SegmentedControl<SceneContextMode>
+                    size="touch"
+                    ariaLabel={`Режим контекста сцены ${scene.title}`}
+                    value={scene.contextMode}
+                    options={[
+                      { value: "full", label: "Полностью" },
+                      { value: "summary", label: "Сводка" },
+                      { value: "muted", label: "Скрыто" },
+                    ]}
+                    onChange={(contextMode) =>
+                        void onUpdateScene(scene.id, { contextMode })}
+                  />
 
                   {isSummaryMode && (
                     <div className="flex items-center justify-between gap-2 text-[12px] text-secondary">
@@ -395,9 +381,9 @@ function SceneDivider({
                       <button
                         type="button"
                         onClick={onToggleLocalExpand}
-                        className="h-8 px-3 rounded-[16px] bg-elevated border border-hairline text-[12.5px] text-primary inline-flex items-center gap-1.5 cursor-pointer"
+                        className={COMPACT_PILL_CLASS}
                       >
-                        <ShowIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                        <ShowIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                         <span>
                           {isLocallyExpanded ? "Скрыть чат" : "Показать чат"}
                         </span>
@@ -407,24 +393,25 @@ function SceneDivider({
 
                   {isEditingSummary ? (
                     <div className="space-y-2.5">
-                      <textarea
+                      <TextArea
+                        aria-label="Сводка сцены"
                         rows={3}
                         value={summaryDraft}
                         onChange={(e) => setSummaryDraft(e.target.value)}
                         placeholder="Краткий итог сцены для памяти Мастера…"
-                        className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
+                        className="text-[16px]"
                       />
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <button
                           type="button"
                           disabled={isSummarizing || isSavingSummary}
                           onClick={onSummarizeScene}
-                          className="h-9 px-3.5 rounded-[18px] bg-accent-surface border border-accent/35 text-accent text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          className="h-9 px-3.5 rounded-full bg-accent-surface border border-accent/35 text-accent text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
                           {isSummarizing ? (
                             <LoaderIcon className="w-3.5 h-3.5 animate-spin" />
                           ) : (
-                            <AiGenerateIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                            <AiGenerateIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                           )}
                           <span>
                             {isSummarizing ? "Генерация…" : "Сгенерировать"}
@@ -438,7 +425,7 @@ function SceneDivider({
                             (!summaryDraft.trim() && !hasSavedSummary)
                           }
                           onClick={() => void handleSaveSummary()}
-                          className="h-9 px-4 rounded-[18px] bg-accent disabled:opacity-40 text-on-accent text-[13px] font-semibold cursor-pointer"
+                          className="h-9 px-4 rounded-full bg-accent disabled:opacity-40 text-on-accent text-[13px] font-semibold cursor-pointer"
                         >
                           {isSavingSummary ? "Сохранение…" : "Сохранить"}
                         </button>
@@ -451,7 +438,7 @@ function SceneDivider({
                       </p>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[12px] text-success inline-flex items-center gap-1">
-                          <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          <CheckIcon className="w-3.5 h-3.5" strokeWidth={2} />
                           <span>Сохранено</span>
                         </span>
                         <button
@@ -460,9 +447,9 @@ function SceneDivider({
                             setSummaryDraft(scene.summary);
                             setIsEditingSummary(true);
                           }}
-                          className="h-8 px-3 rounded-[16px] bg-elevated border border-hairline text-[12.5px] text-primary inline-flex items-center gap-1.5 cursor-pointer"
+                          className={COMPACT_PILL_CLASS}
                         >
-                          <EditIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                          <EditIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
                           <span>Изменить</span>
                         </button>
                       </div>
@@ -490,9 +477,9 @@ function SceneDivider({
                   <button
                     type="button"
                     onClick={onToggleLocalExpand}
-                    className="h-8 px-3 rounded-[16px] bg-elevated border border-hairline text-[12.5px] text-primary inline-flex items-center gap-1.5 cursor-pointer"
+                    className={COMPACT_PILL_CLASS}
                   >
-                    <ShowIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                    <ShowIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                     <span>{isLocallyExpanded ? "Скрыть" : "Показать"}</span>
                   </button>
                 </div>
@@ -508,11 +495,12 @@ function SceneDivider({
     <div className="my-5 first:mt-2 space-y-2.5">
       <div className="pb-3 border-b border-divider flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="px-1.5 py-0.5 rounded-[5px] bg-chip border border-hairline text-[10.5px] font-mono text-secondary shrink-0 leading-none">
+          <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-chip border border-hairline text-[11px] font-mono text-secondary shrink-0 leading-none">
             #{scene.orderIndex}
           </span>
           {isRenaming ? (
             <input
+              aria-label="Название сцены"
               type="text"
               value={titleDraft}
               autoFocus
@@ -527,14 +515,14 @@ function SceneDivider({
                   setIsRenaming(false);
                 }
               }}
-              className="h-7 px-2 rounded-[6px] bg-input border border-accent text-[13.5px] font-semibold text-primary"
+              className="h-7 px-2 rounded-[var(--radius-sm)] bg-input border border-accent text-[13px] font-semibold text-primary"
             />
           ) : (
             <button
               type="button"
               onClick={() => setIsRenaming(true)}
               title="Нажмите, чтобы переименовать сцену"
-              className="text-[13.5px] font-semibold text-primary hover:text-accent transition-colors duration-150 truncate cursor-pointer"
+              className="min-h-7 text-[13px] font-semibold text-primary hover:text-accent transition-colors duration-150 truncate cursor-pointer"
             >
               {scene.title}
             </button>
@@ -547,8 +535,8 @@ function SceneDivider({
             onClick={handleToggleSummaryButton}
             aria-expanded={showSummaryCard}
             className={[
-              isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
-              "rounded-[7px] border inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer",
+              isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[12px]",
+              "rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer",
               showSummaryCard
                 ? "bg-accent-surface border-accent/35 text-accent"
                 : hasSavedSummary
@@ -569,7 +557,7 @@ function SceneDivider({
                   "w-[13px] h-[13px] transition-transform duration-150",
                   showSummaryCard ? "rotate-180" : "",
                 ].join(" ")}
-                strokeWidth={1.7}
+                strokeWidth={1.6}
               />
             )}
           </button>
@@ -646,7 +634,7 @@ function SceneDivider({
                   type="button"
                   disabled={isMerging}
                   onClick={() => setConfirmMergeOpen(false)}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[12px] text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Отмена
                 </button>
@@ -654,7 +642,7 @@ function SceneDivider({
                   type="button"
                   disabled={isMerging}
                   onClick={() => void handleMerge()}
-                  className="h-7 px-3 rounded-[7px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isMerging ? "Объединение…" : "Объединить"}
                 </button>
@@ -676,7 +664,7 @@ function SceneDivider({
           >
             <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-3 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[11.5px] font-mono text-secondary">
+                <span className="text-[11px] font-mono text-secondary">
                   {isSummaryMode
                     ? `Сцена свёрнута в сводку · скрыто сообщений: ${hiddenCount}`
                     : "Сводка сцены"}
@@ -690,7 +678,7 @@ function SceneDivider({
                         disabled={isSummarizing || isSavingSummary}
                         onClick={onSummarizeScene}
                         className={[
-                          isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                          isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[12px]",
                           "rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50",
                         ].join(" ")}
                       >
@@ -712,7 +700,7 @@ function SceneDivider({
                         }
                         onClick={() => void handleSaveSummary()}
                         className={[
-                          isTouchUi ? "h-8 px-3 text-[12px]" : "h-7 px-3 text-[11.5px]",
+                          isTouchUi ? "h-8 px-3 text-[12px]" : "h-7 px-3 text-[12px]",
                           "rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 font-semibold text-on-accent cursor-pointer",
                         ].join(" ")}
                       >
@@ -727,7 +715,7 @@ function SceneDivider({
                         setIsEditingSummary(true);
                       }}
                       className={[
-                        isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                        isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[12px]",
                         "rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1.5 cursor-pointer",
                       ].join(" ")}
                     >
@@ -741,7 +729,7 @@ function SceneDivider({
                       type="button"
                       onClick={onToggleLocalExpand}
                       className={[
-                        isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                        isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[12px]",
                         "rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-primary inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer",
                       ].join(" ")}
                     >
@@ -758,6 +746,7 @@ function SceneDivider({
 
               {isEditingSummary ? (
                 <TextArea
+                  aria-label="Сводка сцены"
                   rows={3}
                   autoGrow
                   maxAutoHeight={220}
@@ -797,14 +786,14 @@ function SceneDivider({
             className="overflow-hidden"
           >
             <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-2.5 flex items-center justify-between gap-3">
-              <span className="text-[11.5px] font-mono text-secondary">
+              <span className="text-[11px] font-mono text-secondary">
                 Сцена заглушена (Muted) · скрыто сообщений: {hiddenCount}
               </span>
               <button
                 type="button"
                 onClick={onToggleLocalExpand}
                 className={[
-                  isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[11.5px]",
+                  isTouchUi ? "h-8 px-2.5 text-[12px]" : "h-7 px-2.5 text-[12px]",
                   "rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-primary inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer",
                 ].join(" ")}
               >
@@ -852,9 +841,9 @@ function EmptyCharacterStartCard({
 
   return (
     <div className="py-10 sm:py-14 min-w-0">
-      <div className="rounded-[14px] border border-hairline bg-surface p-5 sm:p-6">
+      <div className="rounded-[var(--radius-lg)] border border-hairline bg-surface p-5 sm:p-6">
         <div className="flex items-start gap-4 sm:gap-5 min-w-0">
-          <div className="w-[76px] sm:w-[92px] aspect-[3/4] rounded-[10px] overflow-hidden border border-hairline bg-recessed shrink-0">
+          <div className="w-[76px] sm:w-[92px] aspect-[3/4] rounded-[var(--radius-lg)] overflow-hidden border border-hairline bg-recessed shrink-0">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -874,7 +863,7 @@ function EmptyCharacterStartCard({
               {displayName}
             </h2>
             {tagline && (
-              <p className="text-[13.5px] leading-[1.45] text-secondary [overflow-wrap:anywhere]">
+              <p className="text-[13px] leading-[1.45] text-secondary [overflow-wrap:anywhere]">
                 {tagline}
               </p>
             )}
@@ -899,7 +888,7 @@ function EmptyCharacterStartCard({
               <div>
                 <p
                   className={[
-                    "text-[14.5px] leading-[1.6] text-primary/85 whitespace-pre-wrap [overflow-wrap:anywhere]",
+                    "text-[14px] leading-[1.6] text-primary/85 whitespace-pre-wrap [overflow-wrap:anywhere]",
                     !isBioExpanded && isLongBio ? "line-clamp-4" : "",
                   ].join(" ")}
                 >
@@ -910,7 +899,7 @@ function EmptyCharacterStartCard({
                     type="button"
                     onClick={() => setIsBioExpanded((v) => !v)}
                     aria-expanded={isBioExpanded}
-                    className="mt-1.5 text-[12.5px] font-medium text-accent hover:text-accent-hover transition-colors duration-150 cursor-pointer"
+                    className="mt-1.5 text-[12.5px] font-medium text-accent hover:text-accent-hover transition-colors duration-150 hit-area cursor-pointer"
                   >
                     {isBioExpanded ? "Свернуть" : "Показать полностью"}
                   </button>
@@ -919,7 +908,7 @@ function EmptyCharacterStartCard({
             )}
 
             {showScenarioPreview && (
-              <p className="text-[13.5px] leading-[1.55] text-secondary whitespace-pre-wrap [overflow-wrap:anywhere]">
+              <p className="text-[13px] leading-[1.55] text-secondary whitespace-pre-wrap [overflow-wrap:anywhere]">
                 <span className="font-medium text-primary/80 mr-1.5">
                   Сценарий:
                 </span>
@@ -943,7 +932,7 @@ function EmptyCharacterStartCard({
               onClick={onStartScene}
               className="h-8 px-3.5 rounded-[var(--radius-md)] border border-accent/40 bg-accent-surface hover:bg-accent/20 text-[12.5px] font-medium text-accent inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-default"
             >
-              <PlayIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <PlayIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>Начать сцену</span>
             </button>
           )}
@@ -1058,9 +1047,9 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
 
   useEffect(() => {
     const container = scrollContainerRef.current;
-    if (!container || typeof ResizeObserver === "undefined") return;
+    if (!container) return;
     let prevHeight = container.clientHeight;
-    const observer = new ResizeObserver(() => {
+    return observeResize([container], () => {
       const nextHeight = container.clientHeight;
       // When viewport shrinks (e.g. Android soft keyboard opens), keep pinned to bottom if user was near bottom
       if (nextHeight < prevHeight) {
@@ -1072,8 +1061,6 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
       }
       prevHeight = nextHeight;
     });
-    observer.observe(container);
-    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -1140,13 +1127,12 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
     return activeCharacter?.name ?? "Ассистент";
   };
 
+  useAutoDismiss(copiedId, setCopiedId, null, 1500);
+
   const handleCopy = async (message: Message) => {
     const ok = await copyTextToClipboard(getDisplayText(getMessageText(message)));
     if (ok) {
       setCopiedId(message.id);
-      window.setTimeout(() => {
-        setCopiedId((prev) => (prev === message.id ? null : prev));
-      }, 1500);
     }
   };
 
@@ -1290,7 +1276,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                   "w-3.5 h-3.5 transition-transform duration-150",
                   isBeatExpanded ? "rotate-180 text-primary" : "text-secondary",
                 ].join(" ")}
-                strokeWidth={1.7}
+                strokeWidth={1.6}
               />
             </button>
 
@@ -1318,11 +1304,11 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                     }
                     title="Сгенерировать ответ по этому наброску"
                     className={[
-                      !canHover ? "h-8 px-2.5 text-[12px]" : "h-6 px-2 text-[11.5px]",
-                      "mr-1 rounded-[4px] border border-hairline bg-recessed hover:bg-elevated active:bg-elevated text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-40",
+                      !canHover ? "h-8 px-2.5 text-[12px]" : "h-7 px-2 text-[12px]",
+                      "mr-1 rounded-[var(--radius-xs)] border border-hairline bg-recessed hover:bg-elevated active:bg-elevated text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-40",
                     ].join(" ")}
                   >
-                    <RegenerateIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                    <RegenerateIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
                     <span>Сгенерировать</span>
                   </button>
                 )}
@@ -1333,7 +1319,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                   aria-label="Копировать набросок"
                   title="Копировать набросок"
                   className={[
-                    !canHover ? "w-8 h-8" : "w-6 h-6",
+                    !canHover ? "w-8 h-8" : "w-7 h-7",
                     "rounded-md flex items-center justify-center text-secondary hover:text-primary active:text-primary hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
                   ].join(" ")}
                 >
@@ -1356,7 +1342,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                   aria-label="Редактировать набросок"
                   title="Редактировать набросок"
                   className={[
-                    !canHover ? "w-8 h-8" : "w-6 h-6",
+                    !canHover ? "w-8 h-8" : "w-7 h-7",
                     "rounded-md flex items-center justify-center text-secondary hover:text-primary active:text-primary hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
                   ].join(" ")}
                 >
@@ -1369,8 +1355,8 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                   aria-label="Удалить набросок"
                   title="Удалить набросок"
                   className={[
-                    !canHover ? "w-8 h-8" : "w-6 h-6",
-                    "rounded-md flex items-center justify-center text-secondary hover:text-accent active:text-accent hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
+                    !canHover ? "w-8 h-8" : "w-7 h-7",
+                    "rounded-md flex items-center justify-center text-secondary hover:text-danger active:text-danger hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
                   ].join(" ")}
                 >
                   <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -1391,11 +1377,12 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                 <div className="mt-2 mb-1">
                   {isEditing ? (
                     <div className="space-y-2">
-                      <textarea
+                      <TextArea
+                        aria-label="Текст сообщения"
                         value={draftContent}
                         onChange={(e) => setDraftContent(e.target.value)}
                         rows={3}
-                        className="w-full rounded-md bg-elevated border border-hairline focus:border-accent p-2.5 text-[16px] sm:text-[13px] leading-[1.55] text-primary resize-y"
+                        className="text-[16px] sm:text-[13px]"
                       />
                       <div className="flex items-center justify-end gap-2">
                         <button
@@ -1574,31 +1561,16 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
         )}
 
         {confirmDeleteId === message.id ? (
-          <div className="inline-flex items-center gap-1 ml-0.5">
-            <span className="text-[11px] text-secondary hidden sm:inline">
-              Удалить?
-            </span>
-            <button
-              type="button"
-              onClick={() => setConfirmDeleteId(null)}
-              className="h-6 px-2 rounded-[var(--radius-sm)] border border-hairline bg-recessed text-[11px] text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
-            >
-              Отмена
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (isTtsActiveHere) {
-                  tts.stop();
-                }
-                setConfirmDeleteId(null);
-                void removeMessage(message.id, false);
-              }}
-              className="h-6 px-2 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 transition-colors duration-150 cursor-pointer"
-            >
-              Удалить
-            </button>
-          </div>
+          <InlineDeleteConfirm
+            onCancel={() => setConfirmDeleteId(null)}
+            onConfirm={() => {
+              if (isTtsActiveHere) {
+                tts.stop();
+              }
+              setConfirmDeleteId(null);
+              void removeMessage(message.id, false);
+            }}
+          />
         ) : (
           <button
             type="button"
@@ -1665,7 +1637,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                   "w-3.5 h-3.5 transition-transform duration-150",
                   isDraftExpanded ? "rotate-180 text-primary" : "text-secondary",
                 ].join(" ")}
-                strokeWidth={1.7}
+                strokeWidth={1.6}
               />
             </button>
             <AnimatePresence initial={false}>
@@ -1696,11 +1668,11 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                 className="w-[3px] h-[13px] rounded-full bg-accent shrink-0"
               />
             ) : isGmMode ? (
-              <span className="w-5 h-5 rounded-[4px] bg-recessed border border-hairline flex items-center justify-center text-accent shrink-0">
+              <span className="w-5 h-5 rounded-[var(--radius-xs)] bg-recessed border border-hairline flex items-center justify-center text-accent shrink-0">
                 <AdventureIcon className="w-3 h-3" strokeWidth={1.6} />
               </span>
             ) : isStoryMode ? (
-              <span className="w-5 h-5 rounded-[4px] bg-recessed border border-hairline flex items-center justify-center text-accent shrink-0">
+              <span className="w-5 h-5 rounded-[var(--radius-xs)] bg-recessed border border-hairline flex items-center justify-center text-accent shrink-0">
                 <StoryIcon className="w-3 h-3" strokeWidth={1.6} />
               </span>
             ) : (
@@ -1716,25 +1688,25 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
             </span>
 
             {!isCompact && showTimestamps && (
-              <span className="text-[11.5px] font-mono text-secondary tabular-nums">
+              <span className="text-[11px] font-mono text-secondary tabular-nums">
                 {formatShortTime(message.createdAt)}
               </span>
             )}
 
             {isPinned && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-mono">
+              <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-subtle text-accent text-[11px] font-mono">
                 Закреплено
               </span>
             )}
 
             {isMuted && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-elevated border border-hairline text-secondary text-[10.5px] font-mono">
+              <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-elevated border border-hairline text-secondary text-[11px] font-mono">
                 Исключено
               </span>
             )}
 
             {isOoc && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-recessed border border-hairline text-secondary text-[10.5px] font-mono">
+              <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-recessed border border-hairline text-secondary text-[11px] font-mono">
                 {isOocExpired
                   ? "OOC · истёк"
                   : `OOC · ещё ${formatRussianTurns(message.oocTtl ?? 0)}`}
@@ -1767,7 +1739,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
 
                 {isAssistant && swipeCount > 1 && (
                   <div
-                    className="flex items-center gap-0.5 px-1 rounded-[4px] border border-hairline bg-recessed opacity-100"
+                    className="flex items-center gap-0.5 px-1 rounded-[var(--radius-xs)] border border-hairline bg-recessed opacity-100"
                     aria-label={`Вариант ответа ${message.activeSwipe + 1} из ${swipeCount}`}
                   >
                     <button
@@ -1778,7 +1750,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                         void switchSwipe(message.id, message.activeSwipe - 1);
                       }}
                       aria-label="Предыдущий вариант"
-                      className="w-5 h-6 flex items-center justify-center text-secondary hover:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      className="w-7 h-7 flex items-center justify-center text-secondary hover:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
                     >
                       <ChevronLeftIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
@@ -1793,7 +1765,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                         void switchSwipe(message.id, message.activeSwipe + 1);
                       }}
                       aria-label="Следующий вариант"
-                      className="w-5 h-6 flex items-center justify-center text-secondary hover:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      className="w-7 h-7 flex items-center justify-center text-secondary hover:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
                     >
                       <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
@@ -1803,7 +1775,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
             ) : (
               <div className="flex items-center gap-1 shrink-0">
                 {isAssistant && swipeCount > 1 && (
-                  <div className="flex items-center gap-0.5 px-1 rounded-[4px] border border-hairline bg-recessed">
+                  <div className="flex items-center gap-0.5 px-1 rounded-[var(--radius-xs)] border border-hairline bg-recessed">
                     <button
                       type="button"
                       disabled={message.activeSwipe === 0}
@@ -1863,7 +1835,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
         {/* Editorial content or inline editor */}
         {isEditing ? (
           <div className="space-y-2">
-            <textarea
+            <TextArea
               autoFocus
               aria-label="Редактирование сообщения"
               value={draftContent}
@@ -1879,7 +1851,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                 }
               }}
               rows={5}
-              className="w-full rounded-md bg-elevated border border-hairline focus:border-accent p-3 text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-primary resize-y"
+              className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)]"
             />
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] text-secondary hidden sm:inline">
@@ -1924,7 +1896,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
               </div>
             )}
             {isStreamingThis && isStreamingGmSecret && (
-              <div className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-mono text-secondary">
+              <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-mono text-secondary">
                 <LockIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
                 <span>Мастер делает заметку за ширмой…</span>
               </div>
@@ -1967,7 +1939,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                 {isTtsLoadingHere ? (
                   <LoaderIcon className="w-5 h-5 animate-spin" strokeWidth={1.8} />
                 ) : isTtsActiveHere ? (
-                  <StopIcon className="w-4 h-4 fill-current" strokeWidth={1.8} />
+                  <StopIcon className="w-4 h-4 fill-current" strokeWidth={1.6} />
                 ) : (
                   <VoiceIcon className="w-5 h-5" strokeWidth={1.8} />
                 )}
@@ -1993,7 +1965,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
             )}
 
             {isAssistant && swipeCount > 1 && (
-              <div className="flex items-center h-8 px-1 rounded-[14px] border border-hairline bg-surface mx-1">
+              <div className="flex items-center h-8 px-1 rounded-full border border-hairline bg-surface mx-1">
                 <button
                   type="button"
                   disabled={message.activeSwipe === 0}
@@ -2004,7 +1976,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                   aria-label="Предыдущий вариант"
                   className="w-7 h-7 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer"
                 >
-                  <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.8} />
+                  <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.6} />
                 </button>
                 <span className="text-[12px] font-mono text-secondary px-1">
                   {message.activeSwipe + 1}/{swipeCount}
@@ -2019,7 +1991,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                   aria-label="Следующий вариант"
                   className="w-7 h-7 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer"
                 >
-                  <ChevronRightIcon className="w-4 h-4" strokeWidth={1.8} />
+                  <ChevronRightIcon className="w-4 h-4" strokeWidth={1.6} />
                 </button>
               </div>
             )}
@@ -2262,7 +2234,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                 setSheetMessageId(null);
                 void handleCopy(target);
               }}
-              className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
+              className={SHEET_ROW_CLASS}
             >
               <CopyIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               <span>Копировать</span>
@@ -2275,7 +2247,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                 setSheetMessageId(null);
                 startEditing(target);
               }}
-              className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
+              className={SHEET_ROW_CLASS}
             >
               <EditIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               <span>Редактировать</span>
@@ -2291,7 +2263,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                     setSheetMessageId(null);
                     void toggleFlag(target, "pinned");
                   }}
-                  className="h-[56px] px-4 text-primary text-[16px] flex items-center justify-between gap-4 active:bg-hover rounded-[14px] cursor-pointer"
+                  className="h-[56px] px-4 text-primary text-[16px] flex items-center justify-between gap-4 active:bg-hover rounded-[var(--radius-touch)] cursor-pointer"
                 >
                   <span className="flex items-center gap-4">
                     <PinIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
@@ -2309,7 +2281,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                     setSheetMessageId(null);
                     void toggleFlag(target, "muted");
                   }}
-                  className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
+                  className={SHEET_ROW_CLASS}
                 >
                   <HideIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                   <span>
@@ -2325,7 +2297,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                     setSheetMessageId(null);
                     void toggleFlag(target, "ooc");
                   }}
-                  className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
+                  className={SHEET_ROW_CLASS}
                 >
                   <ConsoleIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                   <span>
@@ -2344,7 +2316,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                 <button
                   type="button"
                   onClick={() => setSheetConfirmDelete(false)}
-                  className="flex-1 h-[48px] px-4 rounded-[14px] border border-hairline bg-recessed text-[15px] font-medium text-primary cursor-pointer"
+                  className="flex-1 h-[48px] px-4 rounded-[var(--radius-touch)] border border-hairline bg-recessed text-[15px] font-medium text-primary cursor-pointer"
                 >
                   Отмена
                 </button>
@@ -2362,7 +2334,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
                     }
                     void removeMessage(target.id, false);
                   }}
-                  className="flex-1 h-[48px] px-4 rounded-[14px] bg-danger-subtle border border-danger/45 text-[15px] font-medium text-danger active:bg-danger/25 cursor-pointer"
+                  className="flex-1 h-[48px] px-4 rounded-[var(--radius-touch)] bg-danger-subtle border border-danger/45 text-[15px] font-medium text-danger active:bg-danger/25 cursor-pointer"
                 >
                   Удалить сообщение
                 </button>
@@ -2371,7 +2343,7 @@ export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
               <button
                 type="button"
                 onClick={() => setSheetConfirmDelete(true)}
-                className="h-[56px] px-4 text-danger text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
+                className="h-[56px] px-4 text-danger text-[16px] flex items-center gap-4 active:bg-hover rounded-[var(--radius-touch)] cursor-pointer"
               >
                 <DeleteIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                 <span>Удалить</span>

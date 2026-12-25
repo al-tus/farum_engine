@@ -169,7 +169,7 @@ export function SettingsModal({
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Очистить поиск"
-                    className="text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
+                    className="text-secondary hover:text-primary transition-colors duration-150 hit-area cursor-pointer"
                   >
                     <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                   </button>
@@ -193,6 +193,7 @@ export function SettingsModal({
                       <button
                         key={id}
                         type="button"
+                        data-press="card"
                         aria-current={isActive ? "page" : undefined}
                         onClick={() => {
                           setSearchQuery("");
@@ -200,7 +201,7 @@ export function SettingsModal({
                           setActiveSection(id);
                         }}
                         className={[
-                          "relative w-full h-[32px] px-2.5 rounded-[7px] flex items-center gap-2.5 text-left text-[13px] transition-colors duration-150 cursor-pointer",
+                          "relative w-full h-[32px] px-2.5 rounded-[var(--radius-sm)] flex items-center gap-2.5 text-left text-[13px] transition-colors duration-150 cursor-pointer",
                           isActive
                             ? "text-primary font-medium"
                             : "text-secondary hover:text-primary hover:bg-hover",
@@ -211,7 +212,7 @@ export function SettingsModal({
                             layoutId="settings-nav-pill"
                             transition={SPRING_TAB}
                             aria-hidden="true"
-                            className="absolute inset-0 rounded-[7px] bg-elevated border border-hairline pointer-events-none"
+                            className="absolute inset-0 rounded-[var(--radius-sm)] bg-elevated border border-hairline pointer-events-none"
                           />
                         )}
                         <SettingsSectionIcon
@@ -230,7 +231,7 @@ export function SettingsModal({
 
             <div className="px-4 py-2.5 border-t border-hairline flex items-center justify-between text-[11px] text-secondary">
               <span>Закрыть</span>
-              <kbd className="px-1.5 py-0.5 rounded-[5px] bg-input border border-hairline font-mono text-[10.5px] text-primary/80">
+              <kbd className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-input border border-hairline font-mono text-[11px] text-primary/80">
                 Esc
               </kbd>
             </div>
@@ -253,15 +254,15 @@ export function SettingsModal({
                 >
                   Результаты поиска
                 </h2>
-                    <p className="text-[13.5px] text-secondary mt-1">
+                    <p className="text-[13px] text-secondary mt-1">
                       Найдено пунктов: {matchedItems.length} по запросу «
                       {searchQuery.trim()}»
                     </p>
                   </div>
 
                   {matchedItems.length === 0 ? (
-                    <div className="py-16 text-center space-y-1 rounded-[12px] bg-card border border-hairline">
-                      <p className="text-[13.5px] text-primary">
+                    <div className="py-16 text-center space-y-1 rounded-[var(--radius-lg)] bg-card border border-hairline">
+                      <p className="text-[13px] text-primary">
                         Совпадений не найдено
                       </p>
                       <p className="text-[12.5px] text-secondary">
@@ -269,7 +270,7 @@ export function SettingsModal({
                       </p>
                     </div>
                   ) : (
-                    <div className="rounded-[12px] bg-card border border-hairline divide-y divide-divider overflow-hidden">
+                    <div className="rounded-[var(--radius-lg)] bg-card border border-hairline divide-y divide-divider overflow-hidden">
                       {matchedItems.map((item) => (
                         <div key={item.id}>
                           {item.render(item.sectionLabel)}
@@ -287,7 +288,7 @@ export function SettingsModal({
                       >
                         {activeMeta.subtitle}
                       </h2>
-                      <p className="text-[13.5px] text-secondary mt-1">
+                      <p className="text-[13px] text-secondary mt-1">
                         {activeMeta.description}
                       </p>
                     </div>

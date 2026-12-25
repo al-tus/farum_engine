@@ -78,7 +78,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
         {/* Live message preview card */}
         <section
           aria-label="Пример сообщения"
-          className="min-h-[200px] shrink-0 px-5 py-4 rounded-[20px] border border-hairline bg-canvas flex flex-col gap-2"
+          className="min-h-[200px] shrink-0 px-5 py-4 rounded-[var(--radius-card)] border border-hairline bg-canvas flex flex-col gap-2"
         >
           <p
             style={{
@@ -107,7 +107,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
         {/* Theme preset & custom palette */}
         <section
           aria-label="Тема оформления"
-          className="px-4 py-3.5 rounded-[20px] bg-surface flex flex-col gap-3 shrink-0"
+          className="px-4 py-3.5 rounded-[var(--radius-card)] bg-surface flex flex-col gap-3 shrink-0"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[16px] font-medium text-primary">
@@ -138,7 +138,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
                     }))
                   }
                   className={[
-                    "min-h-[48px] px-2.5 py-2.5 rounded-[14px] border flex items-center gap-2 text-left transition-colors cursor-pointer min-w-0",
+                    "min-h-[48px] px-2.5 py-2.5 rounded-[var(--radius-touch)] border flex items-center gap-2 text-left transition-colors cursor-pointer min-w-0",
                     isActive
                       ? "border-accent bg-accent-subtle text-primary"
                       : "border-hairline bg-canvas text-primary active:bg-hover",
@@ -154,13 +154,13 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
                       style={{ backgroundColor: preset.colors.accent }}
                     />
                   </span>
-                  <span className="text-[13.5px] font-medium truncate flex-1 min-w-0">
+                  <span className="text-[13px] font-medium truncate flex-1 min-w-0">
                     {preset.name}
                   </span>
                   {isActive && (
                     <CheckIcon
                       className="w-3.5 h-3.5 text-accent shrink-0"
-                      strokeWidth={2.2}
+                      strokeWidth={2}
                     />
                   )}
                 </button>
@@ -199,11 +199,11 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
         </section>
 
         {/* Font size & line-height sliders */}
-        <section className="px-4 py-3 rounded-[20px] bg-surface flex flex-col gap-3 shrink-0">
+        <section className="px-4 py-3 rounded-[var(--radius-card)] bg-surface flex flex-col gap-3 shrink-0">
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[16px]">
               <label htmlFor="mobile-font-size">Размер текста</label>
-              <span className="px-2.5 py-0.5 rounded-[10px] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-[var(--radius-lg)] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
                 {readingFontSize} px
               </span>
             </div>
@@ -228,7 +228,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[16px]">
               <label htmlFor="mobile-line-height">Межстрочный интервал</label>
-              <span className="px-2.5 py-0.5 rounded-[10px] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-[var(--radius-lg)] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
                 {lineText}
               </span>
             </div>
@@ -250,7 +250,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
         </section>
 
         {/* Switches */}
-        <section className="px-4 rounded-[20px] bg-surface flex flex-col shrink-0">
+        <section className="px-4 rounded-[var(--radius-card)] bg-surface flex flex-col shrink-0">
           <div className="h-[60px] border-b border-hairline flex items-center justify-between gap-3">
             <span className="text-[16px] text-primary">Время сообщений</span>
             <MobileSwitch

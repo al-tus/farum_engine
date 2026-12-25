@@ -58,7 +58,7 @@ function renderBrandIcon(iconKey: ModelBrandKey) {
       return (
         <ThinkingIcon
           className="w-[15px] h-[15px] shrink-0"
-          strokeWidth={1.75}
+          strokeWidth={1.6}
           aria-hidden="true"
         />
       );
@@ -72,26 +72,14 @@ export function ThinkingIndicator({ modelId }: ThinkingIndicatorProps) {
     <div
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-2 py-1 text-[13.5px] font-medium select-none"
+      className="inline-flex items-center gap-2 py-1 text-[13px] font-medium select-none"
     >
       <span
-        className="inline-flex shrink-0"
-        style={{
-          color: "var(--text-secondary)",
-          animation: "thinking-icon-pulse 2.2s ease-in-out infinite",
-        }}
+        className="thinking-icon-pulse inline-flex shrink-0"
       >
         {renderBrandIcon(iconKey)}
       </span>
-      <span
-        className="thinking-shimmer-text"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, var(--text-secondary) 0%, var(--text-secondary) 34%, var(--text-primary) 50%, var(--text-secondary) 66%, var(--text-secondary) 100%)",
-        }}
-      >
-        {label} думает...
-      </span>
+      <span className="thinking-shimmer-text">{label} думает...</span>
     </div>
   );
 }

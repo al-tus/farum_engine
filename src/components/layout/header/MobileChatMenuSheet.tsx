@@ -37,7 +37,7 @@ export function MobileMenuRow({
       <span className={ICON_ROW_CLASS}>{icon}</span>
       <span className="flex-1 min-w-0">
         <span
-          className={`block text-[15.5px] font-medium ${highlighted ? "text-accent" : "text-primary"}`}
+          className={`block text-[15px] font-medium ${highlighted ? "text-accent" : "text-primary"}`}
         >
           {label}
         </span>
@@ -67,7 +67,7 @@ export function MobileMenuAction({
       type="button"
       data-press="none"
       onClick={onClick}
-      className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover focus-visible:-outline-offset-2 cursor-pointer"
+      className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15px] text-primary active:bg-hover focus-visible:-outline-offset-2 cursor-pointer"
     >
       <span className="[&>svg]:w-5 [&>svg]:h-5 text-secondary shrink-0">{icon}</span>
       <span>{label}</span>
@@ -77,7 +77,7 @@ export function MobileMenuAction({
 
 export function MobileMenuGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
+    <div className="rounded-[var(--radius-card)] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
       {children}
     </div>
   );
@@ -158,13 +158,13 @@ export function MobileChatMenuSheet({
                 submitRename();
               }
             }}
-            className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
+            className="w-full h-[52px] px-4 rounded-[var(--radius-touch)] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
           />
           <div className="flex gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => setView("menu")}
-              className="flex-1 h-[50px] rounded-[25px] border border-hairline bg-transparent active:bg-hover text-primary text-[15px] cursor-pointer"
+              className="flex-1 h-[50px] rounded-full border border-hairline bg-transparent active:bg-hover text-primary text-[15px] cursor-pointer"
             >
               Отмена
             </button>
@@ -172,7 +172,7 @@ export function MobileChatMenuSheet({
               type="button"
               disabled={!renameDraft.trim()}
               onClick={submitRename}
-              className="flex-1 h-[50px] rounded-[25px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
+              className="flex-1 h-[50px] rounded-full bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
             >
               Сохранить
             </button>
@@ -187,7 +187,7 @@ export function MobileChatMenuSheet({
           <button
             type="button"
             onClick={removeChat}
-            className="h-[52px] rounded-[26px] bg-danger text-on-accent text-[16px] font-semibold active:opacity-90 cursor-pointer"
+            className="h-[52px] rounded-full bg-danger text-on-accent text-[16px] font-semibold active:opacity-90 cursor-pointer"
           >
             {deleteLabel}
           </button>
@@ -232,7 +232,7 @@ export function MobileChatMenuSheet({
                 if (settings.general.confirmDeleteChat) setView("delete");
                 else removeChat();
               }}
-              className="w-full h-[54px] px-4 rounded-[18px] bg-elevated border border-hairline text-danger text-[15.5px] font-medium flex items-center gap-3.5 active:bg-hover cursor-pointer"
+              className="w-full h-[54px] px-4 rounded-[var(--radius-touch)] bg-elevated border border-hairline text-danger text-[15px] font-medium flex items-center gap-3.5 active:bg-hover cursor-pointer"
             >
               <DeleteIcon className="w-5 h-5 shrink-0" strokeWidth={1.8} />
               <span>{deleteLabel}</span>

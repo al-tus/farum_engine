@@ -43,7 +43,7 @@ export function Checkbox({
         aria-hidden="true"
         className={[
           boxSize,
-          "rounded-[4px] border flex items-center justify-center transition-colors duration-150",
+          "rounded-[var(--radius-xs)] border flex items-center justify-center transition-colors duration-150",
           "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent)]",
           checked
             ? "bg-accent border-accent text-on-accent"
@@ -53,7 +53,7 @@ export function Checkbox({
               ].join(" "),
         ].join(" ")}
       >
-        {checked && <CheckIcon className={iconSize} strokeWidth={2.8} />}
+        {checked && <CheckIcon className={iconSize} strokeWidth={1.6} />}
       </span>
     </span>
   );

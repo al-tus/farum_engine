@@ -151,7 +151,7 @@ export function ComposerPersonaSwitcher() {
         aria-label={tooltip}
         title={tooltip}
         className={[
-          "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-150 cursor-pointer active:scale-95",
+          "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer",
           isOpen
             ? "ring-2 ring-accent/70"
             : "hover:ring-2 hover:ring-[var(--control-border-off-hover)]",
@@ -176,13 +176,13 @@ export function ComposerPersonaSwitcher() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={SPRING_POP}
-            style={{ transformOrigin: "bottom left" }}
-            className="absolute bottom-full left-0 mb-2.5 w-[288px] rounded-[12px] border border-hairline bg-surface shadow-[var(--shadow-popover)] overflow-hidden z-40"
+            className="absolute bottom-full left-0 origin-bottom-left mb-2.5 w-[288px] rounded-[var(--radius-lg)] border border-hairline bg-surface shadow-[var(--shadow-popover)] overflow-hidden z-40"
           >
             {/* Top block: All Personas + compact '+' */}
             <div role="none" className="flex items-center gap-1.5 p-2 border-b border-hairline">
               <button
                 type="button"
+                data-press="none"
                 role="menuitem"
                 onClick={() => {
                   setIsOpen(false);
@@ -190,7 +190,7 @@ export function ComposerPersonaSwitcher() {
                 }}
                 className="flex-1 h-8 px-2 rounded-lg hover:bg-track flex items-center gap-2 text-[12.5px] text-primary/90 hover:text-primary transition-colors cursor-pointer"
               >
-                <MoreIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.8} />
+                <MoreIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 <span className="truncate font-medium">Все персоны</span>
                 {personas.length > 0 && (
                   <span className="text-[11px] font-mono text-secondary">
@@ -200,6 +200,7 @@ export function ComposerPersonaSwitcher() {
               </button>
               <button
                 type="button"
+                data-press="none"
                 role="menuitem"
                 onClick={() => {
                   setIsOpen(false);
@@ -213,7 +214,7 @@ export function ComposerPersonaSwitcher() {
                 aria-label="Создать новую персону"
                 className="w-7 h-7 rounded-lg border border-hairline hover:border-accent/45 bg-track hover:bg-accent-surface flex items-center justify-center text-secondary hover:text-accent transition-colors cursor-pointer shrink-0"
               >
-                <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             </div>
 
@@ -226,7 +227,7 @@ export function ComposerPersonaSwitcher() {
                     key={persona.id}
                     role="none"
                     className={[
-                      "group flex items-center gap-2 rounded-[9px] px-2.5 py-2 border transition-colors",
+                      "group flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 border transition-colors",
                       isActive
                         ? "bg-accent-surface border-accent/35 text-primary"
                         : "border-transparent hover:bg-track text-primary/85 hover:text-primary",
@@ -234,6 +235,7 @@ export function ComposerPersonaSwitcher() {
                   >
                     <button
                       type="button"
+                      data-press="none"
                       role="menuitem"
                       data-active-persona={isActive ? "true" : undefined}
                       onClick={() => void handleSelectPersona(persona)}
@@ -277,13 +279,13 @@ export function ComposerPersonaSwitcher() {
                         }}
                         title="Редактировать персону"
                         aria-label={`Редактировать ${persona.name}`}
-                        className="w-6 h-6 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 touch-ui:opacity-100 hover:bg-hover flex items-center justify-center text-secondary hover:text-primary transition-all cursor-pointer"
+                        className="w-7 h-7 rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 hover:bg-hover flex items-center justify-center text-secondary hover:text-primary transition-[color,background-color,border-color,opacity] duration-150 cursor-pointer"
                       >
                         <EditIcon className="w-3 h-3" strokeWidth={1.6} />
                       </button>
                       {isActive && (
                         <span className="w-4 h-4 flex items-center justify-center text-accent">
-                          <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          <CheckIcon className="w-3.5 h-3.5" strokeWidth={2} />
                         </span>
                       )}
                     </div>

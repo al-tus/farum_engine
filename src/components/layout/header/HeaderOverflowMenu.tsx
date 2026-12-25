@@ -10,9 +10,9 @@ import {
 import { HEADER_TONE, HeaderPopover, type HeaderTone } from "./HeaderPopover";
 
 const ROW_CLASS =
-  "w-full h-8 px-2.5 rounded-[7px] text-[12.5px] flex items-center gap-2.5 cursor-pointer text-left disabled:opacity-55";
+  "w-full h-8 px-2.5 rounded-[var(--radius-sm)] text-[12.5px] flex items-center gap-2.5 cursor-pointer text-left disabled:opacity-55";
 const ACTION_CLASS =
-  "h-7 px-2.5 rounded-[6px] text-[11.5px] cursor-pointer disabled:opacity-40";
+  "h-7 px-2.5 rounded-[var(--radius-sm)] text-[12px] cursor-pointer disabled:opacity-40";
 
 export function HeaderMenuRow({
   tone = "shell",
@@ -118,7 +118,7 @@ export function HeaderOverflowMenu({
     <HeaderPopover
       tone={tone}
       label={label}
-      icon={<MoreIcon className="w-4 h-4" strokeWidth={1.7} />}
+      icon={<MoreIcon className="w-4 h-4" strokeWidth={1.6} />}
       panelClassName="w-[264px] p-1.5 space-y-0.5"
       onClosed={() => setView("menu")}
     >
@@ -138,7 +138,7 @@ export function HeaderOverflowMenu({
                     submitRename(close);
                   }
                 }}
-                className={`w-full h-8 px-2.5 rounded-[7px] border focus:border-accent text-[12.5px] font-normal ${t.well} ${t.border} ${t.ink}`}
+                className={`w-full h-8 px-2.5 rounded-[var(--radius-sm)] border focus:border-accent text-[12.5px] font-normal ${t.well} ${t.border} ${t.ink}`}
               />
             </label>
             <div className="flex items-center justify-end gap-1.5">

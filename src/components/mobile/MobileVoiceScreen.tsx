@@ -24,6 +24,7 @@ import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileHeader } from "./MobileHeader";
 import { MobileSlider } from "./MobileSlider";
 import { MobileSwitch } from "./MobileSwitch";
+import { SegmentedControl } from "../ui";
 
 interface MobileVoiceScreenProps {
   onBack: () => void;
@@ -145,7 +146,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
 
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-5">
         {/* Enable TTS button in chat */}
-        <div className="w-full min-w-0 p-4 rounded-[20px] bg-surface flex items-center gap-3 shrink-0">
+        <div className="w-full min-w-0 p-4 rounded-[var(--radius-card)] bg-surface flex items-center gap-3 shrink-0">
           <div className="flex-1 min-w-0 flex flex-col gap-1">
             <span className="text-[16px] leading-[22px] font-semibold text-primary">
               Кнопка озвучки в чате
@@ -172,56 +173,34 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             Движок и голос
           </h2>
 
-          <div className="p-1 rounded-[16px] bg-elevated flex gap-1">
-            <button
-              type="button"
-              aria-pressed={tts.provider === "system"}
-              onClick={() =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  tts: { ...prev.tts, provider: "system" },
-                }))
-              }
-              className={[
-                "flex-1 h-11 rounded-[12px] text-[14px] font-medium transition-colors cursor-pointer",
-                tts.provider === "system"
-                  ? "bg-[var(--seg-pill-bg)] text-primary"
-                  : "bg-transparent text-secondary",
-              ].join(" ")}
-            >
-              Системный
-            </button>
-            <button
-              type="button"
-              aria-pressed={tts.provider === "openai_compatible"}
-              onClick={() =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  tts: { ...prev.tts, provider: "openai_compatible" },
-                }))
-              }
-              className={[
-                "flex-1 h-11 rounded-[12px] text-[14px] font-medium transition-colors cursor-pointer",
-                tts.provider === "openai_compatible"
-                  ? "bg-[var(--seg-pill-bg)] text-primary"
-                  : "bg-transparent text-secondary",
-              ].join(" ")}
-            >
-              OpenAI API
-            </button>
-          </div>
+          <SegmentedControl<typeof tts.provider>
+            size="touch"
+            ariaLabel="Движок озвучки"
+            value={tts.provider}
+            options={[
+              { value: "system", label: "Системный" },
+              { value: "openai_compatible", label: "OpenAI API" },
+            ]}
+            onChange={(provider) =>
+              updateSettings((prev) => ({
+                ...prev,
+                tts: { ...prev.tts, provider },
+              }))
+            }
+          />
 
           {tts.provider === "system" ? (
             <div className="flex flex-col gap-2">
               <button
                 type="button"
+                data-press="card"
                 onClick={() => {
                   setVoiceSheetOpen(true);
                   if (voices.length === 0) void refreshVoices();
                 }}
-                className="w-full min-w-0 p-4 rounded-[20px] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer"
+                className="w-full min-w-0 p-4 rounded-[var(--radius-card)] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer"
               >
-                <span className="w-11 h-11 rounded-[14px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+                <span className="w-11 h-11 rounded-[var(--radius-touch)] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
                   <VoiceIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -243,7 +222,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               </p>
             </div>
           ) : (
-            <div className="w-full min-w-0 rounded-[20px] bg-surface p-4 flex flex-col gap-3">
+            <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface p-4 flex flex-col gap-3">
               <p className="text-[13px] leading-[18px] text-secondary">
                 Подходит для OpenAI, Kokoro, AllTalk/XTTS, Silero и Piper.
               </p>
@@ -260,15 +239,15 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                       tts: { ...prev.tts, baseUrl: e.target.value },
                     }))
                   }
-                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[13px] text-primary focus:border-accent"
+                  className="w-full min-w-0 h-12 px-3.5 rounded-[var(--radius-touch)] border border-hairline bg-input font-mono text-[13px] text-primary focus:border-accent"
                 />
               </label>
 
               {showAndroidLoopbackHint && (
                 <p className="text-[12.5px] leading-[18px] text-accent">
-                  На смартфоне `localhost` указывает на сам телефон. Для
+                  На смартфоне «localhost» указывает на сам телефон. Для
                   локального сервера на ПК укажите его Wi-Fi IP (например,
-                  `http://192.168.1.10:8880/v1`).
+                  http://192.168.1.10:8880/v1).
                 </p>
               )}
 
@@ -285,7 +264,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                         tts: { ...prev.tts, model: e.target.value },
                       }))
                     }
-                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent"
+                    className="w-full min-w-0 h-12 px-3.5 rounded-[var(--radius-touch)] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent"
                   />
                 </label>
 
@@ -301,38 +280,29 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                         tts: { ...prev.tts, voice: e.target.value },
                       }))
                     }
-                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent"
+                    className="w-full min-w-0 h-12 px-3.5 rounded-[var(--radius-touch)] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent"
                   />
                 </label>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[13px] text-secondary">Формат аудио</span>
-                <div className="p-1 rounded-[12px] bg-input flex gap-1">
-                  {(["mp3", "opus", "wav"] as TtsAudioFormat[]).map((fmt) => {
-                    const active = tts.format === fmt;
-                    return (
-                      <button
-                        key={fmt}
-                        type="button"
-                        onClick={() =>
-                          updateSettings((prev) => ({
-                            ...prev,
-                            tts: { ...prev.tts, format: fmt },
-                          }))
-                        }
-                        className={[
-                          "flex-1 h-11 rounded-[9px] text-[13px] uppercase cursor-pointer",
-                          active
-                            ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                            : "bg-transparent text-secondary",
-                        ].join(" ")}
-                      >
-                        {fmt}
-                      </button>
-                    );
-                  })}
-                </div>
+                <SegmentedControl<TtsAudioFormat>
+                  size="touch"
+                  ariaLabel="Формат аудио"
+                  value={tts.format}
+                  options={[
+                    { value: "mp3", label: "MP3" },
+                    { value: "opus", label: "OPUS" },
+                    { value: "wav", label: "WAV" },
+                  ]}
+                  onChange={(format) =>
+                    updateSettings((prev) => ({
+                      ...prev,
+                      tts: { ...prev.tts, format },
+                    }))
+                  }
+                />
               </div>
 
               <label className="flex flex-col gap-1.5 text-[13px] text-secondary min-w-0">
@@ -347,7 +317,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                       tts: { ...prev.tts, apiKey: e.target.value },
                     }))
                   }
-                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input text-[15px] text-primary placeholder:text-secondary focus:border-accent"
+                  className="w-full min-w-0 h-12 px-3.5 rounded-[var(--radius-touch)] border border-hairline bg-input text-[15px] text-primary placeholder:text-secondary focus:border-accent"
                 />
               </label>
             </div>
@@ -360,13 +330,13 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             Воспроизведение и RP-фильтр
           </h2>
 
-          <div className="w-full min-w-0 rounded-[20px] bg-surface px-4 flex flex-col">
+          <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface px-4 flex flex-col">
             <div className="py-3.5 border-b border-hairline flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[16px] font-medium text-primary">
                   Скорость речи
                 </span>
-                <span className="px-2.5 py-0.5 rounded-[10px] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-[var(--radius-lg)] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
                   {tts.speed.toFixed(2).replace(".", ",")}×
                 </span>
               </div>
@@ -390,7 +360,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 <span className="text-[16px] font-medium text-primary">
                   Громкость
                 </span>
-                <span className="px-2.5 py-0.5 rounded-[10px] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-[var(--radius-lg)] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
                   {Math.round(tts.volume)}%
                 </span>
               </div>
@@ -413,42 +383,21 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               <span className="text-[16px] font-medium text-primary">
                 Что озвучивать
               </span>
-              <div className="p-1 rounded-[12px] bg-input flex gap-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateSettings((prev) => ({
-                      ...prev,
-                      tts: { ...prev.tts, filterMode: "all" },
-                    }))
-                  }
-                  className={[
-                    "flex-1 h-11 rounded-[9px] text-[14px] cursor-pointer",
-                    tts.filterMode === "all"
-                      ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                      : "bg-transparent text-secondary",
-                  ].join(" ")}
-                >
-                  Всё сообщение
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateSettings((prev) => ({
-                      ...prev,
-                      tts: { ...prev.tts, filterMode: "dialogue_only" },
-                    }))
-                  }
-                  className={[
-                    "flex-1 h-11 rounded-[9px] text-[14px] cursor-pointer",
-                    tts.filterMode === "dialogue_only"
-                      ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                      : "bg-transparent text-secondary",
-                  ].join(" ")}
-                >
-                  Только реплики
-                </button>
-              </div>
+              <SegmentedControl<typeof tts.filterMode>
+                size="touch"
+                ariaLabel="Что озвучивать"
+                value={tts.filterMode}
+                options={[
+                  { value: "all", label: "Всё сообщение" },
+                  { value: "dialogue_only", label: "Только реплики" },
+                ]}
+                onChange={(filterMode) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    tts: { ...prev.tts, filterMode },
+                  }))
+                }
+              />
               <span className="text-[13px] leading-[18px] text-secondary">
                 {tts.filterMode === "all"
                   ? "Читает нарратив и прямую речь без символов разметки."
@@ -464,13 +413,13 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             Проверка и кеш
           </h2>
 
-          <div className="w-full min-w-0 rounded-[20px] bg-surface p-4 flex flex-col gap-3">
+          <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface p-4 flex flex-col gap-3">
             <textarea
               aria-label="Тестовая фраза"
               value={sampleText}
               onChange={(e) => setSampleText(e.target.value)}
               rows={2}
-              className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.45] text-primary resize-none focus:border-accent"
+              className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-input text-[15px] leading-[1.45] text-primary resize-none focus:border-accent"
             />
 
             <button
@@ -484,7 +433,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 }
               }}
               className={[
-                "w-full h-[52px] rounded-[26px] text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer",
+                "w-full h-[52px] rounded-full text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer",
                 isPreviewActive
                   ? "bg-accent-subtle text-accent"
                   : "bg-accent active:opacity-90 text-on-accent",
@@ -492,17 +441,17 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             >
               {isPreviewLoading ? (
                 <>
-                  <LoaderIcon className="w-[18px] h-[18px] animate-spin" strokeWidth={2} />
+                  <LoaderIcon className="w-[18px] h-[18px] animate-spin" strokeWidth={1.8} />
                   <span>Синтез…</span>
                 </>
               ) : isPreviewActive ? (
                 <>
-                  <StopIcon className="w-4 h-4 fill-current" strokeWidth={2} />
+                  <StopIcon className="w-4 h-4 fill-current" strokeWidth={1.8} />
                   <span>Остановить</span>
                 </>
               ) : (
                 <>
-                  <PlayIcon className="w-[18px] h-[18px] fill-current" strokeWidth={2} />
+                  <PlayIcon className="w-[18px] h-[18px] fill-current" strokeWidth={1.8} />
                   <span>Проверить голос</span>
                 </>
               )}
@@ -511,7 +460,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             {error && (
               <div
                 role="alert"
-                className="rounded-[12px] border border-danger/35 bg-danger-subtle px-3 py-2 flex items-start gap-2 text-[13px] text-danger"
+                className="rounded-[var(--radius-touch)] border border-danger/35 bg-danger-subtle px-3 py-2 flex items-start gap-2 text-[13px] text-danger"
               >
                 <AlertCircleIcon className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.8} />
                 <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
@@ -522,7 +471,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
           </div>
 
           {isTauriRuntime() && (
-            <div className="w-full min-w-0 rounded-[20px] bg-surface px-4 py-3 flex items-center justify-between gap-3">
+            <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0 flex flex-col gap-0.5">
                 <span className="text-[15px] font-medium text-primary">
                   Кеш HTTP-озвучки
@@ -539,7 +488,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                   clearingCache || !cacheStats || cacheStats.fileCount === 0
                 }
                 onClick={() => void handleClearCache()}
-                className="h-11 px-3.5 rounded-[22px] border border-hairline bg-transparent active:bg-hover text-[14px] font-medium text-accent disabled:text-secondary disabled:opacity-50 disabled:cursor-default cursor-pointer shrink-0"
+                className="h-11 px-3.5 rounded-full border border-hairline bg-transparent active:bg-hover text-[14px] font-medium text-accent disabled:text-secondary disabled:opacity-50 disabled:cursor-default cursor-pointer shrink-0"
               >
                 {clearingCache ? "Очистка…" : "Очистить"}
               </button>
@@ -564,7 +513,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               disabled={loadingVoices}
               onClick={() => void refreshVoices()}
               aria-label="Обновить список голосов"
-              className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-hover text-accent flex items-center justify-center cursor-pointer disabled:opacity-50"
+              className="w-11 h-11 rounded-[var(--radius-touch)] border border-hairline bg-elevated active:bg-hover text-accent flex items-center justify-center cursor-pointer disabled:opacity-50"
             >
               <RefreshIcon
                 className={[
@@ -580,6 +529,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             {/* Auto option */}
             <button
               type="button"
+              data-press="card"
               onClick={() => {
                 updateSettings((prev) => ({
                   ...prev,
@@ -588,7 +538,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 setVoiceSheetOpen(false);
               }}
               className={[
-                "w-full min-w-0 px-3.5 py-3 rounded-[16px] border text-left flex items-center justify-between gap-3 cursor-pointer",
+                "w-full min-w-0 px-3.5 py-3 rounded-[var(--radius-card)] border text-left flex items-center justify-between gap-3 cursor-pointer",
                 !tts.systemVoiceId
                   ? "border-accent bg-accent-surface"
                   : "border-hairline bg-surface active:bg-hover",
@@ -605,7 +555,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               {!tts.systemVoiceId && (
                 <CheckIcon
                   className="w-5 h-5 text-accent shrink-0"
-                  strokeWidth={2.2}
+                  strokeWidth={2}
                 />
               )}
             </button>
@@ -616,6 +566,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 <button
                   key={v.id}
                   type="button"
+                  data-press="card"
                   onClick={() => {
                     updateSettings((prev) => ({
                       ...prev,
@@ -624,7 +575,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                     setVoiceSheetOpen(false);
                   }}
                   className={[
-                    "w-full min-w-0 px-3.5 py-3 rounded-[16px] border text-left flex items-center justify-between gap-3 cursor-pointer",
+                    "w-full min-w-0 px-3.5 py-3 rounded-[var(--radius-card)] border text-left flex items-center justify-between gap-3 cursor-pointer",
                     active
                       ? "border-accent bg-accent-surface"
                       : "border-hairline bg-surface active:bg-hover",
@@ -643,7 +594,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                   {active && (
                     <CheckIcon
                       className="w-5 h-5 text-accent shrink-0"
-                      strokeWidth={2.2}
+                      strokeWidth={2}
                     />
                   )}
                 </button>

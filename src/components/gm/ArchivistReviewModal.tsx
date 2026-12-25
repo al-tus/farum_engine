@@ -146,13 +146,13 @@ function MobileCheckbox({ checked }: { checked: boolean }) {
     <span
       aria-hidden="true"
       className={[
-        "w-[22px] h-[22px] rounded-[7px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors",
+        "w-[22px] h-[22px] rounded-[var(--radius-sm)] border-[1.5px] flex items-center justify-center shrink-0 transition-colors",
         checked
           ? "bg-accent border-accent text-on-accent"
           : "bg-canvas border-[var(--control-border-off-hover)] text-transparent",
       ].join(" ")}
     >
-      <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} />
+      <CheckIcon className="w-3.5 h-3.5" strokeWidth={2} />
     </span>
   );
 }
@@ -479,7 +479,7 @@ export function ArchivistReviewModal({
           <div className="flex items-center gap-2.5 min-w-0">
             <ArchiveIcon
               className="w-[18px] h-[18px] text-accent shrink-0"
-              strokeWidth={2}
+              strokeWidth={1.8}
             />
             <span className="text-[16px] font-bold text-primary truncate">
               Предложения Архивариуса
@@ -489,9 +489,9 @@ export function ArchivistReviewModal({
             type="button"
             onClick={onClose}
             aria-label="Закрыть окно проверки"
-            className="w-9 h-9 rounded-[10px] bg-elevated text-secondary active:text-primary flex items-center justify-center shrink-0 cursor-pointer"
+            className="touch-hit w-9 h-9 rounded-[var(--radius-lg)] bg-elevated text-secondary active:text-primary flex items-center justify-center shrink-0 cursor-pointer"
           >
-            <CloseIcon className="w-[18px] h-[18px]" strokeWidth={2} />
+            <CloseIcon className="w-[18px] h-[18px]" strokeWidth={1.8} />
           </button>
         </header>
 
@@ -529,11 +529,12 @@ export function ArchivistReviewModal({
             <>
               {/* Scene Summary */}
               {p.sceneSummary && (
-                <section className="rounded-[20px] bg-surface border border-hairline p-3.5 space-y-2.5">
+                <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-3.5 space-y-2.5">
                   <button
                     type="button"
+                    data-press="card"
                     onClick={() => setIncludeSummary((v) => !v)}
-                    className="w-full flex items-center gap-2.5 text-left cursor-pointer"
+                    className="touch-hit w-full flex items-center gap-2.5 text-left cursor-pointer"
                   >
                     <MobileCheckbox checked={includeSummary} />
                     <span className="text-[13px] font-semibold text-secondary">
@@ -541,28 +542,30 @@ export function ArchivistReviewModal({
                     </span>
                   </button>
                   <textarea
+                    aria-label="Сводка сцены"
                     rows={3}
                     value={summaryDraft}
                     disabled={!includeSummary}
                     onChange={(e) => setSummaryDraft(e.target.value)}
-                    className="w-full rounded-[14px] bg-canvas border border-hairline focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-primary disabled:opacity-45 resize-y"
+                    className="w-full rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-primary disabled:opacity-45 resize-y"
                   />
                 </section>
               )}
 
               {/* GM Scratchpad Append */}
               {p.gmScratchpadAppend?.trim() && (
-                <section className="rounded-[20px] bg-surface border border-accent/40 p-3.5 space-y-2.5">
+                <section className="rounded-[var(--radius-card)] bg-surface border border-accent/40 p-3.5 space-y-2.5">
                   <button
                     type="button"
+                    data-press="card"
                     onClick={() => setIncludeScratchpad((v) => !v)}
-                    className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                    className="touch-hit w-full flex items-center justify-between gap-2 text-left cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <MobileCheckbox checked={includeScratchpad} />
                       <ShieldAlertIcon
                         className="w-4 h-4 text-accent shrink-0"
-                        strokeWidth={1.8}
+                        strokeWidth={1.6}
                       />
                       <span className="text-[13px] font-semibold text-accent truncate">
                         Заметка в Ширму ГМа
@@ -572,7 +575,7 @@ export function ArchivistReviewModal({
                       Вслепую
                     </span>
                   </button>
-                  <p className="text-[11.5px] text-secondary leading-snug">
+                  <p className="text-[12px] text-secondary leading-snug">
                     Можно применить вслепую — заметка попадёт в Ширму без
                     раскрытия спойлера.
                   </p>
@@ -586,11 +589,11 @@ export function ArchivistReviewModal({
 
               {/* World State HUD Changes */}
               {hasWsBlock && ws && (
-                <section className="rounded-[20px] bg-surface border border-hairline p-3.5 space-y-2.5">
+                <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-3.5 space-y-2.5">
                   <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-secondary">
                     <AdventureIcon
                       className="w-3.5 h-3.5 text-accent"
-                      strokeWidth={2}
+                      strokeWidth={1.6}
                     />
                     <span>Состояние мира</span>
                   </div>
@@ -599,16 +602,17 @@ export function ArchivistReviewModal({
                     {ws.currentLocationName?.trim() && (
                       <button
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setWsChecks((prev) => ({
                             ...prev,
                             location: !prev.location,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={wsChecks.location} />
-                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                        <div className="text-[13px] leading-[1.4] min-w-0">
                           <span className="text-secondary">Локация: </span>
                           <span className="text-primary font-medium">
                             {ws.currentLocationName}
@@ -620,16 +624,17 @@ export function ArchivistReviewModal({
                     {ws.dateLabel?.trim() && (
                       <button
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setWsChecks((prev) => ({
                             ...prev,
                             dateLabel: !prev.dateLabel,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={wsChecks.dateLabel} />
-                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                        <div className="text-[13px] leading-[1.4] min-w-0">
                           <span className="text-secondary">Дата: </span>
                           <span className="text-primary font-medium">
                             {ws.dateLabel}
@@ -641,16 +646,17 @@ export function ArchivistReviewModal({
                     {ws.timeOfDay?.trim() && (
                       <button
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setWsChecks((prev) => ({
                             ...prev,
                             timeOfDay: !prev.timeOfDay,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={wsChecks.timeOfDay} />
-                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                        <div className="text-[13px] leading-[1.4] min-w-0">
                           <span className="text-secondary">Время суток: </span>
                           <span className="text-primary font-medium">
                             {ws.timeOfDay}
@@ -662,16 +668,17 @@ export function ArchivistReviewModal({
                     {ws.protagonistStatus?.trim() && (
                       <button
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setWsChecks((prev) => ({
                             ...prev,
                             protagonistStatus: !prev.protagonistStatus,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={wsChecks.protagonistStatus} />
-                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                        <div className="text-[13px] leading-[1.4] min-w-0">
                           <span className="text-secondary">
                             Состояние героя:{" "}
                           </span>
@@ -686,16 +693,17 @@ export function ArchivistReviewModal({
                       <button
                         key={`mob-add-inv-${idx}`}
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setWsChecks((prev) => ({
                             ...prev,
                             addInv: { ...prev.addInv, [idx]: !prev.addInv[idx] },
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={Boolean(wsChecks.addInv[idx])} />
-                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                        <div className="text-[13px] leading-[1.4] min-w-0">
                           <span className="text-success font-medium">
                             + Инвентарь:{" "}
                           </span>
@@ -708,6 +716,7 @@ export function ArchivistReviewModal({
                       <button
                         key={`mob-rem-inv-${idx}`}
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setWsChecks((prev) => ({
                             ...prev,
@@ -717,12 +726,12 @@ export function ArchivistReviewModal({
                             },
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox
                           checked={Boolean(wsChecks.removeInv[idx])}
                         />
-                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                        <div className="text-[13px] leading-[1.4] min-w-0">
                           <span className="text-accent font-medium">
                             − Инвентарь:{" "}
                           </span>
@@ -735,6 +744,7 @@ export function ArchivistReviewModal({
                       <button
                         key={`mob-add-q-${idx}`}
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setWsChecks((prev) => ({
                             ...prev,
@@ -744,12 +754,12 @@ export function ArchivistReviewModal({
                             },
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox
                           checked={Boolean(wsChecks.addQuests[idx])}
                         />
-                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                        <div className="text-[13px] leading-[1.4] min-w-0">
                           <span className="text-success font-medium">
                             + Цель:{" "}
                           </span>
@@ -762,6 +772,7 @@ export function ArchivistReviewModal({
                       <button
                         key={`mob-rem-q-${idx}`}
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setWsChecks((prev) => ({
                             ...prev,
@@ -771,12 +782,12 @@ export function ArchivistReviewModal({
                             },
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-[12px] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox
                           checked={Boolean(wsChecks.removeQuests[idx])}
                         />
-                        <div className="text-[13.5px] leading-[1.4] min-w-0">
+                        <div className="text-[13px] leading-[1.4] min-w-0">
                           <span className="text-accent font-medium">
                             − Цель:{" "}
                           </span>
@@ -810,17 +821,18 @@ export function ArchivistReviewModal({
                     return (
                       <div
                         key={`mob-new-${entry.tempId}-${idx}`}
-                        className="rounded-[20px] bg-surface border border-hairline p-3.5 space-y-2.5"
+                        className="rounded-[var(--radius-card)] bg-surface border border-hairline p-3.5 space-y-2.5"
                       >
                         <button
                           type="button"
+                          data-press="card"
                           onClick={() =>
                             setNewEntryChecks((prev) => ({
                               ...prev,
                               [idx]: !prev[idx],
                             }))
                           }
-                          className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                          className="touch-hit w-full flex items-center justify-between gap-2 text-left cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <MobileCheckbox
@@ -893,7 +905,7 @@ export function ArchivistReviewModal({
                   <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-secondary">
                     <AiGenerateIcon
                       className="w-3.5 h-3.5 text-accent"
-                      strokeWidth={2}
+                      strokeWidth={1.6}
                     />
                     <span>Обновления карточек ({p.entryUpdates.length})</span>
                   </div>
@@ -926,17 +938,18 @@ export function ArchivistReviewModal({
                     return (
                       <div
                         key={`mob-upd-${targetName}-${idx}`}
-                        className="rounded-[20px] bg-surface border border-hairline p-3.5 space-y-2.5"
+                        className="rounded-[var(--radius-card)] bg-surface border border-hairline p-3.5 space-y-2.5"
                       >
                         <button
                           type="button"
+                          data-press="card"
                           onClick={() =>
                             setUpdateChecks((prev) => ({
                               ...prev,
                               [idx]: !prev[idx],
                             }))
                           }
-                          className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                          className="touch-hit w-full flex items-center justify-between gap-2 text-left cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <MobileCheckbox
@@ -1037,7 +1050,7 @@ export function ArchivistReviewModal({
                   <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-secondary">
                     <LinkIcon
                       className="w-3.5 h-3.5 text-accent"
-                      strokeWidth={2}
+                      strokeWidth={1.6}
                     />
                     <span>
                       Связи и журнал встреч ({totalLinksAndEncounters})
@@ -1052,19 +1065,20 @@ export function ArchivistReviewModal({
                       <button
                         key={`mob-lnk-${idx}`}
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setLinkChecks((prev) => ({
                             ...prev,
                             [idx]: !prev[idx],
                           }))
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] bg-surface border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3.5 py-3 rounded-[var(--radius-card)] bg-surface border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox checked={Boolean(linkChecks[idx])} />
-                        <div className="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap text-[13.5px] font-semibold text-primary">
+                        <div className="min-w-0 flex-1 flex items-center gap-1.5 flex-wrap text-[13px] font-semibold text-primary">
                           <MapPinIcon
                             className="w-3.5 h-3.5 text-secondary shrink-0"
-                            strokeWidth={2}
+                            strokeWidth={1.6}
                           />
                           <span>
                             {src} — {relText.toLowerCase()} — {tgt}
@@ -1085,22 +1099,23 @@ export function ArchivistReviewModal({
                       <button
                         key={`mob-enc-${idx}`}
                         type="button"
+                        data-press="card"
                         onClick={() =>
                           setEncounterChecks((prev) => ({
                             ...prev,
                             [idx]: !prev[idx],
                           }))
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] bg-surface border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
+                        className="w-full px-3.5 py-3 rounded-[var(--radius-card)] bg-surface border border-hairline flex items-start gap-2.5 text-left cursor-pointer"
                       >
                         <MobileCheckbox
                           checked={Boolean(encounterChecks[idx])}
                         />
                         <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-                          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-primary">
+                          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-primary">
                             <MessageTextIcon
                               className="w-3.5 h-3.5 text-accent shrink-0"
-                              strokeWidth={2}
+                              strokeWidth={1.6}
                             />
                             <span className="truncate">
                               Встреча: {who}
@@ -1131,7 +1146,7 @@ export function ArchivistReviewModal({
                 p.newEntries.length === 0 &&
                 p.entryUpdates.length === 0 &&
                 totalLinksAndEncounters === 0 && (
-                  <div className="rounded-[18px] bg-surface border border-hairline px-4 py-8 text-center text-[14px] text-secondary">
+                  <div className="rounded-[var(--radius-card)] bg-surface border border-hairline px-4 py-8 text-center text-[14px] text-secondary">
                     Архивариус не нашёл существенных изменений Кодекса или мира.
                   </div>
                 )}
@@ -1145,7 +1160,7 @@ export function ArchivistReviewModal({
             {actionError && (
               <div
                 role="alert"
-                className="px-3 py-2 rounded-[10px] border border-danger/35 bg-danger-subtle text-[12.5px] text-danger"
+                className="px-3 py-2 rounded-[var(--radius-lg)] border border-danger/35 bg-danger-subtle text-[12.5px] text-danger"
               >
                 {actionError}
               </div>
@@ -1157,7 +1172,7 @@ export function ArchivistReviewModal({
                     type="button"
                     disabled={isRejecting}
                     onClick={() => setConfirmReject(false)}
-                    className="h-[46px] px-4 rounded-full bg-surface border border-hairline active:bg-hover text-secondary text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    className="h-[46px] px-4 rounded-full bg-surface border border-hairline active:bg-hover text-secondary text-[13px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
                   >
                     Отмена
                   </button>
@@ -1176,7 +1191,7 @@ export function ArchivistReviewModal({
                     type="button"
                     disabled={isApplying || isRejecting}
                     onClick={() => setConfirmReject(true)}
-                    className="h-[46px] px-5 rounded-full bg-surface border border-hairline active:bg-hover text-secondary text-[13.5px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    className="h-[46px] px-5 rounded-full bg-surface border border-hairline active:bg-hover text-secondary text-[13px] font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
                   >
                     Отклонить
                   </button>
@@ -1184,9 +1199,9 @@ export function ArchivistReviewModal({
                     type="button"
                     disabled={isApplying || isRejecting || selectedCount === 0}
                     onClick={() => void handleApply()}
-                    className="flex-1 h-[46px] rounded-full bg-accent active:opacity-90 disabled:opacity-45 text-on-accent text-[14.5px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="flex-1 h-[46px] rounded-full bg-accent active:opacity-90 disabled:opacity-45 text-on-accent text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
-                    <CheckIcon className="w-4 h-4" strokeWidth={2.3} />
+                    <CheckIcon className="w-4 h-4" strokeWidth={1.6} />
                     <span>
                       {isApplying ? "Применение…" : `Применить (${selectedCount})`}
                     </span>
@@ -1252,7 +1267,7 @@ export function ArchivistReviewModal({
             <>
               {totalSelectableCount > 1 && (
                 <div className="flex items-center justify-between gap-2 pb-1 border-b border-hairline">
-                  <span className="text-[11.5px] text-secondary tabular-nums">
+                  <span className="text-[12px] text-secondary tabular-nums">
                     Выбрано {selectedCount} из {totalSelectableCount}
                   </span>
                   <button
@@ -1260,7 +1275,7 @@ export function ArchivistReviewModal({
                     onClick={() =>
                       handleToggleAll(selectedCount < totalSelectableCount)
                     }
-                    className="h-6 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:border-accent/40 text-[11.5px] text-primary hover:text-accent transition-colors cursor-pointer"
+                    className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:border-accent/40 text-[12px] text-primary hover:text-accent transition-colors cursor-pointer"
                   >
                     {selectedCount < totalSelectableCount
                       ? "Выбрать все"
@@ -1271,7 +1286,7 @@ export function ArchivistReviewModal({
               {/* 1. Scene Summary */}
               {p.sceneSummary && (
                 <section className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-2.5">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label htmlFor="archivist-review-modal-summary-draft-1" className="flex items-center gap-2 cursor-pointer">
                     <Checkbox
                       checked={includeSummary}
                       onChange={setIncludeSummary}
@@ -1281,6 +1296,7 @@ export function ArchivistReviewModal({
                     </span>
                   </label>
                   <TextArea
+                    id="archivist-review-modal-summary-draft-1"
                     rows={3}
                     autoGrow
                     maxAutoHeight={180}
@@ -1529,14 +1545,14 @@ export function ArchivistReviewModal({
                                   }))
                                 }
                               />
-                              <span className="px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-[11px] font-medium text-accent">
+                              <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] border border-hairline bg-canvas text-[11px] font-medium text-accent">
                                 {getCodexEntryTypeLabel(entry.entryType)}
                               </span>
-                              <span className="text-[13.5px] font-medium text-primary truncate">
+                              <span className="text-[13px] font-medium text-primary truncate">
                                 {entry.name}
                               </span>
                               {entry.aliases.length > 0 && (
-                                <span className="text-[11.5px] text-secondary truncate">
+                                <span className="text-[12px] text-secondary truncate">
                                   ({entry.aliases.join(", ")})
                                 </span>
                               )}
@@ -1577,7 +1593,7 @@ export function ArchivistReviewModal({
                                   {row.badgeClass ? (
                                     <span
                                       className={[
-                                        "px-1.5 py-0.5 rounded-[4px] border text-[11px]",
+                                        "px-1.5 py-0.5 rounded-[var(--radius-xs)] border text-[11px]",
                                         row.badgeClass,
                                       ].join(" ")}
                                     >
@@ -1595,7 +1611,7 @@ export function ArchivistReviewModal({
 
                           {secretText && (
                             <div className="pl-6 space-y-1.5 pt-1">
-                              <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-accent">
+                              <div className="flex items-center gap-1.5 text-[12px] font-medium text-accent">
                                 <ShieldAlertIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                                 <span>{getCodexFieldLabel("hiddenMotives")}</span>
                               </div>
@@ -1677,7 +1693,7 @@ export function ArchivistReviewModal({
                               {targetName}
                             </span>
                             {upd.addAliases.length > 0 && (
-                              <span className="text-[11.5px] text-secondary">
+                              <span className="text-[12px] text-secondary">
                                 · новые прозвища: {upd.addAliases.join(", ")}
                               </span>
                             )}
@@ -1685,7 +1701,7 @@ export function ArchivistReviewModal({
 
                           {staticRows.length > 0 && (
                             <div className="pl-6 flex items-start gap-2 text-[12px]">
-                              <span className="px-1.5 py-0.5 rounded-[4px] bg-canvas border border-hairline text-success text-[10.5px] font-medium shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-canvas border border-hairline text-success text-[11px] font-medium shrink-0">
                                 + Статика
                               </span>
                               <div className="space-y-0.5">
@@ -1718,7 +1734,7 @@ export function ArchivistReviewModal({
 
                           {dynRows.length > 0 && (
                             <div className="pl-6 flex items-start gap-2 text-[12px]">
-                              <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle border border-accent/30 text-accent text-[10.5px] font-medium shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-subtle border border-accent/30 text-accent text-[11px] font-medium shrink-0">
                                 → Динамика
                               </span>
                               <div className="space-y-0.5">
@@ -1745,7 +1761,7 @@ export function ArchivistReviewModal({
                                       {row.badgeClass ? (
                                         <span
                                           className={[
-                                            "px-1.5 py-0.5 rounded-[4px] border text-[11px]",
+                                            "px-1.5 py-0.5 rounded-[var(--radius-xs)] border text-[11px]",
                                             row.badgeClass,
                                           ].join(" ")}
                                         >
@@ -1789,7 +1805,7 @@ export function ArchivistReviewModal({
 
                           {secretText && (
                             <div className="pl-6 space-y-1.5 pt-1">
-                              <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-accent">
+                              <div className="flex items-center gap-1.5 text-[12px] font-medium text-accent">
                                 <ShieldAlertIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                                 <span>{getCodexFieldLabel("hiddenMotives")}</span>
                               </div>
@@ -1886,7 +1902,7 @@ export function ArchivistReviewModal({
                               )}
                               <span
                                 className={[
-                                  "px-1.5 py-0.5 rounded-[4px] border text-[11px]",
+                                  "px-1.5 py-0.5 rounded-[var(--radius-xs)] border text-[11px]",
                                   toneMeta.badgeClass,
                                 ].join(" ")}
                               >
@@ -1929,7 +1945,7 @@ export function ArchivistReviewModal({
                     type="button"
                     disabled={isRejecting}
                     onClick={() => setConfirmReject(false)}
-                    className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas text-[11.5px] text-secondary hover:text-primary cursor-pointer disabled:opacity-50"
+                    className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas text-[12px] text-secondary hover:text-primary cursor-pointer disabled:opacity-50"
                   >
                     Отмена
                   </button>
@@ -1937,7 +1953,7 @@ export function ArchivistReviewModal({
                     type="button"
                     disabled={isRejecting}
                     onClick={() => void handleReject()}
-                    className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11.5px] font-medium text-danger hover:bg-danger/25 cursor-pointer disabled:opacity-50"
+                    className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[12px] font-medium text-danger hover:bg-danger/25 cursor-pointer disabled:opacity-50"
                   >
                     {isRejecting ? "Отклонение…" : "Да, отклонить"}
                   </button>
@@ -1963,7 +1979,7 @@ export function ArchivistReviewModal({
               onClick={() => void handleApply()}
               className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
             >
-              <CheckIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <CheckIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>
                 {isApplying ? "Применение…" : "Применить выбранное"}
               </span>

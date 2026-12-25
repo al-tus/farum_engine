@@ -21,12 +21,14 @@ import {
   InspectorInlineField,
   InspectorSectionHeader,
   InspectorTabs,
+  InspectorChipList,
+  InspectorCodexRow,
+  InspectorQuickNpcForm,
 } from "../inspector";
 import {
   Select,
   TextArea,
   TextInput,
-  AiGenerateIcon,
   AlertCircleIcon,
   AnchorIcon,
   ChevronDownIcon,
@@ -39,8 +41,10 @@ import {
   SecretField,
   SegmentedControl,
   Toggle,
+  InlineDeleteConfirm,
 } from "../ui";
 import { estimateTokens } from "../../lib/format";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
 
 export type GmInspectorTab = "scene" | "codex" | "screen" | "xray";
 
@@ -51,7 +55,6 @@ interface InspectorGmConsoleProps {
     entryId?: string | null,
     createType?: CodexEntryType | null
   ) => void;
-  onOpenArchivistReview?: () => void;
   onOpenArchivistSettings?: () => void;
   hideArchivistErrorBanner?: boolean;
   onOpenGenerationSettings: () => void;
@@ -133,10 +136,6 @@ export function InspectorGmConsole({
   // Local drafts synced with store
   const [hudDraft, setHudDraft] = useState<WorldState>(createDefaultWorldState);
   const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
-  const [showInventoryInput, setShowInventoryInput] = useState(false);
-  const [showQuestInput, setShowQuestInput] = useState(false);
-  const [newItemInput, setNewItemInput] = useState("");
-  const [newQuestInput, setNewQuestInput] = useState("");
   const [hudSavedNotice, setHudSavedNotice] = useState(false);
   const [hudError, setHudError] = useState(false);
 
@@ -144,8 +143,6 @@ export function InspectorGmConsole({
   const [castFilter, setCastFilter] = useState<"active" | "all">("active");
   const [isCastSearchOpen, setIsCastSearchOpen] = useState(false);
   const [showQuickNpc, setShowQuickNpc] = useState(false);
-  const [quickNpcName, setQuickNpcName] = useState("");
-  const [quickNpcRole, setQuickNpcRole] = useState("");
 
   // Codex search
   const [codexSearch, setCodexSearch] = useState("");
@@ -183,8 +180,6 @@ export function InspectorGmConsole({
   useEffect(() => {
     setHudDraft(worldState);
     setIsLocationPickerOpen(false);
-    setShowInventoryInput(false);
-    setShowQuestInput(false);
   }, [activeChat?.id, worldState]);
 
   useEffect(() => {
@@ -237,18 +232,23 @@ export function InspectorGmConsole({
     );
   }, [activeCastEntries, castFilter, codexEntries, codexSearch]);
 
+  useAutoDismiss(hudSavedNotice, setHudSavedNotice, false, 1200);
+  useAutoDismiss(hudError, setHudError, false, 3000);
+  useAutoDismiss(scratchSavedNotice, setScratchSavedNotice, false, 1200);
+  useAutoDismiss(scratchError, setScratchError, false, 3000);
+  useAutoDismiss(gmSavedNotice, setGmSavedNotice, false, 1200);
+  useAutoDismiss(gmError, setGmError, false, 3000);
+
   const persistHud = async (next: WorldState) => {
     setHudError(false);
     setHudDraft(next);
     try {
       await updateWorldState(next);
       setHudSavedNotice(true);
-      window.setTimeout(() => setHudSavedNotice(false), 1200);
     } catch (err) {
       console.error("Failed to save world state:", err);
       setHudDraft(worldState);
       setHudError(true);
-      window.setTimeout(() => setHudError(false), 3000);
     }
   };
 
@@ -257,11 +257,9 @@ export function InspectorGmConsole({
     try {
       await updateGmScratchpad(value);
       setScratchSavedNotice(true);
-      window.setTimeout(() => setScratchSavedNotice(false), 1200);
     } catch (err) {
       console.error("Failed to save GM scratchpad:", err);
       setScratchError(true);
-      window.setTimeout(() => setScratchError(false), 3000);
     }
   };
 
@@ -272,12 +270,10 @@ export function InspectorGmConsole({
     try {
       await updateGmConfig(activeChat.id, nextConfig);
       setGmSavedNotice(true);
-      window.setTimeout(() => setGmSavedNotice(false), 1200);
     } catch (err) {
       console.error("Failed to save GM config:", err);
       setGmDraft(activeChat.gmConfig ?? createDefaultGmConfig());
       setGmError(true);
-      window.setTimeout(() => setGmError(false), 3000);
     }
   };
 
@@ -295,9 +291,8 @@ export function InspectorGmConsole({
     }
   };
 
-  const handleCreateQuickNpc = async () => {
-    const name = quickNpcName.trim();
-    if (!name || !activeChat) return;
+  const handleCreateQuickNpc = async (name: string, role: string): Promise<boolean> => {
+    if (!activeChat) return false;
     setHudError(false);
     try {
       const saved = await saveCodexEntry({
@@ -307,7 +302,7 @@ export function InspectorGmConsole({
         name,
         aliases: [],
         staticTraits: {
-          role: quickNpcRole.trim() || undefined,
+          role: role || undefined,
           facts: [],
         },
         dynamicState: {
@@ -336,13 +331,11 @@ export function InspectorGmConsole({
           // ignore if link fails
         }
       }
-      setQuickNpcName("");
-      setQuickNpcRole("");
-      setShowQuickNpc(false);
+      return true;
     } catch (err) {
       console.error("Failed to create quick character:", err);
       setHudError(true);
-      window.setTimeout(() => setHudError(false), 3000);
+      return false;
     }
   };
 
@@ -393,10 +386,10 @@ export function InspectorGmConsole({
           role="alert"
           className="mx-3.5 mt-2.5 rounded-[var(--radius-md)] border border-danger/35 bg-danger-subtle p-2.5 space-y-2 shrink-0"
         >
-          <div className="flex items-start gap-2 text-[11.5px] text-primary leading-snug">
+          <div className="flex items-start gap-2 text-[12px] text-primary leading-snug">
             <AlertCircleIcon
               className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5"
-              strokeWidth={1.7}
+              strokeWidth={1.6}
             />
             <span>{archivistError}</span>
           </div>
@@ -405,7 +398,7 @@ export function InspectorGmConsole({
               <button
                 type="button"
                 onClick={onOpenArchivistSettings}
-                className="h-6 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-danger/35 text-[11px] text-primary hover:border-danger/60 cursor-pointer"
+                className="h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-danger/35 text-[11px] text-primary hover:border-danger/60 cursor-pointer"
               >
                 Настроить Архивариуса
               </button>
@@ -413,7 +406,7 @@ export function InspectorGmConsole({
             <button
               type="button"
               onClick={clearArchivistError}
-              className="h-6 px-2 rounded-[var(--radius-sm)] text-[11px] text-secondary hover:text-primary cursor-pointer"
+              className="h-7 px-2 rounded-[var(--radius-sm)] text-[11px] text-secondary hover:text-primary cursor-pointer"
             >
               Скрыть
             </button>
@@ -458,12 +451,13 @@ export function InspectorGmConsole({
                 <div>
                   <button
                     type="button"
+                    data-press="card"
                     aria-expanded={isLocationPickerOpen}
                     onClick={() => setIsLocationPickerOpen((v) => !v)}
                     className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
                   >
                     <div className="min-w-0">
-                      <div className="text-[10.5px] text-secondary">Локация</div>
+                      <div className="text-[11px] text-secondary">Локация</div>
                       <div className="text-[13px] font-medium text-primary group-hover:text-accent transition-colors truncate mt-px">
                         {hudDraft.currentLocationName.trim() || "Не указана"}
                       </div>
@@ -473,7 +467,7 @@ export function InspectorGmConsole({
                         "w-[13px] h-[13px] text-secondary shrink-0 transition-transform duration-150",
                         isLocationPickerOpen ? "rotate-180 text-accent" : "",
                       ].join(" ")}
-                      strokeWidth={1.7}
+                      strokeWidth={1.6}
                     />
                   </button>
 
@@ -515,6 +509,7 @@ export function InspectorGmConsole({
                             </Select>
                           )}
                           <TextInput
+                            aria-label="Название локации"
                             value={hudDraft.currentLocationName}
                             onChange={(e) =>
                               setHudDraft({
@@ -575,179 +570,23 @@ export function InspectorGmConsole({
                 />
               </div>
 
-              {/* Compact Inventory Chips with inline + */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-secondary">Инвентарь</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowInventoryInput((v) => !v)}
-                    className="text-[11px] text-accent hover:text-accent-hover transition-colors cursor-pointer"
-                  >
-                    {showInventoryInput ? "Скрыть" : "+ Добавить"}
-                  </button>
-                </div>
-                {hudDraft.inventory.length > 0 && (
-                  <div className="flex flex-wrap gap-[5px]">
-                    {hudDraft.inventory.map((item, idx) => (
-                      <span
-                        key={`${item}-${idx}`}
-                        className="inline-flex items-center gap-[5px] px-2 py-0.5 rounded-full bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[11px] text-[var(--inspector-ink-secondary)]"
-                      >
-                        <span className="max-w-[200px] truncate">{item}</span>
-                        <button
-                          type="button"
-                          aria-label={`Убрать ${item}`}
-                          onClick={() =>
-                            void persistHud({
-                              ...hudDraft,
-                              inventory: hudDraft.inventory.filter(
-                                (_, i) => i !== idx
-                              ),
-                            })
-                          }
-                          className="text-secondary hover:text-danger transition-colors cursor-pointer leading-none"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {showInventoryInput && (
-                  <div className="flex gap-1.5">
-                    <TextInput
-                      autoFocus
-                      value={newItemInput}
-                      onChange={(e) => setNewItemInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && newItemInput.trim()) {
-                          e.preventDefault();
-                          const val = newItemInput.trim();
-                          setNewItemInput("");
-                          setShowInventoryInput(false);
-                          void persistHud({
-                            ...hudDraft,
-                            inventory: [...hudDraft.inventory, val],
-                          });
-                        } else if (e.key === "Escape") {
-                          setShowInventoryInput(false);
-                        }
-                      }}
-                      placeholder="Добавить предмет…"
-                      className="flex-1 min-w-0"
-                      size="sm"
-                    />
-                    <button
-                      type="button"
-                      aria-label="Добавить предмет"
-                      title="Добавить предмет"
-                      disabled={!newItemInput.trim()}
-                      onClick={() => {
-                        if (!newItemInput.trim()) return;
-                        const val = newItemInput.trim();
-                        setNewItemInput("");
-                        setShowInventoryInput(false);
-                        void persistHud({
-                          ...hudDraft,
-                          inventory: [...hudDraft.inventory, val],
-                        });
-                      }}
-                      className="h-7 px-2 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 text-accent disabled:opacity-40 cursor-pointer shrink-0"
-                    >
-                      <PlusIcon className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
+              <InspectorChipList
+                label="Инвентарь"
+                items={hudDraft.inventory}
+                onChange={(inventory) => void persistHud({ ...hudDraft, inventory })}
+                addLabel="Добавить"
+                placeholder="Добавить предмет…"
+                inputLabel="Новый предмет"
+              />
 
-              {/* Compact Goals Chips with inline + */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-secondary">
-                    Активные цели
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowQuestInput((v) => !v)}
-                    className="text-[11px] text-accent hover:text-accent-hover transition-colors cursor-pointer"
-                  >
-                    {showQuestInput ? "Скрыть" : "+ Цель"}
-                  </button>
-                </div>
-                {hudDraft.activeQuests.length > 0 && (
-                  <div className="flex flex-wrap gap-[5px]">
-                    {hudDraft.activeQuests.map((quest, idx) => (
-                      <span
-                        key={`${quest}-${idx}`}
-                        className="inline-flex items-center gap-[5px] max-w-full px-2 py-0.5 rounded-full bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[11px] text-[var(--inspector-ink-secondary)]"
-                      >
-                        <span className="truncate">{quest}</span>
-                        <button
-                          type="button"
-                          aria-label={`Убрать цель ${quest}`}
-                          onClick={() =>
-                            void persistHud({
-                              ...hudDraft,
-                              activeQuests: hudDraft.activeQuests.filter(
-                                (_, i) => i !== idx
-                              ),
-                            })
-                          }
-                          className="text-secondary hover:text-danger transition-colors cursor-pointer leading-none shrink-0"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {showQuestInput && (
-                  <div className="flex gap-1.5">
-                    <TextInput
-                      autoFocus
-                      value={newQuestInput}
-                      onChange={(e) => setNewQuestInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && newQuestInput.trim()) {
-                          e.preventDefault();
-                          const val = newQuestInput.trim();
-                          setNewQuestInput("");
-                          setShowQuestInput(false);
-                          void persistHud({
-                            ...hudDraft,
-                            activeQuests: [...hudDraft.activeQuests, val],
-                          });
-                        } else if (e.key === "Escape") {
-                          setShowQuestInput(false);
-                        }
-                      }}
-                      placeholder="Добавить цель…"
-                      className="flex-1 min-w-0"
-                      size="sm"
-                    />
-                    <button
-                      type="button"
-                      aria-label="Добавить цель"
-                      title="Добавить цель"
-                      disabled={!newQuestInput.trim()}
-                      onClick={() => {
-                        if (!newQuestInput.trim()) return;
-                        const val = newQuestInput.trim();
-                        setNewQuestInput("");
-                        setShowQuestInput(false);
-                        void persistHud({
-                          ...hudDraft,
-                          activeQuests: [...hudDraft.activeQuests, val],
-                        });
-                      }}
-                      className="h-7 px-2 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 text-accent disabled:opacity-40 cursor-pointer shrink-0"
-                    >
-                      <PlusIcon className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
+              <InspectorChipList
+                label="Активные цели"
+                items={hudDraft.activeQuests}
+                onChange={(activeQuests) => void persistHud({ ...hudDraft, activeQuests })}
+                addLabel="Цель"
+                placeholder="Добавить цель…"
+                inputLabel="Новая цель"
+              />
             </section>
 
             {/* Active Cast + Quick Codex Filter */}
@@ -770,8 +609,9 @@ export function InspectorGmConsole({
                     title="Поиск по Кодексу"
                     aria-label="Поиск по Кодексу"
                     onClick={() => setIsCastSearchOpen((v) => !v)}
+                    aria-expanded={isCastSearchOpen}
                     className={[
-                      "w-6 h-6 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors cursor-pointer",
+                      "w-7 h-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors cursor-pointer",
                       isCastSearchOpen || codexSearch.trim()
                         ? "bg-accent-surface border-accent/35 text-accent"
                         : "bg-[var(--inspector-input-bg)] border-[var(--inspector-divider)] text-secondary hover:text-primary",
@@ -784,9 +624,10 @@ export function InspectorGmConsole({
                     title="Добавить сущность"
                     aria-label="Добавить сущность"
                     onClick={() => setShowQuickNpc((v) => !v)}
-                    className="w-6 h-6 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent inline-flex items-center justify-center transition-colors cursor-pointer"
+                    aria-expanded={showQuickNpc}
+                    className="w-7 h-7 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent inline-flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    <PlusIcon className="w-[13px] h-[13px]" strokeWidth={1.8} />
+                    <PlusIcon className="w-[13px] h-[13px]" strokeWidth={1.6} />
                   </button>
                 </div>
               </div>
@@ -808,7 +649,7 @@ export function InspectorGmConsole({
                         value={codexSearch}
                         onChange={(e) => setCodexSearch(e.target.value)}
                         placeholder="Поиск по Кодексу…"
-                        className="flex-1 min-w-0 bg-transparent text-[11.5px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="flex-1 min-w-0 bg-transparent text-[12px] text-primary placeholder:text-secondary focus:outline-none"
                       />
                       {codexSearch && (
                         <button
@@ -816,7 +657,7 @@ export function InspectorGmConsole({
                           aria-label="Очистить поиск"
                           title="Очистить поиск"
                           onClick={() => setCodexSearch("")}
-                          className="text-secondary hover:text-primary cursor-pointer"
+                          className="text-secondary hover:text-primary hit-area cursor-pointer"
                         >
                           <CloseIcon className="w-3 h-3" />
                         </button>
@@ -835,56 +676,14 @@ export function InspectorGmConsole({
                     transition={SPRING_COLLAPSE}
                     className="overflow-hidden"
                   >
-                    <div className="rounded-[var(--radius-lg)] border border-[var(--inspector-border)] bg-[var(--inspector-card-bg)] p-2.5 space-y-2">
-                      <TextInput
-                        value={quickNpcName}
-                        onChange={(e) => setQuickNpcName(e.target.value)}
-                        placeholder="Имя персонажа…"
-                        autoFocus
-                        size="sm"
-                      />
-                      <TextInput
-                        value={quickNpcRole}
-                        onChange={(e) => setQuickNpcRole(e.target.value)}
-                        placeholder="Роль (опционально)…"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            void handleCreateQuickNpc();
-                          }
-                        }}
-                        size="sm"
-                      />
-                      <div className="flex items-center justify-between gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowQuickNpc(false);
-                            onOpenCodex(null, "npc");
-                          }}
-                          className="text-[11px] text-secondary hover:text-accent cursor-pointer transition-colors"
-                        >
-                          Открыть Кодекс
-                        </button>
-                        <div className="flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setShowQuickNpc(false)}
-                            className="h-6 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[11px] text-secondary hover:text-primary cursor-pointer"
-                          >
-                            Отмена
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!quickNpcName.trim()}
-                            onClick={() => void handleCreateQuickNpc()}
-                            className="h-6 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover disabled:opacity-40 text-[11px] font-semibold text-on-accent cursor-pointer"
-                          >
-                            Добавить
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                    <InspectorQuickNpcForm
+                      onCreate={handleCreateQuickNpc}
+                      onCancel={() => setShowQuickNpc(false)}
+                      onOpenCodex={() => {
+                        setShowQuickNpc(false);
+                        onOpenCodex(null, "npc");
+                      }}
+                    />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -902,7 +701,7 @@ export function InspectorGmConsole({
                     <button
                       type="button"
                       onClick={() => setCodexSearch("")}
-                      className="text-[11.5px] text-accent hover:underline cursor-pointer"
+                      className="text-[12px] text-accent hover:underline hit-area cursor-pointer"
                     >
                       Сбросить поиск
                     </button>
@@ -911,14 +710,14 @@ export function InspectorGmConsole({
                       <button
                         type="button"
                         onClick={() => setCastFilter("all")}
-                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] hover:border-accent/40 text-[11.5px] text-primary cursor-pointer transition-colors"
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] hover:border-accent/40 text-[12px] text-primary cursor-pointer transition-colors"
                       >
                         Показать весь Кодекс
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowQuickNpc(true)}
-                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[11.5px] font-medium text-accent cursor-pointer transition-colors"
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[12px] font-medium text-accent cursor-pointer transition-colors"
                       >
                         + Добавить персонажа
                       </button>
@@ -928,14 +727,14 @@ export function InspectorGmConsole({
                       <button
                         type="button"
                         onClick={() => setShowQuickNpc(true)}
-                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[11.5px] font-medium text-accent cursor-pointer transition-colors"
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-[12px] font-medium text-accent cursor-pointer transition-colors"
                       >
                         + Добавить персонажа
                       </button>
                       <button
                         type="button"
                         onClick={() => onOpenCodex()}
-                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] hover:border-accent/40 text-[11.5px] text-primary cursor-pointer transition-colors"
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] hover:border-accent/40 text-[12px] text-primary cursor-pointer transition-colors"
                       >
                         Открыть Кодекс
                       </button>
@@ -943,7 +742,7 @@ export function InspectorGmConsole({
                   )}
                 </div>
               ) : (
-                <div className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] overflow-hidden">
+                <div className="rounded-[var(--radius-md)] bg-[var(--inspector-card-bg)] border border-[var(--inspector-border)] divide-y divide-[var(--inspector-divider)] overflow-hidden">
                   {displayedCastEntries.map((entry) => {
                     const npcDyn =
                       entry.entryType === "npc"
@@ -958,42 +757,26 @@ export function InspectorGmConsole({
                     const typeLabel = getCodexEntryTypeLabel(
                       entry.entryType
                     );
-                    const isPinnedAlways = entry.alwaysInclude;
-                    const isCurrentLocOnly =
-                      !isPinnedAlways &&
-                      !entry.isActiveInScene &&
-                      worldState.currentLocationId === entry.id;
-
                     return (
-                      <div
+                      <InspectorCodexRow
                         key={entry.id}
-                        className="px-3 py-[9px] border-t border-[var(--inspector-divider)] first:border-t-0 flex items-center justify-between gap-2.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onOpenCodex(entry.id)}
-                          className="text-left min-w-0 flex-1 cursor-pointer group"
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[12.5px] font-medium text-primary group-hover:text-accent transition-colors truncate">
-                              {entry.name}
-                            </span>
-                            {entry.updatedByAi && (
-                              <AiGenerateIcon className="w-3 h-3 text-accent shrink-0" />
-                            )}
-                          </div>
-                          <div className="text-[11px] text-secondary mt-px flex items-center gap-1 truncate">
-                            <span className="shrink-0">
-                              {typeLabel}
-                              {entry.alwaysInclude ? " · всегда в контексте" : ""}
-                            </span>
-                            {entry.entryType === "npc" && effectiveStatus && (
+                        entry={entry}
+                        scopeLabel="В сцене"
+                        isCurrentLocation={worldState.currentLocationId === entry.id}
+                        onOpen={() => onOpenCodex(entry.id)}
+                        onToggleActive={(active) =>
+                          void toggleEntryActiveInScene(entry.id, active)
+                        }
+                        subtitle={
+                          <>
+                            <span className="shrink-0">{typeLabel}</span>
+                            {effectiveStatus && (
                               <>
-                                <span>·</span>
+                                <span aria-hidden="true">·</span>
                                 {isAnchored && (
                                   <AnchorIcon
-                                    className="w-[10px] h-[10px] text-secondary shrink-0"
-                                    strokeWidth={1.7}
+                                    className="w-2.5 h-2.5 shrink-0"
+                                    strokeWidth={1.6}
                                   />
                                 )}
                                 <span className="truncate">
@@ -1005,36 +788,9 @@ export function InspectorGmConsole({
                                 </span>
                               </>
                             )}
-                          </div>
-                        </button>
-
-                        {isPinnedAlways ? (
-                          <button
-                            type="button"
-                            onClick={() => onOpenCodex(entry.id)}
-                            title="Всегда включено в контекст. Изменить можно в Кодексе."
-                            className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-accent-subtle border border-accent/35 text-[10.5px] font-medium text-accent shrink-0 cursor-pointer hover:bg-accent-surface transition-colors"
-                          >
-                            Всегда
-                          </button>
-                        ) : isCurrentLocOnly ? (
-                          <span
-                            title="Включено как текущая локация сцены"
-                            className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[10.5px] text-secondary shrink-0"
-                          >
-                            Локация
-                          </span>
-                        ) : (
-                          <Toggle
-                            size="sm"
-                            ariaLabel={`В сцене: ${entry.name}`}
-                            checked={entry.isActiveInScene}
-                            onChange={(checked) =>
-                              void toggleEntryActiveInScene(entry.id, checked)
-                            }
-                          />
-                        )}
-                      </div>
+                          </>
+                        }
+                      />
                     );
                   })}
                 </div>
@@ -1050,7 +806,7 @@ export function InspectorGmConsole({
             <section className="px-3.5 py-3 flex flex-col gap-[9px] shrink-0">
               <InspectorSectionHeader
                 tone="accent"
-                icon={<LockIcon className="w-3.5 h-3.5" strokeWidth={1.7} />}
+                icon={<LockIcon className="w-3.5 h-3.5" strokeWidth={1.6} />}
                 title="Ширма ГМа"
                 action={
                   scratchError ? (
@@ -1069,7 +825,7 @@ export function InspectorGmConsole({
                 }
               />
 
-              <p className="text-[11.5px] leading-[1.45] text-secondary">
+              <p className="text-[12px] leading-[1.45] text-secondary">
                 Секретный блокнот Мастера. Подставляется перед ответом модели и скрыт от игрока.
               </p>
 
@@ -1088,6 +844,7 @@ export function InspectorGmConsole({
             <section className="px-3.5 py-3 flex-1 flex flex-col gap-2.5">
               <button
                 type="button"
+                data-press="card"
                 aria-expanded={isMasterSettingsOpen}
                 onClick={() => setIsMasterSettingsOpen((v) => !v)}
                 className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
@@ -1098,7 +855,7 @@ export function InspectorGmConsole({
                       "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
                       isMasterSettingsOpen ? "rotate-90" : "",
                     ].join(" ")}
-                    strokeWidth={1.7}
+                    strokeWidth={1.6}
                   />
                   <span className="text-[12px] font-medium text-primary group-hover:text-accent transition-colors truncate">
                     Настройки Мастера
@@ -1118,7 +875,7 @@ export function InspectorGmConsole({
                       Сохранено
                     </span>
                   ) : null}
-                  <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[10.5px] text-secondary tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[11px] text-secondary tabular-nums">
                     Правила: {enabledRulesCount}/{gmDraft.hiddenRules.length}
                   </span>
                 </span>
@@ -1138,6 +895,7 @@ export function InspectorGmConsole({
                         <div>
                           <button
                             type="button"
+                            data-press="card"
                             aria-expanded={isMasterPromptOpen}
                             onClick={() => setIsMasterPromptOpen((v) => !v)}
                             className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
@@ -1148,11 +906,11 @@ export function InspectorGmConsole({
                                   "w-[13px] h-[13px] text-secondary shrink-0 transition-transform duration-150",
                                   isMasterPromptOpen ? "rotate-90" : "",
                                 ].join(" ")}
-                                strokeWidth={1.7}
+                                strokeWidth={1.6}
                               />
                               <span className="truncate">Системный промпт Мастера</span>
                             </div>
-                            <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[10.5px] text-secondary shrink-0 tabular-nums">
+                            <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[11px] text-secondary shrink-0 tabular-nums">
                               ~{masterPromptTokens} ток.
                             </span>
                           </button>
@@ -1168,6 +926,7 @@ export function InspectorGmConsole({
                               >
                                 <div className="px-3 pb-3 pt-0.5">
                                   <TextArea
+                                    aria-label="Системный промпт Мастера"
                                     rows={4}
                                     value={gmDraft.systemPrompt}
                                     onChange={(e) =>
@@ -1194,7 +953,7 @@ export function InspectorGmConsole({
                             <span className="block text-[12.5px] text-primary">
                               Срок OOC-заметок (ходов)
                             </span>
-                            <span className="block text-[10.5px] text-secondary leading-snug mt-0.5">
+                            <span className="block text-[11px] text-secondary leading-snug mt-0.5">
                               Сколько ходов OOC-заметки держатся в контексте
                             </span>
                           </label>
@@ -1230,7 +989,7 @@ export function InspectorGmConsole({
                             <button
                               type="button"
                               onClick={handleAddRule}
-                              className="text-[11.5px] text-accent hover:text-accent-hover transition-colors cursor-pointer"
+                              className="text-[12px] text-accent hover:text-accent-hover transition-colors hit-area cursor-pointer"
                             >
                               + Добавить
                             </button>
@@ -1258,7 +1017,7 @@ export function InspectorGmConsole({
                                       <button
                                         type="button"
                                         onClick={() => toggleRuleExpanded(rule.id)}
-                                        className="text-accent hover:text-accent-hover cursor-pointer shrink-0 whitespace-nowrap"
+                                        className="text-accent hover:text-accent-hover hit-area cursor-pointer shrink-0 whitespace-nowrap"
                                       >
                                         {isExpanded ? "Свернуть ▾" : "Текст ▸"}
                                       </button>
@@ -1294,6 +1053,7 @@ export function InspectorGmConsole({
                                       <div className="px-3 pb-3 pt-0.5 space-y-2">
                                         {!rule.builtin && (
                                           <TextInput
+                                            aria-label="Название правила"
                                             value={rule.title}
                                             onChange={(e) => {
                                               const next = [...gmDraft.hiddenRules];
@@ -1309,6 +1069,7 @@ export function InspectorGmConsole({
                                           />
                                         )}
                                         <TextArea
+                                          aria-label="Текст правила"
                                           rows={2}
                                           value={rule.content}
                                           onChange={(e) => {
@@ -1326,44 +1087,27 @@ export function InspectorGmConsole({
                                         {!rule.builtin && (
                                           <div className="flex items-center justify-end gap-1.5 pt-0.5">
                                             {pendingDeleteRuleId === rule.id ? (
-                                              <>
-                                                <span className="text-[11px] text-secondary mr-auto">
-                                                  Удалить правило?
-                                                </span>
-                                                <button
-                                                  type="button"
-                                                  onClick={() =>
-                                                    setPendingDeleteRuleId(null)
-                                                  }
-                                                  className="h-6 px-2 rounded-[var(--radius-sm)] border border-hairline text-[11px] text-secondary hover:text-primary cursor-pointer"
-                                                >
-                                                  Отмена
-                                                </button>
-                                                <button
-                                                  type="button"
-                                                  onClick={() => {
-                                                    setPendingDeleteRuleId(null);
-                                                    const next =
+                                              <InlineDeleteConfirm
+                                                prompt="Удалить правило?"
+                                                onCancel={() => setPendingDeleteRuleId(null)}
+                                                onConfirm={() => {
+                                                  setPendingDeleteRuleId(null);
+                                                  void persistGmConfig({
+                                                    ...gmDraft,
+                                                    hiddenRules:
                                                       gmDraft.hiddenRules.filter(
                                                         (r) => r.id !== rule.id
-                                                      );
-                                                    void persistGmConfig({
-                                                      ...gmDraft,
-                                                      hiddenRules: next,
-                                                    });
-                                                  }}
-                                                  className="h-6 px-2 rounded-[var(--radius-sm)] bg-danger hover:bg-danger/90 text-[11px] font-semibold text-on-accent cursor-pointer"
-                                                >
-                                                  Удалить
-                                                </button>
-                                              </>
+                                                      ),
+                                                  });
+                                                }}
+                                              />
                                             ) : (
                                               <button
                                                 type="button"
                                                 onClick={() =>
                                                   setPendingDeleteRuleId(rule.id)
                                                 }
-                                                className="h-6 px-2 rounded-[var(--radius-sm)] text-[11px] text-danger hover:bg-danger-subtle inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                                className="h-7 px-2 rounded-[var(--radius-sm)] text-[11px] text-danger hover:bg-danger-subtle inline-flex items-center gap-1 transition-colors cursor-pointer"
                                               >
                                                 <DeleteIcon
                                                   className="w-3 h-3"

@@ -253,15 +253,15 @@ export function CommandPaletteModal({
   ) => {
     switch (icon) {
       case "new-chat":
-        return <NewChatIcon className="w-4 h-4" strokeWidth={1.7} />;
+        return <NewChatIcon className="w-4 h-4" strokeWidth={1.6} />;
       case "gm":
-        return <AdventureIcon className="w-4 h-4" strokeWidth={1.7} />;
+        return <AdventureIcon className="w-4 h-4" strokeWidth={1.6} />;
       case "story":
-        return <StoryIcon className="w-4 h-4" strokeWidth={1.7} />;
+        return <StoryIcon className="w-4 h-4" strokeWidth={1.6} />;
       case "library":
-        return <LibraryIcon className="w-4 h-4" strokeWidth={1.7} />;
+        return <LibraryIcon className="w-4 h-4" strokeWidth={1.6} />;
       case "settings":
-        return <SettingsIcon className="w-4 h-4" strokeWidth={1.7} />;
+        return <SettingsIcon className="w-4 h-4" strokeWidth={1.6} />;
     }
   };
 
@@ -281,7 +281,7 @@ export function CommandPaletteModal({
           <div className="h-[52px] px-4 border-b border-hairline flex items-center gap-3 shrink-0 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[var(--accent)]">
             <SearchIcon
               className="w-4 h-4 text-secondary shrink-0"
-              strokeWidth={1.7}
+              strokeWidth={1.6}
             />
             <input
               ref={inputRef}
@@ -305,12 +305,12 @@ export function CommandPaletteModal({
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Очистить"
-                className="w-6 h-6 rounded-md flex items-center justify-center text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
               >
-                <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             )}
-            <span className="px-1.5 py-0.5 rounded-[5px] bg-chip border border-hairline text-[11px] font-mono text-secondary shrink-0">
+            <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-chip border border-hairline text-[11px] font-mono text-secondary shrink-0">
               Esc
             </span>
           </div>
@@ -363,24 +363,24 @@ export function CommandPaletteModal({
                           onMouseEnter={() => setSelectedIndex(idx)}
                           onClick={() => executeItem(item)}
                           className={[
-                            "w-full px-2.5 py-2 rounded-[9px] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
+                            "w-full px-2.5 py-2 rounded-[var(--radius-md)] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
                             isSelected
                               ? "bg-accent-surface border-accent/35 text-primary"
                               : "border-transparent hover:bg-hover text-primary/90",
                           ].join(" ")}
                         >
                           {isGm ? (
-                            <span className="w-7 h-7 rounded-[7px] bg-chip border border-hairline flex items-center justify-center text-accent shrink-0">
+                            <span className="w-7 h-7 rounded-[var(--radius-sm)] bg-chip border border-hairline flex items-center justify-center text-accent shrink-0">
                               <AdventureIcon
                                 className="w-3.5 h-3.5"
-                                strokeWidth={1.7}
+                                strokeWidth={1.6}
                               />
                             </span>
                           ) : isStory ? (
-                            <span className="w-7 h-7 rounded-[7px] bg-chip border border-hairline flex items-center justify-center text-accent shrink-0">
+                            <span className="w-7 h-7 rounded-[var(--radius-sm)] bg-chip border border-hairline flex items-center justify-center text-accent shrink-0">
                               <StoryIcon
                                 className="w-3.5 h-3.5"
-                                strokeWidth={1.7}
+                                strokeWidth={1.6}
                               />
                             </span>
                           ) : (
@@ -399,13 +399,13 @@ export function CommandPaletteModal({
                               </span>
                               {chat.isPinned && (
                                 <PinIcon
-                                  className="w-3 h-3 text-accent/80 shrink-0"
-                                  strokeWidth={1.8}
+                                  className="w-3 h-3 text-accent shrink-0"
+                                  strokeWidth={1.6}
                                 />
                               )}
                             </div>
                             {chat.lastMessagePreview && (
-                              <div className="text-[11.5px] text-secondary truncate mt-0.5">
+                              <div className="text-[12px] text-secondary truncate mt-0.5">
                                 {chat.lastMessagePreview}
                               </div>
                             )}
@@ -413,7 +413,7 @@ export function CommandPaletteModal({
 
                           <span
                             className={[
-                              "px-2 py-0.5 rounded-[5px] text-[10.5px] font-medium shrink-0",
+                              "px-2 py-0.5 rounded-[var(--radius-xs)] text-[11px] font-medium shrink-0",
                               isSelected
                                 ? "bg-accent/20 text-accent"
                                 : "bg-chip text-secondary",
@@ -450,7 +450,7 @@ export function CommandPaletteModal({
                           onMouseEnter={() => setSelectedIndex(idx)}
                           onClick={() => executeItem(item)}
                           className={[
-                            "w-full px-2.5 py-2 rounded-[9px] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
+                            "w-full px-2.5 py-2 rounded-[var(--radius-md)] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
                             isSelected
                               ? "bg-accent-surface border-accent/35 text-primary"
                               : "border-transparent hover:bg-hover text-primary/90",
@@ -467,7 +467,7 @@ export function CommandPaletteModal({
                               {character.name}
                             </div>
                             {character.tagline && (
-                              <div className="text-[11.5px] text-secondary truncate mt-0.5">
+                              <div className="text-[12px] text-secondary truncate mt-0.5">
                                 {character.tagline}
                               </div>
                             )}
@@ -503,7 +503,7 @@ export function CommandPaletteModal({
                           onMouseEnter={() => setSelectedIndex(idx)}
                           onClick={() => executeItem(item)}
                           className={[
-                            "w-full px-2.5 py-2 rounded-[9px] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
+                            "w-full px-2.5 py-2 rounded-[var(--radius-md)] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
                             isSelected
                               ? "bg-accent-surface border-accent/35 text-primary"
                               : "border-transparent hover:bg-hover text-primary/90",
@@ -511,9 +511,9 @@ export function CommandPaletteModal({
                         >
                           <span
                             className={[
-                              "w-7 h-7 rounded-[7px] flex items-center justify-center shrink-0",
+                              "w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0",
                               isSelected
-                                ? "bg-accent/15 text-accent"
+                                ? "bg-accent-subtle text-accent"
                                 : "bg-chip text-secondary",
                             ].join(" ")}
                           >
@@ -523,7 +523,7 @@ export function CommandPaletteModal({
                             <div className="text-[13px] font-medium truncate">
                               {item.label}
                             </div>
-                            <div className="text-[11.5px] text-secondary truncate">
+                            <div className="text-[12px] text-secondary truncate">
                               {item.description}
                             </div>
                           </div>

@@ -42,7 +42,7 @@ function createStreamingWidgetDom(
   const paragraphs = clean.replace(/\r\n/g, "\n").split(/\n{2,}/);
   paragraphs.forEach((para, idx) => {
     const span = document.createElement("span");
-    span.className = idx > 0 ? "block mt-3" : "inline";
+    span.className = idx > 0 ? "block mt-[1.05em]" : "inline";
     span.textContent = para;
     wrapper.appendChild(span);
   });

@@ -149,7 +149,7 @@ export function ThemePresetSelect({
             "w-3.5 h-3.5 text-secondary transition-transform duration-150",
             isOpen ? "rotate-180" : "",
           ].join(" ")}
-          strokeWidth={1.7}
+          strokeWidth={1.6}
         />
       </button>
 
@@ -165,7 +165,7 @@ export function ThemePresetSelect({
               left: `${menuPos.left}px`,
               width: `${MENU_WIDTH}px`,
             }}
-            className="fixed z-layer-popover p-1.5 rounded-[11px] bg-elevated border border-hairline shadow-[var(--shadow-popover)] space-y-0.5"
+            className="fixed z-layer-popover p-1.5 rounded-[var(--radius-lg)] bg-elevated border border-hairline shadow-[var(--shadow-popover)] space-y-0.5"
           >
             {THEME_PRESETS.map((preset) => {
               const isActive = value === preset.id;
@@ -173,6 +173,7 @@ export function ThemePresetSelect({
                 <button
                   key={preset.id}
                   type="button"
+                  data-press="none"
                   role="option"
                   aria-selected={isActive}
                   onClick={() => {
@@ -181,7 +182,7 @@ export function ThemePresetSelect({
                     triggerRef.current?.focus();
                   }}
                   className={[
-                    "w-full h-[32px] px-2.5 rounded-[7px] flex items-center justify-between gap-2 text-left text-[13px] transition-colors duration-150 cursor-pointer",
+                    "w-full h-[32px] px-2.5 rounded-[var(--radius-sm)] flex items-center justify-between gap-2 text-left text-[13px] transition-colors duration-150 cursor-pointer",
                     isActive
                       ? "bg-hover text-primary font-medium"
                       : "text-secondary hover:text-primary hover:bg-hover",
@@ -200,7 +201,7 @@ export function ThemePresetSelect({
 
             {value === "custom" && (
               <div className="mt-1 pt-1 border-t border-divider">
-                <div className="w-full h-[30px] px-2.5 rounded-[7px] flex items-center justify-between gap-2 text-[13px] bg-hover text-primary font-medium">
+                <div className="w-full h-[30px] px-2.5 rounded-[var(--radius-sm)] flex items-center justify-between gap-2 text-[13px] bg-hover text-primary font-medium">
                   <span className="truncate">Своя</span>
                   <CheckIcon
                     className="w-3.5 h-3.5 text-accent shrink-0"

@@ -16,12 +16,12 @@ const SIZES = {
   sm: "h-7 pl-2 pr-7 text-[12px] rounded-[var(--radius-sm)]",
   md: "h-8 pl-2.5 pr-7 text-[12.5px] rounded-[var(--radius-sm)]",
   // 16px keeps iOS from zooming the page on focus.
-  touch: "h-11 pl-3.5 pr-9 text-[16px] rounded-[14px]",
+  touch: "h-11 pl-3.5 pr-9 text-[16px] rounded-[var(--radius-touch)]",
 } as const;
 
 const TONES = {
   default:
-    "bg-elevated border-hairline text-primary hover:border-[var(--control-border-off-hover)]",
+    "bg-input border-hairline text-primary hover:border-[var(--control-border-off-hover)]",
   story:
     "bg-story-desk border-story-border text-story-ink hover:border-[var(--control-border-off-hover)]",
 } as const;

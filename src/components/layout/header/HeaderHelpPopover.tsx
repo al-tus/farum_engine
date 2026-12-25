@@ -21,7 +21,7 @@ export function HeaderHelpPopover({
     <HeaderPopover
       tone={tone}
       label={label}
-      icon={<HelpIcon className="w-4 h-4" strokeWidth={1.7} />}
+      icon={<HelpIcon className="w-4 h-4" strokeWidth={1.6} />}
       panelClassName="w-[312px] p-3.5 space-y-3"
     >
       {() => (
@@ -56,7 +56,7 @@ export function HeaderKbd({
   const t = HEADER_TONE[tone];
   return (
     <kbd
-      className={`px-1 py-0.5 rounded ${t.well} border ${t.border} text-[10.5px] font-mono ${t.ink}`}
+      className={`px-1 py-0.5 rounded ${t.well} border ${t.border} text-[11px] font-mono ${t.ink}`}
     >
       {children}
     </kbd>

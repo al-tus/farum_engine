@@ -27,11 +27,11 @@ export function SettingRow({
       >
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <span className="text-[13.5px] font-medium text-primary">
+            <span className="text-[13px] font-medium text-primary">
               {title}
             </span>
             {categoryBadge && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+              <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
                 {categoryBadge}
               </span>
             )}
@@ -56,11 +56,11 @@ export function SettingRow({
     >
       <div className="min-w-0 space-y-0.5">
         <div className="flex items-center gap-2">
-          <span className="text-[13.5px] font-medium text-primary">
+          <span className="text-[13px] font-medium text-primary">
             {title}
           </span>
           {categoryBadge && (
-            <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+            <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
               {categoryBadge}
             </span>
           )}
@@ -101,7 +101,7 @@ export function SettingGroup({
       )}
       <div
         className={[
-          "rounded-[12px] bg-card border divide-y divide-divider overflow-hidden",
+          "rounded-[var(--radius-lg)] bg-card border divide-y divide-divider overflow-hidden",
           danger ? "border-danger/30" : "border-hairline",
         ].join(" ")}
       >

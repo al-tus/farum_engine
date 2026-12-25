@@ -86,7 +86,7 @@ export function MobileContextXRay({
     </div>
 
     {/* Segmented Token Bar Card */}
-    <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
+    <section className="rounded-[var(--radius-card)] bg-elevated border border-hairline p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[14px] text-secondary">
           Собранный контекст
@@ -128,7 +128,7 @@ export function MobileContextXRay({
     {/* Token Breakdown Accordions */}
     <div className="space-y-2">
       {(contextPreview?.blocks ?? []).length === 0 ? (
-        <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-secondary">
+        <div className="rounded-[var(--radius-card)] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-secondary">
           Блоки контекста пока пусты.
         </div>
       ) : (
@@ -139,10 +139,11 @@ export function MobileContextXRay({
           return (
             <div
               key={block.id}
-              className="rounded-[18px] bg-elevated border border-hairline overflow-hidden"
+              className="rounded-[var(--radius-card)] bg-elevated border border-hairline overflow-hidden"
             >
               <button
                 type="button"
+                data-press="card"
                 aria-expanded={isExpanded}
                 onClick={() =>
                   setExpandedBlocks((prev) => ({
@@ -156,7 +157,7 @@ export function MobileContextXRay({
                   <span
                     className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`}
                   />
-                  <span className="text-[14.5px] font-medium text-primary truncate">
+                  <span className="text-[14px] font-medium text-primary truncate">
                     {block.label}
                   </span>
                 </div>
@@ -195,7 +196,7 @@ export function MobileContextXRay({
     </div>
 
     {/* Model & Generation Card */}
-    <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
+    <section className="rounded-[var(--radius-card)] bg-elevated border border-hairline p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary inline-flex items-center gap-1.5">
           <ParametersIcon className="w-3.5 h-3.5 text-accent" />
@@ -209,14 +210,14 @@ export function MobileContextXRay({
         </span>
       </div>
 
-      <div className="w-full min-w-0 px-3.5 py-2.5 rounded-[12px] bg-input border border-hairline font-mono text-[13.5px] text-primary truncate">
+      <div className="w-full min-w-0 px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-input border border-hairline font-mono text-[13px] text-primary truncate">
         {activeProfile?.modelId || activeProfile?.name || "Не выбрана"}
       </div>
 
       <button
         type="button"
         onClick={onOpenGenerationSettings}
-        className="w-full h-[46px] rounded-[23px] bg-divider border border-hairline text-[14.5px] font-medium text-primary active:bg-hover cursor-pointer"
+        className="w-full h-[46px] rounded-full bg-divider border border-hairline text-[14px] font-medium text-primary active:bg-hover cursor-pointer"
       >
         Параметры генерации…
       </button>

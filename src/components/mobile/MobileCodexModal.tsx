@@ -75,6 +75,7 @@ import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileHeader } from "./MobileHeader";
 import { MobileSwitch } from "./MobileSwitch";
 import { Select, ImageLightbox } from "../ui";
+import { formatCount } from "../../lib/format";
 
 interface MobileCodexModalProps {
   isOpen: boolean;
@@ -257,17 +258,17 @@ function EntryTypeIcon({
 }) {
   switch (entryType) {
     case "npc":
-      return <CharacterIcon className={className} strokeWidth={1.9} />;
+      return <CharacterIcon className={className} strokeWidth={1.8} />;
     case "location":
-      return <MapPinIcon className={className} strokeWidth={1.9} />;
+      return <MapPinIcon className={className} strokeWidth={1.8} />;
     case "faction":
-      return <ShieldIcon className={className} strokeWidth={1.9} />;
+      return <ShieldIcon className={className} strokeWidth={1.8} />;
     case "item":
-      return <PackageIcon className={className} strokeWidth={1.9} />;
+      return <PackageIcon className={className} strokeWidth={1.8} />;
     case "lore":
-      return <ScrollIcon className={className} strokeWidth={1.9} />;
+      return <ScrollIcon className={className} strokeWidth={1.8} />;
     default:
-      return <CodexIcon className={className} strokeWidth={1.9} />;
+      return <CodexIcon className={className} strokeWidth={1.8} />;
   }
 }
 
@@ -285,8 +286,9 @@ function CodexListCard({
   return (
     <button
       type="button"
+      data-press="card"
       onClick={onSelect}
-      className="w-full px-3.5 py-3 rounded-[18px] bg-surface border border-hairline active:bg-hover flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
+      className="w-full px-3.5 py-3 rounded-[var(--radius-card)] bg-surface border border-hairline active:bg-hover flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
         {entry.entryType === "npc" && avatarUrl ? (
@@ -294,10 +296,10 @@ function CodexListCard({
             src={avatarUrl}
             alt={entry.name}
             draggable={false}
-            className="w-10 h-10 rounded-[12px] object-cover shrink-0 border border-hairline bg-elevated select-none"
+            className="w-10 h-10 rounded-[var(--radius-touch)] object-cover shrink-0 border border-hairline bg-elevated select-none"
           />
         ) : (
-          <div className="w-10 h-10 rounded-[12px] bg-elevated border border-hairline text-accent flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-[var(--radius-touch)] bg-elevated border border-hairline text-accent flex items-center justify-center shrink-0">
             <EntryTypeIcon entryType={entry.entryType} />
           </div>
         )}
@@ -846,7 +848,7 @@ export function MobileCodexModal({
                     <div className="flex items-center gap-2.5 min-w-0 pl-3">
                     <CodexIcon
                       className="w-[19px] h-[19px] text-accent shrink-0"
-                      strokeWidth={2}
+                      strokeWidth={1.8}
                     />
                     <h1 className="text-[17px] font-bold text-primary truncate">
                       Живой Кодекс
@@ -873,17 +875,17 @@ export function MobileCodexModal({
                   {pendingPatchesCount > 0 && onOpenArchivistReview && (
                     <button
                       type="button"
+                      data-press="card"
                       onClick={onOpenArchivistReview}
-                      className="w-full px-3.5 py-3.5 rounded-[20px] bg-accent-subtle border border-accent/35 flex items-center justify-between gap-3 text-left active:opacity-85 cursor-pointer shrink-0"
+                      className="w-full px-3.5 py-3.5 rounded-[var(--radius-card)] bg-accent-subtle border border-accent/35 flex items-center justify-between gap-3 text-left active:opacity-85 cursor-pointer shrink-0"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-[12px] bg-accent/15 text-accent flex items-center justify-center shrink-0">
-                          <ArchiveIcon className="w-[18px] h-[18px]" strokeWidth={2} />
+                        <div className="w-9 h-9 rounded-[var(--radius-touch)] bg-accent/15 text-accent flex items-center justify-center shrink-0">
+                          <ArchiveIcon className="w-[18px] h-[18px]" strokeWidth={1.8} />
                         </div>
                         <div className="min-w-0">
                           <div className="text-[14px] font-semibold text-primary truncate">
-                            Архивариус · {pendingPatchesCount}{" "}
-                            {pendingPatchesCount === 1 ? "патч" : "патча"}
+                            Архивариус · {formatCount(pendingPatchesCount, "патч", "патча", "патчей")}
                           </div>
                           <div className="text-[12px] text-secondary mt-0.5 truncate">
                             {totalPendingChanges > 0
@@ -899,10 +901,10 @@ export function MobileCodexModal({
                   )}
 
                   {/* Search Input */}
-                  <div className="h-[44px] rounded-[14px] bg-surface border border-hairline focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] px-3 flex items-center gap-2 shrink-0">
+                  <div className="h-[44px] rounded-[var(--radius-touch)] bg-surface border border-hairline focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] px-3 flex items-center gap-2 shrink-0">
                     <SearchIcon
                       className="w-4 h-4 text-secondary shrink-0"
-                      strokeWidth={2}
+                      strokeWidth={1.8}
                     />
                     <input
                       type="text"
@@ -949,7 +951,7 @@ export function MobileCodexModal({
 
                   {/* Entry Cards */}
                   {filteredEntries.length === 0 ? (
-                    <div className="rounded-[18px] bg-surface border border-hairline px-4 py-10 text-center text-[14px] text-secondary">
+                    <div className="rounded-[var(--radius-card)] bg-surface border border-hairline px-4 py-10 text-center text-[14px] text-secondary">
                       {codexEntries.length === 0
                         ? "В Кодексе пока нет записей. Создайте первую или импортируйте через ИИ."
                         : "Ничего не найдено по фильтру."}
@@ -976,17 +978,17 @@ export function MobileCodexModal({
                         categoryFilter === "all" ? "npc" : categoryFilter
                       )
                     }
-                    className="flex-1 h-[46px] rounded-full bg-accent active:opacity-90 text-on-accent text-[14.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="flex-1 h-[46px] rounded-full bg-accent active:opacity-90 text-on-accent text-[14px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <PlusIcon className="w-4 h-4" strokeWidth={2.2} />
+                    <PlusIcon className="w-4 h-4" strokeWidth={1.8} />
                     <span>Новая запись</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsAiImportOpen(true)}
-                    className="h-[46px] px-4 rounded-full bg-surface border border-hairline active:bg-hover text-primary text-[13.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    className="h-[46px] px-4 rounded-full bg-surface border border-hairline active:bg-hover text-primary text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
-                    <AiImportIcon className="w-4 h-4 text-accent" strokeWidth={2} />
+                    <AiImportIcon className="w-4 h-4 text-accent" strokeWidth={1.8} />
                     <span>Импорт ИИ</span>
                   </button>
                 </footer>
@@ -1047,7 +1049,7 @@ export function MobileCodexModal({
                   {errorMsg && (
                     <div
                       role="alert"
-                      className="rounded-[14px] bg-danger-subtle border border-danger/35 px-3.5 py-2.5 text-[13px] text-danger"
+                      className="rounded-[var(--radius-touch)] bg-danger-subtle border border-danger/35 px-3.5 py-2.5 text-[13px] text-danger"
                     >
                       {errorMsg}
                     </div>
@@ -1070,7 +1072,7 @@ export function MobileCodexModal({
                           : "bg-surface border-hairline text-secondary",
                       ].join(" ")}
                     >
-                      <ShowIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                      <ShowIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
                       <span>В сцене</span>
                     </button>
 
@@ -1085,7 +1087,7 @@ export function MobileCodexModal({
                             : "bg-surface border-hairline text-secondary",
                         ].join(" ")}
                       >
-                        <MapPinIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                        <MapPinIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
                         <span>Текущая локация</span>
                       </button>
                     )}
@@ -1100,7 +1102,7 @@ export function MobileCodexModal({
                           : "bg-surface border-hairline text-secondary",
                       ].join(" ")}
                     >
-                      <PinIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                      <PinIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
                       <span>
                         {draft.entryType === "location"
                           ? "Всегда"
@@ -1147,8 +1149,8 @@ export function MobileCodexModal({
                     return (
                       <>
                         {/* FATUM // ID · NPC Card */}
-                        <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3.5">
-                          <div className="flex items-center justify-between font-mono text-[10.5px] tracking-[0.08em] text-secondary">
+                        <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3.5">
+                          <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.08em] text-secondary">
                             <span className="inline-flex items-center gap-1.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                               <span>FATUM // ID · NPC</span>
@@ -1166,7 +1168,7 @@ export function MobileCodexModal({
                                   avatarFileInputRef.current?.click();
                                 }
                               }}
-                              className="w-[76px] h-[96px] rounded-[14px] bg-canvas border border-dashed border-hairline overflow-hidden flex flex-col items-center justify-center gap-1.5 text-secondary shrink-0 cursor-pointer active:opacity-80"
+                              className="w-[76px] h-[96px] rounded-[var(--radius-touch)] bg-canvas border border-dashed border-hairline overflow-hidden flex flex-col items-center justify-center gap-1.5 text-secondary shrink-0 cursor-pointer active:opacity-80"
                             >
                               {displayedAvatarUrl ? (
                                 <img
@@ -1181,7 +1183,7 @@ export function MobileCodexModal({
                                     className="w-[18px] h-[18px] text-accent"
                                     strokeWidth={1.8}
                                   />
-                                  <span className="text-[10.5px]">Фото</span>
+                                  <span className="text-[11px]">Фото</span>
                                 </>
                               )}
                             </button>
@@ -1208,7 +1210,7 @@ export function MobileCodexModal({
                               </div>
 
                               {npcStatic.role?.trim() && (
-                                <div className="text-[13.5px] text-secondary leading-[1.35]">
+                                <div className="text-[13px] text-secondary leading-[1.35]">
                                   {resolveMacro(npcStatic.role.trim())}
                                 </div>
                               )}
@@ -1232,7 +1234,7 @@ export function MobileCodexModal({
                                   <div className="grid grid-cols-2 gap-2.5">
                                     {physGrid.map((row) => (
                                       <div key={row.label}>
-                                        <div className="text-[10px] font-semibold tracking-[0.06em] text-secondary">
+                                        <div className="text-[11px] font-semibold tracking-[0.06em] text-secondary">
                                           {row.label}
                                         </div>
                                         <div className="text-[13px] text-primary mt-0.5">
@@ -1245,7 +1247,7 @@ export function MobileCodexModal({
 
                                 {npcStatic.distinctiveFeatures?.trim() && (
                                   <div>
-                                    <div className="text-[10px] font-semibold tracking-[0.06em] text-secondary">
+                                    <div className="text-[11px] font-semibold tracking-[0.06em] text-secondary">
                                       ОСОБЫЕ ПРИМЕТЫ
                                     </div>
                                     <div className="text-[13px] text-primary mt-0.5">
@@ -1258,7 +1260,7 @@ export function MobileCodexModal({
 
                                 {npcStatic.voiceAndManner?.trim() && (
                                   <div>
-                                    <div className="text-[10px] font-semibold tracking-[0.06em] text-secondary">
+                                    <div className="text-[11px] font-semibold tracking-[0.06em] text-secondary">
                                       ГОЛОС И МАНЕРА
                                     </div>
                                     <div className="text-[13px] text-primary mt-0.5">
@@ -1271,7 +1273,7 @@ export function MobileCodexModal({
 
                                 {cleanFacts.length > 0 && (
                                   <div className="space-y-1">
-                                    <div className="text-[10px] font-semibold tracking-[0.06em] text-secondary">
+                                    <div className="text-[11px] font-semibold tracking-[0.06em] text-secondary">
                                       ИЗВЕСТНЫЕ ФАКТЫ
                                     </div>
                                     {cleanFacts.map((fact, idx) => (
@@ -1291,7 +1293,7 @@ export function MobileCodexModal({
                         </section>
 
                         {/* СЕЙЧАС В МИРЕ */}
-                        <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-2.5">
+                        <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[11px] font-bold tracking-[0.06em] text-secondary">
                               СЕЙЧАС В МИРЕ
@@ -1315,7 +1317,7 @@ export function MobileCodexModal({
                           </div>
 
                           {locEntry && (
-                            <div className="flex items-center gap-2 text-[13.5px]">
+                            <div className="flex items-center gap-2 text-[13px]">
                               <MapPinIcon className="w-4 h-4 text-accent shrink-0" />
                               <span className="text-secondary">Локация:</span>
                               <button
@@ -1328,13 +1330,13 @@ export function MobileCodexModal({
                             </div>
                           )}
 
-                          <div className="text-[13.5px] leading-[1.45] text-primary">
+                          <div className="text-[13px] leading-[1.45] text-primary">
                             <span className="text-secondary">Статус: </span>
                             <span>{resolveMacro(effectiveStatus)}</span>
                           </div>
 
                           {npcDynamic.currentGoal?.trim() && (
-                            <div className="text-[13.5px] leading-[1.45] text-primary">
+                            <div className="text-[13px] leading-[1.45] text-primary">
                               <span className="text-secondary">Цель: </span>
                               <span>
                                 {resolveMacro(npcDynamic.currentGoal.trim())}
@@ -1344,7 +1346,7 @@ export function MobileCodexModal({
                         </section>
 
                         {/* ОТНОШЕНИЕ И ПАМЯТЬ + ЖУРНАЛ ВСТРЕЧ */}
-                        <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-2.5">
+                        <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[11px] font-bold tracking-[0.06em] text-secondary">
                               ОТНОШЕНИЕ И ПАМЯТЬ
@@ -1352,6 +1354,7 @@ export function MobileCodexModal({
                             <button
                               type="button"
                               onClick={() => setShowAddEncounter((v) => !v)}
+                              aria-expanded={showAddEncounter}
                               className="touch-hit h-7 px-2.5 rounded-full bg-elevated border border-hairline text-[12px] text-accent font-medium cursor-pointer"
                             >
                               + Встреча
@@ -1363,7 +1366,7 @@ export function MobileCodexModal({
                               <div className="text-[12px] text-secondary">
                                 Отношение к герою
                               </div>
-                              <div className="text-[13.5px] text-primary leading-[1.45] mt-0.5">
+                              <div className="text-[13px] text-primary leading-[1.45] mt-0.5">
                                 {resolveMacro(npcDynamic.relationshipNote.trim())}
                               </div>
                             </div>
@@ -1374,7 +1377,7 @@ export function MobileCodexModal({
                               <div className="text-[12px] text-secondary">
                                 Последняя встреча
                               </div>
-                              <div className="text-[13.5px] text-primary leading-[1.5] mt-0.5">
+                              <div className="text-[13px] text-primary leading-[1.5] mt-0.5">
                                 {resolveMacro(
                                   npcDynamic.lastEncounterSummary.trim()
                                 )}
@@ -1401,16 +1404,18 @@ export function MobileCodexModal({
                               >
                                 <div className="pt-1 space-y-2">
                                   <textarea
+                                    aria-label="Итог встречи"
                                     rows={2}
                                     value={encOutcome}
                                     onChange={(e) =>
                                       setEncOutcome(e.target.value)
                                     }
                                     placeholder="Что произошло при встрече…"
-                                    className="w-full rounded-[12px] bg-canvas border border-hairline focus:border-accent px-3 py-2 text-[16px] text-primary placeholder:text-secondary"
+                                    className="w-full rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent px-3 py-2 text-[16px] text-primary placeholder:text-secondary"
                                   />
                                   <div className="grid grid-cols-2 gap-2">
                                     <Select
+                                      aria-label="Тон отношений после встречи"
                                       value={encTone}
                                       onChange={(e) =>
                                         setEncTone(
@@ -1427,6 +1432,7 @@ export function MobileCodexModal({
                                       ))}
                                     </Select>
                                     <Select
+                                      aria-label="Локация встречи"
                                       value={encLocationId}
                                       onChange={(e) =>
                                         setEncLocationId(e.target.value)
@@ -1465,20 +1471,20 @@ export function MobileCodexModal({
                                 return (
                                   <div
                                     key={log.id}
-                                    className="rounded-[12px] bg-elevated border border-hairline p-3 space-y-1.5"
+                                    className="rounded-[var(--radius-touch)] bg-elevated border border-hairline p-3 space-y-1.5"
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                                         <span
                                           className={[
-                                            "px-2 py-0.5 rounded-full border text-[10.5px] font-semibold",
+                                            "px-2 py-0.5 rounded-full border text-[11px] font-semibold",
                                             logTone.badgeClass,
                                           ].join(" ")}
                                         >
                                           {logTone.label}
                                         </span>
                                         {logLoc && (
-                                          <span className="text-[11.5px] text-secondary truncate">
+                                          <span className="text-[12px] text-secondary truncate">
                                             · {logLoc.name}
                                           </span>
                                         )}
@@ -1512,10 +1518,10 @@ export function MobileCodexModal({
                   {/* ---------- LOCATION VIEW ---------- */}
                   {draft.entryType === "location" && locStatic && locDynamic && (
                     <>
-                      <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3">
+                      <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-[12px] bg-accent-subtle border border-accent/35 text-accent flex items-center justify-center shrink-0">
-                            <MapPinIcon className="w-5 h-5" strokeWidth={2} />
+                          <div className="w-10 h-10 rounded-[var(--radius-touch)] bg-accent-subtle border border-accent/35 text-accent flex items-center justify-center shrink-0">
+                            <MapPinIcon className="w-5 h-5" strokeWidth={1.8} />
                           </div>
                           <div className="min-w-0">
                             <h2 className="text-[18px] font-bold text-primary leading-[22px] truncate">
@@ -1533,7 +1539,7 @@ export function MobileCodexModal({
                         </div>
 
                         {locStatic.atmosphere?.trim() && (
-                          <div className="px-3.5 py-2.5 rounded-[14px] bg-canvas border-l-[3px] border-l-accent text-[13.5px] italic text-secondary leading-[1.45]">
+                          <div className="px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border-l-[3px] border-l-accent text-[13px] italic text-secondary leading-[1.45]">
                             {resolveMacro(locStatic.atmosphere.trim())}
                           </div>
                         )}
@@ -1569,7 +1575,7 @@ export function MobileCodexModal({
 
                         {(locDynamic.currentCondition?.trim() ||
                           locDynamic.latestEvents?.trim()) && (
-                          <div className="rounded-[12px] bg-elevated border border-hairline p-3 space-y-1.5 text-[13px]">
+                          <div className="rounded-[var(--radius-touch)] bg-elevated border border-hairline p-3 space-y-1.5 text-[13px]">
                             {locDynamic.currentCondition?.trim() && (
                               <div>
                                 <span className="text-secondary">
@@ -1598,9 +1604,9 @@ export function MobileCodexModal({
 
                       {/* Linked NPCs from Location Dossier */}
                       {dossier && dossier.linkedNpcs.length > 0 && (
-                        <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3">
+                        <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3">
                           <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.06em] text-secondary">
-                            <UsersIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                            <UsersIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
                             <span>
                               СВЯЗАННЫЕ ПЕРСОНАЖИ ({dossier.linkedNpcs.length})
                             </span>
@@ -1617,7 +1623,7 @@ export function MobileCodexModal({
                               return (
                                 <div
                                   key={npc.id}
-                                  className="p-3.5 rounded-[16px] bg-elevated border border-hairline space-y-2.5"
+                                  className="p-3.5 rounded-[var(--radius-card)] bg-elevated border border-hairline space-y-2.5"
                                 >
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="min-w-0">
@@ -1658,7 +1664,7 @@ export function MobileCodexModal({
                                   <button
                                     type="button"
                                     onClick={() => openEntryView(npc)}
-                                    className="text-[13px] font-semibold text-accent cursor-pointer"
+                                    className="text-[13px] font-semibold text-accent touch-hit cursor-pointer"
                                   >
                                     Открыть карточку →
                                   </button>
@@ -1684,9 +1690,9 @@ export function MobileCodexModal({
                       ).trim();
 
                       return (
-                        <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3">
+                        <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-[12px] bg-accent-subtle border border-accent/35 text-accent flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-[var(--radius-touch)] bg-accent-subtle border border-accent/35 text-accent flex items-center justify-center shrink-0">
                               <EntryTypeIcon
                                 entryType={draft.entryType}
                                 className="w-5 h-5"
@@ -1719,7 +1725,7 @@ export function MobileCodexModal({
                               {cleanFacts.map((fact, idx) => (
                                 <div
                                   key={idx}
-                                  className="flex gap-2 text-[13.5px] text-secondary leading-[1.45]"
+                                  className="flex gap-2 text-[13px] text-secondary leading-[1.45]"
                                 >
                                   <span className="text-accent">•</span>
                                   <span>{fact}</span>
@@ -1729,7 +1735,7 @@ export function MobileCodexModal({
                           )}
 
                           {statusText && (
-                            <div className="px-3.5 py-2.5 rounded-[12px] bg-elevated border border-hairline text-[13.5px] text-primary">
+                            <div className="px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-elevated border border-hairline text-[13px] text-primary">
                               <span className="text-secondary">
                                 Текущее положение:{" "}
                               </span>
@@ -1742,9 +1748,9 @@ export function MobileCodexModal({
 
                   {/* ---------- CODEX LINKS CARD ---------- */}
                   {entryLinks.length > 0 && (
-                    <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-2.5">
+                    <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-2.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.06em] text-secondary">
-                        <LinkIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                        <LinkIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
                         <span>СВЯЗИ КОДЕКСА ({entryLinks.length})</span>
                       </div>
 
@@ -1762,22 +1768,23 @@ export function MobileCodexModal({
                             <button
                               key={link.id}
                               type="button"
+                              data-press="card"
                               onClick={() => {
                                 if (other) openEntryView(other);
                               }}
-                              className="w-full min-h-11 px-3 py-2.5 rounded-[12px] bg-elevated border border-hairline active:bg-hover flex items-center justify-between gap-2 text-left cursor-pointer"
+                              className="w-full min-h-11 px-3 py-2.5 rounded-[var(--radius-touch)] bg-elevated border border-hairline active:bg-hover flex items-center justify-between gap-2 text-left cursor-pointer"
                             >
                               <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                                <span className="px-2 py-0.5 rounded-[6px] bg-canvas text-[11px] text-secondary shrink-0">
+                                <span className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-canvas text-[11px] text-secondary shrink-0">
                                   {relLabel}
                                 </span>
-                                <span className="text-[13.5px] font-semibold text-primary truncate">
+                                <span className="text-[13px] font-semibold text-primary truncate">
                                   {other?.name ?? otherId}
                                 </span>
                               </div>
                               <ChevronRightIcon
                                 className="w-4 h-4 text-secondary shrink-0"
-                                strokeWidth={2}
+                                strokeWidth={1.8}
                               />
                             </button>
                           );
@@ -1788,17 +1795,17 @@ export function MobileCodexModal({
 
                   {/* ---------- SECRET NOTES (GM ONLY) ---------- */}
                   {draft.secretNotes?.trim() && (
-                    <section className="rounded-[20px] bg-surface border border-accent/35 p-4 space-y-2.5">
+                    <section className="rounded-[var(--radius-card)] bg-surface border border-accent/35 p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.06em] text-accent">
-                          <ShieldIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                          <ShieldIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
                           <span>СКРЫТЫЙ МОТИВ · ЗА ШИРМОЙ</span>
                         </span>
                         {secretRevealed && (
                           <button
                             type="button"
                             onClick={() => setSecretRevealed(false)}
-                            className="text-[12px] text-secondary cursor-pointer"
+                            className="text-[12px] text-secondary touch-hit cursor-pointer"
                           >
                             Скрыть
                           </button>
@@ -1809,16 +1816,16 @@ export function MobileCodexModal({
                         <button
                           type="button"
                           onClick={() => setSecretRevealed(true)}
-                          className="w-full py-4 px-3.5 rounded-[14px] bg-surface border border-dashed border-hairline flex items-center justify-center gap-2 text-[13px] font-medium text-primary active:bg-hover cursor-pointer"
+                          className="w-full py-4 px-3.5 rounded-[var(--radius-touch)] bg-surface border border-dashed border-hairline flex items-center justify-center gap-2 text-[13px] font-medium text-primary active:bg-hover cursor-pointer"
                         >
                           <LockIcon
                             className="w-4 h-4 text-accent shrink-0"
-                            strokeWidth={2}
+                            strokeWidth={1.8}
                           />
                           <span>Скрытый секрет · Нажмите, чтобы открыть</span>
                         </button>
                       ) : (
-                        <div className="p-3 rounded-[14px] bg-input border border-accent/40 text-[13.5px] leading-[1.5] text-primary whitespace-pre-wrap">
+                        <div className="p-3 rounded-[var(--radius-touch)] bg-input border border-accent/40 text-[13px] leading-[1.5] text-primary whitespace-pre-wrap">
                           {resolveMacro(draft.secretNotes.trim())}
                         </div>
                       )}
@@ -1849,13 +1856,13 @@ export function MobileCodexModal({
                         setScreen("list");
                       }
                     }}
-                    className="h-12 px-3 text-[14.5px] font-medium text-secondary active:text-primary cursor-pointer"
+                    className="h-12 px-3 text-[14px] font-medium text-secondary active:text-primary cursor-pointer"
                   >
                     Отмена
                   </button>
                   }
                   center={
-                    <span className="text-[15.5px] font-semibold text-primary truncate w-full text-center">
+                    <span className="text-[15px] font-semibold text-primary truncate w-full text-center">
                     {draft.id ? "Редактирование" : "Новая запись"}
                   </span>
                   }
@@ -1864,7 +1871,7 @@ export function MobileCodexModal({
                     type="button"
                     disabled={isSaving || !draft.name.trim()}
                     onClick={() => void handleSave()}
-                    className="h-11 px-4 mr-2 rounded-full bg-accent disabled:opacity-45 text-on-accent text-[13.5px] font-semibold cursor-pointer"
+                    className="h-11 px-4 mr-2 rounded-full bg-accent disabled:opacity-45 text-on-accent text-[13px] font-semibold cursor-pointer"
                   >
                     {isSaving ? "…" : "Сохранить"}
                   </button>
@@ -1875,34 +1882,36 @@ export function MobileCodexModal({
                   {errorMsg && (
                     <div
                       role="alert"
-                      className="rounded-[14px] bg-danger-subtle border border-danger/35 px-3.5 py-2.5 text-[13px] text-danger"
+                      className="rounded-[var(--radius-touch)] bg-danger-subtle border border-danger/35 px-3.5 py-2.5 text-[13px] text-danger"
                     >
                       {errorMsg}
                     </div>
                   )}
 
                   {/* Base Card */}
-                  <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3">
+                  <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3">
                     <div className="space-y-1.5">
-                      <label className="text-[12.5px] text-secondary block">
+                      <label htmlFor="mobile-codex-modal-name-1" className="text-[12.5px] text-secondary block">
                         Имя / Название
                       </label>
                       <input
+                        id="mobile-codex-modal-name-1"
                         type="text"
                         value={draft.name}
                         onChange={(e) =>
                           setDraft({ ...draft, name: e.target.value })
                         }
                         placeholder="Например: Капитан Вейра Соль"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
+                        className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[12.5px] text-secondary block">
+                      <label htmlFor="mobile-codex-modal-entry-type-2" className="text-[12.5px] text-secondary block">
                         Категория
                       </label>
                       <Select
+                        id="mobile-codex-modal-entry-type-2"
                         value={draft.entryType}
                         onChange={(e) => {
                           const nextType = e.target.value as CodexEntryType;
@@ -1928,15 +1937,16 @@ export function MobileCodexModal({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[12.5px] text-secondary block">
+                      <label htmlFor="mobile-codex-modal-aliases-input-3" className="text-[12.5px] text-secondary block">
                         Альясы (через запятую)
                       </label>
                       <input
+                        id="mobile-codex-modal-aliases-input-3"
                         type="text"
                         value={aliasesInput}
                         onChange={(e) => setAliasesInput(e.target.value)}
                         placeholder="Вейра, Железная Фонарщица"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
+                        className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                     </div>
 
@@ -1972,7 +1982,7 @@ export function MobileCodexModal({
                   {/* NPC Edit Fields */}
                   {draft.entryType === "npc" && npcStatic && npcDynamic && (
                     <>
-                      <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3">
+                      <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-bold tracking-[0.06em] text-accent">
                             ПАСПОРТ ПЕРСОНАЖА
@@ -1990,10 +2000,11 @@ export function MobileCodexModal({
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-role-4" className="text-[12.5px] text-secondary block">
                             Роль / статус
                           </label>
                           <input
+                            id="mobile-codex-modal-role-4"
                             type="text"
                             value={npcStatic.role ?? ""}
                             onChange={(e) =>
@@ -2002,16 +2013,17 @@ export function MobileCodexModal({
                                 staticTraits: { ...npcStatic, role: e.target.value },
                               })
                             }
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                            className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                           />
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5">
                           <div className="space-y-1.5">
-                            <label className="text-[12.5px] text-secondary block">
+                            <label htmlFor="mobile-codex-modal-age-5" className="text-[12.5px] text-secondary block">
                               Возраст
                             </label>
                             <input
+                              id="mobile-codex-modal-age-5"
                               type="text"
                               value={npcStatic.age ?? ""}
                               onChange={(e) =>
@@ -2023,14 +2035,15 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                              className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-[12.5px] text-secondary block">
+                            <label htmlFor="mobile-codex-modal-height-6" className="text-[12.5px] text-secondary block">
                               Рост
                             </label>
                             <input
+                              id="mobile-codex-modal-height-6"
                               type="text"
                               value={npcStatic.height ?? ""}
                               onChange={(e) =>
@@ -2042,17 +2055,18 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                              className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             />
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5">
                           <div className="space-y-1.5">
-                            <label className="text-[12.5px] text-secondary block">
+                            <label htmlFor="mobile-codex-modal-hair-7" className="text-[12.5px] text-secondary block">
                               Волосы
                             </label>
                             <input
+                              id="mobile-codex-modal-hair-7"
                               type="text"
                               value={npcStatic.hair ?? ""}
                               onChange={(e) =>
@@ -2064,14 +2078,15 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                              className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-[12.5px] text-secondary block">
+                            <label htmlFor="mobile-codex-modal-eyes-8" className="text-[12.5px] text-secondary block">
                               Глаза
                             </label>
                             <input
+                              id="mobile-codex-modal-eyes-8"
                               type="text"
                               value={npcStatic.eyes ?? ""}
                               onChange={(e) =>
@@ -2083,16 +2098,17 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                              className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             />
                           </div>
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-distinctive-features-9" className="text-[12.5px] text-secondary block">
                             Особые приметы
                           </label>
                           <input
+                            id="mobile-codex-modal-distinctive-features-9"
                             type="text"
                             value={npcStatic.distinctiveFeatures ?? ""}
                             onChange={(e) =>
@@ -2104,15 +2120,16 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                            className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-facts-10" className="text-[12.5px] text-secondary block">
                             Известные факты (по одному на строку)
                           </label>
                           <textarea
+                            id="mobile-codex-modal-facts-10"
                             rows={3}
                             value={(npcStatic.facts ?? []).join("\n")}
                             onChange={(e) =>
@@ -2124,23 +2141,24 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
+                            className="w-full px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                           />
                         </div>
                       </section>
 
                       {/* NPC Dynamic State */}
-                      <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3">
+                      <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3">
                         <span className="text-[11px] font-bold tracking-[0.06em] text-secondary block">
                           СОСТОЯНИЕ И ОТНОШЕНИЕ
                         </span>
 
                         {locations.length > 0 && (
                           <div className="space-y-1.5">
-                            <label className="text-[12.5px] text-secondary block">
+                            <label htmlFor="mobile-codex-modal-current-location-id-11" className="text-[12.5px] text-secondary block">
                               Текущая локация
                             </label>
                             <Select
+                              id="mobile-codex-modal-current-location-id-11"
                               value={npcDynamic.currentLocationId ?? ""}
                               onChange={(e) =>
                                 setDraft({
@@ -2165,10 +2183,11 @@ export function MobileCodexModal({
 
                         <div className="grid grid-cols-2 gap-2.5">
                           <div className="space-y-1.5">
-                            <label className="text-[12.5px] text-secondary block">
+                            <label htmlFor="mobile-codex-modal-relationship-tone-12" className="text-[12.5px] text-secondary block">
                               Тон отношений
                             </label>
                             <Select
+                              id="mobile-codex-modal-relationship-tone-12"
                               value={npcDynamic.relationshipTone}
                               onChange={(e) =>
                                 setDraft({
@@ -2190,10 +2209,11 @@ export function MobileCodexModal({
                             </Select>
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-[12.5px] text-secondary block">
+                            <label htmlFor="mobile-codex-modal-relationship-label-13" className="text-[12.5px] text-secondary block">
                               Свой ярлык
                             </label>
                             <input
+                              id="mobile-codex-modal-relationship-label-13"
                               type="text"
                               value={npcDynamic.relationshipLabel ?? ""}
                               onChange={(e) =>
@@ -2206,16 +2226,17 @@ export function MobileCodexModal({
                                 })
                               }
                               placeholder="Напр.: Союзница"
-                              className="w-full h-[46px] px-3 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
+                              className="w-full h-[46px] px-3 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                             />
                           </div>
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-status-14" className="text-[12.5px] text-secondary block">
                             Текущий статус
                           </label>
                           <input
+                            id="mobile-codex-modal-status-14"
                             type="text"
                             value={npcDynamic.status ?? ""}
                             onChange={(e) =>
@@ -2228,15 +2249,16 @@ export function MobileCodexModal({
                               })
                             }
                             placeholder="Дежурит у врат…"
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
+                            className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-current-goal-15" className="text-[12.5px] text-secondary block">
                             Текущая цель
                           </label>
                           <input
+                            id="mobile-codex-modal-current-goal-15"
                             type="text"
                             value={npcDynamic.currentGoal ?? ""}
                             onChange={(e) =>
@@ -2248,15 +2270,16 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                            className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-last-encounter-summary-16" className="text-[12.5px] text-secondary block">
                             Последняя встреча
                           </label>
                           <textarea
+                            id="mobile-codex-modal-last-encounter-summary-16"
                             rows={2}
                             value={npcDynamic.lastEncounterSummary ?? ""}
                             onChange={(e) =>
@@ -2268,7 +2291,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
+                            className="w-full px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                           />
                         </div>
                       </section>
@@ -2277,16 +2300,17 @@ export function MobileCodexModal({
 
                   {/* Location Edit Fields */}
                   {draft.entryType === "location" && locStatic && locDynamic && (
-                    <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3">
+                    <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3">
                       <span className="text-[11px] font-bold tracking-[0.06em] text-accent block">
                         ОПИСАНИЕ ЛОКАЦИИ
                       </span>
 
                       <div className="space-y-1.5">
-                        <label className="text-[12.5px] text-secondary block">
+                        <label htmlFor="mobile-codex-modal-region-17" className="text-[12.5px] text-secondary block">
                           Регион / район
                         </label>
                         <input
+                          id="mobile-codex-modal-region-17"
                           type="text"
                           value={locStatic.region ?? ""}
                           onChange={(e) =>
@@ -2298,15 +2322,16 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                          className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-[12.5px] text-secondary block">
+                        <label htmlFor="mobile-codex-modal-atmosphere-18" className="text-[12.5px] text-secondary block">
                           Атмосфера
                         </label>
                         <textarea
+                          id="mobile-codex-modal-atmosphere-18"
                           rows={2}
                           value={locStatic.atmosphere ?? ""}
                           onChange={(e) =>
@@ -2318,15 +2343,16 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
+                          className="w-full px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-[12.5px] text-secondary block">
+                        <label htmlFor="mobile-codex-modal-description-19" className="text-[12.5px] text-secondary block">
                           Описание
                         </label>
                         <textarea
+                          id="mobile-codex-modal-description-19"
                           rows={3}
                           value={locStatic.description ?? ""}
                           onChange={(e) =>
@@ -2338,15 +2364,16 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
+                          className="w-full px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-[12.5px] text-secondary block">
+                        <label htmlFor="mobile-codex-modal-landmarks-20" className="text-[12.5px] text-secondary block">
                           Ориентиры (по одному на строку)
                         </label>
                         <textarea
+                          id="mobile-codex-modal-landmarks-20"
                           rows={2}
                           value={(locStatic.landmarks ?? []).join("\n")}
                           onChange={(e) =>
@@ -2358,15 +2385,16 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
+                          className="w-full px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-[12.5px] text-secondary block">
+                        <label htmlFor="mobile-codex-modal-current-condition-21" className="text-[12.5px] text-secondary block">
                           Текущая обстановка
                         </label>
                         <input
+                          id="mobile-codex-modal-current-condition-21"
                           type="text"
                           value={locDynamic.currentCondition ?? ""}
                           onChange={(e) =>
@@ -2378,7 +2406,7 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                          className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                         />
                       </div>
                     </section>
@@ -2388,16 +2416,17 @@ export function MobileCodexModal({
                   {draft.entryType !== "npc" &&
                     draft.entryType !== "location" &&
                     genStatic && (
-                      <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-3">
+                      <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-3">
                         <span className="text-[11px] font-bold tracking-[0.06em] text-accent block">
                           ОПИСАНИЕ И ФАКТЫ
                         </span>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-summary-22" className="text-[12.5px] text-secondary block">
                             Описание
                           </label>
                           <textarea
+                            id="mobile-codex-modal-summary-22"
                             rows={3}
                             value={genStatic.summary ?? ""}
                             onChange={(e) =>
@@ -2409,15 +2438,16 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
+                            className="w-full px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-facts-23" className="text-[12.5px] text-secondary block">
                             Известные факты (по одному на строку)
                           </label>
                           <textarea
+                            id="mobile-codex-modal-facts-23"
                             rows={3}
                             value={(genStatic.facts ?? []).join("\n")}
                             onChange={(e) =>
@@ -2429,15 +2459,16 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
+                            className="w-full px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                           />
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-[12.5px] text-secondary block">
+                          <label htmlFor="mobile-codex-modal-string-24" className="text-[12.5px] text-secondary block">
                             Текущее положение / статус
                           </label>
                           <input
+                            id="mobile-codex-modal-string-24"
                             type="text"
                             value={String(
                               (draft.dynamicState as Record<string, unknown>)
@@ -2455,7 +2486,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                            className="w-full h-[46px] px-3.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                           />
                         </div>
                       </section>
@@ -2463,7 +2494,7 @@ export function MobileCodexModal({
 
                   {/* Codex Links Editor (for saved entries) */}
                   {draft.id && (
-                    <section className="rounded-[20px] bg-surface border border-hairline p-4 space-y-2.5">
+                    <section className="rounded-[var(--radius-card)] bg-surface border border-hairline p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-bold tracking-[0.06em] text-secondary">
                           СВЯЗИ КОДЕКСА ({entryLinks.length})
@@ -2472,6 +2503,7 @@ export function MobileCodexModal({
                           <button
                             type="button"
                             onClick={() => setShowAddLink((v) => !v)}
+                            aria-expanded={showAddLink}
                             className="touch-hit h-8 px-3 rounded-full bg-elevated border border-hairline text-[12px] text-primary cursor-pointer"
                           >
                             + Связь
@@ -2488,8 +2520,9 @@ export function MobileCodexModal({
                             transition={SPRING_COLLAPSE}
                             className="overflow-hidden"
                           >
-                            <div className="p-3 rounded-[14px] bg-input border border-hairline space-y-2">
+                            <div className="p-3 rounded-[var(--radius-touch)] bg-input border border-hairline space-y-2">
                               <Select
+                                aria-label="Тип связи"
                                 value={linkRelationType}
                                 onChange={(e) =>
                                   setLinkRelationType(e.target.value)
@@ -2503,6 +2536,7 @@ export function MobileCodexModal({
                                 ))}
                               </Select>
                               <Select
+                                aria-label="С кем связать"
                                 value={linkTargetId}
                                 onChange={(e) =>
                                   setLinkTargetId(e.target.value)
@@ -2541,7 +2575,7 @@ export function MobileCodexModal({
                         return (
                           <div
                             key={link.id}
-                            className="px-3.5 py-2.5 rounded-[12px] bg-elevated flex items-center justify-between gap-2 text-[13.5px]"
+                            className="px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-elevated flex items-center justify-between gap-2 text-[13px]"
                           >
                             <span className="truncate text-primary">
                               {relLabel} · {other?.name ?? otherId}
@@ -2565,18 +2599,19 @@ export function MobileCodexModal({
                   )}
 
                   {/* Secret Motives */}
-                  <section className="rounded-[20px] bg-surface border border-accent/35 p-4 space-y-2">
-                    <label className="text-[11px] font-bold tracking-[0.06em] text-accent block">
+                  <section className="rounded-[var(--radius-card)] bg-surface border border-accent/35 p-4 space-y-2">
+                    <label htmlFor="mobile-codex-modal-secret-notes-25" className="text-[11px] font-bold tracking-[0.06em] text-accent block">
                       СКРЫТЫЙ МОТИВ (ТОЛЬКО ДЛЯ МАСТЕРА)
                     </label>
                     <textarea
+                      id="mobile-codex-modal-secret-notes-25"
                       rows={3}
                       value={draft.secretNotes}
                       onChange={(e) =>
                         setDraft({ ...draft, secretNotes: e.target.value })
                       }
                       placeholder="Скрытые мотивы, тайны, ловушки — не видны игроку…"
-                      className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
+                      className="w-full px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-canvas border border-hairline focus:border-accent text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                     />
                   </section>
                 </div>
@@ -2610,7 +2645,7 @@ export function MobileCodexModal({
               <button
                 type="button"
                 onClick={() => void handleDeleteEntry()}
-                className="h-[52px] rounded-[26px] bg-danger text-on-accent text-[16px] font-semibold cursor-pointer"
+                className="h-[52px] rounded-full bg-danger text-on-accent text-[16px] font-semibold cursor-pointer"
               >
                 Удалить запись
               </button>
@@ -2635,15 +2670,16 @@ export function MobileCodexModal({
 
               {(draft.updatedByAi ||
                 (draft.entryType === "npc" && displayedAvatarUrl)) && (
-                <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
+                <div className="rounded-[var(--radius-card)] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
                   {draft.updatedByAi && (
                     <button
                       type="button"
+                      data-press="card"
                       onClick={() => {
                         void acknowledgeAiUpdate(draft.id);
                         setIsActionsSheetOpen(false);
                       }}
-                      className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
+                      className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15px] text-primary active:bg-hover cursor-pointer"
                     >
                       <CheckIcon className="w-5 h-5 text-accent shrink-0" />
                       <span>Отметить обновление ИИ прочитанным</span>
@@ -2654,17 +2690,19 @@ export function MobileCodexModal({
                     <>
                       <button
                         type="button"
+                        data-press="card"
                         onClick={() => {
                           setIsActionsSheetOpen(false);
                           avatarFileInputRef.current?.click();
                         }}
-                        className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
+                        className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15px] text-primary active:bg-hover cursor-pointer"
                       >
                         <ImagePlusIcon className="w-5 h-5 text-accent shrink-0" />
                         <span>Заменить портрет</span>
                       </button>
                       <button
                         type="button"
+                        data-press="card"
                         onClick={async () => {
                           if (draft.avatarPath) {
                             invalidateAvatarCache(draft.avatarPath);
@@ -2680,7 +2718,7 @@ export function MobileCodexModal({
                           }
                           setIsActionsSheetOpen(false);
                         }}
-                        className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-secondary active:bg-hover cursor-pointer"
+                        className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15px] text-secondary active:bg-hover cursor-pointer"
                       >
                         <CloseIcon className="w-5 h-5 shrink-0" />
                         <span>Убрать портрет</span>
@@ -2693,7 +2731,7 @@ export function MobileCodexModal({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="w-full h-[54px] px-4 rounded-[18px] bg-elevated border border-hairline text-danger text-[15.5px] font-medium flex items-center gap-3.5 active:bg-hover cursor-pointer"
+                className="w-full h-[54px] px-4 rounded-[var(--radius-touch)] bg-elevated border border-hairline text-danger text-[15px] font-medium flex items-center gap-3.5 active:bg-hover cursor-pointer"
               >
                 <DeleteIcon className="w-5 h-5 shrink-0" strokeWidth={1.8} />
                 <span>Удалить запись</span>

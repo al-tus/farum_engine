@@ -20,6 +20,7 @@ export function InspectorGenerationFooter({
     <div className="shrink-0 border-t border-[var(--inspector-border)] bg-[var(--inspector-rail-bg)] px-3.5 py-2">
       <button
         type="button"
+        data-press="card"
         onClick={onOpenSettings}
         aria-label="Параметры генерации"
         title={

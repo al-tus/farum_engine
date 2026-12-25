@@ -23,7 +23,7 @@ export function MobileSwitch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
-        "touch-hit w-[52px] h-[32px] p-1 rounded-[16px] inline-flex items-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-45",
+        "touch-hit w-[52px] h-[32px] p-1 rounded-full inline-flex items-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-45",
         checked ? "bg-accent justify-end" : "bg-[var(--control-track-off)] justify-start",
       ].join(" ")}
     >

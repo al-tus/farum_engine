@@ -171,7 +171,7 @@ export function MobileBottomSheet({
             onPointerCancel={handleSheetPointerEnd}
             onClick={(e) => e.stopPropagation()}
             className={[
-              "relative z-10 w-full flex flex-col rounded-t-[24px] border-t border-hairline text-primary overflow-hidden overscroll-contain",
+              "relative z-10 w-full flex flex-col rounded-t-[var(--radius-sheet)] border-t border-hairline text-primary overflow-hidden overscroll-contain",
               isTall
                 ? "bg-surface h-[calc(100dvh-max(1rem,env(safe-area-inset-top,0px)))]"
                 : "bg-elevated max-h-[86dvh] pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]",

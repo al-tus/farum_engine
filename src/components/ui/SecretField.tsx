@@ -99,7 +99,7 @@ export function SecretField({
             aria-hidden={!isRevealed}
             style={{
               filter: isRevealed ? "blur(0px)" : "blur(6px)",
-              transition: "filter 260ms cubic-bezier(0.16, 1, 0.3, 1)",
+              transition: "filter 260ms var(--ease-crisp)",
             }}
             className={[
               "px-3 py-2 text-[12px] leading-relaxed text-primary/90 whitespace-pre-wrap break-words min-h-[44px]",
@@ -119,7 +119,7 @@ export function SecretField({
                 transition={{ duration: 0.18, ease: EASE_CRISP }}
                 className="absolute inset-0 flex items-center justify-center bg-canvas/35 px-3"
               >
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-sm)] border border-hairline group-hover:border-accent/50 bg-recessed text-[11.5px] font-medium text-secondary group-hover:text-primary transition-colors duration-150">
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-sm)] border border-hairline group-hover:border-accent/50 bg-recessed text-[12px] font-medium text-secondary group-hover:text-primary transition-colors duration-150">
                   <LockIcon
                     className="w-3.5 h-3.5 text-secondary group-hover:text-accent transition-colors duration-150 shrink-0"
                     strokeWidth={1.6}
@@ -160,7 +160,7 @@ export function SecretField({
               e.stopPropagation();
               setIsRevealed(false);
             }}
-            className="h-6 px-2 rounded-[4px] border border-hairline bg-recessed hover:bg-elevated text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer"
+            className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer"
           >
             <HideIcon className="w-3 h-3" strokeWidth={1.6} />
             <span>Скрыть</span>

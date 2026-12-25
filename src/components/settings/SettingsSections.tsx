@@ -29,7 +29,7 @@ import { useBackgroundMusic } from "../../hooks/useBackgroundMusic";
 import { ACCEPT_CHAT_BUNDLE, ACCEPT_JSON_SETTINGS } from "../../lib/fileAccept";
 import { exportTextFile } from "../../lib/fileExport";
 import { isAndroidPlatform } from "../../lib/platform";
-import { formatBytes, estimateTokens } from "../../lib/format";
+import { formatBytes, estimateTokens, formatCount } from "../../lib/format";
 import { formatModelDisplayName } from "../../lib/modelBrand";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import { AssistantsSettingsSection } from "./AssistantsSettingsSection";
@@ -318,11 +318,11 @@ function SearchJumpRow({
     >
       <div className="min-w-0 space-y-0.5">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[13.5px] font-medium text-primary">
+          <span className="text-[13px] font-medium text-primary">
             {title}
           </span>
           {categoryBadge && (
-            <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+            <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
               {categoryBadge}
             </span>
           )}
@@ -335,7 +335,7 @@ function SearchJumpRow({
       </div>
       <span className="inline-flex items-center gap-1 text-[12px] text-secondary shrink-0">
         <span>Перейти</span>
-        <ChevronRightIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
+        <ChevronRightIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
       </span>
     </button>
   );
@@ -666,11 +666,11 @@ export function useSearchableSettingsItems(
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-[13.5px] font-medium text-primary">
+                      <span className="text-[13px] font-medium text-primary">
                         Папка с музыкой
                       </span>
                       {badge && (
-                        <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+                        <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
                           {badge}
                         </span>
                       )}
@@ -1520,7 +1520,7 @@ export function useSearchableSettingsItems(
               className="px-[18px] py-3.5 flex items-center justify-between gap-4"
             >
               <div className="min-w-0">
-                <div className="text-[13.5px] font-medium text-primary">
+                <div className="text-[13px] font-medium text-primary">
                   {item.action}
                 </div>
                 <div className="text-[12px] text-secondary mt-0.5">
@@ -1536,7 +1536,7 @@ export function useSearchableSettingsItems(
                     {idx > 0 && (
                       <span className="text-[11px] text-secondary">+</span>
                     )}
-                    <kbd className="px-2 py-1 rounded-[6px] bg-chip border border-hairline font-mono text-[11px] text-soft">
+                    <kbd className="px-2 py-1 rounded-[var(--radius-sm)] bg-chip border border-hairline font-mono text-[11px] text-soft">
                       {keyLabel}
                     </kbd>
                   </span>
@@ -1563,11 +1563,11 @@ export function useSearchableSettingsItems(
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-[13.5px] font-medium text-primary">
+                <span className="text-[13px] font-medium text-primary">
                   Резервная копия конфигурации
                 </span>
                 {badge && (
-                  <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+                  <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
                     {badge}
                   </span>
                 )}
@@ -1633,11 +1633,11 @@ export function useSearchableSettingsItems(
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-[13.5px] font-medium text-primary">
+                <span className="text-[13px] font-medium text-primary">
                   Импорт чата или кампании (.fatum.json)
                 </span>
                 {badge && (
-                  <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+                  <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
                     {badge}
                   </span>
                 )}
@@ -1731,7 +1731,7 @@ export function useSearchableSettingsItems(
                     text: "Настройки сброшены к значениям по умолчанию",
                   });
                 }}
-                className="h-8 px-3 rounded-[8px] bg-danger hover:bg-danger/90 text-[12px] font-medium text-on-accent transition-colors duration-150 cursor-pointer"
+                className="h-8 px-3 rounded-[var(--radius-md)] bg-danger hover:bg-danger/90 text-[12px] font-medium text-on-accent transition-colors duration-150 cursor-pointer"
               >
                 Подтвердить сброс
               </button>
@@ -1740,7 +1740,7 @@ export function useSearchableSettingsItems(
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="h-8 px-3.5 rounded-[8px] bg-danger-subtle hover:bg-danger text-danger hover:text-on-accent border border-danger/35 text-[12px] font-medium transition-colors duration-150 cursor-pointer"
+              className="h-8 px-3.5 rounded-[var(--radius-md)] bg-danger-subtle hover:bg-danger text-danger hover:text-on-accent border border-danger/35 text-[12px] font-medium transition-colors duration-150 cursor-pointer"
             >
               Сбросить настройки
             </button>
@@ -1795,7 +1795,7 @@ function DbStatsPanel() {
             Режим браузера — SQLite активен в десктопном окне Tauri
           </span>
         </div>
-        <span className="px-2 py-0.5 rounded-[4px] bg-elevated border border-hairline text-[11px] text-secondary shrink-0">
+        <span className="px-2 py-0.5 rounded-[var(--radius-xs)] bg-elevated border border-hairline text-[11px] text-secondary shrink-0">
           Web preview
         </span>
       </div>
@@ -1820,7 +1820,7 @@ function DbStatsPanel() {
           onClick={() => void loadStats()}
           disabled={loading}
           aria-label="Обновить статистику БД"
-          className="h-7 px-2.5 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-primary/85 hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+          className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] text-primary/85 hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
         >
           <RefreshIcon
             className={["w-3 h-3 text-secondary", loading ? "animate-spin" : ""].join(" ")}
@@ -1910,14 +1910,14 @@ function SamplerRow({
           ].join(" ")}
         >
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[13.5px] font-medium text-primary">
+            <span className="text-[13px] font-medium text-primary">
               {title}
             </span>
             {forceDisabled && (
               <span className="text-[11px] text-secondary">Не поддерживается</span>
             )}
             {categoryBadge && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+              <span className="px-1.5 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
                 {categoryBadge}
               </span>
             )}
@@ -2069,11 +2069,11 @@ function GenerationModelBanner() {
     settings.generation.contextLength === modelContext;
 
   return (
-    <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
+    <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden divide-y divide-divider">
       {/* Row 1: Active Model + Auto Sync Context */}
       <div className="px-[18px] py-3.5 flex items-center justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <div className="text-[11.5px] text-secondary">Активная модель</div>
+          <div className="text-[12px] text-secondary">Активная модель</div>
           <div className="flex items-center gap-2 mt-0.5">
             <span
               title={activeProfile.modelId || undefined}
@@ -2090,7 +2090,7 @@ function GenerationModelBanner() {
               disabled={refreshing}
               title="Обновить возможности модели"
               aria-label="Обновить возможности модели"
-              className="w-6 h-6 rounded-[6px] hover:bg-hover flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+              className="w-7 h-7 rounded-[var(--radius-sm)] hover:bg-hover flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshIcon
                 className={["w-3 h-3", refreshing ? "animate-spin" : ""].join(" ")}
@@ -2124,7 +2124,7 @@ function GenerationModelBanner() {
 
       {/* Row 2: Preset Pill Bar + Reset */}
       <div className="px-[18px] py-3 flex items-center justify-between gap-3 flex-wrap">
-        <div className="inline-flex items-center p-[3px] rounded-[8px] bg-[var(--seg-track-bg)] border border-hairline gap-0.5 flex-wrap">
+        <div className="inline-flex items-center p-[3px] rounded-[var(--radius-md)] bg-[var(--seg-track-bg)] border border-hairline gap-0.5 flex-wrap">
           {GENERATION_PRESETS.map((preset) => {
             const isActive = settings.generation.activePresetId === preset.id;
             return (
@@ -2134,7 +2134,7 @@ function GenerationModelBanner() {
                 title={preset.description}
                 onClick={() => applyPreset(preset.id)}
                 className={[
-                  "h-[26px] px-3 rounded-[6px] text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap",
+                  "h-7 px-3 rounded-[var(--radius-sm)] text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap",
                   isActive
                     ? "bg-accent-surface border border-accent/35 text-accent"
                     : "border border-transparent text-secondary hover:text-primary",
@@ -2145,7 +2145,7 @@ function GenerationModelBanner() {
             );
           })}
           {settings.generation.activePresetId === "custom" && (
-            <span className="h-[26px] px-3 rounded-[6px] bg-accent-surface border border-accent/35 text-accent text-[12px] font-medium inline-flex items-center">
+            <span className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 text-accent text-[12px] font-medium inline-flex items-center">
               Custom
             </span>
           )}
@@ -2154,7 +2154,7 @@ function GenerationModelBanner() {
         <button
           type="button"
           onClick={handleResetPreset}
-          className="h-7 px-2.5 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+          className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
         >
           <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
           <span>Сбросить</span>
@@ -2165,12 +2165,12 @@ function GenerationModelBanner() {
         <div className="px-[18px] py-2.5 bg-recessed flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5 flex-wrap">
             {supported && (
-              <span className="px-2 py-0.5 rounded-[5px] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
+              <span className="px-2 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/30 text-accent text-[11px] font-medium">
                 Автоопределено ({supported.length})
               </span>
             )}
             {typeof modelContext === "number" && (
-              <span className="text-[11.5px] text-secondary font-mono">
+              <span className="text-[11px] text-secondary font-mono">
                 Лимит модели: {modelContext.toLocaleString("ru-RU")} tok
               </span>
             )}
@@ -2188,14 +2188,14 @@ function GenerationModelBanner() {
                   },
                 }))
               }
-              className="h-6 px-2.5 rounded-[6px] border border-accent/40 bg-accent-surface text-accent hover:bg-accent hover:text-on-accent text-[11px] font-medium transition-colors duration-150 cursor-pointer"
+              className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-accent/40 bg-accent-surface text-accent hover:bg-accent hover:text-on-accent text-[11px] font-medium transition-colors duration-150 cursor-pointer"
             >
               Использовать макс.
             </button>
           )}
 
           {refreshError && (
-            <p className="w-full text-[11.5px] text-danger">{refreshError}</p>
+            <p className="w-full text-[12px] text-danger">{refreshError}</p>
           )}
         </div>
       )}
@@ -2348,7 +2348,7 @@ function ConnectionsSectionView() {
 
       setTestState({
         status: "success",
-        message: `Подключено · ${elapsed} ms · ${models.length} моделей`,
+        message: `Подключено · ${elapsed} ms · ${formatCount(models.length, "модель", "модели", "моделей")}`,
       });
     } catch (err) {
       setTestState({
@@ -2373,7 +2373,7 @@ function ConnectionsSectionView() {
         : testState.status === "error"
           ? testState.message
           : cachedCount > 0
-            ? `Готово · ${cachedCount} моделей${latencyMs ? ` · ${latencyMs} ms` : ""}`
+            ? `Готово · ${formatCount(cachedCount, "модель", "модели", "моделей")}${latencyMs ? ` · ${latencyMs} ms` : ""}`
             : "Не проверено";
 
   return (
@@ -2420,7 +2420,7 @@ function ConnectionsSectionView() {
             onClick={handleAddProfile}
             className="h-8 px-3 rounded-[var(--radius-sm)] bg-transparent border border-dashed border-[var(--control-border-off-hover)] hover:border-accent/45 text-[12.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
-            <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+            <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
             <span>Добавить</span>
           </button>
 
@@ -2430,7 +2430,7 @@ function ConnectionsSectionView() {
               onClick={handleAddGoogleAiProfile}
               className="h-8 px-3 rounded-[var(--radius-sm)] bg-transparent border border-dashed border-accent/35 hover:border-accent/65 text-[12.5px] text-accent inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
-              <AiGenerateIcon className="w-3 h-3" strokeWidth={1.7} />
+              <AiGenerateIcon className="w-3 h-3" strokeWidth={1.6} />
               <span>Google AI Studio</span>
             </button>
           )}
@@ -2442,7 +2442,7 @@ function ConnectionsSectionView() {
         <h3 className="text-[13px] font-medium text-primary">
           Конфигурация профиля
         </h3>
-        <div className="rounded-[12px] bg-card border border-hairline overflow-hidden">
+        <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden">
           {/* Card Header: Status + Check Button */}
           <div className="px-[18px] py-3.5 bg-surface flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -2452,12 +2452,12 @@ function ConnectionsSectionView() {
                 )}
               />
               <div className="min-w-0">
-                <div className="text-[13.5px] font-medium text-primary truncate">
+                <div className="text-[13px] font-medium text-primary truncate">
                   {activeProfile.name || "Без названия"}
                 </div>
                 <div
                   className={[
-                    "text-[11.5px] font-mono truncate mt-0.5",
+                    "text-[11px] font-mono truncate mt-0.5",
                     testState.status === "error"
                       ? "text-danger"
                       : "text-secondary",
@@ -2475,9 +2475,9 @@ function ConnectionsSectionView() {
               className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent-surface hover:bg-accent/20 border border-accent/40 text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-60"
             >
               {testState.status === "testing" ? (
-                <LoaderIcon className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />
+                <LoaderIcon className="w-3.5 h-3.5 animate-spin" strokeWidth={1.6} />
               ) : (
-                <WifiIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <WifiIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               )}
               <span>Проверить соединение</span>
             </button>
@@ -2487,7 +2487,7 @@ function ConnectionsSectionView() {
           <div className="px-[18px] py-4 border-t border-divider space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1.5">
-                <span className="block text-[11.5px] text-secondary">
+                <span className="block text-[12px] text-secondary">
                   Название профиля
                 </span>
                 <TextInput
@@ -2500,7 +2500,7 @@ function ConnectionsSectionView() {
               </label>
 
               <label className="space-y-1.5">
-                <span className="block text-[11.5px] text-secondary">
+                <span className="block text-[12px] text-secondary">
                   Модель (выбор или ручной ввод)
                 </span>
                 <TextInput
@@ -2522,7 +2522,7 @@ function ConnectionsSectionView() {
 
             {cachedCount > 0 && (
               <label className="block space-y-1.5">
-                <span className="block text-[11.5px] text-secondary">
+                <span className="block text-[12px] text-secondary">
                   Быстрый выбор из списка ({cachedCount})
                 </span>
                 <Select
@@ -2554,7 +2554,7 @@ function ConnectionsSectionView() {
             )}
 
             <label className="block space-y-1.5">
-              <span className="block text-[11.5px] text-secondary">Base URL</span>
+              <span className="block text-[12px] text-secondary">Base URL</span>
               <TextInput
                 value={activeProfile.baseUrl}
                 placeholder="http://localhost:11434/v1"
@@ -2566,7 +2566,7 @@ function ConnectionsSectionView() {
             </label>
 
             <label className="block space-y-1.5">
-              <span className="block text-[11.5px] text-secondary">API Key</span>
+              <span className="block text-[12px] text-secondary">API Key</span>
               <SecretInput
                 value={activeProfile.apiKey}
                 placeholder="sk-... (не требуется для локальных серверов)"
@@ -2579,7 +2579,7 @@ function ConnectionsSectionView() {
 
           {/* Quiet Card Footer for Delete */}
           <div className="px-[18px] py-2.5 border-t border-divider bg-recessed flex items-center justify-between gap-3">
-            <span className="text-[11.5px] text-secondary">
+            <span className="text-[12px] text-secondary">
               Ключ хранится только локально на этом устройстве
             </span>
             {settings.connections.profiles.length > 1 && (
@@ -2589,7 +2589,7 @@ function ConnectionsSectionView() {
                 className={[
                   "inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer shrink-0",
                   confirmDelete
-                    ? "px-2.5 py-1 rounded-[6px] bg-danger text-on-accent font-medium"
+                    ? "px-2.5 py-1 rounded-[var(--radius-sm)] bg-danger text-on-accent font-medium"
                     : "text-danger hover:text-danger/80",
                 ].join(" ")}
               >
@@ -2616,10 +2616,10 @@ function AppearancePreviewCard() {
   } = settings.appearance;
 
   return (
-    <div className="px-[18px] py-4 rounded-[12px] bg-card border border-hairline space-y-2">
+    <div className="px-[18px] py-4 rounded-[var(--radius-lg)] bg-card border border-hairline space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="w-[18px] h-[18px] rounded-[4px] bg-accent-surface border border-accent/35 text-accent text-[8.5px] font-semibold flex items-center justify-center">
+          <span className="w-5 h-5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/35 text-accent text-[11px] font-semibold flex items-center justify-center">
             НК
           </span>
           <span className="text-[12.5px] font-semibold text-primary">
@@ -2706,7 +2706,7 @@ function PromptsTabbedView({
   return (
     <div className="space-y-5">
       {/* Single Tabbed Prompt Card (1-on-1 | GM Mode) */}
-      <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
+      <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden divide-y divide-divider">
         <div className="px-4 py-3 bg-surface flex items-center justify-between gap-3 flex-wrap">
           <SegmentedControl
             ariaLabel="Режим системного промпта"
@@ -2719,13 +2719,13 @@ function PromptsTabbedView({
             onChange={setPromptTab}
           />
           <div className="flex items-center gap-2.5 shrink-0">
-            <span className="text-[11.5px] font-mono text-secondary tabular-nums">
+            <span className="text-[11px] font-mono text-secondary tabular-nums">
               ~{currentTokens} tok
             </span>
             <button
               type="button"
               onClick={handleResetPrompt}
-              className="h-7 px-2.5 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+              className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
               <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
               <span>По умолчанию</span>
@@ -2735,6 +2735,7 @@ function PromptsTabbedView({
 
         <div className="p-4">
           <TextArea
+            aria-label="Текст инструкции"
             rows={9}
             value={currentPrompt}
             placeholder={
@@ -2742,7 +2743,7 @@ function PromptsTabbedView({
                 ? "Введите общие инструкции для обычных диалогов 1-на-1…"
                 : "Вставьте общие правила стиля и ведения для всех GM-кампаний (необязательно)…"
             }
-            className="min-h-[210px] p-3.5 rounded-[8px] font-mono text-[12.5px] leading-[1.65]"
+            className="min-h-[210px] p-3.5 rounded-[var(--radius-md)] font-mono text-[12.5px] leading-[1.65]"
             onChange={(e) =>
               updateSettings((prev) => ({
                 ...prev,
@@ -2784,10 +2785,10 @@ function PromptsTabbedView({
       </div>
 
       {/* 18+ Mode Card */}
-      <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
+      <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden divide-y divide-divider">
         <div className="px-[18px] py-3.5 flex items-center justify-between gap-6">
           <div className="min-w-0 space-y-0.5">
-            <div className="text-[13.5px] font-medium text-primary">
+            <div className="text-[13px] font-medium text-primary">
               Режим 18+
             </div>
             <p className="text-[12.5px] text-secondary leading-[1.45]">
@@ -2814,6 +2815,7 @@ function PromptsTabbedView({
           <button
             type="button"
             onClick={() => setShowMatureText((v) => !v)}
+            aria-expanded={showMatureText}
             className="w-full px-[18px] py-2.5 flex items-center justify-between gap-2 text-[12px] text-secondary hover:text-primary transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5">
@@ -2822,7 +2824,7 @@ function PromptsTabbedView({
                   "w-3.5 h-3.5 transition-transform duration-150",
                   showMatureText ? "rotate-90 text-accent" : "",
                 ].join(" ")}
-                strokeWidth={1.7}
+                strokeWidth={1.6}
               />
               <span>
                 {showMatureText
@@ -2846,6 +2848,7 @@ function PromptsTabbedView({
               >
                 <div className="px-[18px] pb-4">
                   <TextArea
+                    aria-label="Инструкция для режима 18+"
                     rows={4}
                     value={settings.prompts.maturePrompt}
                     placeholder="Вставьте инструкцию для режима 18+…"
@@ -3023,7 +3026,7 @@ export function SettingsSectionView({
           return (
             <div
               key={groupTitle}
-              className="rounded-[12px] bg-card border border-hairline overflow-hidden"
+              className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden"
             >
               <button
                 type="button"
@@ -3042,9 +3045,9 @@ export function SettingsSectionView({
                       "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
                       isOpen ? "rotate-90 text-accent" : "",
                     ].join(" ")}
-                    strokeWidth={1.7}
+                    strokeWidth={1.6}
                   />
-                  <span className="text-[13.5px] font-medium text-primary truncate">
+                  <span className="text-[13px] font-medium text-primary truncate">
                     {groupTitle}
                   </span>
                   <span className="hidden sm:inline text-[12px] text-secondary truncate">
@@ -3053,7 +3056,7 @@ export function SettingsSectionView({
                 </div>
                 <span
                   className={[
-                    "px-2 py-0.5 rounded-[5px] text-[11px] font-medium shrink-0",
+                    "px-2 py-0.5 rounded-[var(--radius-xs)] text-[11px] font-medium shrink-0",
                     enabledCount > 0
                       ? "bg-accent-surface border border-accent/30 text-accent"
                       : "bg-hover text-secondary",
@@ -3096,10 +3099,12 @@ export function SettingsSectionView({
       })}
 
       {sectionId === "generation" && unsupportedItems.length > 0 && (
-        <section className="rounded-[12px] bg-card border border-hairline overflow-hidden">
+        <section className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden">
           <button
             type="button"
+            data-press="card"
             onClick={() => setShowUnsupported((v) => !v)}
+            aria-expanded={showUnsupported}
             className="w-full px-[18px] py-3 flex items-center gap-2 text-left text-[12.5px] font-medium text-secondary hover:text-primary hover:bg-hover transition-colors duration-150 cursor-pointer"
           >
             {showUnsupported ? (

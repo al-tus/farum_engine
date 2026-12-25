@@ -39,6 +39,7 @@ import type { Character } from "../../types";
 import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileHeader } from "./MobileHeader";
 import { readAvatarFile } from "../../lib/avatarUpload";
+import { PlusIcon } from "../ui";
 
 interface MobileCharacterLibraryProps {
   isOpen: boolean;
@@ -109,7 +110,7 @@ function MobileCharacterRowCard({
     : "";
 
   return (
-    <div className="w-full min-w-0 rounded-[20px] bg-surface border border-hairline p-3.5 flex flex-col gap-2.5">
+    <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface border border-hairline p-3.5 flex flex-col gap-2.5">
       <div className="flex items-start gap-3 min-w-0">
         <button
           type="button"
@@ -121,10 +122,10 @@ function MobileCharacterRowCard({
               src={avatarUrl}
               alt={character.name}
               draggable={false}
-              className="w-[52px] h-[52px] shrink-0 rounded-[16px] object-cover border border-hairline bg-accent-subtle select-none"
+              className="w-[52px] h-[52px] shrink-0 rounded-[var(--radius-touch)] object-cover border border-hairline bg-accent-subtle select-none"
             />
           ) : (
-            <span className="w-[52px] h-[52px] shrink-0 rounded-[16px] bg-accent-subtle border border-hairline text-accent text-[17px] font-semibold flex items-center justify-center">
+            <span className="w-[52px] h-[52px] shrink-0 rounded-[var(--radius-touch)] bg-accent-subtle border border-hairline text-accent text-[17px] font-semibold flex items-center justify-center">
               {getInitials(character.name)}
             </span>
           )}
@@ -153,7 +154,7 @@ function MobileCharacterRowCard({
         <button
           type="button"
           onClick={onStartChat}
-          className="text-left text-[14px] leading-[20px] text-secondary line-clamp-2 cursor-pointer"
+          className="text-left text-[14px] leading-[20px] text-secondary line-clamp-2 touch-hit cursor-pointer"
         >
           {desc}
         </button>
@@ -164,7 +165,7 @@ function MobileCharacterRowCard({
           {character.tags.map((tag) => (
             <span
               key={tag}
-              className="px-2.5 py-0.5 rounded-[8px] bg-accent-subtle text-accent text-[12px] leading-[16px]"
+              className="px-2.5 py-0.5 rounded-[var(--radius-md)] bg-accent-subtle text-accent text-[12px] leading-[16px]"
             >
               {tag}
             </span>
@@ -188,10 +189,10 @@ function MenuCharacterPreview({ character }: MenuCharacterPreviewProps) {
           src={avatarUrl}
           alt={character.name}
           draggable={false}
-          className="w-10 h-10 rounded-[12px] object-cover shrink-0 bg-accent-subtle"
+          className="w-10 h-10 rounded-[var(--radius-touch)] object-cover shrink-0 bg-accent-subtle"
         />
       ) : (
-        <span className="w-10 h-10 rounded-[12px] bg-accent-subtle text-accent text-[14px] font-semibold flex items-center justify-center shrink-0">
+        <span className="w-10 h-10 rounded-[var(--radius-touch)] bg-accent-subtle text-accent text-[14px] font-semibold flex items-center justify-center shrink-0">
           {getInitials(character.name)}
         </span>
       )}
@@ -565,7 +566,7 @@ export function MobileCharacterLibrary({
                       <div
                         role={statusMsg.type === "error" ? "alert" : "status"}
                         className={[
-                          "px-4 py-2.5 rounded-[14px] border text-[13.5px] text-center shrink-0",
+                          "px-4 py-2.5 rounded-[var(--radius-touch)] border text-[13px] text-center shrink-0",
                           statusMsg.type === "error"
                             ? "border-danger/35 bg-danger-subtle text-danger"
                             : "border-success/35 bg-success-subtle text-success",
@@ -581,7 +582,7 @@ export function MobileCharacterLibrary({
                         <button
                           type="button"
                           onClick={() => avatarInputRef.current?.click()}
-                          className="w-full h-full min-h-[110px] rounded-[20px] border border-dashed border-hairline bg-surface active:bg-hover text-secondary overflow-hidden flex flex-col items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full h-full min-h-[110px] rounded-[var(--radius-card)] border border-dashed border-hairline bg-surface active:bg-hover text-secondary overflow-hidden flex flex-col items-center justify-center gap-1.5 cursor-pointer"
                         >
                           {displayedAvatarUrl ? (
                             <img
@@ -593,7 +594,7 @@ export function MobileCharacterLibrary({
                             <>
                               <ImagePlusIcon
                                 className="w-6 h-6 text-accent"
-                                strokeWidth={1.7}
+                                strokeWidth={1.8}
                               />
                               <span className="text-[12px] font-medium text-secondary">
                                 Фото
@@ -631,6 +632,7 @@ export function MobileCharacterLibrary({
 
                       <div className="flex-1 min-w-0 flex flex-col gap-2.5">
                         <input
+                          aria-label="Имя персонажа"
                           type="text"
                           placeholder="Имя персонажа *"
                           value={editingDraft.name}
@@ -640,9 +642,10 @@ export function MobileCharacterLibrary({
                               name: e.target.value,
                             })
                           }
-                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
+                          className="w-full h-[50px] px-3.5 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
                         />
                         <input
+                          aria-label="Роль или подзаголовок"
                           type="text"
                           placeholder="Роль / подзаголовок"
                           value={editingDraft.tagline}
@@ -652,7 +655,7 @@ export function MobileCharacterLibrary({
                               tagline: e.target.value,
                             })
                           }
-                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-hairline bg-elevated text-[15px] text-primary placeholder:text-secondary focus:border-accent"
+                          className="w-full h-[50px] px-3.5 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[15px] text-primary placeholder:text-secondary focus:border-accent"
                         />
                       </div>
                     </div>
@@ -664,6 +667,7 @@ export function MobileCharacterLibrary({
                       </span>
                       <div className="flex gap-2">
                         <input
+                          aria-label="Новый тег"
                           type="text"
                           placeholder="Добавить тег…"
                           value={tagDraft}
@@ -674,15 +678,15 @@ export function MobileCharacterLibrary({
                               handleAddTag();
                             }
                           }}
-                          className="flex-1 min-w-0 h-11 px-3.5 rounded-[14px] border border-hairline bg-elevated text-[14px] text-primary placeholder:text-secondary focus:border-accent"
+                          className="flex-1 min-w-0 h-11 px-3.5 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[14px] text-primary placeholder:text-secondary focus:border-accent"
                         />
                         <button
                           type="button"
                           aria-label="Добавить тег"
                           onClick={handleAddTag}
-                          className="w-11 h-11 shrink-0 rounded-[14px] border border-hairline bg-surface active:bg-hover text-accent text-[20px] flex items-center justify-center cursor-pointer"
+                          className="w-11 h-11 shrink-0 rounded-[var(--radius-touch)] border border-hairline bg-surface active:bg-hover text-accent flex items-center justify-center cursor-pointer"
                         >
-                          +
+                          <PlusIcon className="w-5 h-5" strokeWidth={1.8} />
                         </button>
                       </div>
                       {editingDraft.tags.length > 0 && (
@@ -692,7 +696,7 @@ export function MobileCharacterLibrary({
                               key={tag}
                               type="button"
                               onClick={() => handleRemoveTag(tag)}
-                              className="touch-hit h-[30px] px-2.5 rounded-[15px] border border-accent/40 bg-accent-surface text-accent text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+                              className="touch-hit h-[30px] px-2.5 rounded-full border border-accent/40 bg-accent-surface text-accent text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <span>{tag}</span>
                               <span className="opacity-70">×</span>
@@ -717,7 +721,7 @@ export function MobileCharacterLibrary({
                             description: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                        className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </label>
 
@@ -736,7 +740,7 @@ export function MobileCharacterLibrary({
                             personality: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                        className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </label>
 
@@ -755,12 +759,12 @@ export function MobileCharacterLibrary({
                             firstMessage: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                        className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </label>
 
                     {/* Advanced accordion */}
-                    <section className="rounded-[20px] bg-surface flex flex-col overflow-hidden shrink-0">
+                    <section className="rounded-[var(--radius-card)] bg-surface flex flex-col overflow-hidden shrink-0">
                       <button
                         type="button"
                         aria-expanded={showAdvanced}
@@ -796,7 +800,7 @@ export function MobileCharacterLibrary({
                                   scenario: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                              className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                             />
                           </label>
 
@@ -814,7 +818,7 @@ export function MobileCharacterLibrary({
                                   systemPrompt: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                              className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                             />
                           </label>
 
@@ -832,7 +836,7 @@ export function MobileCharacterLibrary({
                                   exampleDialogue: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                              className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                             />
                           </label>
 
@@ -850,7 +854,7 @@ export function MobileCharacterLibrary({
                                   postHistoryInstructions: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                              className="w-full px-3 py-2.5 rounded-[var(--radius-touch)] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                             />
                           </label>
                         </div>
@@ -864,7 +868,7 @@ export function MobileCharacterLibrary({
                       disabled={!canSaveEditor}
                       onClick={() => void handleSaveEditor()}
                       className={[
-                        "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
+                        "w-full h-[52px] rounded-full text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
                         canSaveEditor
                           ? "bg-accent active:opacity-90 text-on-accent"
                           : "bg-elevated text-secondary",
@@ -906,7 +910,7 @@ export function MobileCharacterLibrary({
                           onClick={() => importInputRef.current?.click()}
                           className="h-12 px-3 text-accent text-[15px] font-medium inline-flex items-center gap-1.5 active:opacity-75 cursor-pointer shrink-0 disabled:opacity-50"
                         >
-                          <ImportIcon className="w-[17px] h-[17px]" strokeWidth={1.9} />
+                          <ImportIcon className="w-[17px] h-[17px]" strokeWidth={1.8} />
                           <span>Импорт</span>
                         </button>
                         <input
@@ -925,7 +929,7 @@ export function MobileCharacterLibrary({
                       <div
                         role={statusMsg.type === "error" ? "alert" : "status"}
                         className={[
-                          "px-4 py-2.5 rounded-[14px] border text-[13.5px] text-center shrink-0",
+                          "px-4 py-2.5 rounded-[var(--radius-touch)] border text-[13px] text-center shrink-0",
                           statusMsg.type === "error"
                             ? "border-danger/35 bg-danger-subtle text-danger"
                             : "border-success/35 bg-success-subtle text-success",
@@ -936,10 +940,10 @@ export function MobileCharacterLibrary({
                     )}
 
                     {/* Search pill */}
-                    <div className="shrink-0 h-12 px-3.5 rounded-[24px] border border-hairline bg-elevated focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center gap-2.5">
+                    <div className="shrink-0 h-12 px-3.5 rounded-full border border-hairline bg-elevated focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center gap-2.5">
                       <SearchIcon
                         className="w-[18px] h-[18px] text-secondary shrink-0"
-                        strokeWidth={1.9}
+                        strokeWidth={1.8}
                       />
                       <input
                         type="text"
@@ -968,7 +972,7 @@ export function MobileCharacterLibrary({
                           type="button"
                           onClick={() => setSelectedTag(null)}
                           className={[
-                            "shrink-0 h-11 px-3.5 rounded-[22px] border text-[13px] cursor-pointer",
+                            "shrink-0 h-11 px-3.5 rounded-full border text-[13px] cursor-pointer",
                             selectedTag === null
                               ? "border-accent/40 bg-accent-surface text-accent font-medium"
                               : "border-hairline bg-surface text-secondary",
@@ -986,7 +990,7 @@ export function MobileCharacterLibrary({
                                 setSelectedTag(active ? null : tag)
                               }
                               className={[
-                                "shrink-0 h-11 px-3.5 rounded-[22px] border text-[13px] cursor-pointer",
+                                "shrink-0 h-11 px-3.5 rounded-full border text-[13px] cursor-pointer",
                                 active
                                   ? "border-accent/40 bg-accent-surface text-accent font-medium"
                                   : "border-hairline bg-surface text-secondary",
@@ -1028,7 +1032,7 @@ export function MobileCharacterLibrary({
                     <button
                       type="button"
                       onClick={() => openEditor(emptyCharacterDraft())}
-                      className="w-full h-[52px] rounded-[26px] bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
+                      className="w-full h-[52px] rounded-full bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
                     >
                       + Создать персонажа
                     </button>
@@ -1053,7 +1057,7 @@ export function MobileCharacterLibrary({
             <button
               type="button"
               onClick={() => void handleStartChat(menuCharacter.id)}
-              className="h-[52px] px-2.5 rounded-[12px] text-primary text-[16px] flex items-center gap-3.5 active:bg-hover cursor-pointer"
+              className="h-[52px] px-2.5 rounded-[var(--radius-touch)] text-primary text-[16px] flex items-center gap-3.5 active:bg-hover cursor-pointer"
             >
               <NewChatIcon
                 className="w-5 h-5 text-accent"
@@ -1065,7 +1069,7 @@ export function MobileCharacterLibrary({
             <button
               type="button"
               onClick={() => openEditor(menuCharacter)}
-              className="h-[52px] px-2.5 rounded-[12px] text-primary text-[16px] flex items-center gap-3.5 active:bg-hover cursor-pointer"
+              className="h-[52px] px-2.5 rounded-[var(--radius-touch)] text-primary text-[16px] flex items-center gap-3.5 active:bg-hover cursor-pointer"
             >
               <EditIcon className="w-5 h-5" strokeWidth={1.8} />
               <span>Редактировать</span>
@@ -1074,7 +1078,7 @@ export function MobileCharacterLibrary({
             <button
               type="button"
               onClick={() => handleExportCard(menuCharacter)}
-              className="h-[52px] px-2.5 rounded-[12px] text-primary text-[16px] flex items-center gap-3.5 active:bg-hover cursor-pointer"
+              className="h-[52px] px-2.5 rounded-[var(--radius-touch)] text-primary text-[16px] flex items-center gap-3.5 active:bg-hover cursor-pointer"
             >
               <ExportIcon className="w-5 h-5" strokeWidth={1.8} />
               <span>Экспорт карточки (.json)</span>
@@ -1089,7 +1093,7 @@ export function MobileCharacterLibrary({
                 setMenuCharacter(null);
                 setConfirmDeleteChar(target);
               }}
-              className="h-[52px] px-2.5 rounded-[12px] text-danger text-[16px] flex items-center gap-3.5 active:bg-hover cursor-pointer"
+              className="h-[52px] px-2.5 rounded-[var(--radius-touch)] text-danger text-[16px] flex items-center gap-3.5 active:bg-hover cursor-pointer"
             >
               <DeleteIcon className="w-5 h-5" strokeWidth={1.8} />
               <span>Удалить персонажа</span>
@@ -1116,7 +1120,7 @@ export function MobileCharacterLibrary({
             <button
               type="button"
               onClick={() => void handleDeleteConfirm(confirmDeleteChar)}
-              className="h-[52px] rounded-[26px] bg-danger active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
+              className="h-[52px] rounded-full bg-danger active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
             >
               Удалить персонажа
             </button>

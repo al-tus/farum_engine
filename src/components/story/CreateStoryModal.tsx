@@ -215,7 +215,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                     onClick={() => setIsFileImportOpen(true)}
                     className="h-12 px-3 text-accent text-[15px] font-medium inline-flex items-center gap-1.5 active:opacity-75 cursor-pointer shrink-0"
                   >
-                    <ImportIcon className="w-[17px] h-[17px]" strokeWidth={1.9} />
+                    <ImportIcon className="w-[17px] h-[17px]" strokeWidth={1.8} />
                     <span>Из файла</span>
                   </button>
                 }
@@ -225,10 +225,11 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 {/* Build via AI card */}
                 <button
                   type="button"
+                  data-press="card"
                   onClick={() => setIsAiImportOpen(true)}
-                  className="w-full min-w-0 p-4 rounded-[20px] border border-accent/40 bg-accent-surface active:opacity-90 text-left flex items-center gap-3 cursor-pointer shrink-0"
+                  className="w-full min-w-0 p-4 rounded-[var(--radius-card)] border border-accent/40 bg-accent-surface active:opacity-90 text-left flex items-center gap-3 cursor-pointer shrink-0"
                 >
-                  <span className="w-11 h-11 rounded-[14px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+                  <span className="w-11 h-11 rounded-[var(--radius-touch)] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
                     <AiImportIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -241,12 +242,12 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                   </span>
                   <ChevronRightIcon
                     className="w-[18px] h-[18px] text-accent shrink-0"
-                    strokeWidth={2}
+                    strokeWidth={1.8}
                   />
                 </button>
 
                 {pendingAiImportPlan && (
-                  <div className="px-4 py-3 rounded-[16px] border border-success/35 bg-success-subtle flex items-center justify-between gap-2 text-[13px] text-success shrink-0">
+                  <div className="px-4 py-3 rounded-[var(--radius-card)] border border-success/35 bg-success-subtle flex items-center justify-between gap-2 text-[13px] text-success shrink-0">
                     <span className="min-w-0">
                       К импорту после создания:{" "}
                       {[
@@ -266,7 +267,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                       onClick={() => setPendingAiImportPlan(null)}
                       className="w-7 h-7 rounded-full flex items-center justify-center text-success active:bg-hover cursor-pointer shrink-0"
                     >
-                      <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
+                      <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
                     </button>
                   </div>
                 )}
@@ -285,7 +286,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                         setTitle(e.target.value);
                         setErrorMsg(null);
                       }}
-                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
+                      className="w-full h-[52px] px-4 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
                     />
                   </label>
 
@@ -297,7 +298,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                       type="text"
                       value={firstChapterTitle}
                       onChange={(e) => setFirstChapterTitle(e.target.value)}
-                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary focus:border-accent"
+                      className="w-full h-[52px] px-4 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[16px] text-primary focus:border-accent"
                     />
                   </label>
 
@@ -315,47 +316,28 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                           synopsis: e.target.value,
                         })
                       }
-                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                      className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                     />
                   </label>
                 </section>
 
                 {/* Narrative Person & Tense */}
-                <section className="rounded-[20px] bg-surface px-4 py-3.5 flex flex-col gap-3.5 shrink-0">
+                <section className="rounded-[var(--radius-card)] bg-surface px-4 py-3.5 flex flex-col gap-3.5 shrink-0">
                   <div className="flex flex-col gap-2">
                     <span className="text-[14px] font-medium text-secondary">
                       Лицо повествования
                     </span>
-                    <div className="p-1 rounded-[12px] bg-input flex gap-1">
-                      {(
-                        [
-                          { id: "third", label: "3-е лицо" },
-                          { id: "first", label: "1-е лицо" },
-                        ] as const
-                      ).map((opt) => {
-                        const active = storyConfig.defaultPerson === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() =>
-                              setStoryConfig({
-                                ...storyConfig,
-                                defaultPerson: opt.id,
-                              })
-                            }
-                            className={[
-                              "flex-1 h-10 rounded-[9px] text-[14px] cursor-pointer transition-colors",
-                              active
-                                ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                                : "bg-transparent text-secondary",
-                            ].join(" ")}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <SegmentedControl<NarrativePerson>
+                      size="touch"
+                      ariaLabel="Лицо повествования"
+                      value={storyConfig.defaultPerson}
+                      options={[
+                        { value: "third", label: "3-е лицо" },
+                        { value: "first", label: "1-е лицо" },
+                      ]}
+                      onChange={(defaultPerson) =>
+                          setStoryConfig({ ...storyConfig, defaultPerson })}
+                    />
                   </div>
 
                   <div className="h-[1px] bg-divider" />
@@ -364,36 +346,17 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                     <span className="text-[14px] font-medium text-secondary">
                       Время повествования
                     </span>
-                    <div className="p-1 rounded-[12px] bg-input flex gap-1">
-                      {(
-                        [
-                          { id: "past", label: "Прошедшее" },
-                          { id: "present", label: "Настоящее" },
-                        ] as const
-                      ).map((opt) => {
-                        const active = storyConfig.defaultTense === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() =>
-                              setStoryConfig({
-                                ...storyConfig,
-                                defaultTense: opt.id,
-                              })
-                            }
-                            className={[
-                              "flex-1 h-10 rounded-[9px] text-[14px] cursor-pointer transition-colors",
-                              active
-                                ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                                : "bg-transparent text-secondary",
-                            ].join(" ")}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <SegmentedControl<NarrativeTense>
+                      size="touch"
+                      ariaLabel="Время повествования"
+                      value={storyConfig.defaultTense}
+                      options={[
+                        { value: "past", label: "Прошедшее" },
+                        { value: "present", label: "Настоящее" },
+                      ]}
+                      onChange={(defaultTense) =>
+                          setStoryConfig({ ...storyConfig, defaultTense })}
+                    />
                   </div>
                 </section>
 
@@ -407,7 +370,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                       Можно изменить позже
                     </span>
                   </div>
-                  <div className="rounded-[20px] bg-surface p-4 flex flex-col gap-3.5">
+                  <div className="rounded-[var(--radius-card)] bg-surface p-4 flex flex-col gap-3.5">
                     <label className="flex flex-col gap-1.5">
                       <span className="text-[14px] font-medium text-primary/90">
                         Голос и правила стиля
@@ -422,7 +385,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                             stylePassport: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                        className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </label>
 
@@ -440,14 +403,14 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                             styleSample: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                        className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </label>
                   </div>
                 </section>
 
                 {/* Opening passage accordion */}
-                <section className="rounded-[20px] bg-surface flex flex-col overflow-hidden shrink-0">
+                <section className="rounded-[var(--radius-card)] bg-surface flex flex-col overflow-hidden shrink-0">
                   <button
                     type="button"
                     aria-expanded={showOpeningPassage}
@@ -470,11 +433,12 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                   {showOpeningPassage && (
                     <div className="px-4 pb-4 pt-2 border-t border-hairline">
                       <textarea
+                        aria-label="Первый абзац главы"
                         rows={4}
                         placeholder="Начните первую главу вручную или оставьте пустым…"
                         value={openingPassage}
                         onChange={(e) => setOpeningPassage(e.target.value)}
-                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                        className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </div>
                   )}
@@ -483,7 +447,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 {errorMsg && (
                   <p
                     role="alert"
-                    className="rounded-[12px] border border-danger/35 bg-danger-subtle px-3.5 py-2.5 text-[13px] text-danger"
+                    className="rounded-[var(--radius-lg)] border border-danger/35 bg-danger-subtle px-3.5 py-2.5 text-[13px] text-danger"
                   >
                     {errorMsg}
                   </p>
@@ -496,7 +460,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                   disabled={!canCreate}
                   onClick={() => void handleSubmit()}
                   className={[
-                    "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
+                    "w-full h-[52px] rounded-full text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
                     canCreate
                       ? "bg-accent active:opacity-90 text-on-accent"
                       : "bg-elevated text-secondary",
@@ -589,7 +553,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                   ]}
                   onChange={setDesktopTab}
                 />
-                <span className="text-[11.5px] text-story-ink-muted truncate">
+                <span className="text-[12px] text-story-ink-muted truncate">
                   Стиль можно изменить позже в инспекторе
                 </span>
               </div>
@@ -598,7 +562,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 <>
                   <div className="grid grid-cols-[1.35fr_1fr] gap-3">
                     <label className="flex flex-col gap-1.5">
-                      <span className="text-[11.5px] text-story-ink-muted">
+                      <span className="text-[12px] text-story-ink-muted">
                         Название Истории <span className="text-accent">*</span>
                       </span>
                       <TextInput
@@ -615,7 +579,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                     </label>
 
                     <label className="flex flex-col gap-1.5">
-                      <span className="text-[11.5px] text-story-ink-muted">
+                      <span className="text-[12px] text-story-ink-muted">
                         Первая глава
                       </span>
                       <TextInput
@@ -628,7 +592,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
 
                   <label className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11.5px] text-story-ink-muted">
+                      <span className="text-[12px] text-story-ink-muted">
                         Завязка и синопсис мира
                       </span>
                       {synopsisTokens > 0 && (
@@ -652,7 +616,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                   </label>
 
                   {/* POV & Tense Card */}
-                  <div className="rounded-[12px] bg-story-rail border border-story-border px-4 py-3.5 grid grid-cols-2 gap-4">
+                  <div className="rounded-[var(--radius-lg)] bg-story-rail border border-story-border px-4 py-3.5 grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <span className="text-[12px] text-story-ink-muted">
                         Лицо повествования
@@ -689,9 +653,10 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                   </div>
 
                   {/* Collapsible optional starter fragment */}
-                  <div className="rounded-[12px] bg-story-rail border border-story-border overflow-hidden shrink-0">
+                  <div className="rounded-[var(--radius-lg)] bg-story-rail border border-story-border overflow-hidden shrink-0">
                     <button
                       type="button"
+                      data-press="card"
                       aria-expanded={showOpeningPassage}
                       onClick={() => setShowOpeningPassage((v) => !v)}
                       className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-story-surface-hover transition-colors cursor-pointer"
@@ -704,12 +669,12 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                         >
                           <ChevronRightIcon
                             className="w-[13px] h-[13px]"
-                            strokeWidth={1.7}
+                            strokeWidth={1.6}
                           />
                         </motion.span>
                         <span>Стартовый фрагмент главы</span>
                       </div>
-                      <span className="text-[11.5px] text-story-ink-muted">
+                      <span className="text-[12px] text-story-ink-muted">
                         {openingPassage.trim() ? "заполнен" : "опционально"}
                       </span>
                     </button>
@@ -725,6 +690,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                         >
                           <div className="px-4 pb-3.5 pt-2.5 border-t border-story-border">
                             <TextArea
+                              aria-label="Первый абзац главы"
                               rows={4}
                               value={openingPassage}
                               onChange={(e) => setOpeningPassage(e.target.value)}
@@ -741,7 +707,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 <div className="flex flex-col gap-4">
                   <label className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11.5px] text-story-ink-muted">
+                      <span className="text-[12px] text-story-ink-muted">
                         Голос и правила стиля (темп, интонация, жанр, запрет штампов)
                       </span>
                       {stylePassportTokens > 0 && (
@@ -766,7 +732,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
 
                   <label className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11.5px] text-story-ink-muted">
+                      <span className="text-[12px] text-story-ink-muted">
                         Образец слога — 1–2 абзаца текста-эталона (опционально)
                       </span>
                       {styleSampleTokens > 0 && (
@@ -792,7 +758,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
               )}
 
               {pendingAiImportPlan && (
-                <div className="rounded-[8px] border border-accent/35 bg-accent-surface px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
+                <div className="rounded-[var(--radius-md)] border border-accent/35 bg-accent-surface px-3 py-2 flex items-center justify-between gap-2 text-[12px]">
                   <span className="text-story-ink min-w-0 break-words">
                     К импорту в Кодекс после создания:{" "}
                     <span className="font-mono text-accent">
@@ -817,9 +783,9 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                       setPendingPovName(null);
                     }}
                     aria-label="Очистить отложенный импорт"
-                    className="w-5 h-5 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover cursor-pointer shrink-0"
+                    className="w-7 h-7 rounded-[var(--radius-xs)] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover cursor-pointer shrink-0"
                   >
-                    <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
+                    <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                   </button>
                 </div>
               )}

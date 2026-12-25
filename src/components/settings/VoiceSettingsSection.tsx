@@ -355,10 +355,11 @@ export function VoiceSettingsSection({
             <h3 className="text-[13px] font-medium text-primary">
               Проверка и кеш
             </h3>
-            <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
+            <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden divide-y divide-divider">
               <div className="px-[18px] py-3.5 space-y-2">
                 <div className="flex items-center gap-2.5">
                   <TextInput
+                    aria-label="Тестовая фраза"
                     value={sampleText}
                     onChange={(e) => setSampleText(e.target.value)}
                     placeholder="Введите тестовую фразу…"
@@ -398,7 +399,7 @@ export function VoiceSettingsSection({
                 <div className="flex items-center gap-2 text-[12px] text-secondary min-w-0">
                   <VoiceIcon
                     className="w-3.5 h-3.5 text-accent shrink-0"
-                    strokeWidth={1.7}
+                    strokeWidth={1.6}
                   />
                   <span className="truncate">
                     Кеш HTTP-озвучки:{" "}
@@ -415,7 +416,7 @@ export function VoiceSettingsSection({
                     clearingCache || !cacheStats || cacheStats.fileCount === 0
                   }
                   onClick={() => void handleClearCache()}
-                  className="inline-flex items-center gap-1.5 text-[12px] text-danger hover:text-danger/80 disabled:opacity-40 disabled:cursor-default transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 text-[12px] text-danger hover:text-danger/80 disabled:opacity-40 disabled:cursor-default transition-colors hit-area cursor-pointer shrink-0"
                 >
                   <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                   <span>Очистить кеш</span>
@@ -427,7 +428,7 @@ export function VoiceSettingsSection({
       ) : (
         <>
           {/* Card 1: Движок озвучки и голос */}
-          <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
+          <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden divide-y divide-divider">
             <SettingRow
               title="Движок озвучки"
               description="Системный синтезатор или локальный/внешний OpenAI-совместимый сервер."
@@ -450,7 +451,7 @@ export function VoiceSettingsSection({
 
             {tts.provider === "system" ? (
               <div className="px-[18px] py-3.5 space-y-2.5">
-                <span className="block text-[11.5px] text-secondary">
+                <span className="block text-[12px] text-secondary">
                   Системный голос
                 </span>
                 <div className="flex items-center gap-2">
@@ -496,7 +497,7 @@ export function VoiceSettingsSection({
                     />
                   </button>
                 </div>
-                <p className="text-[11.5px] text-secondary">
+                <p className="text-[12px] text-secondary">
                   Используются установленные системные голоса Windows. Работает
                   офлайн без API-ключа.
                 </p>
@@ -505,7 +506,7 @@ export function VoiceSettingsSection({
               <div className="px-[18px] py-3.5 space-y-3.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="space-y-1.5 min-w-0">
-                    <span className="block text-[11.5px] text-secondary">
+                    <span className="block text-[12px] text-secondary">
                       Endpoint URL
                     </span>
                     <TextInput
@@ -522,7 +523,7 @@ export function VoiceSettingsSection({
                   </label>
 
                   <div className="space-y-1.5 min-w-0">
-                    <span className="block text-[11.5px] text-secondary">
+                    <span className="block text-[12px] text-secondary">
                       Голос по умолчанию
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -555,6 +556,7 @@ export function VoiceSettingsSection({
                         </Select>
                       ) : (
                         <TextInput
+                          aria-label="Голос"
                           value={tts.voice}
                           placeholder="xenia, alloy, nova…"
                           className="flex-1 font-mono text-[12px]"
@@ -589,7 +591,7 @@ export function VoiceSettingsSection({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="space-y-1.5 min-w-0">
-                    <span className="block text-[11.5px] text-secondary">
+                    <span className="block text-[12px] text-secondary">
                       Модель TTS
                     </span>
                     <TextInput
@@ -606,7 +608,7 @@ export function VoiceSettingsSection({
                   </label>
 
                   <label className="space-y-1.5 min-w-0">
-                    <span className="block text-[11.5px] text-secondary">
+                    <span className="block text-[12px] text-secondary">
                       API Key (опционально)
                     </span>
                     <SecretInput
@@ -622,7 +624,7 @@ export function VoiceSettingsSection({
                   </label>
 
                   <div className="space-y-1.5 min-w-0">
-                    <span className="block text-[11.5px] text-secondary">
+                    <span className="block text-[12px] text-secondary">
                       Формат аудио
                     </span>
                     <SegmentedControl<TtsAudioFormat>
@@ -652,7 +654,7 @@ export function VoiceSettingsSection({
               <h3 className="text-[13px] font-medium text-primary">
                 Локальный TTS-сервер
               </h3>
-              <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
+              <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden divide-y divide-divider">
                 <SettingRow
                   title="Автозапуск локального сервера"
                   description="Запускает Silero / Kokoro / Piper в фоне при открытии Fatum."
@@ -671,11 +673,12 @@ export function VoiceSettingsSection({
                 </SettingRow>
 
                 <div className="px-[18px] py-3.5 space-y-1.5">
-                  <span className="block text-[11.5px] text-secondary">
+                  <span className="block text-[12px] text-secondary">
                     Скрипт запуска (start.bat или папка сервера)
                   </span>
                   <div className="flex items-center gap-2">
                     <TextInput
+                      aria-label="Скрипт запуска сервера"
                       value={tts.localServerCommand}
                       placeholder="C:\projects\silero-tts-server\start.bat"
                       className="flex-1 font-mono text-[12px]"
@@ -704,7 +707,7 @@ export function VoiceSettingsSection({
                   </div>
 
                   {serverError && (
-                    <div className="mt-2 rounded-[8px] bg-danger-subtle border border-danger/35 px-3 py-2 flex items-start gap-2 text-[11.5px] text-primary">
+                    <div className="mt-2 rounded-[var(--radius-md)] bg-danger-subtle border border-danger/35 px-3 py-2 flex items-start gap-2 text-[12px] text-primary">
                       <AlertCircleIcon
                         className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5"
                         strokeWidth={1.6}
@@ -737,7 +740,7 @@ export function VoiceSettingsSection({
                       type="button"
                       disabled={serverActionBusy}
                       onClick={() => void handleStopLocalServer()}
-                      className="h-7 px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                      className="h-7 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                     >
                       {serverActionBusy ? (
                         <LoaderIcon className="w-3 h-3 animate-spin" />
@@ -755,14 +758,14 @@ export function VoiceSettingsSection({
                         Boolean(serverStatus?.reachable)
                       }
                       onClick={() => void handleStartLocalServer()}
-                      className="h-7 px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-default"
+                      className="h-7 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-default"
                     >
                       {serverActionBusy ? (
                         <LoaderIcon className="w-3 h-3 animate-spin text-accent" />
                       ) : (
                         <PowerIcon
                           className="w-3 h-3 text-accent"
-                          strokeWidth={1.7}
+                          strokeWidth={1.6}
                         />
                       )}
                       <span>

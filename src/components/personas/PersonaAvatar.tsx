@@ -34,8 +34,8 @@ interface PersonaAvatarCircleProps {
 }
 
 const CIRCLE_SIZE: Record<"xs" | "sm" | "md", string> = {
-  xs: "w-6 h-6 text-[10.5px]",
-  sm: "w-7 h-7 text-[11.5px]",
+  xs: "w-6 h-6 text-[11px]",
+  sm: "w-7 h-7 text-[12px]",
   md: "w-8 h-8 text-[12px]",
 };
 
@@ -72,7 +72,7 @@ export function PersonaAvatarCircle({
     >
       {showImage ? (
         <img
-          src={src!}
+          src={src ?? undefined}
           alt={name}
           onError={() => setImgFailed(true)}
           className="w-full h-full object-cover object-[50%_22%]"
@@ -119,7 +119,7 @@ export function PersonaPortraitCardVisual({
     return (
       <div className="relative w-full h-full overflow-hidden bg-recessed">
         <img
-          src={src!}
+          src={src ?? undefined}
           alt={displayName}
           onError={() => setImgFailed(true)}
           className="w-full h-full object-cover object-[50%_22%] select-none"
@@ -169,7 +169,7 @@ export function PersonaPortraitCardVisual({
             hideLabelOnGroupHover
               ? "transition-opacity duration-150 can-hover:group-hover:opacity-0 group-focus-visible:opacity-0"
               : "",
-            compactLabel ? "text-[11.5px]" : "text-[13.5px]",
+            compactLabel ? "text-[12px]" : "text-[13px]",
           ].join(" ")}
         >
           {displayName}

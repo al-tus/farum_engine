@@ -11,6 +11,8 @@ import type { ApiProfile, ArchivistTriggerMode } from "../../types";
 import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileHeader } from "./MobileHeader";
 import { MobileSwitch } from "./MobileSwitch";
+import { formatRussianTurns } from "../../lib/codexLabels";
+import { MinusIcon, PlusIcon, SegmentedControl } from "../ui";
 
 interface MobileAssistantsScreenProps {
   onBack: () => void;
@@ -216,39 +218,24 @@ export function MobileAssistantsScreen({
       />
 
       {/* Segmented tabs */}
-      <div className="shrink-0 mx-4 mt-4 p-1 rounded-[16px] bg-elevated flex gap-1">
-        <button
-          type="button"
-          aria-pressed={tab === "archivist"}
-          onClick={() => setTab("archivist")}
-          className={[
-            "flex-1 h-11 rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
-            tab === "archivist"
-              ? "bg-[var(--seg-pill-bg)] text-primary"
-              : "bg-transparent text-secondary",
-          ].join(" ")}
-        >
-          Архивариус
-        </button>
-        <button
-          type="button"
-          aria-pressed={tab === "suggestions"}
-          onClick={() => setTab("suggestions")}
-          className={[
-            "flex-1 h-11 rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
-            tab === "suggestions"
-              ? "bg-[var(--seg-pill-bg)] text-primary"
-              : "bg-transparent text-secondary",
-          ].join(" ")}
-        >
-          Подсказки
-        </button>
+      <div className="shrink-0 mx-4 mt-4">
+        <SegmentedControl<typeof tab>
+          size="touch"
+          ariaLabel="Разделы"
+          value={tab}
+          options={[
+            { value: "archivist", label: "Архивариус" },
+            { value: "suggestions", label: "Подсказки" },
+          ]}
+          onChange={setTab}
+          semantics="tabs"
+        />
       </div>
 
       {tab === "archivist" ? (
         <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
           {/* Enable Archivist */}
-          <div className="w-full min-w-0 p-4 rounded-[20px] bg-surface flex items-center gap-3 shrink-0">
+          <div className="w-full min-w-0 p-4 rounded-[var(--radius-card)] bg-surface flex items-center gap-3 shrink-0">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               <span className="text-[16px] leading-[22px] font-semibold text-primary">
                 Фоновый Архивариус
@@ -272,10 +259,11 @@ export function MobileAssistantsScreen({
           {/* Archivist model accent card */}
           <button
             type="button"
+            data-press="card"
             onClick={() => openPicker("archivist")}
-            className="w-full min-w-0 p-4 rounded-[20px] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer shrink-0"
+            className="w-full min-w-0 p-4 rounded-[var(--radius-card)] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer shrink-0"
           >
-            <span className="w-11 h-11 rounded-[14px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+            <span className="w-11 h-11 rounded-[var(--radius-touch)] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
               <CodexIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
             </span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -312,7 +300,7 @@ export function MobileAssistantsScreen({
               Триггеры и патчи
             </h2>
 
-            <div className="w-full min-w-0 rounded-[20px] bg-surface p-4 flex flex-col gap-3">
+            <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface p-4 flex flex-col gap-3">
               <div className="flex flex-col gap-1">
                 <span className="text-[16px] font-medium text-primary">
                   Режим запуска
@@ -322,31 +310,21 @@ export function MobileAssistantsScreen({
                 </span>
               </div>
 
-              <div className="p-1 rounded-[12px] bg-input flex gap-1">
-                {triggerOptions.map((opt) => {
-                  const active = archivist.triggerMode === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() =>
-                        updateSettings((prev) => ({
-                          ...prev,
-                          archivist: { ...prev.archivist, triggerMode: opt.id },
-                        }))
-                      }
-                      className={[
-                        "flex-1 h-11 rounded-[9px] text-[13px] transition-colors cursor-pointer",
-                        active
-                          ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                          : "bg-transparent text-secondary",
-                      ].join(" ")}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedControl<(typeof triggerOptions)[number]["id"]>
+                size="touch"
+                ariaLabel="Режим запуска"
+                value={archivist.triggerMode}
+                options={triggerOptions.map((opt) => ({
+                  value: opt.id,
+                  label: opt.label,
+                }))}
+                onChange={(triggerMode) =>
+                  updateSettings((prev) => ({
+                    ...prev,
+                    archivist: { ...prev.archivist, triggerMode },
+                  }))
+                }
+              />
 
               {archivist.triggerMode === "every_n_turns" && (
                 <div className="flex items-center justify-between pt-1">
@@ -369,12 +347,12 @@ export function MobileAssistantsScreen({
                           },
                         }))
                       }
-                      className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-hover text-primary text-[18px] cursor-pointer"
+                      className="w-11 h-11 rounded-[var(--radius-touch)] border border-hairline bg-elevated active:bg-hover text-primary flex items-center justify-center cursor-pointer"
                     >
-                      −
+                      <MinusIcon className="w-4 h-4" strokeWidth={1.8} />
                     </button>
                     <span className="min-w-[70px] text-center text-[15px] font-medium text-accent tabular-nums">
-                      {archivist.everyNTurns} ходов
+                      {formatRussianTurns(archivist.everyNTurns)}
                     </span>
                     <button
                       type="button"
@@ -391,16 +369,16 @@ export function MobileAssistantsScreen({
                           },
                         }))
                       }
-                      className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-hover text-primary text-[18px] cursor-pointer"
+                      className="w-11 h-11 rounded-[var(--radius-touch)] border border-hairline bg-elevated active:bg-hover text-primary flex items-center justify-center cursor-pointer"
                     >
-                      +
+                      <PlusIcon className="w-4 h-4" strokeWidth={1.8} />
                     </button>
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="w-full min-w-0 rounded-[20px] bg-surface px-4 flex flex-col">
+            <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface px-4 flex flex-col">
               <div className="min-h-[72px] py-3 border-b border-hairline flex items-center gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <span className="text-[15px] font-medium text-primary">
@@ -458,10 +436,11 @@ export function MobileAssistantsScreen({
           {/* Suggestions model accent card */}
           <button
             type="button"
+            data-press="card"
             onClick={() => openPicker("suggestions")}
-            className="w-full min-w-0 p-4 rounded-[20px] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer shrink-0"
+            className="w-full min-w-0 p-4 rounded-[var(--radius-card)] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer shrink-0"
           >
-            <span className="w-11 h-11 rounded-[14px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+            <span className="w-11 h-11 rounded-[var(--radius-touch)] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
               <AiGenerateIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
             </span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -493,7 +472,7 @@ export function MobileAssistantsScreen({
           </button>
 
           {/* Suggestions prompt card */}
-          <section className="w-full min-w-0 rounded-[20px] bg-surface p-4 flex flex-col gap-2.5 shrink-0">
+          <section className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface p-4 flex flex-col gap-2.5 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[16px] font-semibold text-primary">
                 Промпт подсказок
@@ -501,6 +480,7 @@ export function MobileAssistantsScreen({
               <button
                 type="button"
                 onClick={() => setShowSuggPrompt((v) => !v)}
+                aria-expanded={showSuggPrompt}
                 className="py-1 text-[14px] font-medium text-accent cursor-pointer"
               >
                 {showSuggPrompt ? "Скрыть" : "Показать"}
@@ -514,6 +494,7 @@ export function MobileAssistantsScreen({
             ) : (
               <>
                 <textarea
+                  aria-label="Промпт подсказок"
                   value={effectiveSuggPrompt}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -529,7 +510,7 @@ export function MobileAssistantsScreen({
                     }));
                   }}
                   rows={6}
-                  className="w-full p-3 rounded-[12px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary focus:border-accent resize-none"
+                  className="w-full p-3 rounded-[var(--radius-touch)] border border-hairline bg-input text-[15px] leading-[1.5] text-primary focus:border-accent resize-none"
                 />
                 <div className="flex items-center justify-between gap-2">
                   {isSuggestionsPromptCustom ? (
@@ -544,7 +525,7 @@ export function MobileAssistantsScreen({
                           },
                         }))
                       }
-                      className="h-11 px-3.5 rounded-[22px] border border-hairline text-[13px] text-secondary active:text-primary cursor-pointer"
+                      className="h-11 px-3.5 rounded-full border border-hairline text-[13px] text-secondary active:text-primary cursor-pointer"
                     >
                       Сбросить
                     </button>
@@ -554,7 +535,7 @@ export function MobileAssistantsScreen({
                   <button
                     type="button"
                     onClick={() => setShowSuggPrompt(false)}
-                    className="h-11 px-4.5 rounded-[22px] bg-accent active:opacity-90 text-on-accent text-[14px] font-semibold cursor-pointer"
+                    className="h-11 px-4.5 rounded-full bg-accent active:opacity-90 text-on-accent text-[14px] font-semibold cursor-pointer"
                   >
                     Готово
                   </button>
@@ -589,7 +570,7 @@ export function MobileAssistantsScreen({
                   type="button"
                   onClick={() => setPickerProfileId(null)}
                   className={[
-                    "h-11 px-3.5 rounded-[22px] border text-[14px] cursor-pointer",
+                    "h-11 px-3.5 rounded-full border text-[14px] cursor-pointer",
                     pickerProfileId === null
                       ? "border-accent/40 bg-accent-surface text-accent font-medium"
                       : "border-hairline bg-surface text-primary",
@@ -610,7 +591,7 @@ export function MobileAssistantsScreen({
                     type="button"
                     onClick={() => setPickerProfileId(prof.id)}
                     className={[
-                      "h-11 px-3.5 rounded-[22px] border text-[14px] cursor-pointer max-w-full truncate",
+                      "h-11 px-3.5 rounded-full border text-[14px] cursor-pointer max-w-full truncate",
                       active
                         ? "border-accent/40 bg-accent-surface text-accent font-medium"
                         : "border-hairline bg-surface text-primary",
@@ -625,7 +606,7 @@ export function MobileAssistantsScreen({
 
           {/* API key status row */}
           {pickerProfile && (
-            <div className="px-3.5 py-2.5 rounded-[14px] bg-surface border border-hairline flex items-center justify-between gap-2">
+            <div className="px-3.5 py-2.5 rounded-[var(--radius-touch)] bg-surface border border-hairline flex items-center justify-between gap-2">
               <span
                 className={[
                   "flex items-center gap-2 text-[13px]",
@@ -648,7 +629,7 @@ export function MobileAssistantsScreen({
                     setPickerTarget(null);
                     onEditConnection(id);
                   }}
-                  className="text-[13px] font-medium text-accent cursor-pointer"
+                  className="text-[13px] font-medium text-accent touch-hit cursor-pointer"
                 >
                   Изменить
                 </button>
@@ -664,7 +645,7 @@ export function MobileAssistantsScreen({
                 <button
                   type="button"
                   onClick={() => setManualInput((v) => !v)}
-                  className="text-[13px] text-accent cursor-pointer"
+                  className="text-[13px] text-accent touch-hit cursor-pointer"
                 >
                   {manualInput ? "Выбрать из списка" : "Ввести вручную"}
                 </button>
@@ -673,13 +654,14 @@ export function MobileAssistantsScreen({
 
             {manualInput || pickerCachedModels.length === 0 ? (
               <input
+                aria-label="Модель"
                 type="text"
                 value={pickerModelOverride}
                 placeholder={
                   pickerProfile?.modelId || "Оставьте пустым для модели профиля"
                 }
                 onChange={(e) => setPickerModel(e.target.value)}
-                className="w-full h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary placeholder:text-secondary focus:border-accent"
+                className="w-full h-12 px-3.5 rounded-[var(--radius-touch)] border border-hairline bg-input font-mono text-[14px] text-primary placeholder:text-secondary focus:border-accent"
               />
             ) : (
               <div className="flex gap-2 flex-wrap max-h-[160px] overflow-y-auto">
@@ -691,7 +673,7 @@ export function MobileAssistantsScreen({
                       type="button"
                       onClick={() => setPickerModel(m.id)}
                       className={[
-                        "h-11 px-3.5 rounded-[22px] border font-mono text-[13px] cursor-pointer max-w-full truncate",
+                        "h-11 px-3.5 rounded-full border font-mono text-[13px] cursor-pointer max-w-full truncate",
                         active
                           ? "border-accent/40 bg-accent-surface text-accent"
                           : "border-hairline bg-surface text-primary",
@@ -716,7 +698,7 @@ export function MobileAssistantsScreen({
           {testState.status === "error" && (
             <p
               role="alert"
-              className="rounded-[12px] border border-danger/35 bg-danger-subtle px-3 py-2 text-[13px] text-center text-danger [overflow-wrap:anywhere]"
+              className="rounded-[var(--radius-touch)] border border-danger/35 bg-danger-subtle px-3 py-2 text-[13px] text-center text-danger [overflow-wrap:anywhere]"
             >
               {testState.message}
             </p>
@@ -727,17 +709,17 @@ export function MobileAssistantsScreen({
               type="button"
               disabled={testState.status === "testing"}
               onClick={() => void handleTestPicker()}
-              className="flex-1 h-[52px] rounded-[26px] border border-hairline bg-elevated active:bg-hover text-primary text-[15px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="flex-1 h-[52px] rounded-full border border-hairline bg-elevated active:bg-hover text-primary text-[15px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {testState.status === "testing" && (
-                <LoaderIcon className="w-4 h-4 animate-spin" strokeWidth={2} />
+                <LoaderIcon className="w-4 h-4 animate-spin" strokeWidth={1.8} />
               )}
               <span>Проверить</span>
             </button>
             <button
               type="button"
               onClick={() => setPickerTarget(null)}
-              className="flex-1 h-[52px] rounded-[26px] bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
+              className="flex-1 h-[52px] rounded-full bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
             >
               Готово
             </button>

@@ -99,7 +99,7 @@ export function HeaderPopover({
         aria-label={label}
         title={title}
         className={[
-          "h-8 rounded-[7px] border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0",
+          "h-8 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0",
           text ? "px-2.5 gap-1.5 text-[12px]" : "w-8",
           isOpen
             ? "bg-accent-surface border-accent/40 text-accent"
@@ -118,7 +118,7 @@ export function HeaderPopover({
             exit={{ opacity: 0, y: 4, scale: 0.97 }}
             transition={SPRING_POP}
             className={[
-              "absolute right-0 top-[calc(100%+6px)] max-h-[calc(100dvh-var(--header-height)-16px)] overflow-y-auto rounded-[12px] border shadow-[var(--shadow-popover)] z-50",
+              "absolute right-0 top-[calc(100%+6px)] max-h-[calc(100dvh-var(--header-height)-16px)] overflow-y-auto rounded-[var(--radius-lg)] border shadow-[var(--shadow-popover)] z-50",
               t.surface,
               t.border,
               panelClassName,

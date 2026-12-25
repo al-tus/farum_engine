@@ -20,6 +20,12 @@ import {
 import type { StoryTurnMode } from "../../../types";
 import type { ChapterSelectionState } from "./StoryChapterEditor";
 
+const FORMAT_BUTTONS = [
+  { format: "bold", label: "Полужирный", title: "Полужирный (Ctrl+B)", Icon: BoldIcon },
+  { format: "italic", label: "Курсив", title: "Курсив (Ctrl+I)", Icon: ItalicIcon },
+  { format: "blockquote", label: "Цитата", title: "Цитата", Icon: QuoteIcon },
+] as const;
+
 interface StorySelectionBarProps {
   visible: boolean;
   isCompact?: boolean;
@@ -81,11 +87,68 @@ export function StorySelectionBar({
     e.preventDefault();
   };
 
-  const pillBtnHeight = isCompact ? "h-[42px]" : isTouchUi ? "h-9" : "h-7";
+  const pillBtnHeight = isCompact || isTouchUi ? "h-11" : "h-7";
   // With Sidebar, outline and inspector open the canvas is narrow: secondary labels collapse to icons.
   const secondaryLabelClass = isCompact ? "" : "sr-only @[27rem]:not-sr-only";
   const primaryLabelClass = isCompact ? "" : "sr-only @[20rem]:not-sr-only";
-  const iconBtnSize = isCompact ? "w-[42px] h-[42px]" : isTouchUi ? "w-9 h-9" : "w-7 h-7";
+  const iconBtnSize = isCompact || isTouchUi ? "w-11 h-11" : "w-7 h-7";
+
+  const renderTransformButtons = (target: "selection" | "paragraph") => {
+    const isParagraph = target === "paragraph";
+    const weaveTitle = isParagraph
+      ? "Преобразовать текущий абзац как бит сцены"
+      : isTouchUi
+        ? "Преобразовать выделенный текст в прозу"
+        : "Преобразовать выделенный текст/бит в прозу";
+
+    return (
+      <>
+        <button
+          type="button"
+          onPointerDown={preserveSelection}
+          onMouseDown={preserveSelection}
+          onClick={() => onTransformSelection("weave")}
+          title={isTouchUi ? weaveTitle : `${weaveTitle} (Ctrl+Enter)`}
+          className={[
+            pillBtnHeight,
+            "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
+          ].join(" ")}
+        >
+          <StoryIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+          <span className={primaryLabelClass}>
+            {isParagraph && !isCompact ? "Преобразовать абзац" : "Преобразовать"}
+          </span>
+          {!isCompact && !isTouchUi && (
+            <kbd className="hidden @[34rem]:inline text-[11px] font-mono font-medium opacity-75">
+              Ctrl+↵
+            </kbd>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onPointerDown={preserveSelection}
+          onMouseDown={preserveSelection}
+          onClick={() => onTransformSelection("polish")}
+          title={
+            isParagraph
+              ? "Отшлифовать текущий абзац"
+              : "Отшлифовать слог выделенного фрагмента без новых событий"
+          }
+          className={[
+            pillBtnHeight,
+            "px-2.5 rounded-full border text-[12.5px] sm:text-[12px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
+            isCompact
+              ? "border-hairline bg-surface hover:bg-elevated text-primary"
+              : "border-story-border bg-story-desk hover:bg-story-surface-hover text-story-ink",
+          ].join(" ")}
+        >
+          <PolishIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.6} />
+          <span className={secondaryLabelClass}>Шлифовать</span>
+        </button>
+      </>
+    );
+  };
 
   return (
     <AnimatePresence>
@@ -117,7 +180,7 @@ export function StorySelectionBar({
               <div
                 role="alert"
                 className={[
-                  "w-full rounded-[12px] backdrop-blur-md border border-danger/45 shadow-[var(--shadow-popover)] px-3.5 py-2.5 flex items-center justify-between gap-3",
+                  "w-full rounded-[var(--radius-lg)] backdrop-blur-md border border-danger/45 shadow-[var(--shadow-popover)] px-3.5 py-2.5 flex items-center justify-between gap-3",
                   isCompact
                     ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--bg-surface))]"
                     : "bg-[color-mix(in_srgb,var(--danger)_10%,var(--story-surface))]",
@@ -126,7 +189,7 @@ export function StorySelectionBar({
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircleIcon
                     className="w-4 h-4 text-danger shrink-0 mt-0.5"
-                    strokeWidth={1.7}
+                    strokeWidth={1.6}
                   />
                   <span
                     className={[
@@ -162,7 +225,7 @@ export function StorySelectionBar({
                         : "text-story-ink-muted hover:text-story-ink",
                     ].join(" ")}
                   >
-                    <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                   </button>
                 </div>
               </div>
@@ -171,7 +234,7 @@ export function StorySelectionBar({
             {/* Compact floating action pill */}
             <div
               className={[
-                "rounded-[26px] backdrop-blur-md flex flex-wrap items-center justify-center max-w-full",
+                "rounded-[var(--radius-sheet)] backdrop-blur-md flex flex-wrap items-center justify-center max-w-full",
                 isCompact
                   ? "bg-elevated/95 border border-hairline shadow-[var(--shadow-popover)] p-1.5 gap-1.5"
                   : "bg-story-surface/95 border border-story-border shadow-[var(--shadow-popover)] px-1.5 py-1.5 gap-1",
@@ -187,7 +250,7 @@ export function StorySelectionBar({
                   >
                     <LoaderIcon
                       className="w-3.5 h-3.5 animate-spin text-accent"
-                      strokeWidth={1.8}
+                      strokeWidth={1.6}
                     />
                     <span>Соавтор пишет…</span>
                   </span>
@@ -199,7 +262,7 @@ export function StorySelectionBar({
                       "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer",
                     ].join(" ")}
                   >
-                    <StopIcon className="w-3 h-3 fill-current" strokeWidth={1.7} />
+                    <StopIcon className="w-3 h-3 fill-current" strokeWidth={1.6} />
                     <span>Остановить</span>
                   </button>
                 </>
@@ -208,60 +271,27 @@ export function StorySelectionBar({
                   {!isCompact && onToggleFormat && (
                     <>
                       <div className="flex items-center gap-0.5 pl-0.5">
-                        <button
-                          type="button"
-                          onPointerDown={preserveSelection}
-                          onMouseDown={preserveSelection}
-                          onClick={() => onToggleFormat("bold")}
-                          aria-pressed={activeFormats?.bold}
-                          title="Полужирный (Ctrl+B)"
-                          aria-label="Полужирный"
-                          className={[
-                            iconBtnSize,
-                            "rounded-full flex items-center justify-center transition-colors cursor-pointer",
-                            activeFormats?.bold
-                              ? "bg-accent-subtle text-accent"
-                              : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
-                          ].join(" ")}
-                        >
-                          <BoldIcon className="w-3.5 h-3.5" strokeWidth={2} />
-                        </button>
-                        <button
-                          type="button"
-                          onPointerDown={preserveSelection}
-                          onMouseDown={preserveSelection}
-                          onClick={() => onToggleFormat("italic")}
-                          aria-pressed={activeFormats?.italic}
-                          title="Курсив (Ctrl+I)"
-                          aria-label="Курсив"
-                          className={[
-                            iconBtnSize,
-                            "rounded-full flex items-center justify-center transition-colors cursor-pointer",
-                            activeFormats?.italic
-                              ? "bg-accent-subtle text-accent"
-                              : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
-                          ].join(" ")}
-                        >
-                          <ItalicIcon className="w-3.5 h-3.5" strokeWidth={2} />
-                        </button>
-                        <button
-                          type="button"
-                          onPointerDown={preserveSelection}
-                          onMouseDown={preserveSelection}
-                          onClick={() => onToggleFormat("blockquote")}
-                          aria-pressed={activeFormats?.blockquote}
-                          title="Цитата"
-                          aria-label="Цитата"
-                          className={[
-                            iconBtnSize,
-                            "rounded-full flex items-center justify-center transition-colors cursor-pointer",
-                            activeFormats?.blockquote
-                              ? "bg-accent-subtle text-accent"
-                              : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
-                          ].join(" ")}
-                        >
-                          <QuoteIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
-                        </button>
+                        {FORMAT_BUTTONS.map(({ format, label, title, Icon }) => (
+                          <button
+                            key={format}
+                            type="button"
+                            onPointerDown={preserveSelection}
+                            onMouseDown={preserveSelection}
+                            onClick={() => onToggleFormat(format)}
+                            aria-pressed={activeFormats?.[format]}
+                            title={title}
+                            aria-label={label}
+                            className={[
+                              iconBtnSize,
+                              "rounded-full flex items-center justify-center transition-colors cursor-pointer",
+                              activeFormats?.[format]
+                                ? "bg-accent-subtle text-accent"
+                                : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
+                            ].join(" ")}
+                          >
+                            <Icon className="w-3.5 h-3.5" strokeWidth={1.6} />
+                          </button>
+                        ))}
                       </div>
                       <span
                         aria-hidden="true"
@@ -270,47 +300,7 @@ export function StorySelectionBar({
                     </>
                   )}
 
-                  <button
-                    type="button"
-                    onPointerDown={preserveSelection}
-                    onMouseDown={preserveSelection}
-                    onClick={() => onTransformSelection("weave")}
-                    title={
-                      isTouchUi
-                        ? "Преобразовать выделенный текст в прозу"
-                        : "Преобразовать выделенный текст/бит в прозу (Ctrl+Enter)"
-                    }
-                    className={[
-                      pillBtnHeight,
-                      "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
-                    ].join(" ")}
-                  >
-                    <StoryIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
-                    <span className={primaryLabelClass}>Преобразовать</span>
-                    {!isCompact && !isTouchUi && (
-                      <kbd className="hidden @[34rem]:inline text-[10px] font-mono font-medium opacity-75">
-                        Ctrl+↵
-                      </kbd>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onPointerDown={preserveSelection}
-                    onMouseDown={preserveSelection}
-                    onClick={() => onTransformSelection("polish")}
-                    title="Отшлифовать слог выделенного фрагмента без новых событий"
-                    className={[
-                      pillBtnHeight,
-                      "px-2.5 rounded-full border text-[12.5px] sm:text-[12px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
-                      isCompact
-                        ? "border-hairline bg-surface hover:bg-elevated text-primary"
-                        : "border-story-border bg-story-desk hover:bg-story-surface-hover text-story-ink",
-                    ].join(" ")}
-                  >
-                    <PolishIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
-                    <span className={secondaryLabelClass}>Шлифовать</span>
-                  </button>
+                  {renderTransformButtons("selection")}
 
                   {ttsEnabled && selection && (
                     <button
@@ -328,55 +318,13 @@ export function StorySelectionBar({
                           : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
                       ].join(" ")}
                     >
-                      <VoiceIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                      <VoiceIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
                   )}
                 </>
               ) : hasParagraphText ? (
                 <>
-                  <button
-                    type="button"
-                    onPointerDown={preserveSelection}
-                    onMouseDown={preserveSelection}
-                    onClick={() => onTransformSelection("weave")}
-                    title={
-                      isTouchUi
-                        ? "Преобразовать текущий абзац как бит сцены"
-                        : "Преобразовать текущий абзац как бит сцены (Ctrl+Enter)"
-                    }
-                    className={[
-                      pillBtnHeight,
-                      "px-3 rounded-full bg-accent hover:bg-accent-hover text-[12.5px] sm:text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
-                    ].join(" ")}
-                  >
-                    <StoryIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
-                    <span className={primaryLabelClass}>
-                      {isCompact ? "Преобразовать" : "Преобразовать абзац"}
-                    </span>
-                    {!isCompact && !isTouchUi && (
-                      <kbd className="hidden @[34rem]:inline text-[10px] font-mono font-medium opacity-75">
-                        Ctrl+↵
-                      </kbd>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onPointerDown={preserveSelection}
-                    onMouseDown={preserveSelection}
-                    onClick={() => onTransformSelection("polish")}
-                    title="Отшлифовать текущий абзац"
-                    className={[
-                      pillBtnHeight,
-                      "px-2.5 rounded-full border text-[12.5px] sm:text-[12px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
-                      isCompact
-                        ? "border-hairline bg-surface hover:bg-elevated text-primary"
-                        : "border-story-border bg-story-desk hover:bg-story-surface-hover text-story-ink",
-                    ].join(" ")}
-                  >
-                    <PolishIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
-                    <span className={secondaryLabelClass}>Шлифовать</span>
-                  </button>
+                  {renderTransformButtons("paragraph")}
 
                   <button
                     type="button"
@@ -387,11 +335,11 @@ export function StorySelectionBar({
                     aria-label="Продолжить текст"
                     className={[
                       isCompact
-                        ? "w-[42px] h-[42px] rounded-full bg-accent-surface border border-accent/40 text-accent flex items-center justify-center cursor-pointer shrink-0"
+                        ? "w-11 h-11 rounded-full bg-accent-surface border border-accent/40 text-accent flex items-center justify-center cursor-pointer shrink-0"
                         : `${pillBtnHeight} px-2.5 rounded-full text-[12.5px] sm:text-[12px] text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0`,
                     ].join(" ")}
                   >
-                    <ContinueIcon className="w-4 h-4 shrink-0" strokeWidth={1.8} />
+                    <ContinueIcon className="w-4 h-4 shrink-0" strokeWidth={1.6} />
                     {!isCompact && (
                       <span className={secondaryLabelClass}>Продолжить</span>
                     )}
@@ -412,7 +360,7 @@ export function StorySelectionBar({
                       : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
                   ].join(" ")}
                 >
-                  <ContinueIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
+                  <ContinueIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
                   <span>Продолжить главу</span>
                 </button>
               )}

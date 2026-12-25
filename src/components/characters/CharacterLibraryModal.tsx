@@ -31,8 +31,8 @@ import { applyMessageMacros } from "../../lib/macros";
 import { isTauriRuntime, saveCharacterAvatar } from "../../lib/tauriApi";
 import type { Character } from "../../types";
 import { MobileCharacterLibrary } from "../mobile/MobileCharacterLibrary";
-import { TextArea, TextInput, DiscardChangesBar, ModalHeader, ModalShell, SegmentedControl } from "../ui";
-import { estimateTokens } from "../../lib/format";
+import { TextArea, TextInput, DiscardChangesBar, ModalHeader, ModalShell, SegmentedControl, InlineDeleteConfirm } from "../ui";
+import { estimateTokens, formatCount } from "../../lib/format";
 import { readAvatarFile } from "../../lib/avatarUpload";
 
 interface CharacterLibraryModalProps {
@@ -82,13 +82,13 @@ function CharacterPortraitThumb({
         src={url}
         alt={name}
         draggable={false}
-        className="w-[92px] h-[132px] rounded-[8px] object-cover border border-hairline shrink-0 select-none bg-chip"
+        className="w-[92px] h-[132px] rounded-[var(--radius-md)] object-cover border border-hairline shrink-0 select-none bg-chip"
       />
     );
   }
 
   return (
-    <div className="w-[92px] h-[132px] rounded-[8px] bg-chip border border-hairline flex items-center justify-center text-[20px] font-semibold text-secondary shrink-0 select-none">
+    <div className="w-[92px] h-[132px] rounded-[var(--radius-md)] bg-chip border border-hairline flex items-center justify-center text-[20px] font-semibold text-secondary shrink-0 select-none">
       {initials}
     </div>
   );
@@ -520,7 +520,7 @@ export function CharacterLibraryModal({
                     onClick={() => openEditor(emptyCharacterDraft())}
                     className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                    <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     <span>Создать</span>
                   </button>
 
@@ -553,7 +553,7 @@ export function CharacterLibraryModal({
                 type="button"
                 aria-label="Скрыть ошибку"
                 onClick={() => setStatusError(null)}
-                className="text-danger hover:text-primary cursor-pointer shrink-0"
+                className="text-danger hover:text-primary hit-area cursor-pointer shrink-0"
               >
                 <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
@@ -574,7 +574,7 @@ export function CharacterLibraryModal({
                   ]}
                   onChange={setEditorTab}
                 />
-                <span className="px-2 py-0.5 rounded-[5px] bg-chip border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
+                <span className="px-2 py-0.5 rounded-[var(--radius-xs)] bg-chip border border-hairline font-mono text-[11px] text-secondary shrink-0">
                   Формат PNG / JSON
                 </span>
               </div>
@@ -601,7 +601,7 @@ export function CharacterLibraryModal({
                           onDragLeave={() => setIsDraggingAvatar(false)}
                           onDrop={handleAvatarDrop}
                           className={[
-                            "group relative w-full h-full rounded-[10px] overflow-hidden border bg-card transition-colors",
+                            "group relative w-full h-full rounded-[var(--radius-lg)] overflow-hidden border bg-card transition-colors",
                             isDraggingAvatar
                               ? "border-accent"
                               : "border-hairline hover:border-accent/55",
@@ -627,7 +627,7 @@ export function CharacterLibraryModal({
                             >
                               <EditIcon
                                 className="w-5 h-5 text-white"
-                                strokeWidth={1.7}
+                                strokeWidth={1.8}
                               />
                             </span>
                           </button>
@@ -640,9 +640,9 @@ export function CharacterLibraryModal({
                             }}
                             title="Убрать фото"
                             aria-label="Убрать фото"
-                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-[6px] bg-canvas/90 border border-hairline text-secondary hover:text-danger hover:border-danger/45 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all flex items-center justify-center cursor-pointer z-10"
+                            className="absolute top-1.5 right-1.5 w-7 h-7 rounded-[var(--radius-sm)] bg-canvas/90 border border-hairline text-secondary hover:text-danger hover:border-danger/45 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-[color,background-color,border-color,opacity] duration-150 flex items-center justify-center cursor-pointer z-10"
                           >
-                            <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                            <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                           </button>
                         </div>
                       ) : (
@@ -657,7 +657,7 @@ export function CharacterLibraryModal({
                           onDragLeave={() => setIsDraggingAvatar(false)}
                           onDrop={handleAvatarDrop}
                           className={[
-                            "group w-full h-full rounded-[10px] border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-colors cursor-pointer",
+                            "group w-full h-full rounded-[var(--radius-lg)] border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-colors cursor-pointer",
                             isDraggingAvatar
                               ? "border-accent bg-accent-surface"
                               : "border-[var(--control-border-off-hover)] hover:border-accent/55 bg-card",
@@ -665,12 +665,12 @@ export function CharacterLibraryModal({
                         >
                           <ImagePlusIcon
                             className="w-5 h-5 text-secondary group-hover:text-accent transition-colors"
-                            strokeWidth={1.5}
+                            strokeWidth={1.8}
                           />
                           <span className="text-[12px] font-medium text-primary leading-tight">
                             Загрузить фото
                           </span>
-                          <span className="text-[10px] text-secondary">
+                          <span className="text-[11px] text-secondary">
                             PNG, JPG, WEBP
                           </span>
                         </button>
@@ -679,7 +679,7 @@ export function CharacterLibraryModal({
 
                     <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
                       <label className="flex flex-col gap-[5px]">
-                        <span className="text-[11.5px] text-secondary">
+                        <span className="text-[12px] text-secondary">
                           Имя <span className="text-accent">*</span>
                         </span>
                         <TextInput
@@ -695,7 +695,7 @@ export function CharacterLibraryModal({
                       </label>
 
                       <label className="flex flex-col gap-[5px]">
-                        <span className="text-[11.5px] text-secondary">
+                        <span className="text-[12px] text-secondary">
                           Подзаголовок / роль
                         </span>
                         <TextInput
@@ -711,7 +711,7 @@ export function CharacterLibraryModal({
                       </label>
 
                       <label className="flex flex-col gap-[5px]">
-                        <span className="text-[11.5px] text-secondary">
+                        <span className="text-[12px] text-secondary">
                           Теги (через запятую)
                         </span>
                         <TextInput
@@ -724,7 +724,7 @@ export function CharacterLibraryModal({
                   </div>
 
                   <label className="flex flex-col gap-[5px]">
-                    <span className="text-[11.5px] text-secondary">Описание</span>
+                    <span className="text-[12px] text-secondary">Описание</span>
                     <TextArea
                       rows={3}
                       value={editingDraft.description}
@@ -741,7 +741,7 @@ export function CharacterLibraryModal({
 
                   <div className="grid grid-cols-2 gap-3">
                     <label className="flex flex-col gap-[5px]">
-                      <span className="text-[11.5px] text-secondary">Характер</span>
+                      <span className="text-[12px] text-secondary">Характер</span>
                       <TextArea
                         rows={3}
                         value={editingDraft.personality}
@@ -757,7 +757,7 @@ export function CharacterLibraryModal({
                     </label>
 
                     <label className="flex flex-col gap-[5px]">
-                      <span className="text-[11.5px] text-secondary">Сценарий</span>
+                      <span className="text-[12px] text-secondary">Сценарий</span>
                       <TextArea
                         rows={3}
                         value={editingDraft.scenario}
@@ -774,7 +774,7 @@ export function CharacterLibraryModal({
                   </div>
 
                   <label className="flex flex-col gap-[5px]">
-                    <span className="text-[11.5px] text-secondary">
+                    <span className="text-[12px] text-secondary">
                       Приветственное сообщение
                     </span>
                     <TextArea
@@ -797,7 +797,7 @@ export function CharacterLibraryModal({
               ) : (
                 <div className="flex flex-col gap-3.5">
                   <label className="flex flex-col gap-[5px]">
-                    <span className="text-[11.5px] text-secondary">
+                    <span className="text-[12px] text-secondary">
                       Системный промпт персонажа
                     </span>
                     <TextArea
@@ -818,7 +818,7 @@ export function CharacterLibraryModal({
                   </label>
 
                   <label className="flex flex-col gap-[5px]">
-                    <span className="text-[11.5px] text-secondary">
+                    <span className="text-[12px] text-secondary">
                       Примеры диалога
                     </span>
                     <TextArea
@@ -839,7 +839,7 @@ export function CharacterLibraryModal({
                   </label>
 
                   <label className="flex flex-col gap-[5px]">
-                    <span className="text-[11.5px] text-secondary">
+                    <span className="text-[12px] text-secondary">
                       Инструкции в конце истории (опционально)
                     </span>
                     <TextArea
@@ -883,7 +883,7 @@ export function CharacterLibraryModal({
                       type="button"
                       aria-label="Очистить поиск"
                       onClick={() => setSearch("")}
-                      className="text-secondary hover:text-primary cursor-pointer shrink-0"
+                      className="text-secondary hover:text-primary hit-area cursor-pointer shrink-0"
                     >
                       <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
@@ -920,7 +920,7 @@ export function CharacterLibraryModal({
                       return (
                         <div
                           key={ch.id}
-                          className="p-3.5 rounded-[12px] bg-card border border-hairline hover:border-[var(--control-border-off-hover)] transition-colors flex gap-3.5 min-w-0"
+                          className="p-3.5 rounded-[var(--radius-lg)] bg-card border border-hairline hover:border-[var(--control-border-off-hover)] transition-colors flex gap-3.5 min-w-0"
                         >
                           <CharacterPortraitThumb
                             name={ch.name}
@@ -929,11 +929,11 @@ export function CharacterLibraryModal({
 
                           <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="text-[14.5px] font-semibold text-primary truncate leading-tight">
+                              <div className="text-[14px] font-semibold text-primary truncate leading-tight">
                                 {ch.name}
                               </div>
                               {ch.tagline && (
-                                <div className="text-[11.5px] text-secondary mt-0.5 truncate">
+                                <div className="text-[12px] text-secondary mt-0.5 truncate">
                                   {ch.tagline}
                                 </div>
                               )}
@@ -954,13 +954,13 @@ export function CharacterLibraryModal({
                                   {visibleTags.map((tag) => (
                                     <span
                                       key={tag}
-                                      className="max-w-full truncate px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary"
+                                      className="max-w-full truncate px-2 py-0.5 rounded-[var(--radius-xs)] text-[11px] font-medium bg-surface border border-hairline text-secondary"
                                     >
                                       {tag}
                                     </span>
                                   ))}
                                   {extraTagsCount > 0 && (
-                                    <span className="px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary tabular-nums">
+                                    <span className="px-2 py-0.5 rounded-[var(--radius-xs)] text-[11px] font-medium bg-surface border border-hairline text-secondary tabular-nums">
                                       +{extraTagsCount}
                                     </span>
                                   )}
@@ -971,40 +971,22 @@ export function CharacterLibraryModal({
                                 <button
                                   type="button"
                                   onClick={() => void handleStartChat(ch.id)}
-                                  className="h-7 px-[11px] rounded-[7px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                                  className="h-7 px-[11px] rounded-[var(--radius-sm)] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                                 >
                                   <NewChatIcon
                                     className="w-[13px] h-[13px]"
-                                    strokeWidth={1.7}
+                                    strokeWidth={1.6}
                                   />
                                   <span>Начать чат</span>
                                 </button>
 
                                 <div className="flex items-center gap-1 shrink-0">
                                   {confirmDeleteId === ch.id ? (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={cancelDeleteConfirm}
-                                        aria-label={`Отменить удаление ${ch.name}`}
-                                        className="h-7 px-2 rounded-[7px] bg-chip border border-hairline text-secondary hover:text-primary text-[11px] transition-colors cursor-pointer"
-                                      >
-                                        Отмена
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => void handleDelete(ch.id)}
-                                        title="Нажмите ещё раз для удаления"
-                                        aria-label={`Подтвердить удаление ${ch.name}`}
-                                        className="h-7 px-2 rounded-[7px] border border-danger/45 bg-danger-subtle hover:bg-danger/25 text-danger font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px]"
-                                      >
-                                        <DeleteIcon
-                                          className="w-[13px] h-[13px]"
-                                          strokeWidth={1.6}
-                                        />
-                                        <span>Удалить</span>
-                                      </button>
-                                    </>
+                                    <InlineDeleteConfirm
+                                      itemName={ch.name}
+                                      onCancel={cancelDeleteConfirm}
+                                      onConfirm={() => void handleDelete(ch.id)}
+                                    />
                                   ) : (
                                     <>
                                       <button
@@ -1012,7 +994,7 @@ export function CharacterLibraryModal({
                                         onClick={() => openEditor(ch)}
                                         title="Редактировать"
                                         aria-label={`Редактировать ${ch.name}`}
-                                        className="w-7 h-7 rounded-[7px] bg-chip border border-divider hover:border-accent/40 text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                                        className="w-7 h-7 rounded-[var(--radius-sm)] bg-chip border border-divider hover:border-accent/40 text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
                                       >
                                         <EditIcon
                                           className="w-[13px] h-[13px]"
@@ -1025,7 +1007,7 @@ export function CharacterLibraryModal({
                                         onClick={() => void handleDelete(ch.id)}
                                         title="Удалить"
                                         aria-label={`Удалить ${ch.name}`}
-                                        className="w-7 h-7 rounded-[7px] bg-chip border border-divider hover:bg-danger-subtle hover:border-danger/35 text-danger flex items-center justify-center transition-colors cursor-pointer"
+                                        className="w-7 h-7 rounded-[var(--radius-sm)] bg-chip border border-divider hover:bg-danger-subtle hover:border-danger/35 text-danger flex items-center justify-center transition-colors cursor-pointer"
                                       >
                                         <DeleteIcon
                                           className="w-[13px] h-[13px]"
@@ -1049,8 +1031,8 @@ export function CharacterLibraryModal({
 
           {editingDraft && (
             <footer className="px-5 py-3.5 border-t border-divider bg-recessed flex items-center justify-between gap-3 shrink-0">
-              <span className="px-2 py-1 rounded-[6px] bg-chip border border-hairline font-mono text-[11px] text-secondary tabular-nums">
-                Вся карточка: ~{totalCardTokens} токенов
+              <span className="px-2 py-1 rounded-[var(--radius-sm)] bg-chip border border-hairline font-mono text-[11px] text-secondary tabular-nums">
+                Вся карточка: ~{formatCount(totalCardTokens, "токен", "токена", "токенов")}
               </span>
               <div className="flex items-center gap-2.5">
                 <button

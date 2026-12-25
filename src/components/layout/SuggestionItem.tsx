@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "../ui/Icons";
 import type { ReplySuggestion } from "../../types";
+import { observeResize } from "../../lib/observeResize";
 
 interface SuggestionItemProps {
   suggestion: ReplySuggestion;
@@ -32,10 +33,7 @@ export function SuggestionItem({
     };
 
     measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeResize([el], measure);
   }, [suggestion.text, isExpanded]);
 
   const showToggle = isOverflowing || isExpanded;
@@ -43,7 +41,7 @@ export function SuggestionItem({
   return (
     <div
       style={{ animationDelay: `${index * 90}ms` }}
-      className="animate-suggestion-glide group w-full rounded-[10px] border bg-surface hover:bg-accent-surface border-hairline hover:border-accent/45 focus-within:border-accent/50 transition-colors duration-150"
+      className="animate-suggestion-glide group w-full rounded-[var(--radius-lg)] border bg-surface hover:bg-accent-surface border-hairline hover:border-accent/45 focus-within:border-accent/50 transition-colors duration-150"
     >
       <button
         ref={buttonRef}
@@ -54,18 +52,18 @@ export function SuggestionItem({
           onSelect(suggestion.text);
         }}
         className={[
-          "w-full text-left px-3.5 py-2.5 cursor-pointer focus-visible:ring-inset rounded-[10px]",
+          "w-full text-left px-3.5 py-2.5 cursor-pointer focus-visible:ring-inset rounded-[var(--radius-lg)]",
           showToggle ? "pb-1.5" : "",
         ].join(" ")}
       >
-        <div className="text-[11.5px] font-medium tracking-wide text-accent/90 group-hover:text-accent transition-colors duration-150 mb-1">
+        <div className="text-[12px] font-medium tracking-wide text-accent transition-colors duration-150 mb-1">
           {suggestion.label}
         </div>
 
         <p
           ref={textRef}
           className={[
-            "text-[13.5px] leading-[20px] text-primary/90 [overflow-wrap:anywhere]",
+            "text-[13px] leading-[20px] text-primary/90 [overflow-wrap:anywhere]",
             !isExpanded ? "line-clamp-3" : "",
           ].join(" ")}
         >
@@ -83,17 +81,17 @@ export function SuggestionItem({
               e.stopPropagation();
               setIsExpanded((v) => !v);
             }}
-            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-secondary hover:text-accent transition-colors cursor-pointer rounded px-1.5 py-0.5"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-secondary hover:text-accent transition-colors cursor-pointer rounded px-1.5 py-0.5"
           >
             {isExpanded ? (
               <>
                 <span>Свернуть</span>
-                <ChevronUpIcon className="w-3 h-3" strokeWidth={1.8} />
+                <ChevronUpIcon className="w-3 h-3" strokeWidth={1.6} />
               </>
             ) : (
               <>
                 <span>Развернуть</span>
-                <ChevronDownIcon className="w-3 h-3" strokeWidth={1.8} />
+                <ChevronDownIcon className="w-3 h-3" strokeWidth={1.6} />
               </>
             )}
           </button>

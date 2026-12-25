@@ -90,7 +90,7 @@ export function MobileGeneralScreen({ onBack }: MobileGeneralScreenProps) {
       />
 
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-4">
-        <section className="w-full min-w-0 px-4 rounded-[20px] bg-surface flex flex-col shrink-0">
+        <section className="w-full min-w-0 px-4 rounded-[var(--radius-card)] bg-surface flex flex-col shrink-0">
           {items.map((item, idx) => (
             <div
               key={item.id}

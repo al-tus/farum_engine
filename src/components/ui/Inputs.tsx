@@ -14,10 +14,14 @@ type TextInputProps = Omit<ComponentPropsWithRef<"input">, "size"> & {
   size?: "sm" | "md";
 };
 
+/** Chrome shared by every text field. */
+const FIELD_BASE_CLASS =
+  "rounded-[var(--radius-sm)] bg-input border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed";
+
 /** Tailwind cannot order conflicting utilities, so defaults step aside. */
 const hasOwnWidth = (className: string) => /(?:^|\s)w-/.test(className);
 const hasOwnTextSize = (className: string) =>
-  /\btext-(?:xs|sm|base|lg|xl|\[)/.test(className);
+  /\btext-(?:xs|sm|base|lg|\d?xl|\[)/.test(className);
 
 export function TextInput({
   className = "",
@@ -28,7 +32,8 @@ export function TextInput({
     <input
       {...props}
       className={[
-        "rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus aria-invalid:border-danger text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-[border-color,background-color] duration-150",
+        FIELD_BASE_CLASS,
+        "aria-invalid:border-danger transition-[border-color,background-color] duration-150",
         size === "sm" ? "h-7 px-2" : "h-8 px-2.5",
         hasOwnWidth(className) ? "" : "w-full",
         hasOwnTextSize(className)
@@ -53,7 +58,8 @@ export function SecretInput({ className = "", ...props }: SecretInputProps) {
         {...props}
         type={isVisible ? "text" : "password"}
         className={[
-          "w-full h-8 pl-2.5 pr-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus font-mono text-[12.5px] text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-[border-color,background-color] duration-150",
+          FIELD_BASE_CLASS,
+          "w-full h-8 pl-2.5 pr-8 font-mono text-[12.5px] transition-[border-color,background-color] duration-150",
           className,
         ].join(" ")}
       />
@@ -63,7 +69,7 @@ export function SecretInput({ className = "", ...props }: SecretInputProps) {
         onClick={() => setIsVisible((v) => !v)}
         aria-label={isVisible ? "Скрыть ключ" : "Показать ключ"}
         title={isVisible ? "Скрыть" : "Показать"}
-        className="absolute right-1.5 w-6 h-6 rounded-[4px] flex items-center justify-center text-secondary hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none transition-colors duration-150 cursor-pointer"
+        className="absolute right-1.5 w-7 h-7 rounded-[var(--radius-xs)] flex items-center justify-center text-secondary hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none transition-colors duration-150 cursor-pointer"
       >
         {isVisible ? (
           <HideIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -152,10 +158,11 @@ export function TextArea({
             : props.style
         }
         className={[
-          "w-full rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus px-3 py-2 leading-[1.55] text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed",
+          FIELD_BASE_CLASS,
+          "w-full px-3 py-2 leading-[1.55]",
           hasCustomTextSize ? "" : "text-[13px]",
           autoGrow
-            ? "resize-none transition-[height,border-color,background-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            ? "resize-none transition-[height,border-color,background-color] duration-150 ease-[var(--ease-crisp)]"
             : "resize-y transition-[border-color,background-color] duration-150",
           className,
         ].join(" ")}

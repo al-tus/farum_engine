@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircleIcon,
@@ -18,13 +18,15 @@ import {
   UndoIcon,
   VoiceIcon,
 } from "../../ui/Icons";
-import { SPRING_POP } from "../../../lib/motion";
+import { SPRING_POP, SPRING_COLLAPSE } from "../../../lib/motion";
 import {
   STORY_PAGE_WIDTH_CLASS,
   type StoryPageWidth,
 } from "../../../lib/storyLayout";
 import type { StoryAiSpan, StoryTurnMode } from "../../../types";
 import { MobileBottomSheet } from "../../mobile";
+import { formatCount } from "../../../lib/format";
+import { TextArea } from "../../ui";
 
 interface StoryBeatDockProps {
   span: StoryAiSpan | null;
@@ -36,7 +38,6 @@ interface StoryBeatDockProps {
   ttsEnabled: boolean;
   isTtsActive: boolean;
   isTtsLoading: boolean;
-  onBeatChange: (spanId: string, nextBeat: string) => void;
   onCommitBeatBlur: (spanId: string, beatText: string) => void;
   onSwitchSwipe: (spanId: string, nextIndex: number) => void;
   onRewrite: (spanId: string, beatText: string, mode: StoryTurnMode) => void;
@@ -50,13 +51,7 @@ interface StoryBeatDockProps {
 }
 
 function formatVariantCount(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${count} вариант`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return `${count} варианта`;
-  }
-  return `${count} вариантов`;
+  return formatCount(count, "вариант", "варианта", "вариантов");
 }
 
 export function StoryBeatDock({
@@ -69,7 +64,6 @@ export function StoryBeatDock({
   ttsEnabled,
   isTtsActive,
   isTtsLoading,
-  onBeatChange,
   onCommitBeatBlur,
   onSwitchSwipe,
   onRewrite,
@@ -89,7 +83,6 @@ export function StoryBeatDock({
   >(null);
 
   const saveTimerRef = useRef<number | null>(null);
-  const desktopTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const moreMenuContainerRef = useRef<HTMLDivElement | null>(null);
   const moreTriggerRef = useRef<HTMLButtonElement | null>(null);
   const latestSpanIdRef = useRef<string | null>(span?.id ?? null);
@@ -198,17 +191,39 @@ export function StoryBeatDock({
     }
   }, [generationError]);
 
-  useLayoutEffect(() => {
-    const el = desktopTextareaRef.current;
-    if (!el || !isDesktopExpanded || isCompact) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(Math.max(el.scrollHeight, 56), 168)}px`;
-  }, [beatDraft, isDesktopExpanded, isCompact]);
-
   const swipeCount = span?.swipes.length ?? 0;
+
+  const runDestructive = (action: "revert" | "flatten") => {
+    if (!span) return;
+    setPendingDestructive(null);
+    setIsMoreOpen(false);
+    if (action === "revert") {
+      onRevertToBeat(span.id, beatDraft);
+    } else {
+      onFlattenToPlainText(span.id);
+    }
+  };
+
+  /** Both actions drop every saved variant, so ask first when there are several. */
+  const requestDestructive = (action: "revert" | "flatten") => {
+    if (swipeCount > 1) {
+      setPendingDestructive(action);
+      setIsMoreOpen(false);
+    } else {
+      runDestructive(action);
+    }
+  };
+
+  const destructivePrompt =
+    pendingDestructive === "revert"
+      ? `Вернуть к сырому биту? Будут удалены ${formatVariantCount(swipeCount)}.`
+      : `Сделать обычным текстом? Бит и ${formatVariantCount(swipeCount)} будут удалены.`;
+  const destructiveLabel =
+    pendingDestructive === "revert" ? "Вернуть бит" : "Сделать текстом";
+
   const activeSwipe = span?.activeSwipe ?? 0;
-  const iconBtnSize = isTouchUi ? "w-8 h-8" : "w-7 h-7";
-  const swipeBtnSize = isTouchUi ? "w-7 h-7" : "w-5 h-6";
+  const iconBtnSize = isTouchUi ? "w-11 h-11" : "w-7 h-7";
+  const swipeBtnSize = iconBtnSize;
 
   // Native Mobile Bottom Sheet for Fragment Beat (Screen 8 in fatum-ui-new-14.html)
   if (isCompact) {
@@ -226,8 +241,8 @@ export function StoryBeatDock({
             {/* Header row */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-[10px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
-                  <StoryIcon className="w-4 h-4" strokeWidth={1.8} />
+                <span className="w-8 h-8 rounded-[var(--radius-lg)] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+                  <StoryIcon className="w-4 h-4" strokeWidth={1.6} />
                 </span>
                 <div className="min-w-0">
                   <div className="text-[16px] font-semibold text-primary truncate">
@@ -244,27 +259,27 @@ export function StoryBeatDock({
 
               <div className="flex items-center gap-1.5 shrink-0">
                 {swipeCount > 1 && !isGenerating && (
-                  <div className="flex items-center gap-0.5 px-1.5 h-9 rounded-full bg-elevated border border-hairline">
+                  <div className="flex items-center gap-0.5 px-1 h-11 rounded-full bg-elevated border border-hairline">
                     <button
                       type="button"
                       disabled={activeSwipe <= 0}
                       onClick={() => onSwitchSwipe(span.id, activeSwipe - 1)}
                       aria-label="Предыдущий вариант"
-                      className="w-7 h-7 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer"
+                      className="w-9 h-11 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer"
                     >
-                      <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.8} />
+                      <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.6} />
                     </button>
                     <span className="text-[12px] font-mono text-primary px-1 tabular-nums">
-                      {activeSwipe + 1}/{swipeCount}
+                      {activeSwipe + 1} / {swipeCount}
                     </span>
                     <button
                       type="button"
                       disabled={activeSwipe >= swipeCount - 1}
                       onClick={() => onSwitchSwipe(span.id, activeSwipe + 1)}
                       aria-label="Следующий вариант"
-                      className="w-7 h-7 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer"
+                      className="w-9 h-11 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer"
                     >
-                      <ChevronRightIcon className="w-4 h-4" strokeWidth={1.8} />
+                      <ChevronRightIcon className="w-4 h-4" strokeWidth={1.6} />
                     </button>
                   </div>
                 )}
@@ -305,26 +320,26 @@ export function StoryBeatDock({
             </div>
 
             {/* Editable Beat textarea */}
-            <textarea
+            <TextArea
+              aria-label="Исходный бит фрагмента"
               rows={3}
               value={beatDraft}
               disabled={isGenerating}
               onChange={(e) => {
                 const next = e.target.value;
                 setBeatDraft(next);
-                onBeatChange(span.id, next);
                 scheduleBeatSave(span.id, next);
               }}
               onBlur={() => flushBeatSave(span.id, beatDraft)}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
-              className="w-full rounded-[16px] bg-input border border-hairline focus:border-accent px-4 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y disabled:opacity-60"
+              className="text-[16px]"
             />
 
             {/* Error banner */}
             {generationError && (
               <div
                 role="alert"
-                className="rounded-[14px] bg-danger-subtle border border-danger/35 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                className="rounded-[var(--radius-touch)] bg-danger-subtle border border-danger/35 px-3.5 py-2.5 flex items-center justify-between gap-2"
               >
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircleIcon className="w-4 h-4 text-danger shrink-0 mt-0.5" />
@@ -359,48 +374,82 @@ export function StoryBeatDock({
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  transition={SPRING_POP}
+                  transition={SPRING_COLLAPSE}
                   className="overflow-hidden"
                 >
-                  <div className="rounded-[16px] bg-surface border border-hairline overflow-hidden divide-y divide-divider">
+                  <div className="rounded-[var(--radius-card)] bg-surface border border-hairline overflow-hidden divide-y divide-divider">
                     {onEditSpanProse && (
                       <button
                         type="button"
+                        data-press="card"
                         onClick={() => {
                           setIsMoreOpen(false);
                           onEditSpanProse(span.id);
                         }}
-                        className="w-full h-[48px] px-4 text-[14.5px] text-primary active:bg-hover flex items-center gap-3 cursor-pointer text-left"
+                        className="w-full h-[48px] px-4 text-[14px] text-primary active:bg-hover flex items-center gap-3 cursor-pointer text-left"
                       >
-                        <EditIcon className="w-4 h-4 text-accent" strokeWidth={1.8} />
+                        <EditIcon className="w-4 h-4 text-accent" strokeWidth={1.6} />
                         <span>Править текст на листе</span>
                       </button>
                     )}
 
                     <button
                       type="button"
+                      data-press="card"
                       disabled={!beatDraft.trim()}
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onRevertToBeat(span.id, beatDraft);
-                      }}
-                      className="w-full h-[48px] px-4 text-[14.5px] text-primary active:bg-hover disabled:opacity-40 flex items-center gap-3 cursor-pointer text-left"
+                      onClick={() => requestDestructive("revert")}
+                      className="w-full h-[48px] px-4 text-[14px] text-primary active:bg-hover disabled:opacity-40 flex items-center gap-3 cursor-pointer text-left"
                     >
-                      <UndoIcon className="w-4 h-4 text-accent" strokeWidth={1.8} />
+                      <UndoIcon className="w-4 h-4 text-accent" strokeWidth={1.6} />
                       <span>Вернуть к сырому биту</span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setIsMoreOpen(false);
-                        onFlattenToPlainText(span.id);
-                      }}
-                      className="w-full h-[48px] px-4 text-[14.5px] text-secondary active:bg-hover active:text-primary flex items-center gap-3 cursor-pointer text-left"
+                      data-press="card"
+                      onClick={() => requestDestructive("flatten")}
+                      className="w-full h-[48px] px-4 text-[14px] text-secondary active:bg-hover active:text-primary flex items-center gap-3 cursor-pointer text-left"
                     >
-                      <TypeIcon className="w-4 h-4" strokeWidth={1.8} />
+                      <TypeIcon className="w-4 h-4" strokeWidth={1.6} />
                       <span>Сделать обычным текстом</span>
                     </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence initial={false}>
+              {pendingDestructive && !isGenerating && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={SPRING_COLLAPSE}
+                  className="overflow-hidden"
+                >
+                  <div
+                    role="alert"
+                    className="rounded-[var(--radius-touch)] bg-surface border border-danger/35 p-3.5 space-y-3"
+                  >
+                    <p className="text-[14px] leading-[1.4] text-primary">
+                      {destructivePrompt}
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPendingDestructive(null)}
+                        className="h-11 flex-1 rounded-full bg-elevated border border-hairline text-[14px] text-primary cursor-pointer"
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => runDestructive(pendingDestructive)}
+                        className="h-11 flex-1 rounded-full bg-danger text-[14px] font-semibold text-on-accent cursor-pointer"
+                      >
+                        {destructiveLabel}
+                      </button>
+                    </div>
                   </div>
                 </motion.div>
               )}
@@ -412,7 +461,7 @@ export function StoryBeatDock({
                 <button
                   type="button"
                   onClick={onStopGeneration}
-                  className="h-[48px] flex-1 rounded-[24px] bg-accent text-on-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="h-[48px] flex-1 rounded-full bg-accent text-on-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <StopIcon className="w-4 h-4 fill-current" />
                   <span>Остановить</span>
@@ -422,9 +471,9 @@ export function StoryBeatDock({
                   <button
                     type="button"
                     onClick={() => onRewrite(span.id, beatDraft, "weave")}
-                    className="h-[48px] flex-1 px-4 rounded-[24px] bg-accent text-on-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:opacity-90"
+                    className="h-[48px] flex-1 px-4 rounded-full bg-accent text-on-accent text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer active:opacity-90"
                   >
-                    <RegenerateIcon className="w-4 h-4" strokeWidth={2} />
+                    <RegenerateIcon className="w-4 h-4" strokeWidth={1.6} />
                     <span>Переписать</span>
                   </button>
 
@@ -432,9 +481,9 @@ export function StoryBeatDock({
                     type="button"
                     disabled={!beatDraft.trim()}
                     onClick={() => onRewrite(span.id, beatDraft, "polish")}
-                    className="h-[48px] px-4 rounded-[24px] bg-accent-surface border border-accent/40 text-accent text-[14.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                    className="h-[48px] px-4 rounded-full bg-accent-surface border border-accent/40 text-accent text-[14px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                   >
-                    <PolishIcon className="w-4 h-4" strokeWidth={1.8} />
+                    <PolishIcon className="w-4 h-4" strokeWidth={1.6} />
                     <span>Шлифовать</span>
                   </button>
 
@@ -484,7 +533,7 @@ export function StoryBeatDock({
                   title="Раскрыть и отредактировать исходный бит"
                   className="h-7 pl-2 pr-2.5 rounded-full hover:bg-story-surface-hover text-[12px] text-story-ink inline-flex items-center gap-1.5 min-w-0 max-w-[240px] transition-colors cursor-pointer"
                 >
-                  <StoryIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.8} />
+                  <StoryIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.6} />
                   <span className="truncate">
                     {beatDraft.trim() || "Бит фрагмента"}
                   </span>
@@ -501,9 +550,9 @@ export function StoryBeatDock({
                       }}
                       title="Предыдущий вариант (Alt+←)"
                       aria-label="Предыдущий вариант"
-                      className="w-5 h-6 flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      className={`${swipeBtnSize} flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default`}
                     >
-                      <ChevronLeftIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                      <ChevronLeftIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
                     <span className="text-[11px] font-mono text-story-ink-muted px-0.5 tabular-nums">
                       {activeSwipe + 1} / {swipeCount}
@@ -517,9 +566,9 @@ export function StoryBeatDock({
                       }}
                       title="Следующий вариант (Alt+→)"
                       aria-label="Следующий вариант"
-                      className="w-5 h-6 flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      className={`${swipeBtnSize} flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default`}
                     >
-                      <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                      <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
                   </div>
                 )}
@@ -530,7 +579,7 @@ export function StoryBeatDock({
                     onClick={onStopGeneration}
                     className="h-7 px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
-                    <StopIcon className="w-3 h-3 fill-current" strokeWidth={1.7} />
+                    <StopIcon className="w-3 h-3 fill-current" strokeWidth={1.6} />
                     <span>Остановить</span>
                   </button>
                 ) : (
@@ -543,7 +592,7 @@ export function StoryBeatDock({
                     title="Сгенерировать новый вариант по этому биту"
                     className="h-7 px-3 rounded-full bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
-                    <RegenerateIcon className="w-3 h-3" strokeWidth={1.9} />
+                    <RegenerateIcon className="w-3 h-3" strokeWidth={1.6} />
                     <span>Переписать</span>
                   </button>
                 )}
@@ -555,7 +604,7 @@ export function StoryBeatDock({
                   title="Раскрыть редактор бита"
                   className="w-7 h-7 rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer shrink-0"
                 >
-                  <ChevronUpIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  <ChevronUpIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 </button>
 
                 <button
@@ -565,29 +614,29 @@ export function StoryBeatDock({
                   title="Скрыть (Esc)"
                   className="w-7 h-7 rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer shrink-0"
                 >
-                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 </button>
               </div>
             </div>
           ) : (
           <div
             className={[
-              "pointer-events-auto mx-auto bg-story-surface/95 backdrop-blur-md border border-story-border shadow-[var(--shadow-popover)] rounded-[14px] p-3.5 space-y-2.5",
+              "pointer-events-auto mx-auto bg-story-surface/95 backdrop-blur-md border border-story-border shadow-[var(--shadow-popover)] rounded-[var(--radius-lg)] p-3.5 space-y-2.5",
               STORY_PAGE_WIDTH_CLASS[pageWidth],
             ].join(" ")}
           >
             {/* Header row: label, swipe switcher, TTS, collapse, close */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-5 h-5 rounded-[5px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
-                  <StoryIcon className="w-3 h-3" strokeWidth={1.8} />
+                <span className="w-5 h-5 rounded-[var(--radius-xs)] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+                  <StoryIcon className="w-3 h-3" strokeWidth={1.6} />
                 </span>
                 <span className="text-[12.5px] font-medium text-story-ink truncate">
                   Бит фрагмента
                 </span>
                 {isGenerating && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-mono text-accent">
-                    <LoaderIcon className="w-3 h-3 animate-spin" strokeWidth={1.8} />
+                    <LoaderIcon className="w-3 h-3 animate-spin" strokeWidth={1.6} />
                     <span>генерация…</span>
                   </span>
                 )}
@@ -595,7 +644,7 @@ export function StoryBeatDock({
 
               <div className="flex items-center gap-1.5 shrink-0">
                 {swipeCount > 1 && !isGenerating && (
-                  <div className="flex items-center gap-0.5 px-1 rounded-[6px] border border-story-border bg-story-desk">
+                  <div className="flex items-center gap-0.5 px-1 rounded-[var(--radius-sm)] border border-story-border bg-story-desk">
                     <button
                       type="button"
                       disabled={activeSwipe <= 0}
@@ -610,7 +659,7 @@ export function StoryBeatDock({
                         "flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default",
                       ].join(" ")}
                     >
-                      <ChevronLeftIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                      <ChevronLeftIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
                     <span className="text-[11px] font-mono text-story-ink-muted px-0.5 tabular-nums">
                       {activeSwipe + 1} / {swipeCount}
@@ -629,7 +678,7 @@ export function StoryBeatDock({
                         "flex items-center justify-center text-story-ink-muted hover:text-story-ink disabled:opacity-30 cursor-pointer disabled:cursor-default",
                       ].join(" ")}
                     >
-                      <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                      <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
                   </div>
                 )}
@@ -668,7 +717,7 @@ export function StoryBeatDock({
                     "rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer",
                   ].join(" ")}
                 >
-                  <ChevronDownIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  <ChevronDownIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 </button>
 
                 <button
@@ -681,21 +730,22 @@ export function StoryBeatDock({
                     "rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover transition-colors cursor-pointer",
                   ].join(" ")}
                 >
-                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 </button>
               </div>
             </div>
 
             {/* Editable Beat textarea */}
-            <textarea
-              ref={desktopTextareaRef}
+            <TextArea
+              autoGrow
+              maxAutoHeight={168}
+              aria-label="Исходный бит фрагмента"
               rows={2}
               value={beatDraft}
               disabled={isGenerating}
               onChange={(e) => {
                 const next = e.target.value;
                 setBeatDraft(next);
-                onBeatChange(span.id, next);
                 scheduleBeatSave(span.id, next);
               }}
               onBlur={() => flushBeatSave(span.id, beatDraft)}
@@ -710,19 +760,19 @@ export function StoryBeatDock({
                 }
               }}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
-              className="w-full rounded-[8px] bg-story-desk border border-story-border focus:border-accent px-3 py-2 text-[13px] leading-[1.5] text-story-ink placeholder:text-story-ink-muted resize-none overflow-y-auto max-h-[168px] disabled:opacity-60"
+              className="bg-story-desk"
             />
 
             {/* Non-blocking LLM error banner */}
             {generationError && (
               <div
                 role="alert"
-                className="rounded-[8px] bg-danger-subtle border border-danger/35 px-3 py-2 flex items-center justify-between gap-2"
+                className="rounded-[var(--radius-md)] bg-danger-subtle border border-danger/35 px-3 py-2 flex items-center justify-between gap-2"
               >
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircleIcon
                     className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5"
-                    strokeWidth={1.7}
+                    strokeWidth={1.6}
                   />
                   <span className="text-[12px] leading-[1.45] text-danger [overflow-wrap:anywhere]">
                     {generationError}
@@ -732,7 +782,7 @@ export function StoryBeatDock({
                   <button
                     type="button"
                     onClick={() => onRewrite(span.id, beatDraft, "weave")}
-                    className="h-7 px-2.5 rounded-[5px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent cursor-pointer"
+                    className="h-7 px-2.5 rounded-[var(--radius-xs)] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent cursor-pointer"
                   >
                     Повторить
                   </button>
@@ -740,9 +790,9 @@ export function StoryBeatDock({
                     type="button"
                     onClick={onClearError}
                     aria-label="Скрыть ошибку"
-                    className="w-7 h-7 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer"
+                    className="w-7 h-7 rounded-[var(--radius-xs)] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer"
                   >
-                    <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
+                    <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                   </button>
                 </div>
               </div>
@@ -755,38 +805,27 @@ export function StoryBeatDock({
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  transition={SPRING_POP}
+                  transition={SPRING_COLLAPSE}
                   className="overflow-hidden"
                 >
-                  <div className="rounded-[8px] bg-story-desk border border-danger/35 px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="rounded-[var(--radius-md)] bg-story-desk border border-danger/35 px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-[12px] text-story-ink">
-                      {pendingDestructive === "revert"
-                        ? `Вернуть к сырому биту? Будут удалены ${formatVariantCount(swipeCount)}.`
-                        : `Сделать обычным текстом? Бит и ${formatVariantCount(swipeCount)} будут удалены.`}
+                      {destructivePrompt}
                     </span>
                     <div className="flex items-center gap-1.5 ml-auto">
                       <button
                         type="button"
                         onClick={() => setPendingDestructive(null)}
-                        className="h-6 px-2.5 rounded-[5px] text-[11.5px] text-story-ink-muted hover:text-story-ink cursor-pointer"
+                        className="h-7 px-2.5 rounded-[var(--radius-xs)] text-[12px] text-story-ink-muted hover:text-story-ink cursor-pointer"
                       >
                         Отмена
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          const action = pendingDestructive;
-                          setPendingDestructive(null);
-                          setIsMoreOpen(false);
-                          if (action === "revert") {
-                            onRevertToBeat(span.id, beatDraft);
-                          } else {
-                            onFlattenToPlainText(span.id);
-                          }
-                        }}
-                        className="h-6 px-2.5 rounded-[5px] bg-danger text-[11.5px] font-semibold text-on-accent cursor-pointer"
+                        onClick={() => runDestructive(pendingDestructive)}
+                        className="h-7 px-2.5 rounded-[var(--radius-xs)] bg-danger text-[12px] font-semibold text-on-accent cursor-pointer"
                       >
-                        {pendingDestructive === "revert" ? "Вернуть бит" : "Сделать текстом"}
+                        {destructiveLabel}
                       </button>
                     </div>
                   </div>
@@ -801,9 +840,9 @@ export function StoryBeatDock({
                   <button
                     type="button"
                     onClick={onStopGeneration}
-                    className="h-7 px-3 rounded-[7px] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <StopIcon className="w-3 h-3 fill-current" strokeWidth={1.7} />
+                    <StopIcon className="w-3 h-3 fill-current" strokeWidth={1.6} />
                     <span>Остановить</span>
                   </button>
                 ) : (
@@ -815,12 +854,12 @@ export function StoryBeatDock({
                         onRewrite(span.id, beatDraft, "weave");
                       }}
                       title="Сгенерировать новый вариант по этому биту (Ctrl+Enter)"
-                      className="h-7 px-3 rounded-[7px] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-7 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <RegenerateIcon className="w-3 h-3" strokeWidth={1.9} />
+                      <RegenerateIcon className="w-3 h-3" strokeWidth={1.6} />
                       <span>Переписать по биту</span>
                       {!isTouchUi && (
-                        <kbd className="hidden sm:inline text-[10px] font-mono font-medium opacity-75">
+                        <kbd className="hidden sm:inline text-[11px] font-mono font-medium opacity-75">
                           Ctrl+↵
                         </kbd>
                       )}
@@ -834,9 +873,9 @@ export function StoryBeatDock({
                         onRewrite(span.id, beatDraft, "polish");
                       }}
                       title="Аккуратно отшлифовать бит без додумывания новых событий"
-                      className="h-7 px-2.5 rounded-[7px] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                      className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                     >
-                      <PolishIcon className="w-3 h-3 text-accent" strokeWidth={1.7} />
+                      <PolishIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
                       <span>Шлифовать</span>
                     </button>
                   </>
@@ -853,13 +892,13 @@ export function StoryBeatDock({
                     aria-expanded={isMoreOpen}
                     aria-label="Дополнительные действия с битом"
                     className={[
-                      "h-7 px-2 rounded-[7px] border text-[11.5px] inline-flex items-center gap-1 transition-colors cursor-pointer",
+                      "h-7 px-2 rounded-[var(--radius-sm)] border text-[12px] inline-flex items-center gap-1 transition-colors cursor-pointer",
                       isMoreOpen
                         ? "bg-accent-subtle border-accent/40 text-accent"
                         : "border-story-border bg-transparent hover:bg-story-surface-hover text-story-ink-muted hover:text-story-ink",
                     ].join(" ")}
                   >
-                    <MoreIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                    <MoreIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     <span>Ещё</span>
                   </button>
 
@@ -872,42 +911,28 @@ export function StoryBeatDock({
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 3, scale: 0.97 }}
                         transition={SPRING_POP}
-                        className="absolute right-0 bottom-[calc(100%+6px)] w-[220px] rounded-[10px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-1 space-y-0.5 z-40"
+                        className="absolute right-0 bottom-[calc(100%+6px)] w-[220px] rounded-[var(--radius-lg)] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-1 space-y-0.5 z-40"
                       >
                         <button
                           type="button"
+                          data-press="none"
                           role="menuitem"
                           disabled={!beatDraft.trim()}
-                          onClick={() => {
-                            if (swipeCount > 1) {
-                              setPendingDestructive("revert");
-                              setIsMoreOpen(false);
-                            } else {
-                              setIsMoreOpen(false);
-                              onRevertToBeat(span.id, beatDraft);
-                            }
-                          }}
-                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink disabled:opacity-40 flex items-center gap-2 cursor-pointer text-left"
+                          onClick={() => requestDestructive("revert")}
+                          className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] hover:bg-story-surface-hover text-[12px] text-story-ink disabled:opacity-40 flex items-center gap-2 cursor-pointer text-left"
                         >
-                          <UndoIcon className="w-3.5 h-3.5 text-story-ink-muted" strokeWidth={1.7} />
+                          <UndoIcon className="w-3.5 h-3.5 text-story-ink-muted" strokeWidth={1.6} />
                           <span>Вернуть к сырому биту</span>
                         </button>
 
                         <button
                           type="button"
+                          data-press="none"
                           role="menuitem"
-                          onClick={() => {
-                            if (swipeCount > 1) {
-                              setPendingDestructive("flatten");
-                              setIsMoreOpen(false);
-                            } else {
-                              setIsMoreOpen(false);
-                              onFlattenToPlainText(span.id);
-                            }
-                          }}
-                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
+                          onClick={() => requestDestructive("flatten")}
+                          className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
                         >
-                          <TypeIcon className="w-3.5 h-3.5 text-story-ink-muted" strokeWidth={1.7} />
+                          <TypeIcon className="w-3.5 h-3.5 text-story-ink-muted" strokeWidth={1.6} />
                           <span>Сделать обычным текстом</span>
                         </button>
                       </motion.div>

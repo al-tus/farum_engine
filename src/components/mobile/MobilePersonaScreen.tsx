@@ -19,7 +19,7 @@ function renderDescriptionWithMacroChips(text: string) {
       return (
         <span
           key={idx}
-          className="inline-block px-2 py-0.5 rounded-[8px] bg-accent-subtle text-accent text-[14px] leading-[20px] align-baseline"
+          className="inline-block px-2 py-0.5 rounded-[var(--radius-md)] bg-accent-subtle text-accent text-[14px] leading-[20px] align-baseline"
         >
           Ваше имя
         </span>
@@ -29,7 +29,7 @@ function renderDescriptionWithMacroChips(text: string) {
       return (
         <span
           key={idx}
-          className="inline-block px-2 py-0.5 rounded-[8px] bg-divider text-primary text-[14px] leading-[20px] align-baseline"
+          className="inline-block px-2 py-0.5 rounded-[var(--radius-md)] bg-divider text-primary text-[14px] leading-[20px] align-baseline"
         >
           Имя персонажа
         </span>
@@ -56,7 +56,7 @@ function MobilePersonaCard({
   return (
     <section
       className={[
-        "p-4 rounded-[20px] border flex flex-col gap-3 shrink-0",
+        "p-4 rounded-[var(--radius-card)] border flex flex-col gap-3 shrink-0",
         persona.isDefault
           ? "border-accent bg-accent-surface"
           : "border-hairline bg-surface",
@@ -100,7 +100,7 @@ function MobilePersonaCard({
             type="button"
             disabled={isBusy}
             onClick={onSetDefault}
-            className="flex-1 h-12 rounded-[24px] border border-hairline bg-transparent active:bg-hover text-accent text-[15px] font-medium cursor-pointer disabled:opacity-45"
+            className="flex-1 h-12 rounded-full border border-hairline bg-transparent active:bg-hover text-accent text-[15px] font-medium cursor-pointer disabled:opacity-45"
           >
             По умолчанию
           </button>
@@ -109,7 +109,7 @@ function MobilePersonaCard({
           type="button"
           onClick={onEdit}
           className={[
-            "flex-1 h-12 rounded-[24px] border bg-transparent active:bg-hover text-primary text-[15px] font-medium cursor-pointer",
+            "flex-1 h-12 rounded-full border bg-transparent active:bg-hover text-primary text-[15px] font-medium cursor-pointer",
             persona.isDefault ? "border-accent/30" : "border-hairline",
           ].join(" ")}
         >
@@ -190,7 +190,7 @@ export function MobilePersonaScreen({ onBack }: MobilePersonaScreenProps) {
         <button
           type="button"
           onClick={() => setEditorState({ open: true, persona: null })}
-          className="w-full h-[52px] rounded-[26px] bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
+          className="w-full h-[52px] rounded-full bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
         >
           + Новая персона
         </button>

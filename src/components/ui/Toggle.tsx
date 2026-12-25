@@ -7,6 +7,7 @@ interface ToggleProps {
   onChange: (checked: boolean) => void;
   ariaLabel?: string;
   size?: "sm" | "md";
+  disabled?: boolean;
 }
 
 export function Toggle({
@@ -14,6 +15,7 @@ export function Toggle({
   onChange,
   ariaLabel,
   size = "md",
+  disabled = false,
 }: ToggleProps) {
   const [isPressed, setIsPressed] = useState(false);
   const isSmall = size === "sm";
@@ -21,6 +23,7 @@ export function Toggle({
   return (
     <button
       type="button"
+      disabled={disabled}
       role="switch"
       aria-checked={checked}
       aria-label={ariaLabel}
@@ -31,7 +34,7 @@ export function Toggle({
       onPointerLeave={() => setIsPressed(false)}
       onClick={() => onChange(!checked)}
       className={[
-        "relative rounded-full border flex items-center transition-colors duration-150 cursor-pointer shrink-0",
+        "hit-area relative rounded-full border flex items-center transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0",
         isSmall ? "w-8 h-[18px] px-[2.5px]" : "w-9 h-5 px-[3px]",
         checked
           ? "justify-end bg-accent border-accent"

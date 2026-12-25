@@ -22,7 +22,6 @@ export function AiImportTriggerButton({
   return (
     <button
       type="button"
-      data-press="none"
       disabled={disabled}
       title={title}
       aria-label={iconOnly ? title : undefined}
@@ -31,10 +30,10 @@ export function AiImportTriggerButton({
         iconOnly
           ? "w-8 h-8 justify-center rounded-[var(--radius-sm)] bg-surface"
           : compact
-            ? "h-8 px-2.5 text-[11.5px] rounded-[var(--radius-sm)] bg-elevated/60"
+            ? "h-8 px-2.5 text-[12px] rounded-[var(--radius-sm)] bg-elevated/60"
             : "h-8 px-3 text-[12px] rounded-[var(--radius-sm)] bg-elevated/60",
         "border border-hairline text-secondary font-medium",
-        "hover:border-accent/50 hover:text-primary active:scale-[0.97] transition-all duration-150",
+        "hover:border-accent/50 hover:text-primary transition-colors duration-150 ",
         "inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer",
         "disabled:opacity-50 disabled:pointer-events-none shrink-0",
         className,
@@ -46,7 +45,7 @@ export function AiImportTriggerButton({
       >
         <AiImportIcon
           className={iconOnly ? "w-4 h-4" : "w-3.5 h-3.5"}
-          strokeWidth={1.7}
+          strokeWidth={1.6}
         />
       </span>
       {!iconOnly && <span>{label}</span>}

@@ -103,7 +103,7 @@ export function InspectorContextXRay({
             type="button"
             disabled={isLoading}
             onClick={onRefresh}
-            className="h-6 px-2 rounded-[var(--radius-sm)] border border-[var(--inspector-border)] bg-[var(--inspector-surface)] hover:bg-[var(--inspector-surface-hover)] text-[11px] text-[var(--inspector-ink-muted)] hover:text-[var(--inspector-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+            className="h-7 px-2 rounded-[var(--radius-sm)] border border-[var(--inspector-border)] bg-[var(--inspector-surface)] hover:bg-[var(--inspector-surface-hover)] text-[11px] text-[var(--inspector-ink-muted)] hover:text-[var(--inspector-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshIcon
               className={`w-3 h-3 ${isLoading ? "animate-spin" : ""}`}
@@ -149,9 +149,9 @@ export function InspectorContextXRay({
               <span
                 className={
                   isDanger
-                    ? "text-danger/85"
+                    ? "text-danger"
                     : isWarning
-                      ? "text-warning/85"
+                      ? "text-warning"
                       : "text-[var(--inspector-ink-muted)]"
                 }
               >
@@ -178,7 +178,7 @@ export function InspectorContextXRay({
                   background: barBg,
                 }}
                 title={`${block.label}: ~${block.estimatedTokens} ток.`}
-                className="h-full min-w-[2px] shrink transition-all duration-300"
+                className="h-full min-w-[2px] shrink transition-[width] duration-300"
               />
             );
           })}
@@ -225,6 +225,7 @@ export function InspectorContextXRay({
               <div key={block.id}>
                 <button
                   type="button"
+                  data-press="card"
                   aria-expanded={isExpanded}
                   onClick={() => toggleBlock(block.id)}
                   className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
@@ -235,7 +236,7 @@ export function InspectorContextXRay({
                         "w-[13px] h-[13px] text-[var(--inspector-ink-muted)] shrink-0 transition-transform duration-150",
                         isExpanded ? "rotate-90" : "",
                       ].join(" ")}
-                      strokeWidth={1.7}
+                      strokeWidth={1.6}
                     />
                     <span
                       style={{ background: dotBg }}
@@ -245,7 +246,7 @@ export function InspectorContextXRay({
                       {block.label}
                     </span>
                   </div>
-                  <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[10.5px] text-[var(--inspector-ink-muted)] shrink-0 tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] font-mono text-[11px] text-[var(--inspector-ink-muted)] shrink-0 tabular-nums">
                     ~{block.estimatedTokens}
                   </span>
                 </button>
@@ -259,7 +260,7 @@ export function InspectorContextXRay({
                       transition={SPRING_COLLAPSE}
                       className="overflow-hidden"
                     >
-                      <div className="px-3 py-2.5 border-t border-[var(--inspector-divider)] bg-[var(--inspector-rail-bg)] text-[11.5px] leading-[1.55] font-mono text-[var(--inspector-ink-muted)] whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
+                      <div className="px-3 py-2.5 border-t border-[var(--inspector-divider)] bg-[var(--inspector-rail-bg)] text-[11px] leading-[1.55] font-mono text-[var(--inspector-ink-muted)] whitespace-pre-wrap [overflow-wrap:anywhere] max-h-60 overflow-y-auto">
                         {spoilerShield?.enabled
                           ? spoilerShield
                               .maskBlock(block)
@@ -267,7 +268,7 @@ export function InspectorContextXRay({
                                 <span key={idx}>
                                   {part}
                                   {idx < arr.length - 1 && (
-                                    <span className="inline-block px-1.5 py-0.5 mx-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[var(--inspector-ink-muted)] text-[10.5px] select-none [filter:blur(0.6px)]">
+                                    <span className="inline-block px-1.5 py-0.5 mx-0.5 rounded-[var(--radius-sm)] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-border)] text-[var(--inspector-ink-muted)] text-[11px] select-none [filter:blur(0.6px)]">
                                       {secretLabel}
                                     </span>
                                   )}

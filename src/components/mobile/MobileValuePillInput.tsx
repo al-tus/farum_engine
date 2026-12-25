@@ -41,7 +41,7 @@ export function MobileValuePillInput({
 
   if (disabled) {
     return (
-      <span className="px-2.5 py-1 rounded-[10px] bg-elevated text-secondary text-[13px] font-medium whitespace-nowrap shrink-0">
+      <span className="px-2.5 py-1 rounded-[var(--radius-lg)] bg-elevated text-secondary text-[13px] font-medium whitespace-nowrap shrink-0">
         {displayValue}
       </span>
     );
@@ -63,7 +63,7 @@ export function MobileValuePillInput({
             setEditing(false);
           }
         }}
-        className="w-[88px] h-[30px] px-2 rounded-[10px] border border-accent bg-input text-primary text-[14px] text-right tabular-nums shrink-0"
+        className="w-[88px] h-[30px] px-2 rounded-[var(--radius-lg)] border border-accent bg-input text-primary text-[14px] text-right tabular-nums shrink-0"
       />
     );
   }
@@ -73,7 +73,7 @@ export function MobileValuePillInput({
       type="button"
       onClick={() => setEditing(true)}
       title="Нажмите, чтобы ввести вручную"
-      className="touch-hit h-[30px] px-2.5 rounded-[10px] bg-accent-subtle active:opacity-80 text-accent text-[14px] font-medium tabular-nums whitespace-nowrap cursor-pointer shrink-0"
+      className="touch-hit h-[30px] px-2.5 rounded-[var(--radius-lg)] bg-accent-subtle active:opacity-80 text-accent text-[14px] font-medium tabular-nums whitespace-nowrap cursor-pointer shrink-0"
     >
       {displayValue}
     </button>

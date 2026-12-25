@@ -555,13 +555,14 @@ export function MobileSettingsFlow({
       <h2 className="px-1 text-[14px] leading-[20px] font-medium text-secondary">
         {title}
       </h2>
-      <div className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden">
+      <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface flex flex-col overflow-hidden">
         {rows.map((row) => {
           const Icon = row.icon;
           return (
             <button
               key={row.label}
               type="button"
+              data-press="card"
               onClick={row.onClick}
               className="w-full min-w-0 h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 text-left active:bg-hover cursor-pointer"
             >
@@ -596,7 +597,6 @@ export function MobileSettingsFlow({
         }
         center={
           <h1
-            id="settings-modal-title"
             className="text-[20px] leading-[26px] font-semibold truncate"
           >
             Настройки
@@ -619,7 +619,7 @@ export function MobileSettingsFlow({
             placeholder="Поиск"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-12 pl-11 pr-11 rounded-[24px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
+            className="w-full h-12 pl-11 pr-11 rounded-full border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
           />
           {searchQuery && (
             <button
@@ -648,20 +648,21 @@ export function MobileSettingsFlow({
                 <span>Найдено</span>
                 <span className="tabular-nums">{matchedEntries.length}</span>
               </div>
-              <div className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden divide-y divide-divider">
+              <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface flex flex-col overflow-hidden divide-y divide-divider">
                 {matchedEntries.map((entry) => {
                   const Icon = entry.icon;
                   return (
                     <button
                       key={entry.id}
                       type="button"
+                      data-press="card"
                       onClick={() => {
                         setSearchQuery("");
                         push(entry.route);
                       }}
                       className="w-full min-w-0 px-4 py-3.5 text-left text-primary flex items-center gap-3.5 active:bg-hover cursor-pointer"
                     >
-                      <span className="w-10 h-10 rounded-[12px] bg-accent-surface text-accent flex items-center justify-center shrink-0">
+                      <span className="w-10 h-10 rounded-[var(--radius-touch)] bg-accent-surface text-accent flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" strokeWidth={1.8} />
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
@@ -669,7 +670,7 @@ export function MobileSettingsFlow({
                           <span className="text-[15px] leading-[20px] font-medium text-primary">
                             {entry.title}
                           </span>
-                          <span className="px-2 py-0.5 rounded-[8px] bg-accent-subtle text-accent text-[11px] leading-[14px] font-medium shrink-0">
+                          <span className="px-2 py-0.5 rounded-[var(--radius-md)] bg-accent-subtle text-accent text-[11px] leading-[14px] font-medium shrink-0">
                             {entry.section}
                           </span>
                         </span>
@@ -692,10 +693,11 @@ export function MobileSettingsFlow({
             {/* Active AI Model accent card */}
             <button
               type="button"
+              data-press="card"
               onClick={() => push({ name: "connections" })}
-              className="w-full min-w-0 min-h-[76px] px-4 py-3.5 rounded-[20px] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer shrink-0"
+              className="w-full min-w-0 min-h-[76px] px-4 py-3.5 rounded-[var(--radius-card)] border border-accent/40 bg-accent-surface text-primary text-left flex items-center gap-3 active:opacity-90 cursor-pointer shrink-0"
             >
-              <span className="w-11 h-11 rounded-[14px] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
+              <span className="w-11 h-11 rounded-[var(--radius-touch)] bg-accent-subtle text-accent flex items-center justify-center shrink-0">
                 <ConnectionsIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               </span>
               <span className="flex-1 min-w-0 flex flex-col gap-1">

@@ -181,7 +181,7 @@ export function PersonaGalleryModal({
                 onClick={onCreate}
                 className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[12px] font-semibold text-on-accent inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>Новая персона</span>
               </button>
             }
@@ -237,7 +237,7 @@ export function PersonaGalleryModal({
                         }
                       }}
                       className={[
-                        "group relative flex flex-col rounded-lg overflow-hidden border bg-recessed/50 transition-all duration-150 cursor-pointer",
+                        "group relative flex flex-col rounded-lg overflow-hidden border bg-recessed/50 transition-[transform,background-color,border-color] duration-150 cursor-pointer",
                         isActive
                           ? "border-accent ring-1 ring-accent/40"
                           : "border-hairline hover:border-[var(--control-border-off-hover)]",
@@ -259,7 +259,7 @@ export function PersonaGalleryModal({
                             >
                               <StarFilledIcon
                                 className="w-2.5 h-2.5"
-                                strokeWidth={1.8}
+                                strokeWidth={1.6}
                               />
                             </span>
                           )}
@@ -272,7 +272,7 @@ export function PersonaGalleryModal({
                               }
                               className="w-5 h-5 rounded-full bg-accent text-on-accent font-semibold flex items-center justify-center"
                             >
-                              <CheckIcon className="w-3 h-3" strokeWidth={2.2} />
+                              <CheckIcon className="w-3 h-3" strokeWidth={2} />
                             </span>
                           )}
                         </div>
@@ -296,7 +296,7 @@ export function PersonaGalleryModal({
                                   setConfirmDeleteId(null);
                                 }}
                                 aria-label={`Отменить удаление ${persona.name}`}
-                                className="h-6 px-1.5 rounded-md bg-black/80 hover:bg-black/95 border border-white/15 text-[10.5px] text-white/80 hover:text-white transition-colors cursor-pointer"
+                                className="h-7 px-1.5 rounded-md bg-black/80 hover:bg-black/95 border border-white/15 text-[11px] text-white/80 hover:text-white transition-colors cursor-pointer"
                               >
                                 Отмена
                               </button>
@@ -307,9 +307,9 @@ export function PersonaGalleryModal({
                                 }
                                 title="Нажмите ещё раз для удаления"
                                 aria-label={`Подтвердить удаление ${persona.name}`}
-                                className="h-6 px-2 rounded-md bg-danger-subtle hover:bg-danger/25 border border-danger/45 flex items-center justify-center gap-1 text-[10.5px] font-medium text-danger transition-colors cursor-pointer"
+                                className="h-7 px-2 rounded-md bg-danger hover:bg-danger/90 border border-transparent flex items-center justify-center gap-1 text-[11px] font-semibold text-on-accent transition-colors cursor-pointer"
                               >
-                                <DeleteIcon className="w-3 h-3" strokeWidth={1.7} />
+                                <DeleteIcon className="w-3 h-3" strokeWidth={1.6} />
                                 <span>Удалить</span>
                               </button>
                             </>
@@ -323,9 +323,9 @@ export function PersonaGalleryModal({
                                   }
                                   title="Сделать по умолчанию"
                                   aria-label="Сделать по умолчанию"
-                                  className="w-6 h-6 rounded-md bg-black/70 hover:bg-black/90 border border-white/15 flex items-center justify-center text-white/80 hover:text-accent transition-colors cursor-pointer"
+                                  className="w-7 h-7 rounded-md bg-black/70 hover:bg-black/90 border border-white/15 flex items-center justify-center text-white/80 hover:text-accent transition-colors cursor-pointer"
                                 >
-                                  <StarIcon className="w-3 h-3" strokeWidth={1.7} />
+                                  <StarIcon className="w-3 h-3" strokeWidth={1.6} />
                                 </button>
                               )}
                               <button
@@ -336,9 +336,9 @@ export function PersonaGalleryModal({
                                 }}
                                 title="Редактировать"
                                 aria-label="Редактировать"
-                                className="w-6 h-6 rounded-md bg-black/70 hover:bg-black/90 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition-colors cursor-pointer"
+                                className="w-7 h-7 rounded-md bg-black/70 hover:bg-black/90 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition-colors cursor-pointer"
                               >
-                                <EditIcon className="w-3 h-3" strokeWidth={1.7} />
+                                <EditIcon className="w-3 h-3" strokeWidth={1.6} />
                               </button>
                               <button
                                 type="button"
@@ -352,9 +352,9 @@ export function PersonaGalleryModal({
                                     : "Нельзя удалить единственную персону"
                                 }
                                 aria-label={`Удалить персону ${persona.name}`}
-                                className="w-6 h-6 rounded-md bg-black/70 hover:bg-danger-subtle border border-white/15 hover:border-danger/45 flex items-center justify-center text-white/80 hover:text-danger disabled:opacity-35 disabled:hover:bg-black/70 disabled:hover:border-white/15 disabled:hover:text-white/80 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                className="w-7 h-7 rounded-md bg-black/70 hover:bg-danger-subtle border border-white/15 hover:border-danger/45 flex items-center justify-center text-white/80 hover:text-danger disabled:opacity-35 disabled:hover:bg-black/70 disabled:hover:border-white/15 disabled:hover:text-white/80 transition-colors cursor-pointer disabled:cursor-not-allowed"
                               >
-                                <DeleteIcon className="w-3 h-3" strokeWidth={1.7} />
+                                <DeleteIcon className="w-3 h-3" strokeWidth={1.6} />
                               </button>
                             </>
                           )}

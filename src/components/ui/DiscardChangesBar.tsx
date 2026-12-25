@@ -12,15 +12,15 @@ export function DiscardChangesBar({
   touch = false,
 }: DiscardChangesBarProps) {
   const button = touch
-    ? "h-11 px-3.5 rounded-[10px] text-[13px]"
-    : "h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px]";
+    ? "h-11 px-3.5 rounded-[var(--radius-lg)] text-[13px]"
+    : "h-7 px-2.5 rounded-[var(--radius-sm)] text-[12px]";
 
   return (
     <div
       role="alert"
       className={
         touch
-          ? "px-3.5 py-3 rounded-[14px] border border-warning/35 bg-canvas flex flex-col gap-2.5 text-[13px]"
+          ? "px-3.5 py-3 rounded-[var(--radius-touch)] border border-warning/35 bg-canvas flex flex-col gap-2.5 text-[13px]"
           : "px-5 py-2.5 border-b border-warning/35 bg-surface flex items-center justify-between gap-3 text-[12px] shrink-0"
       }
     >

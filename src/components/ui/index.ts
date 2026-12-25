@@ -14,3 +14,4 @@ export { Select } from "./Select";
 export { SliderField } from "./SliderField";
 export { SplitMaximizeIcon } from "./SplitMaximizeIcon";
 export { Toggle } from "./Toggle";
+export { InlineDeleteConfirm } from "./InlineDeleteConfirm";

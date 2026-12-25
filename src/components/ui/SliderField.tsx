@@ -9,6 +9,7 @@ interface SliderFieldProps {
   unit?: string;
   precision?: number;
   ariaLabel?: string;
+  disabled?: boolean;
   onChange: (value: number) => void;
 }
 
@@ -21,6 +22,7 @@ export function SliderField({
   unit,
   precision = 0,
   ariaLabel,
+  disabled = false,
   onChange,
 }: SliderFieldProps) {
   const effectiveInputMax = inputMax ?? max;
@@ -46,7 +48,12 @@ export function SliderField({
   };
 
   return (
-    <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
+    <div
+      className={[
+        "flex items-center gap-3 w-full sm:w-auto shrink-0",
+        disabled ? "opacity-50" : "",
+      ].join(" ")}
+    >
       <div className="relative flex-1 sm:flex-none sm:w-[132px] h-5 flex items-center">
         <input
           type="range"
@@ -54,9 +61,10 @@ export function SliderField({
           max={max}
           step={step}
           value={sliderClamped}
+          disabled={disabled}
           aria-label={ariaLabel}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer z-[2]"
+          className="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-[2]"
         />
         <div className="w-full h-1 rounded-full bg-[var(--control-track-off)] overflow-hidden">
           <div
@@ -71,13 +79,15 @@ export function SliderField({
         />
       </div>
 
-      <div className="h-7 min-w-[68px] px-2.5 rounded-[7px] bg-input border border-hairline focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
+      {/* Fixed width: tracks stay aligned whether or not a row has a unit. */}
+      <div className="h-7 w-[84px] px-2.5 rounded-[var(--radius-sm)] bg-input border border-hairline focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
         <input
           type="number"
           min={min}
           max={effectiveInputMax}
           step={step}
           value={textValue}
+          disabled={disabled}
           aria-label={ariaLabel ? `${ariaLabel} (значение)` : undefined}
           onChange={(e) => {
             const nextRaw = e.target.value;
@@ -97,7 +107,7 @@ export function SliderField({
               commitText(textValue);
             }
           }}
-          className="w-[52px] bg-transparent font-mono text-[12px] text-primary text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="flex-1 min-w-0 bg-transparent disabled:cursor-not-allowed font-mono text-[12px] text-primary text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
         {unit && (
           <span className="text-[11px] font-mono text-secondary select-none shrink-0">

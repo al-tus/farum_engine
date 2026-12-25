@@ -4,6 +4,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileHeader } from "./MobileHeader";
 import { MobileSwitch } from "./MobileSwitch";
+import { formatCount } from "../../lib/format";
 
 export type MobilePromptEditorKind = "standard" | "gm" | "mature";
 
@@ -69,7 +70,7 @@ export function MobilePromptsScreen({
         <button
           type="button"
           onClick={() => onOpenEditor("standard")}
-          className="p-4 rounded-[20px] bg-surface active:bg-hover text-left flex flex-col gap-2 cursor-pointer shrink-0"
+          className="p-4 rounded-[var(--radius-card)] bg-surface active:bg-hover text-left flex flex-col gap-2 cursor-pointer shrink-0"
         >
           <span className="flex items-center justify-between gap-2">
             <span className="text-[16px] font-semibold text-primary">
@@ -89,7 +90,7 @@ export function MobilePromptsScreen({
         <button
           type="button"
           onClick={() => onOpenEditor("gm")}
-          className="p-4 rounded-[20px] bg-surface active:bg-hover text-left flex flex-col gap-2 cursor-pointer shrink-0"
+          className="p-4 rounded-[var(--radius-card)] bg-surface active:bg-hover text-left flex flex-col gap-2 cursor-pointer shrink-0"
         >
           <span className="flex items-center justify-between gap-2">
             <span className="text-[16px] font-semibold text-primary">
@@ -106,7 +107,7 @@ export function MobilePromptsScreen({
         </button>
 
         {/* Use base prompt in GM */}
-        <div className="min-h-[72px] px-4 py-3 rounded-[20px] bg-surface flex items-center justify-between gap-3 shrink-0">
+        <div className="min-h-[72px] px-4 py-3 rounded-[var(--radius-card)] bg-surface flex items-center justify-between gap-3 shrink-0">
           <span className="text-[15px] leading-[20px] text-primary">
             Использовать инструкцию обычных чатов и в приключениях
           </span>
@@ -123,7 +124,7 @@ export function MobilePromptsScreen({
         </div>
 
         {/* Режим 18+ */}
-        <section className="px-4 rounded-[20px] bg-surface flex flex-col shrink-0">
+        <section className="px-4 rounded-[var(--radius-card)] bg-surface flex flex-col shrink-0">
           <div className="min-h-[72px] py-3 border-b border-hairline flex items-center justify-between gap-3">
             <span className="flex flex-col gap-1 min-w-0">
               <span className="text-[16px] font-semibold text-primary">
@@ -172,7 +173,7 @@ export function MobilePromptsScreen({
               }));
               setConfirmMatureOpen(false);
             }}
-            className="h-[52px] rounded-[26px] bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
+            className="h-[52px] rounded-full bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
           >
             Мне есть 18, включить
           </button>
@@ -195,14 +196,7 @@ interface MobilePromptEditorScreenProps {
 }
 
 function formatCharCount(count: number): string {
-  const mod100 = count % 100;
-  const mod10 = count % 10;
-  let word = "знаков";
-  if (mod100 < 11 || mod100 > 19) {
-    if (mod10 === 1) word = "знак";
-    else if (mod10 >= 2 && mod10 <= 4) word = "знака";
-  }
-  return `${count.toLocaleString("ru-RU")} ${word}`;
+  return formatCount(count, "знак", "знака", "знаков");
 }
 
 /**
@@ -310,14 +304,14 @@ export function MobilePromptEditorScreen({
         <button
           type="button"
           onClick={() => insertMacro("{{char}}")}
-          className="h-[44px] px-3.5 rounded-[22px] border border-hairline bg-elevated active:bg-hover text-[14px] text-primary cursor-pointer"
+          className="h-[44px] px-3.5 rounded-full border border-hairline bg-elevated active:bg-hover text-[14px] text-primary cursor-pointer"
         >
           + Имя персонажа
         </button>
         <button
           type="button"
           onClick={() => insertMacro("{{user}}")}
-          className="h-[44px] px-3.5 rounded-[22px] border border-hairline bg-elevated active:bg-hover text-[14px] text-primary cursor-pointer"
+          className="h-[44px] px-3.5 rounded-full border border-hairline bg-elevated active:bg-hover text-[14px] text-primary cursor-pointer"
         >
           + Ваше имя
         </button>

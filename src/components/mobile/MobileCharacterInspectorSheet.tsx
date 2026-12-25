@@ -3,11 +3,12 @@ import { ChevronRightIcon, CloseIcon } from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
-import { estimateTokens, getInitials } from "../../lib/format";
+import { estimateTokens, getInitials, formatCount } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
 import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileProgressBar } from "./MobileProgressBar";
 import { MobileSlider } from "./MobileSlider";
+import { SegmentedControl } from "../ui";
 
 interface MobileCharacterInspectorSheetProps {
   isOpen: boolean;
@@ -18,15 +19,8 @@ interface MobileCharacterInspectorSheetProps {
   onOpenGenerationSettings: () => void;
 }
 
-function formatRussianTokens(n: number): string {
-  const mod100 = n % 100;
-  const mod10 = n % 10;
-  let word = "токенов";
-  if (mod100 < 11 || mod100 > 19) {
-    if (mod10 === 1) word = "токен";
-    else if (mod10 >= 2 && mod10 <= 4) word = "токена";
-  }
-  return `${n.toLocaleString("ru-RU")} ${word}`;
+function formatRussianTokens(count: number): string {
+  return formatCount(count, "токен", "токена", "токенов");
 }
 
 export function MobileCharacterInspectorSheet({
@@ -115,7 +109,7 @@ export function MobileCharacterInspectorSheet({
             type="button"
             onClick={onOpenLightbox}
             aria-label={`Открыть портрет: ${displayName}`}
-            className="w-[72px] h-[72px] rounded-[20px] overflow-hidden shrink-0 bg-accent-subtle cursor-pointer"
+            className="w-[72px] h-[72px] rounded-[var(--radius-card)] overflow-hidden shrink-0 bg-accent-subtle cursor-pointer"
           >
             <img
               src={avatarUrl}
@@ -125,7 +119,7 @@ export function MobileCharacterInspectorSheet({
             />
           </button>
         ) : (
-          <span className="w-[72px] h-[72px] rounded-[20px] bg-accent-subtle text-accent text-[24px] font-semibold flex items-center justify-center shrink-0">
+          <span className="w-[72px] h-[72px] rounded-[var(--radius-card)] bg-accent-subtle text-accent text-[24px] font-semibold flex items-center justify-center shrink-0">
             {getInitials(displayName)}
           </span>
         )}
@@ -157,7 +151,7 @@ export function MobileCharacterInspectorSheet({
           {tags.slice(0, 8).map((tag) => (
             <span
               key={tag}
-              className="px-3 py-1.5 rounded-[14px] bg-accent-subtle text-accent text-[13px] leading-[16px]"
+              className="px-3 py-1.5 rounded-[var(--radius-touch)] bg-accent-subtle text-accent text-[13px] leading-[16px]"
             >
               {tag}
             </span>
@@ -166,33 +160,18 @@ export function MobileCharacterInspectorSheet({
       )}
 
       {/* Segmented tabs: Персонаж | Модель */}
-      <div className="shrink-0 mx-5 mt-4 p-1 rounded-[16px] bg-canvas border border-hairline flex gap-1">
-        <button
-          type="button"
-          aria-pressed={tab === "persona"}
-          onClick={() => setTab("persona")}
-          className={[
-            "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
-            tab === "persona"
-              ? "bg-divider text-primary shadow-sm"
-              : "bg-transparent text-secondary",
-          ].join(" ")}
-        >
-          Персонаж
-        </button>
-        <button
-          type="button"
-          aria-pressed={tab === "model"}
-          onClick={() => setTab("model")}
-          className={[
-            "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
-            tab === "model"
-              ? "bg-divider text-primary shadow-sm"
-              : "bg-transparent text-secondary",
-          ].join(" ")}
-        >
-          Модель
-        </button>
+      <div className="shrink-0 mx-5 mt-4">
+        <SegmentedControl<typeof tab>
+          size="touch"
+          ariaLabel="Разделы"
+          value={tab}
+          options={[
+            { value: "persona", label: "Персонаж" },
+            { value: "model", label: "Модель" },
+          ]}
+          onChange={setTab}
+          semantics="tabs"
+        />
       </div>
 
       {/* Tab content */}
@@ -228,7 +207,7 @@ export function MobileCharacterInspectorSheet({
             )}
 
             {systemPromptText && (
-              <section className="rounded-[16px] bg-elevated flex flex-col overflow-hidden">
+              <section className="rounded-[var(--radius-card)] bg-elevated flex flex-col overflow-hidden">
                 <button
                   type="button"
                   aria-expanded={promptOpen}
@@ -258,7 +237,7 @@ export function MobileCharacterInspectorSheet({
                   onClose();
                   onEditCharacter(charId);
                 }}
-                className="w-full h-[52px] rounded-[26px] bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
+                className="w-full h-[52px] rounded-full bg-accent active:opacity-90 text-on-accent text-[16px] font-semibold cursor-pointer"
               >
                 Редактировать персонажа
               </button>
@@ -271,6 +250,7 @@ export function MobileCharacterInspectorSheet({
             {/* Active model card */}
             <button
               type="button"
+              data-press="card"
               onClick={() => {
                 onClose();
                 if (onOpenConnectionsSettings) {
@@ -279,7 +259,7 @@ export function MobileCharacterInspectorSheet({
                   onOpenGenerationSettings();
                 }
               }}
-              className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[16px] bg-elevated active:bg-hover text-primary flex items-center justify-between gap-3 text-left cursor-pointer"
+              className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[var(--radius-card)] bg-elevated active:bg-hover text-primary flex items-center justify-between gap-3 text-left cursor-pointer"
             >
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className="text-[16px] leading-[22px] font-medium truncate">
@@ -296,7 +276,7 @@ export function MobileCharacterInspectorSheet({
             </button>
 
             {/* Temperature slider card */}
-            <div className="p-4 rounded-[16px] bg-elevated flex flex-col gap-1">
+            <div className="p-4 rounded-[var(--radius-card)] bg-elevated flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="mobile-inspector-temp"
@@ -304,7 +284,7 @@ export function MobileCharacterInspectorSheet({
                 >
                   Разнообразие ответов
                 </label>
-                <span className="px-2.5 py-0.5 rounded-[10px] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-[var(--radius-lg)] bg-accent-subtle text-accent text-[14px] font-medium tabular-nums">
                   {tempText}
                 </span>
               </div>
@@ -340,7 +320,7 @@ export function MobileCharacterInspectorSheet({
             </div>
 
             {/* Context & card token metrics */}
-            <div className="px-4 py-1 rounded-[16px] bg-elevated flex flex-col">
+            <div className="px-4 py-1 rounded-[var(--radius-card)] bg-elevated flex flex-col">
               <div className="py-3.5 flex flex-col gap-2 border-b border-hairline">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[15px] text-primary">
@@ -388,7 +368,7 @@ export function MobileCharacterInspectorSheet({
                 onClose();
                 onOpenGenerationSettings();
               }}
-              className="w-full h-[52px] rounded-[26px] border border-hairline bg-elevated active:bg-hover text-primary text-[16px] font-medium cursor-pointer"
+              className="w-full h-[52px] rounded-full border border-hairline bg-elevated active:bg-hover text-primary text-[16px] font-medium cursor-pointer"
             >
               Все параметры генерации
             </button>

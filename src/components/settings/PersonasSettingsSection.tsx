@@ -11,7 +11,7 @@ import {
 } from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
-import { estimateTokens, getInitials } from "../../lib/format";
+import { estimateTokens, getInitials, formatCount } from "../../lib/format";
 import type { Persona, PersonaInput } from "../../types";
 import { PersonaEditorModal } from "../personas/PersonaEditorModal";
 
@@ -32,7 +32,7 @@ function PersonaChip({
       data-press="card"
       onClick={onSelect}
       className={[
-        "w-[184px] shrink-0 px-3 py-2.5 rounded-[10px] border flex items-center gap-2.5 text-left transition-colors duration-150 cursor-pointer",
+        "w-[184px] shrink-0 px-3 py-2.5 rounded-[var(--radius-lg)] border flex items-center gap-2.5 text-left transition-colors duration-150 cursor-pointer",
         isSelected
           ? "bg-accent-surface border-accent/45 text-primary"
           : "bg-card border-hairline hover:border-[var(--control-border-off-hover)] text-primary/85",
@@ -44,16 +44,16 @@ function PersonaChip({
           alt={persona.name}
           draggable={false}
           className={[
-            "w-8 h-8 rounded-[8px] object-cover shrink-0 border select-none",
+            "w-8 h-8 rounded-[var(--radius-md)] object-cover shrink-0 border select-none",
             isSelected ? "border-accent/45" : "border-hairline",
           ].join(" ")}
         />
       ) : (
         <span
           className={[
-            "w-8 h-8 rounded-[8px] shrink-0 flex items-center justify-center text-[12px] font-semibold border select-none",
+            "w-8 h-8 rounded-[var(--radius-md)] shrink-0 flex items-center justify-center text-[12px] font-semibold border select-none",
             isSelected
-              ? "bg-accent/15 border-accent/40 text-accent"
+              ? "bg-accent-subtle border-accent/40 text-accent"
               : "bg-chip border-hairline text-secondary",
           ].join(" ")}
         >
@@ -106,7 +106,7 @@ function SelectedPersonaDetailCard({
   const descTokens = estimateTokens(persona.description.trim());
 
   return (
-    <div className="rounded-[12px] bg-card border border-hairline overflow-hidden">
+    <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden">
       <div className="p-[18px] flex flex-col sm:flex-row gap-5 items-stretch">
         {/* Left 3:4 Portrait */}
         {avatarUrl ? (
@@ -114,10 +114,10 @@ function SelectedPersonaDetailCard({
             src={avatarUrl}
             alt={persona.name}
             draggable={false}
-            className="w-[144px] h-[196px] rounded-[10px] object-cover border border-hairline shrink-0 select-none"
+            className="w-[144px] h-[196px] rounded-[var(--radius-lg)] object-cover border border-hairline shrink-0 select-none"
           />
         ) : (
-          <div className="w-[144px] h-[196px] rounded-[10px] bg-input border border-hairline flex items-center justify-center text-[32px] font-semibold text-secondary shrink-0 select-none">
+          <div className="w-[144px] h-[196px] rounded-[var(--radius-lg)] bg-input border border-hairline flex items-center justify-center text-[32px] font-semibold text-secondary shrink-0 select-none">
             {getInitials(persona.name)}
           </div>
         )}
@@ -131,7 +131,7 @@ function SelectedPersonaDetailCard({
                   {persona.name}
                 </h3>
                 {persona.isDefault && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] bg-accent-surface border border-accent/35 text-accent text-[11px] font-medium shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-xs)] bg-accent-surface border border-accent/35 text-accent text-[11px] font-medium shrink-0">
                     <StarFilledIcon
                       className="w-2.5 h-2.5 text-accent"
                       strokeWidth={1.6}
@@ -143,7 +143,7 @@ function SelectedPersonaDetailCard({
 
               {persona.privateNote.trim() && (
                 <div className="flex items-center gap-1.5 text-[12px] text-secondary mt-1">
-                  <LockIcon className="w-3 h-3 shrink-0" strokeWidth={1.7} />
+                  <LockIcon className="w-3 h-3 shrink-0" strokeWidth={1.6} />
                   <span className="truncate">{persona.privateNote}</span>
                 </div>
               )}
@@ -154,7 +154,7 @@ function SelectedPersonaDetailCard({
               onClick={onEdit}
               className="h-8 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
-              <EditIcon className="w-3 h-3 text-secondary" strokeWidth={1.7} />
+              <EditIcon className="w-3 h-3 text-secondary" strokeWidth={1.6} />
               <span>Изменить</span>
             </button>
           </div>
@@ -175,8 +175,8 @@ function SelectedPersonaDetailCard({
 
       {/* Quiet Card Footer */}
       <div className="px-[18px] py-2.5 border-t border-divider bg-recessed flex items-center justify-between gap-3">
-        <span className="text-[11.5px] font-mono text-secondary tabular-nums">
-          Описание: ~{descTokens} токенов
+        <span className="text-[11px] font-mono text-secondary tabular-nums">
+          Описание: ~{formatCount(descTokens, "токен", "токена", "токенов")}
         </span>
 
         <div className="flex items-center gap-3">
@@ -184,9 +184,9 @@ function SelectedPersonaDetailCard({
             <button
               type="button"
               onClick={onSetDefault}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent hover:text-accent-hover transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent hover:text-accent-hover transition-colors hit-area cursor-pointer"
             >
-              <StarIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+              <StarIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>Сделать по умолчанию</span>
             </button>
           )}
@@ -204,7 +204,7 @@ function SelectedPersonaDetailCard({
               className={[
                 "inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer",
                 confirmDelete
-                  ? "px-2.5 py-1 rounded-[6px] bg-danger text-on-accent font-medium"
+                  ? "px-2.5 py-1 rounded-[var(--radius-sm)] bg-danger text-on-accent font-medium"
                   : "text-danger hover:text-danger/80",
               ].join(" ")}
             >
@@ -270,12 +270,11 @@ export function PersonasSettingsSection() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2
-            id="settings-modal-title"
             className="text-[22px] font-semibold tracking-[-0.01em] text-primary"
           >
             Персоны игрока
           </h2>
-          <p className="text-[13.5px] text-secondary mt-1">
+          <p className="text-[13px] text-secondary mt-1">
             Выберите персону по умолчанию или создайте новую. Каждый чат
             запоминает свою персону.
           </p>
@@ -303,17 +302,17 @@ export function PersonasSettingsSection() {
                 type="button"
                 onClick={() => scrollStrip(-1)}
                 aria-label="Прокрутить влево"
-                className="w-6 h-6 rounded-[6px] bg-surface border border-hairline hover:border-[var(--control-border-off-hover)] flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-[var(--radius-sm)] bg-surface border border-hairline hover:border-[var(--control-border-off-hover)] flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer"
               >
-                <ChevronLeftIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <ChevronLeftIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
               <button
                 type="button"
                 onClick={() => scrollStrip(1)}
                 aria-label="Прокрутить вправо"
-                className="w-6 h-6 rounded-[6px] bg-surface border border-hairline hover:border-[var(--control-border-off-hover)] flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-[var(--radius-sm)] bg-surface border border-hairline hover:border-[var(--control-border-off-hover)] flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer"
               >
-                <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             </div>
           )}
@@ -354,7 +353,7 @@ export function PersonasSettingsSection() {
           onDelete={() => void removePersona(selectedPersona.id)}
         />
       ) : (
-        <div className="rounded-[12px] bg-card border border-hairline p-8 text-center text-[13px] text-secondary">
+        <div className="rounded-[var(--radius-lg)] bg-card border border-hairline p-8 text-center text-[13px] text-secondary">
           Персоны ещё не созданы.
         </div>
       )}

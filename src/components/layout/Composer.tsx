@@ -23,11 +23,12 @@ import { useCanHover } from "../../hooks/useCanHover";
 import { useBackHandler } from "../../lib/backHandler";
 import { LAYERS } from "../../lib/layers";
 import { formatRussianTurns } from "../../lib/codexLabels";
-import { FADE_CRISP, SPRING_POP, SPRING_TACTILE } from "../../lib/motion";
+import { FADE_CRISP, SPRING_POP, SPRING_TACTILE, EASE_CRISP } from "../../lib/motion";
 import { isAndroidPlatform } from "../../lib/platform";
 import type { MessageContextFlag, ReplySuggestion } from "../../types";
 import { MobileBottomSheet, MobileSwitch } from "../mobile";
 import { ComposerPersonaSwitcher } from "../personas/ComposerPersonaSwitcher";
+import { observeResize } from "../../lib/observeResize";
 
 interface ComposerProps {
   containerRef?: RefObject<HTMLDivElement | null>;
@@ -61,7 +62,7 @@ interface ComposerProps {
 
 const BUTTON_MORPH_TRANSITION = {
   duration: 0.16,
-  ease: [0.22, 1, 0.36, 1] as const,
+  ease: EASE_CRISP,
 };
 
 export function Composer({
@@ -146,7 +147,7 @@ export function Composer({
       if (animate && prev > 0 && Math.abs(next - prev) > 1) {
         el.style.height = `${prev}px`;
         void el.offsetHeight;
-        el.style.transition = "height 140ms cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.transition = "height 140ms var(--ease-crisp)";
       }
       el.style.height = `${next}px`;
       prevHeightRef.current = next;
@@ -154,16 +155,13 @@ export function Composer({
 
     recalc(true);
 
-    if (typeof ResizeObserver === "undefined") return;
     let lastWidth = el.clientWidth;
-    const observer = new ResizeObserver(() => {
+    return observeResize([el], () => {
       if (Math.abs(el.clientWidth - lastWidth) > 2) {
         lastWidth = el.clientWidth;
         recalc(false);
       }
     });
-    observer.observe(el);
-    return () => observer.disconnect();
   }, [value, maxTextareaHeight]);
 
   const canSend = value.trim().length > 0;
@@ -256,7 +254,7 @@ export function Composer({
       <span>Нажмите</span>
       <ContinueIcon
         className="w-3 h-3 text-secondary shrink-0"
-        strokeWidth={1.8}
+        strokeWidth={1.6}
         aria-hidden="true"
       />
       <span>
@@ -304,16 +302,17 @@ export function Composer({
                 <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
                   Новая сцена
                 </h2>
-                <p className="mt-0.5 text-[13.5px] text-secondary">
+                <p className="mt-0.5 text-[13px] text-secondary">
                   Сцена {nextSceneNumber} · текущая сцена будет закрыта
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-secondary block">
+                <label htmlFor="composer-new-scene-title-1" className="text-[12px] font-medium uppercase tracking-[0.04em] text-secondary block">
                   Название сцены
                 </label>
                 <input
+                  id="composer-new-scene-title-1"
                   type="text"
                   autoFocus
                   value={newSceneTitle}
@@ -325,11 +324,11 @@ export function Composer({
                     }
                   }}
                   placeholder="Например: Зал соляных зеркал"
-                  className="w-full h-[52px] px-4 rounded-[16px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
+                  className="w-full h-[52px] px-4 rounded-[var(--radius-touch)] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                 />
               </div>
 
-              <div className="rounded-[16px] bg-elevated border border-hairline px-4 py-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-[var(--radius-card)] bg-elevated border border-hairline px-4 py-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-[15px] font-medium text-primary">
                     Сводка текущей сцены
@@ -349,7 +348,7 @@ export function Composer({
                 type="button"
                 disabled={!newSceneTitle.trim() || isCreatingScene}
                 onClick={() => void handleCreateScene()}
-                className="w-full h-[52px] rounded-[26px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer active:opacity-90 transition-opacity"
+                className="w-full h-[52px] rounded-full bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer active:opacity-90 transition-opacity"
               >
                 {isCreatingScene ? "Создание…" : "Начать сцену"}
               </button>
@@ -367,9 +366,9 @@ export function Composer({
                   onCloseSuggestions?.();
                   onContinueScene();
                 }}
-                className="shrink-0 h-[44px] px-4 rounded-[22px] border border-accent/35 bg-accent-surface text-accent text-[14px] font-medium inline-flex items-center gap-2 active:opacity-80 cursor-pointer"
+                className="shrink-0 h-[44px] px-4 rounded-full border border-accent/35 bg-accent-surface text-accent text-[14px] font-medium inline-flex items-center gap-2 active:opacity-80 cursor-pointer"
               >
-                <ContinueIcon className="w-4 h-4" strokeWidth={2} />
+                <ContinueIcon className="w-4 h-4" strokeWidth={1.6} />
                 <span>Дальше</span>
               </button>
             )}
@@ -387,7 +386,7 @@ export function Composer({
                         onChange(item.text);
                       }
                     }}
-                    className="shrink-0 h-[44px] max-w-[260px] px-4 rounded-[22px] border border-hairline bg-surface text-primary text-[14px] truncate active:bg-hover cursor-pointer"
+                    className="shrink-0 h-[44px] max-w-[260px] px-4 rounded-full border border-hairline bg-surface text-primary text-[14px] truncate active:bg-hover cursor-pointer"
                   >
                     {item.text}
                   </button>
@@ -398,14 +397,14 @@ export function Composer({
                     disabled={isLoadingSuggestions}
                     onClick={onRefreshSuggestions}
                     aria-label="Обновить подсказки"
-                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-hairline bg-surface text-secondary active:text-primary flex items-center justify-center cursor-pointer disabled:opacity-50"
+                    className="shrink-0 w-[44px] h-[44px] rounded-full border border-hairline bg-surface text-secondary active:text-primary flex items-center justify-center cursor-pointer disabled:opacity-50"
                   >
                     <RefreshIcon
                       className={[
                         "w-4 h-4",
                         isLoadingSuggestions ? "animate-spin text-accent" : "",
                       ].join(" ")}
-                      strokeWidth={1.8}
+                      strokeWidth={1.6}
                     />
                   </button>
                 )}
@@ -414,9 +413,9 @@ export function Composer({
                     type="button"
                     onClick={onCloseSuggestions}
                     aria-label="Скрыть подсказки"
-                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-hairline bg-surface text-secondary active:text-primary flex items-center justify-center cursor-pointer"
+                    className="shrink-0 w-[44px] h-[44px] rounded-full border border-hairline bg-surface text-secondary active:text-primary flex items-center justify-center cursor-pointer"
                   >
-                    <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
+                    <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
                   </button>
                 )}
               </>
@@ -433,7 +432,7 @@ export function Composer({
                   }
                   aria-label={supportsScenes ? "Подсказать ответ" : undefined}
                   className={[
-                    "shrink-0 h-[44px] rounded-[22px] border border-hairline bg-surface text-primary text-[14px] inline-flex items-center justify-center gap-2 active:bg-hover cursor-pointer disabled:opacity-60",
+                    "shrink-0 h-[44px] rounded-full border border-hairline bg-surface text-primary text-[14px] inline-flex items-center justify-center gap-2 active:bg-hover cursor-pointer disabled:opacity-60",
                     // Icon-only beside OOC and «Сцена»: the whole strip fits a 360px screen.
                     supportsScenes ? "w-[44px]" : "px-4",
                   ].join(" ")}
@@ -441,12 +440,12 @@ export function Composer({
                   {isLoadingSuggestions ? (
                     <LoaderIcon
                       className="w-4 h-4 animate-spin text-accent"
-                      strokeWidth={1.8}
+                      strokeWidth={1.6}
                     />
                   ) : (
                     <HintIcon
                       className="w-4 h-4 text-accent"
-                      strokeWidth={1.8}
+                      strokeWidth={1.6}
                     />
                   )}
                   {!supportsScenes && (
@@ -464,7 +463,7 @@ export function Composer({
                 onClick={() => setIsOocActive((v) => !v)}
                 aria-pressed={isOocActive}
                 className={[
-                  "shrink-0 h-[44px] px-4 rounded-[22px] border text-[14px] font-medium cursor-pointer",
+                  "shrink-0 h-[44px] px-4 rounded-full border text-[14px] font-medium cursor-pointer",
                   isOocActive
                     ? "border-accent bg-accent-surface text-accent"
                     : "border-hairline bg-surface text-secondary",
@@ -483,9 +482,9 @@ export function Composer({
                   );
                   setIsNewSceneOpen(true);
                 }}
-                className="shrink-0 h-[44px] px-4 rounded-[22px] border border-hairline bg-surface text-secondary active:text-primary text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
+                className="shrink-0 h-[44px] px-4 rounded-full border border-hairline bg-surface text-secondary active:text-primary text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <PlusIcon className="w-4 h-4" strokeWidth={1.8} />
+                <PlusIcon className="w-4 h-4" strokeWidth={1.6} />
                 <span>Сцена</span>
               </button>
             )}
@@ -502,7 +501,7 @@ export function Composer({
         <div className="mx-3 flex items-end gap-2">
           <div
             className={[
-              "flex-1 min-w-0 min-h-[52px] rounded-[26px] border px-5 py-2.5 flex items-center has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors duration-150",
+              "flex-1 min-w-0 min-h-[52px] rounded-[var(--radius-sheet)] border px-5 py-2.5 flex items-center has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors duration-150",
               isOocActive
                 ? "bg-accent-surface border-accent"
                 : "bg-elevated border-hairline focus-within:border-accent",
@@ -531,9 +530,9 @@ export function Composer({
               type="button"
               onClick={onStop}
               aria-label="Остановить генерацию"
-              className="w-[52px] h-[52px] rounded-full shrink-0 border border-accent bg-accent-surface text-accent flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+              className="w-[52px] h-[52px] rounded-full shrink-0 border border-accent bg-accent-surface text-accent flex items-center justify-center transition-transform cursor-pointer"
             >
-              <StopIcon className="w-4 h-4 fill-current" strokeWidth={1.8} />
+              <StopIcon className="w-4 h-4 fill-current" strokeWidth={1.6} />
             </button>
           ) : (
             <button
@@ -544,11 +543,11 @@ export function Composer({
               className={[
                 "w-[52px] h-[52px] rounded-full shrink-0 flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:cursor-default",
                 canSend
-                  ? "bg-accent text-on-accent active:scale-95"
+                  ? "bg-accent text-on-accent"
                   : "bg-elevated text-secondary",
               ].join(" ")}
             >
-              <SendIcon className="w-[22px] h-[22px]" strokeWidth={2.2} />
+              <SendIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
             </button>
           )}
         </div>
@@ -575,6 +574,7 @@ export function Composer({
             >
               <div className="flex items-center gap-2">
                 <input
+                  aria-label="Название"
                   type="text"
                   autoFocus={!isCompact}
                   value={newSceneTitle}
@@ -620,7 +620,7 @@ export function Composer({
               {newSceneError && (
                 <div
                   role="alert"
-                  className="px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[11.5px] text-danger"
+                  className="px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[12px] text-danger"
                 >
                   {newSceneError}
                 </div>
@@ -631,7 +631,7 @@ export function Composer({
 
         <div
           className={[
-            "rounded-[12px] border p-2 flex items-end gap-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors duration-150",
+            "rounded-[var(--radius-lg)] border p-2 flex items-end gap-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors duration-150",
             isOocActive
               ? "bg-surface border-accent"
               : isSuggestionsOpen
@@ -659,13 +659,12 @@ export function Composer({
           {!isGenerating && hasSuggestionsFeature && onToggleSuggestions && (
             <button
               type="button"
-              data-press="none"
               onClick={onToggleSuggestions}
               aria-pressed={isSuggestionsOpen}
               aria-label="Подсказать 3 варианта ответа"
               title="Подсказать 3 варианта ответа (если начать писать идею — разовьёт её)"
               className={[
-                "w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0 active:scale-90 transition-all duration-150 cursor-pointer",
+                "w-8 h-8 rounded-[var(--radius-md)] border flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer",
                 isLoadingSuggestions
                   ? "text-accent bg-accent-surface border-accent/45 animate-pulse"
                   : isSuggestionsOpen
@@ -673,7 +672,7 @@ export function Composer({
                     : "border-transparent text-secondary hover:text-primary hover:bg-track",
               ].join(" ")}
             >
-              <HintIcon className="w-4 h-4" strokeWidth={1.7} />
+              <HintIcon className="w-4 h-4" strokeWidth={1.6} />
             </button>
           )}
 
@@ -684,7 +683,7 @@ export function Composer({
               aria-pressed={isOocActive}
               title="Отправить как временную OOC-инструкцию Мастеру"
               className={[
-                "h-8 px-2.5 rounded-[var(--radius-md)] border font-mono text-[11.5px] font-medium shrink-0 transition-colors duration-150 cursor-pointer",
+                "h-8 px-2.5 rounded-[var(--radius-md)] border font-mono text-[11px] font-medium shrink-0 transition-colors duration-150 cursor-pointer",
                 isOocActive
                   ? "bg-accent-surface border-accent text-accent"
                   : "bg-recessed border-hairline text-secondary hover:text-primary",
@@ -699,12 +698,10 @@ export function Composer({
               <motion.button
                 key="stop"
                 type="button"
-                data-press="none"
                 onClick={onStop}
                 initial={{ opacity: 0, scale: 0.88 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.88 }}
-                whileTap={{ scale: 0.92 }}
                 transition={SPRING_TACTILE}
                 aria-label="Остановить генерацию"
                 title="Остановить генерацию"
@@ -716,13 +713,11 @@ export function Composer({
               <motion.button
                 key="continue"
                 type="button"
-                data-press="none"
                 onClick={triggerContinueScene}
                 disabled={!onContinueScene}
                 initial={{ opacity: 0, scale: 0.86 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.86 }}
-                whileTap={{ scale: 0.92 }}
                 transition={BUTTON_MORPH_TRANSITION}
                 aria-label={
                   isStoryMode
@@ -734,15 +729,14 @@ export function Composer({
                     ? "Продолжить главу без наброска"
                     : "Промолчать и продолжить сцену"
                 }
-                className="w-8 h-8 rounded-[8px] bg-elevated hover:bg-track border border-hairline hover:border-accent/45 text-primary/80 hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                className="w-8 h-8 rounded-[var(--radius-md)] bg-elevated hover:bg-track border border-hairline hover:border-accent/45 text-primary/80 hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
               >
-                <ContinueIcon className="w-4 h-4" strokeWidth={1.7} />
+                <ContinueIcon className="w-4 h-4" strokeWidth={1.6} />
               </motion.button>
             ) : (
               <motion.button
                 key="send"
                 type="button"
-                data-press="none"
                 onClick={triggerSend}
                 disabled={!canSend}
                 initial={{ opacity: 0, scale: 0.86 }}
@@ -751,7 +745,6 @@ export function Composer({
                   scale: 1,
                 }}
                 exit={{ opacity: 0, scale: 0.86 }}
-                whileTap={canSend ? { scale: 0.92 } : undefined}
                 transition={BUTTON_MORPH_TRANSITION}
                 aria-label="Отправить сообщение"
                 title={`Отправить (${shortcutLabel})`}
@@ -763,7 +756,7 @@ export function Composer({
                   transition={{ duration: 0.18, ease: "easeOut" }}
                   className="inline-flex items-center justify-center"
                 >
-                  <SendIcon className="w-4 h-4" strokeWidth={1.8} />
+                  <SendIcon className="w-4 h-4" strokeWidth={1.6} />
                 </motion.span>
               </motion.button>
             )}
@@ -792,7 +785,8 @@ export function Composer({
               <button
                 type="button"
                 onClick={() => setIsNewSceneOpen((v) => !v)}
-                className="inline-flex items-center gap-1 text-secondary hover:text-primary transition-colors duration-150 cursor-pointer shrink-0"
+                aria-expanded={isNewSceneOpen}
+                className="inline-flex items-center gap-1 text-secondary hover:text-primary transition-colors duration-150 hit-area cursor-pointer shrink-0"
               >
                 <PlusIcon className="w-3 h-3" strokeWidth={1.6} />
                 <span>{isStoryMode ? "Новая глава" : "Новая сцена"}</span>

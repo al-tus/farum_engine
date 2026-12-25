@@ -31,6 +31,7 @@ import { useCompactLayout } from "./hooks/useCompactLayout";
 import { useReplySuggestions } from "./hooks/useReplySuggestions";
 import { useBackHandler } from "./lib/backHandler";
 import type { ChatMode, CodexEntryType, MessageContextFlag } from "./types";
+import { observeResize } from "./lib/observeResize";
 
 export function App() {
   const {
@@ -465,10 +466,7 @@ export function App() {
       setComposerHeight(el.offsetHeight);
     };
     updateHeight();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(updateHeight);
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeResize([el], updateHeight);
   }, [activeChat?.id]);
 
   const handleSelectSuggestion = (text: string) => {
@@ -557,7 +555,6 @@ export function App() {
             {isStoryMode ? (
               <StoryDocumentCanvas
                 showAllHints={storyShowAiHints}
-                onShowAllHintsChange={setStoryShowAiHints}
                 openDocumentIoSignal={storyDocIoSignal}
                 openNewChapterSignal={storyNewChapterSignal}
                 fontFamily={storyFontFamily}

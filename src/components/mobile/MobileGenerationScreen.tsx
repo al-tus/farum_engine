@@ -9,6 +9,7 @@ import { MobileHeader } from "./MobileHeader";
 import { MobileSlider } from "./MobileSlider";
 import { MobileSwitch } from "./MobileSwitch";
 import { MobileValuePillInput } from "./MobileValuePillInput";
+import { formatCount } from "../../lib/format";
 
 interface MobileGenerationScreenProps {
   onBack: () => void;
@@ -251,7 +252,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
 
       <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-5">
         {/* Active model & auto-context banner */}
-        <section className="w-full min-w-0 rounded-[20px] border border-accent/40 bg-accent-surface p-4 flex flex-col gap-3 shrink-0">
+        <section className="w-full min-w-0 rounded-[var(--radius-card)] border border-accent/40 bg-accent-surface p-4 flex flex-col gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="text-[16px] leading-[22px] font-semibold text-primary truncate">
@@ -275,7 +276,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   : refreshStatus
                     ? refreshStatus
                     : supportedCount > 0
-                      ? `Автоопределено (${supportedCount} параметров)`
+                      ? `Автоопределено (${formatCount(supportedCount, "параметр", "параметра", "параметров")})`
                       : "Ручное управление параметрами"}
               </span>
             </div>
@@ -285,7 +286,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
               disabled={refreshing}
               onClick={() => void handleRefreshModelCaps()}
               aria-label="Обновить параметры модели"
-              className="w-11 h-11 shrink-0 rounded-[14px] border border-accent/30 bg-accent-subtle active:opacity-85 text-accent flex items-center justify-center cursor-pointer disabled:opacity-60"
+              className="w-11 h-11 shrink-0 rounded-[var(--radius-touch)] border border-accent/30 bg-accent-subtle active:opacity-85 text-accent flex items-center justify-center cursor-pointer disabled:opacity-60"
             >
               <RefreshIcon
                 className={[
@@ -337,7 +338,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   type="button"
                   onClick={() => applyPreset(preset.id)}
                   className={[
-                    "shrink-0 h-11 px-4 rounded-[22px] border text-[14px] cursor-pointer transition-colors",
+                    "shrink-0 h-11 px-4 rounded-full border text-[14px] cursor-pointer transition-colors",
                     active
                       ? "border-accent/40 bg-accent-surface text-accent font-medium"
                       : "border-hairline bg-surface text-primary",
@@ -356,7 +357,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                 }))
               }
               className={[
-                "shrink-0 h-11 px-4 rounded-[22px] border text-[14px] cursor-pointer transition-colors",
+                "shrink-0 h-11 px-4 rounded-full border text-[14px] cursor-pointer transition-colors",
                 gen.activePresetId === "custom"
                   ? "border-accent/40 bg-accent-surface text-accent font-medium"
                   : "border-hairline bg-surface text-primary",
@@ -373,7 +374,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
             Базовые параметры
           </h2>
 
-          <div className="w-full min-w-0 rounded-[20px] bg-surface px-4 flex flex-col">
+          <div className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface px-4 flex flex-col">
             {/* Context length */}
             <div className="py-3.5 border-b border-hairline flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
@@ -520,7 +521,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
         </section>
 
         {/* Samplers (RP) accordion */}
-        <section className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden shrink-0">
+        <section className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface flex flex-col overflow-hidden shrink-0">
           <button
             type="button"
             aria-expanded={openSamplers}
@@ -611,7 +612,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
         </section>
 
         {/* Penalties accordion */}
-        <section className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden shrink-0">
+        <section className="w-full min-w-0 rounded-[var(--radius-card)] bg-surface flex flex-col overflow-hidden shrink-0">
           <button
             type="button"
             aria-expanded={openPenalties}

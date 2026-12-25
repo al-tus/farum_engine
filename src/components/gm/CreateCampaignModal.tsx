@@ -220,10 +220,11 @@ export function CreateCampaignModal({
                 {/* Build world via AI card */}
                 <button
                   type="button"
+                  data-press="card"
                   onClick={() => setIsAiImportOpen(true)}
-                  className="w-full min-w-0 p-4 rounded-[20px] border border-accent/35 bg-accent-surface active:opacity-90 text-left flex items-center gap-3 cursor-pointer shrink-0"
+                  className="w-full min-w-0 p-4 rounded-[var(--radius-card)] border border-accent/35 bg-accent-surface active:opacity-90 text-left flex items-center gap-3 cursor-pointer shrink-0"
                 >
-                  <span className="w-11 h-11 rounded-[14px] bg-accent-surface text-accent flex items-center justify-center shrink-0">
+                  <span className="w-11 h-11 rounded-[var(--radius-touch)] bg-accent-surface text-accent flex items-center justify-center shrink-0">
                     <AiImportIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -236,12 +237,12 @@ export function CreateCampaignModal({
                   </span>
                   <ChevronRightIcon
                     className="w-[18px] h-[18px] text-accent shrink-0"
-                    strokeWidth={2}
+                    strokeWidth={1.8}
                   />
                 </button>
 
                 {pendingAiImportPlan && (
-                  <div className="px-4 py-3 rounded-[16px] border border-success/35 bg-success-subtle flex items-center justify-between gap-2 text-[13px] text-success shrink-0">
+                  <div className="px-4 py-3 rounded-[var(--radius-card)] border border-success/35 bg-success-subtle flex items-center justify-between gap-2 text-[13px] text-success shrink-0">
                     <span className="min-w-0">
                       К импорту после создания:{" "}
                       {[
@@ -262,7 +263,7 @@ export function CreateCampaignModal({
                       onClick={() => setPendingAiImportPlan(null)}
                       className="w-7 h-7 rounded-full flex items-center justify-center text-success active:bg-hover cursor-pointer shrink-0"
                     >
-                      <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
+                      <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
                     </button>
                   </div>
                 )}
@@ -281,7 +282,7 @@ export function CreateCampaignModal({
                         setTitle(e.target.value);
                         setErrorMsg(null);
                       }}
-                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
+                      className="w-full h-[52px] px-4 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
                     />
                   </label>
 
@@ -293,7 +294,7 @@ export function CreateCampaignModal({
                       type="text"
                       value={firstSceneTitle}
                       onChange={(e) => setFirstSceneTitle(e.target.value)}
-                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary focus:border-accent"
+                      className="w-full h-[52px] px-4 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[16px] text-primary focus:border-accent"
                     />
                   </label>
 
@@ -313,12 +314,12 @@ export function CreateCampaignModal({
                       onChange={(e) =>
                         setGmConfig({ ...gmConfig, systemPrompt: e.target.value })
                       }
-                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                      className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                     />
                     <button
                       type="button"
                       onClick={insertUserMacroIntoPrompt}
-                      className="self-start h-[34px] px-3 rounded-[17px] border border-hairline bg-surface active:bg-hover text-primary/90 text-[13px] cursor-pointer"
+                      className="touch-hit self-start h-[34px] px-3 rounded-full border border-hairline bg-surface active:bg-hover text-primary/90 text-[13px] cursor-pointer"
                     >
                       + {"{{user}}"}
                     </button>
@@ -333,13 +334,13 @@ export function CreateCampaignModal({
                       placeholder="Стартовый пост Мастера, с которого начинается кампания…"
                       value={openingMessage}
                       onChange={(e) => setOpeningMessage(e.target.value)}
-                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
+                      className="w-full px-3.5 py-3 rounded-[var(--radius-touch)] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                     />
                   </label>
                 </section>
 
                 {/* Director rules accordion */}
-                <section className="rounded-[20px] bg-surface flex flex-col overflow-hidden shrink-0">
+                <section className="rounded-[var(--radius-card)] bg-surface flex flex-col overflow-hidden shrink-0">
                   <button
                     type="button"
                     aria-expanded={showHiddenRules}
@@ -365,7 +366,7 @@ export function CreateCampaignModal({
                       {gmConfig.hiddenRules.map((rule, idx) => (
                         <div
                           key={rule.id}
-                          className="p-3 rounded-[14px] border border-hairline bg-input flex flex-col gap-2"
+                          className="p-3 rounded-[var(--radius-touch)] border border-hairline bg-input flex flex-col gap-2"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[14px] font-medium text-primary">
@@ -382,6 +383,7 @@ export function CreateCampaignModal({
                             />
                           </div>
                           <textarea
+                            aria-label="Текст правила"
                             rows={2}
                             value={rule.content}
                             onChange={(e) => {
@@ -389,7 +391,7 @@ export function CreateCampaignModal({
                               next[idx] = { ...rule, content: e.target.value };
                               setGmConfig({ ...gmConfig, hiddenRules: next });
                             }}
-                            className="w-full px-3 py-2 rounded-[10px] border border-hairline bg-surface text-[13px] leading-[1.45] text-primary/90 resize-none focus:border-accent"
+                            className="w-full px-3 py-2 rounded-[var(--radius-lg)] border border-hairline bg-surface text-[13px] leading-[1.45] text-primary/90 resize-none focus:border-accent"
                           />
                         </div>
                       ))}
@@ -408,7 +410,7 @@ export function CreateCampaignModal({
                   disabled={!canCreate}
                   onClick={() => void handleSubmit()}
                   className={[
-                    "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
+                    "w-full h-[52px] rounded-full text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
                     canCreate
                       ? "bg-accent active:opacity-90 text-on-accent"
                       : "bg-elevated text-secondary",
@@ -468,7 +470,7 @@ export function CreateCampaignModal({
             <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5 flex flex-col gap-[15px]">
               <div className="grid grid-cols-[1.35fr_1fr] gap-3">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[11.5px] text-secondary">
+                  <span className="text-[12px] text-secondary">
                     Название кампании <span className="text-accent">*</span>
                   </span>
                   <TextInput
@@ -484,14 +486,14 @@ export function CreateCampaignModal({
                     autoFocus
                   />
                   {titleError && (
-                    <span role="alert" className="text-[11.5px] text-danger">
+                    <span role="alert" className="text-[12px] text-danger">
                       {titleError}
                     </span>
                   )}
                 </label>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[11.5px] text-secondary">
+                  <span className="text-[12px] text-secondary">
                     Первая сцена
                   </span>
                   <TextInput
@@ -504,7 +506,7 @@ export function CreateCampaignModal({
 
               <label className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11.5px] text-secondary">
+                  <span className="text-[12px] text-secondary">
                     Системный промпт Мастера (сеттинг, правила, тон)
                   </span>
                   {promptTokenEstimate > 0 && (
@@ -525,7 +527,7 @@ export function CreateCampaignModal({
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-[11.5px] text-secondary">
+                <span className="text-[12px] text-secondary">
                   Вводная сцена / завязка (опционально)
                 </span>
                 <TextArea
@@ -538,9 +540,10 @@ export function CreateCampaignModal({
               </label>
 
               {/* Compact Director Rules Card */}
-              <div className="rounded-[12px] bg-card border border-hairline overflow-hidden shrink-0">
+              <div className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden shrink-0">
                 <button
                   type="button"
+                  data-press="card"
                   aria-expanded={isDesktopRulesOpen}
                   onClick={() => setIsDesktopRulesOpen((v) => !v)}
                   className="w-full px-3.5 py-[11px] bg-surface hover:bg-elevated flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
@@ -551,7 +554,7 @@ export function CreateCampaignModal({
                       transition={SPRING_TAB}
                       className="inline-flex items-center justify-center text-secondary"
                     >
-                      <ChevronRightIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
+                      <ChevronRightIcon className="w-[13px] h-[13px]" strokeWidth={1.6} />
                     </motion.span>
                     <span>Скрытые режиссёрские правила</span>
                   </div>
@@ -581,7 +584,7 @@ export function CreateCampaignModal({
                                 <div className="text-[12.5px] font-medium text-primary truncate">
                                   {rule.title}
                                 </div>
-                                <div className="text-[11.5px] text-secondary mt-px truncate">
+                                <div className="text-[12px] text-secondary mt-px truncate">
                                   {rule.content.trim() || "Пустое правило — нажмите «Текст», чтобы заполнить"}
                                 </div>
                               </div>
@@ -590,7 +593,7 @@ export function CreateCampaignModal({
                                   type="button"
                                   onClick={() => toggleRuleExpanded(rule.id)}
                                   className={[
-                                    "text-[11.5px] transition-colors cursor-pointer whitespace-nowrap",
+                                    "text-[12px] transition-colors hit-area cursor-pointer whitespace-nowrap",
                                     isExpanded
                                       ? "text-accent"
                                       : "text-secondary hover:text-primary",
@@ -621,6 +624,7 @@ export function CreateCampaignModal({
                                 >
                                   <div className="px-3.5 pb-3 pt-0.5">
                                     <TextArea
+                                      aria-label="Текст правила"
                                       rows={2}
                                       value={rule.content}
                                       onChange={(e) => {
@@ -643,7 +647,7 @@ export function CreateCampaignModal({
               </div>
 
               {pendingAiImportPlan && (
-                <div className="rounded-[8px] border border-accent/35 bg-accent-surface px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
+                <div className="rounded-[var(--radius-md)] border border-accent/35 bg-accent-surface px-3 py-2 flex items-center justify-between gap-2 text-[12px]">
                   <span className="text-primary min-w-0 break-words">
                     К импорту в Кодекс после создания:{" "}
                     <span className="font-mono text-accent">
@@ -664,9 +668,9 @@ export function CreateCampaignModal({
                     type="button"
                     onClick={() => setPendingAiImportPlan(null)}
                     aria-label="Очистить отложенный импорт"
-                    className="w-5 h-5 rounded-[5px] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip cursor-pointer shrink-0"
+                    className="w-7 h-7 rounded-[var(--radius-xs)] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip cursor-pointer shrink-0"
                   >
-                    <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
+                    <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                   </button>
                 </div>
               )}

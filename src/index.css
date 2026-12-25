@@ -215,6 +215,28 @@
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
+
+  /* Text and icon links without their own height: 28px on desktop, 44px on touch. */
+  .hit-area {
+    position: relative;
+  }
+
+  .hit-area::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 28px);
+    height: max(100%, 28px);
+    transform: translate(-50%, -50%);
+  }
+
+  @media (pointer: coarse) {
+    .hit-area::after {
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+    }
+  }
 }
 
 /* Subtle native-style scrollbars */
@@ -297,7 +319,7 @@
 @keyframes thinking-icon-pulse {
   0%,
   100% {
-    opacity: 0.55;
+    opacity: 0.7;
   }
   50% {
     opacity: 0.95;
@@ -451,8 +473,18 @@
   .animate-tag-spring,
   .animate-ai-orb,
   .animate-corona-breathe,
-  .animate-suggestion-glide {
+  .animate-suggestion-glide,
+  .animate-chat-slide-in,
+  .fatum-indeterminate-bar,
+  .thinking-icon-pulse,
+  .story-streaming-caret,
+  .animate-spin,
+  .animate-pulse {
     animation: none;
+  }
+  .thinking-shimmer-text {
+    animation: none;
+    background-position: 0% 0;
   }
   .portrait-arrow-tr,
   .portrait-arrow-bl,
