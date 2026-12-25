@@ -311,7 +311,7 @@ export function HomeScreen({
                 whileHover={canHover ? { y: -2 } : undefined}
                 whileTap={{ scale: 0.985 }}
                 transition={SPRING_POP}
-                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus-visible:border-accent"
               >
                 <img
                   src={dgCoverImg}
@@ -340,7 +340,7 @@ export function HomeScreen({
                 whileHover={canHover ? { y: -2 } : undefined}
                 whileTap={{ scale: 0.985 }}
                 transition={SPRING_POP}
-                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus-visible:border-accent"
               >
                 <img
                   src={gmCoverImg}
@@ -369,7 +369,7 @@ export function HomeScreen({
                 whileHover={canHover ? { y: -2 } : undefined}
                 whileTap={{ scale: 0.985 }}
                 transition={SPRING_POP}
-                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus-visible:border-accent"
               >
                 <img
                   src={storyCoverImg}

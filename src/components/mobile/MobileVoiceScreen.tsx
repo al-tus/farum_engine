@@ -260,7 +260,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                       tts: { ...prev.tts, baseUrl: e.target.value },
                     }))
                   }
-                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[13px] text-primary focus:border-accent focus:outline-none"
+                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[13px] text-primary focus:border-accent"
                 />
               </label>
 
@@ -285,7 +285,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                         tts: { ...prev.tts, model: e.target.value },
                       }))
                     }
-                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
+                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent"
                   />
                 </label>
 
@@ -301,7 +301,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                         tts: { ...prev.tts, voice: e.target.value },
                       }))
                     }
-                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
+                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent"
                   />
                 </label>
               </div>
@@ -347,7 +347,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                       tts: { ...prev.tts, apiKey: e.target.value },
                     }))
                   }
-                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input text-[15px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input text-[15px] text-primary placeholder:text-secondary focus:border-accent"
                 />
               </label>
             </div>
@@ -470,7 +470,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               value={sampleText}
               onChange={(e) => setSampleText(e.target.value)}
               rows={2}
-              className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.45] text-primary resize-none focus:border-accent focus:outline-none"
+              className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.45] text-primary resize-none focus:border-accent"
             />
 
             <button

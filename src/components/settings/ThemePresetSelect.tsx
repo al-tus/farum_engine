@@ -77,6 +77,22 @@ export function ThemePresetSelect({
         e.preventDefault();
         e.stopPropagation();
         setIsOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+        const buttons = Array.from(
+          menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="option"]') ?? []
+        );
+        if (buttons.length === 0) return;
+        e.preventDefault();
+        const activeIdx = buttons.findIndex((b) => b === document.activeElement);
+        let nextIdx = activeIdx;
+        if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = buttons.length - 1;
+        else if (e.key === "ArrowDown") nextIdx = activeIdx < 0 ? 0 : (activeIdx + 1) % buttons.length;
+        else if (e.key === "ArrowUp") nextIdx = activeIdx <= 0 ? buttons.length - 1 : activeIdx - 1;
+        buttons[nextIdx]?.focus();
       }
     };
 
@@ -87,7 +103,21 @@ export function ThemePresetSelect({
     window.addEventListener("resize", handleReposition);
     window.addEventListener("scroll", handleReposition, true);
 
-    return () => {
+    useEffect(() => {
+    if (!isOpen) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const selected = menuRef.current?.querySelector<HTMLButtonElement>(
+        'button[role="option"][aria-selected="true"]'
+      );
+      const first = menuRef.current?.querySelector<HTMLButtonElement>(
+        'button[role="option"]'
+      );
+      (selected ?? first)?.focus();
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isOpen]);
+
+  return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("resize", handleReposition);
@@ -95,12 +125,32 @@ export function ThemePresetSelect({
     };
   }, [isOpen, updateMenuPosition]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const selected = menuRef.current?.querySelector<HTMLButtonElement>(
+        'button[role="option"][aria-selected="true"]'
+      );
+      const first = menuRef.current?.querySelector<HTMLButtonElement>(
+        'button[role="option"]'
+      );
+      (selected ?? first)?.focus();
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isOpen]);
+
   return (
     <>
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((open) => !open)}
+        onKeyDown={(e) => {
+          if (!isOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            setIsOpen(true);
+          }
+        }}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label="Пресет темы оформления"
@@ -133,7 +183,21 @@ export function ThemePresetSelect({
           >
             {THEME_PRESETS.map((preset) => {
               const isActive = value === preset.id;
-              return (
+              useEffect(() => {
+    if (!isOpen) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const selected = menuRef.current?.querySelector<HTMLButtonElement>(
+        'button[role="option"][aria-selected="true"]'
+      );
+      const first = menuRef.current?.querySelector<HTMLButtonElement>(
+        'button[role="option"]'
+      );
+      (selected ?? first)?.focus();
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isOpen]);
+
+  return (
                 <button
                   key={preset.id}
                   type="button"
@@ -142,6 +206,7 @@ export function ThemePresetSelect({
                   onClick={() => {
                     onSelect(preset);
                     setIsOpen(false);
+                    triggerRef.current?.focus();
                   }}
                   className={[
                     "w-full h-[32px] px-2.5 rounded-[7px] flex items-center justify-between gap-2 text-left text-[13px] transition-colors duration-150 cursor-pointer",

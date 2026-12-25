@@ -38,6 +38,27 @@ export function MobileSlider({
         disabled ? "opacity-45" : "opacity-100",
       ].join(" ")}
     >
+      {/* Native range input for touch & a11y */}
+      <input
+        id={id}
+        aria-label={ariaLabel}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={safeVal}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+        onPointerDown={() => setActive(true)}
+        onPointerUp={() => setActive(false)}
+        onPointerCancel={() => setActive(false)}
+        onBlur={() => setActive(false)}
+        className={[
+          "peer absolute inset-0 w-full h-full m-0 opacity-0 z-[2]",
+          disabled ? "cursor-default" : "cursor-pointer",
+        ].join(" ")}
+      />
+
       {/* Background track */}
       <div className="relative w-full h-[6px] rounded-full bg-[var(--control-track-off)] border border-[var(--control-border-off)] overflow-hidden">
         {/* Filled accent bar */}
@@ -65,7 +86,7 @@ export function MobileSlider({
       {/* Custom thumb */}
       <div
         aria-hidden="true"
-        className="absolute w-[22px] h-[22px] rounded-full bg-elevated border-[2.5px] border-accent pointer-events-none"
+        className="absolute w-[22px] h-[22px] rounded-full bg-elevated border-[2.5px] border-accent pointer-events-none peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent)]"
         style={{
           left: `calc(${percent}% - 11px)`,
           boxShadow: active
@@ -76,27 +97,6 @@ export function MobileSlider({
             ? "transform 0.1s ease, box-shadow 0.12s ease"
             : "left 0.08s ease-out, transform 0.12s ease, box-shadow 0.12s ease",
         }}
-      />
-
-      {/* Native range input for touch & a11y */}
-      <input
-        id={id}
-        aria-label={ariaLabel}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={safeVal}
-        disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
-        onPointerDown={() => setActive(true)}
-        onPointerUp={() => setActive(false)}
-        onPointerCancel={() => setActive(false)}
-        onBlur={() => setActive(false)}
-        className={[
-          "absolute inset-0 w-full h-full m-0 opacity-0 z-[2]",
-          disabled ? "cursor-default" : "cursor-pointer",
-        ].join(" ")}
       />
     </div>
   );

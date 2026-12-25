@@ -1133,10 +1133,11 @@ export function CodexModal({
                   />
                   <input
                     type="text"
+                    aria-label="Поиск по Кодексу"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Имя или альяс…"
-                    className="w-full h-7 pl-8 pr-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary placeholder:text-secondary focus:outline-none"
+                    className="w-full h-7 pl-8 pr-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary placeholder:text-secondary"
                   />
                 </div>
 
@@ -1536,7 +1537,7 @@ export function CodexModal({
                           aria-label="Выбрать NPC для привязки к локации"
                           value={linkTargetId}
                           onChange={(e) => setLinkTargetId(e.target.value)}
-                          className="h-7 px-2 rounded-[var(--radius-sm)] bg-recessed border border-hairline text-[12px] text-primary focus:outline-none focus:border-accent"
+                          className="h-7 px-2 rounded-[var(--radius-sm)] bg-recessed border border-hairline text-[12px] text-primary focus:border-accent"
                         >
                           <option value="">Выбрать NPC…</option>
                           {availableNpcsForLocation.map((npc) => (
@@ -1757,7 +1758,7 @@ export function CodexModal({
                             onClick={() => editAvatarInputRef.current?.click()}
                             title="Изменить фото"
                             aria-label="Изменить фото NPC"
-                            className="relative w-full h-full block active:scale-[0.97] transition-transform duration-150 cursor-pointer focus:outline-none"
+                            className="relative w-full h-full block active:scale-[0.97] transition-transform duration-150 cursor-pointer"
                           >
                             <img
                               src={displayedEditAvatarUrl}
@@ -1806,7 +1807,7 @@ export function CodexModal({
                           onDragLeave={() => setIsDraggingAvatar(false)}
                           onDrop={handleEditAvatarDrop}
                           className={[
-                            "group aspect-[3/4] w-full rounded-lg border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 active:scale-[0.97] transition-[colors,transform] duration-150 cursor-pointer focus:outline-none focus-visible:border-accent",
+                            "group aspect-[3/4] w-full rounded-lg border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 active:scale-[0.97] transition-[colors,transform] duration-150 cursor-pointer focus-visible:border-accent",
                             isDraggingAvatar
                               ? "border-accent bg-accent/10"
                               : "border-hairline hover:border-accent/60 bg-elevated/40",
@@ -1853,7 +1854,7 @@ export function CodexModal({
                             onChange={(e) =>
                               handleTypeChange(e.target.value as CodexEntryType)
                             }
-                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
+                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline focus:border-accent text-[12.5px] text-primary"
                           >
                             {ENTRY_TYPE_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>
@@ -1963,7 +1964,7 @@ export function CodexModal({
                       onChange={(e) =>
                         handleTypeChange(e.target.value as CodexEntryType)
                       }
-                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
+                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline focus:border-accent text-[12.5px] text-primary"
                     >
                       {ENTRY_TYPE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -2173,7 +2174,7 @@ export function CodexModal({
                                 },
                               })
                             }
-                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary focus:outline-none"
+                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary"
                           >
                             <option value="">Не задана</option>
                             {locations.map((loc) => (
@@ -2200,7 +2201,7 @@ export function CodexModal({
                                 },
                               })
                             }
-                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary focus:outline-none"
+                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary"
                           >
                             {RELATIONSHIP_TONE_LIST.map((t) => (
                               <option key={t.value} value={t.value}>
@@ -2379,7 +2380,7 @@ export function CodexModal({
                             aria-label="Локация встречи"
                             value={encLocationId}
                             onChange={(e) => setEncLocationId(e.target.value)}
-                            className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none"
+                            className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary"
                           >
                             <option value="">Без локации</option>
                             {locations.map((l) => (
@@ -2395,7 +2396,7 @@ export function CodexModal({
                             onChange={(e) =>
                               setEncTone(e.target.value as RelationshipTone)
                             }
-                            className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none"
+                            className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary"
                           >
                             {RELATIONSHIP_TONE_LIST.map((t) => (
                               <option key={t.value} value={t.value}>
@@ -2776,7 +2777,7 @@ export function CodexModal({
                           aria-label="Тип связи"
                           value={linkRelationType}
                           onChange={(e) => setLinkRelationType(e.target.value)}
-                          className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none"
+                          className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary"
                         >
                           {RELATION_TYPE_LABELS.map((r) => (
                             <option key={r.value} value={r.value}>
@@ -2788,7 +2789,7 @@ export function CodexModal({
                           aria-label="Связанная запись Кодекса"
                           value={linkTargetId}
                           onChange={(e) => setLinkTargetId(e.target.value)}
-                          className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary focus:outline-none"
+                          className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary"
                         >
                           <option value="">Связать с…</option>
                           {availableLinkTargets.map((t) => (

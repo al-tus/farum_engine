@@ -237,7 +237,7 @@ function SceneDivider({
                       setIsRenaming(false);
                     }
                   }}
-                  className="flex-1 min-w-0 h-8 px-2.5 rounded-[10px] bg-input border border-accent text-[16px] text-primary focus:outline-none"
+                  className="flex-1 min-w-0 h-8 px-2.5 rounded-[10px] bg-input border border-accent text-[16px] text-primary"
                 />
               ) : (
                 <button
@@ -416,7 +416,7 @@ function SceneDivider({
                         value={summaryDraft}
                         onChange={(e) => setSummaryDraft(e.target.value)}
                         placeholder="Краткий итог сцены для памяти Мастера…"
-                        className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                        className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                       />
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <button
@@ -531,7 +531,7 @@ function SceneDivider({
                   setIsRenaming(false);
                 }
               }}
-              className="h-7 px-2 rounded-[6px] bg-input border border-accent text-[13.5px] font-semibold text-primary focus:outline-none"
+              className="h-7 px-2 rounded-[6px] bg-input border border-accent text-[13.5px] font-semibold text-primary"
             />
           ) : (
             <button
@@ -1367,7 +1367,7 @@ export function ChatFeed() {
                         value={draftContent}
                         onChange={(e) => setDraftContent(e.target.value)}
                         rows={3}
-                        className="w-full rounded-md bg-elevated border border-hairline focus:border-accent p-2.5 text-[16px] sm:text-[13px] leading-[1.55] text-primary focus:outline-none resize-y"
+                        className="w-full rounded-md bg-elevated border border-hairline focus:border-accent p-2.5 text-[16px] sm:text-[13px] leading-[1.55] text-primary resize-y"
                       />
                       <div className="flex items-center justify-end gap-2">
                         <button
@@ -1851,7 +1851,7 @@ export function ChatFeed() {
                 }
               }}
               rows={5}
-              className="w-full rounded-md bg-elevated border border-hairline focus:border-accent p-3 text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-primary focus:outline-none resize-y"
+              className="w-full rounded-md bg-elevated border border-hairline focus:border-accent p-3 text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-primary resize-y"
             />
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] text-secondary hidden sm:inline">

@@ -326,7 +326,7 @@ export function Sidebar({
                 }
               }}
               aria-label="Новое название чата"
-              className="flex-1 min-w-0 h-7 px-2 rounded-[5px] bg-canvas border border-accent text-[12.5px] text-primary focus:outline-none"
+              className="flex-1 min-w-0 h-7 px-2 rounded-[5px] bg-canvas border border-accent text-[12.5px] text-primary"
             />
           </div>
         ) : (
@@ -502,7 +502,7 @@ export function Sidebar({
         </button>
 
         {isSearchOpen ? (
-          <div className="w-full h-8 px-2.5 rounded-[8px] bg-input border border-accent/60 flex items-center gap-2 transition-colors duration-150">
+          <div className="w-full h-8 px-2.5 rounded-[8px] bg-input border border-accent/60 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center gap-2 transition-colors duration-150">
             <SearchIcon
               className="w-[15px] h-[15px] text-secondary shrink-0"
               strokeWidth={1.6}

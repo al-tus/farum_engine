@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import type { Character, ChatSummary } from "../../types";
@@ -51,8 +52,10 @@ export function CommandPaletteModal({
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  useDialogFocusTrap(isOpen, dialogRef, { initialFocusRef: inputRef });
   useBackHandler(isOpen, onClose, 110);
 
   useEffect(() => {
@@ -292,6 +295,8 @@ export function CommandPaletteModal({
         >
           <motion.div
             key="command-palette-card"
+            ref={dialogRef}
+            tabIndex={-1}
             initial={{ opacity: 0, y: -10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
@@ -300,7 +305,7 @@ export function CommandPaletteModal({
             className="w-full max-w-[580px] rounded-[14px] bg-surface border border-hairline shadow-[var(--shadow-modal)] overflow-hidden flex flex-col max-h-[70vh]"
           >
             {/* Search input */}
-            <div className="h-[52px] px-4 border-b border-hairline flex items-center gap-3 shrink-0">
+            <div className="h-[52px] px-4 border-b border-hairline flex items-center gap-3 shrink-0 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[-2px] has-[:focus-visible]:outline-[var(--accent)]">
               <SearchIcon
                 className="w-4 h-4 text-secondary shrink-0"
                 strokeWidth={1.7}
@@ -308,6 +313,15 @@ export function CommandPaletteModal({
               <input
                 ref={inputRef}
                 type="text"
+                role="combobox"
+                aria-expanded={isOpen}
+                aria-controls="command-palette-listbox"
+                aria-activedescendant={
+                  allItems[selectedIndex]
+                    ? `command-palette-opt-${allItems[selectedIndex].id}`
+                    : undefined
+                }
+                aria-label="Поиск по командам, сессиям и персонажам"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Найти персонажа, кампанию, чат или начать сессию…"
@@ -331,6 +345,9 @@ export function CommandPaletteModal({
             {/* Results */}
             <div
               ref={listRef}
+              id="command-palette-listbox"
+              role="listbox"
+              aria-label="Результаты поиска"
               className="flex-1 min-h-0 overflow-y-auto p-2 space-y-3"
             >
               {allItems.length === 0 ? (
@@ -364,6 +381,9 @@ export function CommandPaletteModal({
                         return (
                           <button
                             key={item.id}
+                            id={`command-palette-opt-${item.id}`}
+                            role="option"
+                            aria-selected={isSelected}
                             type="button"
                             data-press="none"
                             data-palette-index={idx}
@@ -448,6 +468,9 @@ export function CommandPaletteModal({
                         return (
                           <button
                             key={item.id}
+                            id={`command-palette-opt-${item.id}`}
+                            role="option"
+                            aria-selected={isSelected}
                             type="button"
                             data-press="none"
                             data-palette-index={idx}
@@ -498,6 +521,9 @@ export function CommandPaletteModal({
                         return (
                           <button
                             key={item.id}
+                            id={`command-palette-opt-${item.id}`}
+                            role="option"
+                            aria-selected={isSelected}
                             type="button"
                             data-press="none"
                             data-palette-index={idx}

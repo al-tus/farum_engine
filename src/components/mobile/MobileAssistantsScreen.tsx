@@ -529,7 +529,7 @@ export function MobileAssistantsScreen({
                     }));
                   }}
                   rows={6}
-                  className="w-full p-3 rounded-[12px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary focus:border-accent focus:outline-none resize-none"
+                  className="w-full p-3 rounded-[12px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary focus:border-accent resize-none"
                 />
                 <div className="flex items-center justify-between gap-2">
                   {isSuggestionsPromptCustom ? (
@@ -681,7 +681,7 @@ export function MobileAssistantsScreen({
                   pickerProfile?.modelId || "Оставьте пустым для модели профиля"
                 }
                 onChange={(e) => setPickerModel(e.target.value)}
-                className="w-full h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+                className="w-full h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary placeholder:text-secondary focus:border-accent"
               />
             ) : (
               <div className="flex gap-2 flex-wrap max-h-[160px] overflow-y-auto">

@@ -423,7 +423,7 @@ export function InspectorStoryConsole({
                       defaultPovEntryId: nextId,
                     });
                   }}
-                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
+                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
                 >
                   <option value="">Всезнающий рассказчик</option>
                   {characters.map((ch) => (
@@ -510,7 +510,7 @@ export function InspectorStoryConsole({
                           });
                         }
                       }}
-                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
+                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
                     >
                       <option value="inherit">По умолчанию Истории</option>
                       <option value="omniscient">Всезнающий рассказчик</option>
@@ -536,7 +536,7 @@ export function InspectorStoryConsole({
                               | "inherit",
                           })
                         }
-                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
+                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
                       >
                         <option value="inherit">По умолч.</option>
                         <option value="third">3-е лицо</option>
@@ -557,7 +557,7 @@ export function InspectorStoryConsole({
                               | "inherit",
                           })
                         }
-                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
+                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
                       >
                         <option value="inherit">По умолч.</option>
                         <option value="past">Прошедшее</option>
@@ -723,7 +723,7 @@ export function InspectorStoryConsole({
                                     loc?.name ?? hudDraft.currentLocationName,
                                 });
                               }}
-                              className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-surface border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
+                              className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-surface border border-story-border text-[12px] text-story-ink focus:border-accent"
                             >
                               <option value="">Без привязки к Кодексу</option>
                               {locations.map((loc) => (
@@ -924,7 +924,7 @@ export function InspectorStoryConsole({
                         void toggleEntryActiveInScene(e.target.value, true);
                       }
                     }}
-                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:outline-none focus:border-accent"
+                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
                   >
                     <option value="">Выбрать персонажа из Кодекса…</option>
                     {inactiveCharacters.map((ch) => (

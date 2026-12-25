@@ -15,7 +15,7 @@ export function TextInput({ className = "", ...props }: TextInputProps) {
     <input
       {...props}
       className={[
-        "w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-[border-color,background-color] duration-150",
+        "w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus text-[13px] text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-[border-color,background-color] duration-150",
         className,
       ].join(" ")}
     />
@@ -33,16 +33,17 @@ export function SecretInput({ className = "", ...props }: SecretInputProps) {
         {...props}
         type={isVisible ? "text" : "password"}
         className={[
-          "w-full h-8 pl-2.5 pr-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus font-mono text-[12.5px] text-primary placeholder:text-secondary focus:outline-none transition-[border-color,background-color] duration-150",
+          "w-full h-8 pl-2.5 pr-8 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus font-mono text-[12.5px] text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-[border-color,background-color] duration-150",
           className,
         ].join(" ")}
       />
       <button
         type="button"
+        disabled={props.disabled}
         onClick={() => setIsVisible((v) => !v)}
         aria-label={isVisible ? "Скрыть ключ" : "Показать ключ"}
         title={isVisible ? "Скрыть" : "Показать"}
-        className="absolute right-1.5 w-6 h-6 rounded-[4px] flex items-center justify-center text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
+        className="absolute right-1.5 w-6 h-6 rounded-[4px] flex items-center justify-center text-secondary hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none transition-colors duration-150 cursor-pointer"
       >
         {isVisible ? (
           <HideIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -125,7 +126,7 @@ export function TextArea({
             : props.style
         }
         className={[
-          "w-full rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus px-3 py-2 leading-[1.55] text-primary placeholder:text-secondary focus:outline-none",
+          "w-full rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus px-3 py-2 leading-[1.55] text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed",
           hasCustomTextSize ? "" : "text-[13px]",
           autoGrow
             ? "resize-none transition-[height,border-color,background-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]"

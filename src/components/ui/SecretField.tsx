@@ -55,7 +55,6 @@ export function SecretField({
 
   useEffect(() => {
     if (!isConfirmOpen) return;
-    keepSecretBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -107,6 +106,7 @@ export function SecretField({
           }
           role={!isRevealed ? "button" : undefined}
           tabIndex={!isRevealed ? 0 : undefined}
+          aria-label={!isRevealed ? "Раскрыть скрытое поле" : undefined}
           onKeyDown={
             !isRevealed
               ? (e) => {

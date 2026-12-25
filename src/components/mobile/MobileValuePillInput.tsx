@@ -63,7 +63,7 @@ export function MobileValuePillInput({
             setEditing(false);
           }
         }}
-        className="w-[88px] h-[30px] px-2 rounded-[10px] border border-accent bg-input text-primary text-[14px] text-right tabular-nums focus:outline-none shrink-0"
+        className="w-[88px] h-[30px] px-2 rounded-[10px] border border-accent bg-input text-primary text-[14px] text-right tabular-nums shrink-0"
       />
     );
   }

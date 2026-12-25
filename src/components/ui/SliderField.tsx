@@ -48,17 +48,6 @@ export function SliderField({
   return (
     <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
       <div className="relative flex-1 sm:flex-none sm:w-[132px] h-5 flex items-center">
-        <div className="w-full h-1 rounded-full bg-[var(--control-track-off)] overflow-hidden">
-          <div
-            className="h-full rounded-full bg-accent"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-        <div
-          aria-hidden="true"
-          className="w-[13px] h-[13px] rounded-full bg-[var(--control-thumb-off)] border border-[var(--control-border-off-hover)] shadow-[var(--shadow-thumb)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
-          style={{ left: `${percent}%` }}
-        />
         <input
           type="range"
           min={min}
@@ -67,11 +56,22 @@ export function SliderField({
           value={sliderClamped}
           aria-label={ariaLabel}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          className="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer z-[2]"
+        />
+        <div className="w-full h-1 rounded-full bg-[var(--control-track-off)] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-accent"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="w-[13px] h-[13px] rounded-full bg-[var(--control-thumb-off)] border border-[var(--control-border-off-hover)] shadow-[var(--shadow-thumb)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent)]"
+          style={{ left: `${percent}%` }}
         />
       </div>
 
-      <div className="h-7 min-w-[68px] px-2.5 rounded-[7px] bg-input border border-hairline focus-within:border-accent flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
+      <div className="h-7 min-w-[68px] px-2.5 rounded-[7px] bg-input border border-hairline focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
         <input
           type="number"
           min={min}

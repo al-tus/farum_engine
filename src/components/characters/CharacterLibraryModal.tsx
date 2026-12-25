@@ -582,7 +582,7 @@ export function CharacterLibraryModal({
             exit={{ opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
             className={[
-              "rounded-[14px] bg-canvas border border-hairline shadow-[var(--shadow-modal)] overflow-hidden flex flex-col focus:outline-none",
+              "rounded-[14px] bg-canvas border border-hairline shadow-[var(--shadow-modal)] overflow-hidden flex flex-col",
               editingDraft
                 ? "w-[720px] max-w-[92vw] max-h-[88vh]"
                 : "w-[960px] max-w-[94vw] h-[740px] max-h-[88vh]",
@@ -748,7 +748,7 @@ export function CharacterLibraryModal({
                               onClick={() => avatarInputRef.current?.click()}
                               title="Изменить фото"
                               aria-label="Изменить фото персонажа"
-                              className="relative w-full h-full block cursor-pointer focus:outline-none"
+                              className="relative w-full h-full block cursor-pointer"
                             >
                               <img
                                 src={displayedAvatarUrl}
@@ -792,7 +792,7 @@ export function CharacterLibraryModal({
                             onDragLeave={() => setIsDraggingAvatar(false)}
                             onDrop={handleAvatarDrop}
                             className={[
-                              "group w-full h-full rounded-[10px] border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-colors cursor-pointer focus:outline-none",
+                              "group w-full h-full rounded-[10px] border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-colors cursor-pointer",
                               isDraggingAvatar
                                 ? "border-accent bg-accent-surface"
                                 : "border-[var(--control-border-off-hover)] hover:border-accent/55 bg-card",
@@ -827,7 +827,7 @@ export function CharacterLibraryModal({
                                 name: e.target.value,
                               })
                             }
-                            className="h-[34px] px-3 rounded-[8px] bg-input border border-accent/35 focus:border-accent text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-input border border-accent/35 focus:border-accent text-[13px] text-primary placeholder:text-secondary transition-colors"
                           />
                         </label>
 
@@ -845,7 +845,7 @@ export function CharacterLibraryModal({
                                 tagline: e.target.value,
                               })
                             }
-                            className="h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary transition-colors"
                           />
                         </label>
 
@@ -858,7 +858,7 @@ export function CharacterLibraryModal({
                             value={tagsText}
                             placeholder="нуар, архив, sci-fi"
                             onChange={(e) => setTagsText(e.target.value)}
-                            className="h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary transition-colors"
                           />
                         </label>
                       </div>
@@ -876,7 +876,7 @@ export function CharacterLibraryModal({
                             description: e.target.value,
                           })
                         }
-                        className="w-full min-h-[74px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[74px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
                       />
                     </label>
 
@@ -893,7 +893,7 @@ export function CharacterLibraryModal({
                               personality: e.target.value,
                             })
                           }
-                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
                         />
                       </label>
 
@@ -909,7 +909,7 @@ export function CharacterLibraryModal({
                               scenario: e.target.value,
                             })
                           }
-                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
                         />
                       </label>
                     </div>
@@ -928,7 +928,7 @@ export function CharacterLibraryModal({
                             firstMessage: e.target.value,
                           })
                         }
-                        className="w-full min-h-[76px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[76px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
                       />
                       <span className="text-[11px] text-secondary">
                         {"{{char}}"} подставится как имя персонажа, {"{{user}}"} — как имя вашей персоны.
@@ -951,7 +951,7 @@ export function CharacterLibraryModal({
                             systemPrompt: e.target.value,
                           })
                         }
-                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary resize-y transition-colors"
                       />
                       <span className="text-[11px] text-secondary">
                         Поддерживаются подстановки {"{{char}}"} (персонаж) и {"{{user}}"} (ваша персона).
@@ -972,7 +972,7 @@ export function CharacterLibraryModal({
                             exampleDialogue: e.target.value,
                           })
                         }
-                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary resize-y transition-colors"
                       />
                       <span className="text-[11px] text-secondary">
                         Показывают модели тон и стиль речи. Разделяйте примеры строкой <code className="font-mono text-primary">&lt;START&gt;</code>; доступны {"{{char}}"} и {"{{user}}"}.
@@ -993,7 +993,7 @@ export function CharacterLibraryModal({
                             postHistoryInstructions: e.target.value,
                           })
                         }
-                        className="w-full min-h-[84px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[84px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary resize-y transition-colors"
                       />
                       <span className="text-[11px] text-secondary">
                         Добавляются прямо перед ответом модели; поддерживаются {"{{char}}"} и {"{{user}}"}.
@@ -1006,13 +1006,14 @@ export function CharacterLibraryModal({
               <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 {/* Search + Tag Filters Bar */}
                 <div className="px-[22px] py-3.5 border-b border-divider flex items-center gap-3 shrink-0">
-                  <label className="flex-1 min-w-0 h-9 px-3 rounded-[8px] bg-input border border-hairline focus-within:border-accent/55 flex items-center gap-[9px] transition-colors">
+                  <label className="flex-1 min-w-0 h-9 px-3 rounded-[8px] bg-input border border-hairline focus-within:border-accent/55 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center gap-[9px] transition-colors">
                     <SearchIcon
                       className="w-[15px] h-[15px] text-secondary shrink-0"
                       strokeWidth={1.6}
                     />
                     <input
                       type="text"
+                      aria-label="Поиск персонажей"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Поиск по имени, описанию или тегам…"

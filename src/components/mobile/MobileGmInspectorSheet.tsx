@@ -502,7 +502,7 @@ export function MobileGmInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="Таверна «Старый маяк»"
-                        className="flex-1 min-w-0 h-[48px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="flex-1 min-w-0 h-[48px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                       {locations.length > 0 && (
                         <button
@@ -531,7 +531,7 @@ export function MobileGmInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="День 1"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                     </div>
                     <div className="space-y-1.5 min-w-0">
@@ -546,7 +546,7 @@ export function MobileGmInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="Поздний вечер"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                     </div>
                   </div>
@@ -567,7 +567,7 @@ export function MobileGmInspectorSheet({
                       }
                       onBlur={() => void persistHud(hudDraft)}
                       placeholder="Здоров, уставший, скрытный…"
-                      className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                      className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                     />
                   </div>
 
@@ -620,7 +620,7 @@ export function MobileGmInspectorSheet({
                           }
                         }}
                         placeholder="Добавить предмет…"
-                        className="flex-1 min-w-0 h-[44px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="flex-1 min-w-0 h-[44px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                       <button
                         type="button"
@@ -693,7 +693,7 @@ export function MobileGmInspectorSheet({
                           }
                         }}
                         placeholder="Добавить цель…"
-                        className="flex-1 min-w-0 h-[44px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="flex-1 min-w-0 h-[44px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                       <button
                         type="button"
@@ -748,7 +748,7 @@ export function MobileGmInspectorSheet({
                             value={quickNpcName}
                             onChange={(e) => setQuickNpcName(e.target.value)}
                             placeholder="Имя NPC…"
-                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                           />
                           <input
                             type="text"
@@ -761,7 +761,7 @@ export function MobileGmInspectorSheet({
                               }
                             }}
                             placeholder="Роль (опционально)…"
-                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                           />
                           <div className="flex items-center gap-2 pt-0.5">
                             <button
@@ -917,7 +917,7 @@ export function MobileGmInspectorSheet({
                         onChange={(e) => setScratchDraft(e.target.value)}
                         onBlur={() => void persistScratchpad(scratchDraft)}
                         placeholder="Тайные мотивы, предстоящие засады, триггеры, секреты сцены…"
-                        className="w-full rounded-[14px] bg-input border border-accent/40 focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                        className="w-full rounded-[14px] bg-input border border-accent/40 focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                       />
                       <div className="flex items-center justify-between gap-2">
                         <button
@@ -969,7 +969,7 @@ export function MobileGmInspectorSheet({
                       }
                       onBlur={() => void persistGmConfig(gmDraft)}
                       placeholder="Сеттинг, тон, формат…"
-                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                     />
                   </div>
 
@@ -1110,7 +1110,7 @@ export function MobileGmInspectorSheet({
                                           void persistGmConfig(gmDraft)
                                         }
                                         placeholder="Название правила…"
-                                        className="flex-1 min-w-0 h-10 px-3 rounded-[10px] bg-recessed border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                                        className="flex-1 min-w-0 h-10 px-3 rounded-[10px] bg-recessed border border-hairline focus:border-accent text-[16px] text-primary"
                                       />
                                       <button
                                         type="button"
@@ -1147,7 +1147,7 @@ export function MobileGmInspectorSheet({
                                     }}
                                     onBlur={() => void persistGmConfig(gmDraft)}
                                     placeholder="Инструкция для Мастера…"
-                                    className="w-full rounded-[12px] bg-recessed border border-hairline focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                                    className="w-full rounded-[12px] bg-recessed border border-hairline focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                                   />
                                 </div>
                               </motion.div>

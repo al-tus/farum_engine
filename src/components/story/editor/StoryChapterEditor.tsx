@@ -196,6 +196,11 @@ export function StoryChapterEditor({
         attributes: {
           class: "story-editor-prose",
           spellcheck: "true",
+          role: "textbox",
+          "aria-multiline": "true",
+          "aria-label": scene.title?.trim()
+            ? `Текст главы «${scene.title.trim()}»`
+            : "Текст главы",
         },
         handleClick(view, pos, event) {
           if (!isTouchUiRef.current) return false;

@@ -370,7 +370,7 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
@@ -771,7 +771,7 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
@@ -1097,7 +1097,7 @@ export function ChatHeader({
                     closeMenu();
                   }
                 }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
               />
               <div className="flex gap-2.5 pt-1">
                 <button
@@ -1738,7 +1738,7 @@ export function ChatHeader({
                             setIsRenamingInSheet(false);
                           }
                         }}
-                        className="w-full h-8 px-2.5 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[12.5px] text-story-ink focus:outline-none"
+                        className="w-full h-8 px-2.5 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[12.5px] text-story-ink"
                       />
                       <div className="flex items-center justify-end gap-1.5">
                         <button
@@ -1930,7 +1930,7 @@ export function ChatHeader({
                 aria-label="Как работает режим Ведущего"
                 title="Как работает режим Ведущего"
                 className={[
-                  "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+                  "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
                   isGmHelpOpen
                     ? "bg-accent-surface border-accent/40 text-accent"
                     : "border-transparent hover:border-hairline text-secondary hover:text-primary hover:bg-surface",
@@ -2010,7 +2010,7 @@ export function ChatHeader({
                 transition={SPRING_POP}
                 title={`Память: +${pendingPatchesCount} — проверить предложения Архивариуса`}
                 aria-label={`Память Архивариуса: ${pendingPatchesCount} предложений`}
-                className="w-8 h-8 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-primary inline-flex items-center justify-center cursor-pointer transition-colors shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                className="w-8 h-8 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-primary inline-flex items-center justify-center cursor-pointer transition-colors shrink-0"
               >
                 <JournalCountIcon
                   count={pendingPatchesCount}
@@ -2029,7 +2029,7 @@ export function ChatHeader({
                     : "Синхронизировать память Архивариуса"
                 }
                 aria-label="Синхронизировать память Архивариуса"
-                className="w-8 h-8 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-secondary hover:text-primary inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-55 shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                className="w-8 h-8 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-secondary hover:text-primary inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-55 shrink-0"
               >
                 {isArchivingActiveChat ? (
                   <LoaderIcon
@@ -2049,7 +2049,7 @@ export function ChatHeader({
                 onClick={onOpenCodex}
                 title="Открыть Живой Кодекс"
                 aria-label="Живой Кодекс"
-                className="h-8 px-2.5 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                className="h-8 px-2.5 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <CodexIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span className="hidden sm:inline">Кодекс</span>
@@ -2072,7 +2072,7 @@ export function ChatHeader({
                   : "Открыть консоль Ведущего (Ctrl+.)"
               }
               className={[
-                "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+                "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
                 isInspectorOpen
                   ? "bg-accent-surface border-accent/45 text-accent"
                   : "border-hairline bg-surface hover:bg-elevated text-primary",
@@ -2096,7 +2096,7 @@ export function ChatHeader({
                 aria-label="Меню кампании"
                 title="Меню кампании"
                 className={[
-                  "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+                  "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
                   isGmMoreOpen
                     ? "bg-accent-surface border-accent/40 text-accent"
                     : "border-transparent text-secondary hover:text-primary hover:bg-surface",
@@ -2134,7 +2134,7 @@ export function ChatHeader({
                               setIsRenamingInSheet(false);
                             }
                           }}
-                          className="w-full h-8 px-2.5 rounded-[7px] bg-canvas border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
+                          className="w-full h-8 px-2.5 rounded-[7px] bg-canvas border border-hairline focus:border-accent text-[12.5px] text-primary"
                         />
                         <div className="flex items-center justify-end gap-1.5">
                           <button
@@ -2379,7 +2379,7 @@ export function ChatHeader({
             aria-label="Как устроен диалог"
             title="Как устроен диалог"
             className={[
-              "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+              "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
               isDialogHelpOpen
                 ? "bg-accent-surface border-accent/40 text-accent"
                 : "border-transparent hover:border-hairline text-secondary hover:text-primary hover:bg-surface",
@@ -2466,7 +2466,7 @@ export function ChatHeader({
               : "Открыть панель персонажа (Ctrl+.)"
           }
           className={[
-            "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+            "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
             isInspectorOpen
               ? "bg-accent-surface border-accent/45 text-accent"
               : "border-hairline bg-surface hover:bg-elevated text-primary",
@@ -2490,7 +2490,7 @@ export function ChatHeader({
             aria-label="Меню диалога"
             title="Меню диалога"
             className={[
-              "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+              "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
               isDialogMoreOpen
                 ? "bg-accent-surface border-accent/40 text-accent"
                 : "border-transparent text-secondary hover:text-primary hover:bg-surface",
@@ -2528,7 +2528,7 @@ export function ChatHeader({
                           setIsRenamingInSheet(false);
                         }
                       }}
-                      className="w-full h-8 px-2.5 rounded-[7px] bg-canvas border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none"
+                      className="w-full h-8 px-2.5 rounded-[7px] bg-canvas border border-hairline focus:border-accent text-[12.5px] text-primary"
                     />
                     <div className="flex items-center justify-end gap-1.5">
                       <button

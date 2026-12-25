@@ -25,6 +25,7 @@ import {
   setAvatarCacheEntry,
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { useBackHandler } from "../../lib/backHandler";
 import {
   ACCEPT_AVATAR_IMAGE,
@@ -149,12 +150,13 @@ function MobileCharacterRowCard({
       </div>
 
       {desc && (
-        <p
+        <button
+          type="button"
           onClick={onStartChat}
-          className="text-[14px] leading-[20px] text-secondary line-clamp-2 cursor-pointer"
+          className="text-left text-[14px] leading-[20px] text-secondary line-clamp-2 cursor-pointer"
         >
           {desc}
-        </p>
+        </button>
       )}
 
       {character.tags.length > 0 && (
@@ -527,6 +529,25 @@ export function MobileCharacterLibrary({
     }
   };
 
+  const libDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(isOpen, libDialogRef);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
+        if (editingDraft) {
+          setEditingDraft(null);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, editingDraft, onClose]);
+
   if (typeof document === "undefined") return null;
 
   const canSaveEditor = Boolean(editingDraft?.name.trim()) && !isBusy;
@@ -536,6 +557,8 @@ export function MobileCharacterLibrary({
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            ref={libDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={editingDraft ? "Редактор персонажа" : "Библиотека персонажей"}
@@ -662,7 +685,7 @@ export function MobileCharacterLibrary({
                               name: e.target.value,
                             })
                           }
-                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
                         />
                         <input
                           type="text"
@@ -674,7 +697,7 @@ export function MobileCharacterLibrary({
                               tagline: e.target.value,
                             })
                           }
-                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-hairline bg-elevated text-[15px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+                          className="w-full h-[50px] px-3.5 rounded-[16px] border border-hairline bg-elevated text-[15px] text-primary placeholder:text-secondary focus:border-accent"
                         />
                       </div>
                     </div>
@@ -696,7 +719,7 @@ export function MobileCharacterLibrary({
                               handleAddTag();
                             }
                           }}
-                          className="flex-1 min-w-0 h-11 px-3.5 rounded-[14px] border border-hairline bg-elevated text-[14px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+                          className="flex-1 min-w-0 h-11 px-3.5 rounded-[14px] border border-hairline bg-elevated text-[14px] text-primary placeholder:text-secondary focus:border-accent"
                         />
                         <button
                           type="button"
@@ -739,7 +762,7 @@ export function MobileCharacterLibrary({
                             description: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </label>
 
@@ -758,7 +781,7 @@ export function MobileCharacterLibrary({
                             personality: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </label>
 
@@ -777,7 +800,7 @@ export function MobileCharacterLibrary({
                             firstMessage: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
                     </label>
 
@@ -818,7 +841,7 @@ export function MobileCharacterLibrary({
                                   scenario: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                             />
                           </label>
 
@@ -836,7 +859,7 @@ export function MobileCharacterLibrary({
                                   systemPrompt: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                             />
                           </label>
 
@@ -854,7 +877,7 @@ export function MobileCharacterLibrary({
                                   exampleDialogue: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                             />
                           </label>
 
@@ -872,7 +895,7 @@ export function MobileCharacterLibrary({
                                   postHistoryInstructions: e.target.value,
                                 })
                               }
-                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                              className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                             />
                           </label>
                         </div>
@@ -958,13 +981,14 @@ export function MobileCharacterLibrary({
                     )}
 
                     {/* Search pill */}
-                    <div className="shrink-0 h-12 px-3.5 rounded-[24px] border border-hairline bg-elevated focus-within:border-accent flex items-center gap-2.5">
+                    <div className="shrink-0 h-12 px-3.5 rounded-[24px] border border-hairline bg-elevated focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center gap-2.5">
                       <SearchIcon
                         className="w-[18px] h-[18px] text-secondary shrink-0"
                         strokeWidth={1.9}
                       />
                       <input
                         type="text"
+                        aria-label="Поиск персонажей"
                         placeholder="Поиск по имени, роли или тегам…"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}

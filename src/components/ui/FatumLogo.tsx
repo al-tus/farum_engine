@@ -15,6 +15,7 @@ export function FatumLogo({
         xmlns="http://www.w3.org/2000/svg"
         viewBox="444 388 400 400"
         className={className}
+        role="img"
         aria-label="fatum"
         {...props}
       >
@@ -36,6 +37,7 @@ export function FatumLogo({
       xmlns="http://www.w3.org/2000/svg"
       viewBox="340 318 1080 256"
       className={className}
+      role="img"
       aria-label="fatum"
       {...props}
     >

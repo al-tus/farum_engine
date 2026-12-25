@@ -345,7 +345,7 @@ export function MobileStoryInspectorSheet({
                       }
                       onBlur={() => void persistStyle(styleDraft)}
                       placeholder="Сеттинг, конфликт и ключевые события…"
-                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                     />
                   </div>
 
@@ -364,7 +364,7 @@ export function MobileStoryInspectorSheet({
                       }
                       onBlur={() => void persistStyle(styleDraft)}
                       placeholder="Темп, интонация, жанровые правила, запрет штампов…"
-                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                     />
                   </div>
 
@@ -383,7 +383,7 @@ export function MobileStoryInspectorSheet({
                       }
                       onBlur={() => void persistStyle(styleDraft)}
                       placeholder="1–2 абзаца эталонной прозы как ориентир звучания…"
-                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                     />
                   </div>
                 </section>
@@ -540,7 +540,7 @@ export function MobileStoryInspectorSheet({
                                 | "inherit",
                             })
                           }
-                          className="w-full h-[46px] px-3 rounded-[14px] bg-input border border-hairline focus:border-accent text-[15px] text-primary focus:outline-none"
+                          className="w-full h-[46px] px-3 rounded-[14px] bg-input border border-hairline focus:border-accent text-[15px] text-primary"
                         >
                           <option value="inherit">По умолч.</option>
                           <option value="third">3-е лицо</option>
@@ -561,7 +561,7 @@ export function MobileStoryInspectorSheet({
                                 | "inherit",
                             })
                           }
-                          className="w-full h-[46px] px-3 rounded-[14px] bg-input border border-hairline focus:border-accent text-[15px] text-primary focus:outline-none"
+                          className="w-full h-[46px] px-3 rounded-[14px] bg-input border border-hairline focus:border-accent text-[15px] text-primary"
                         >
                           <option value="inherit">По умолч.</option>
                           <option value="past">Прошедшее</option>
@@ -594,7 +594,7 @@ export function MobileStoryInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="Северный причал"
-                        className="flex-1 min-w-0 h-[48px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="flex-1 min-w-0 h-[48px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                       {locations.length > 0 && (
                         <button
@@ -622,7 +622,7 @@ export function MobileStoryInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="Сумерки"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                     </div>
                     <div className="space-y-1.5 min-w-0">
@@ -637,7 +637,7 @@ export function MobileStoryInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="14 октября"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                     </div>
                   </div>
@@ -675,7 +675,7 @@ export function MobileStoryInspectorSheet({
                             value={quickCharName}
                             onChange={(e) => setQuickCharName(e.target.value)}
                             placeholder="Имя персонажа…"
-                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                           />
                           <input
                             type="text"
@@ -688,7 +688,7 @@ export function MobileStoryInspectorSheet({
                               }
                             }}
                             placeholder="Роль (опционально)…"
-                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                           />
                           <div className="flex items-center gap-2 pt-0.5">
                             <button

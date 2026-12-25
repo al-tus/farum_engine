@@ -542,7 +542,7 @@ export function StoryDocumentIoModal({
                     value={exportChapterId || defaultChapterId}
                     onChange={(e) => setExportChapterId(e.target.value)}
                     aria-label="Выберите главу для экспорта"
-                    className="w-full h-[48px] px-3.5 rounded-[14px] bg-elevated border border-hairline focus:border-accent text-[15px] text-primary focus:outline-none"
+                    className="w-full h-[48px] px-3.5 rounded-[14px] bg-elevated border border-hairline focus:border-accent text-[15px] text-primary"
                   >
                     {sortedScenes.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -751,7 +751,7 @@ export function StoryDocumentIoModal({
                         value={newStoryTitle}
                         onChange={(e) => setNewStoryTitle(e.target.value)}
                         placeholder="Название рукописи…"
-                        className="w-full h-[48px] px-4 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                        className="w-full h-[48px] px-4 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary"
                       />
                     </div>
                   )}
@@ -952,7 +952,7 @@ export function StoryDocumentIoModal({
                           id="story-io-export-chapter"
                           value={exportChapterId || defaultChapterId}
                           onChange={(e) => setExportChapterId(e.target.value)}
-                          className="w-full h-9 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink focus:outline-none"
+                          className="w-full h-9 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink"
                         >
                           {sortedScenes.map((s) => (
                             <option key={s.id} value={s.id}>
@@ -1277,7 +1277,7 @@ export function StoryDocumentIoModal({
                               onChange={(e) =>
                                 setTargetChapterId(e.target.value)
                               }
-                              className="w-full h-9 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink focus:outline-none"
+                              className="w-full h-9 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink"
                             >
                               {sortedScenes.map((s) => (
                                 <option key={s.id} value={s.id}>

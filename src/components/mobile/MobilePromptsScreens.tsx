@@ -305,7 +305,7 @@ export function MobilePromptEditorScreen({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Введите системную инструкцию для ИИ…"
-        className="flex-1 min-h-0 w-full px-5 py-4 bg-canvas border-0 resize-none text-[16px] leading-[1.6] text-primary placeholder:text-secondary focus:outline-none"
+        className="flex-1 min-h-0 w-full px-5 py-4 bg-canvas border-0 resize-none text-[16px] leading-[1.6] text-primary placeholder:text-secondary"
       />
 
       <div className="shrink-0 px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] border-t border-hairline flex items-center gap-2 flex-wrap">

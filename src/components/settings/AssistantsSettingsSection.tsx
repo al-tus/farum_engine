@@ -216,7 +216,7 @@ function CompactConnectionFields({
                 onChangeModelOverride(null);
                 setIsManualModel(false);
               }}
-              className="w-full h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none transition-colors duration-150"
+              className="w-full h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary transition-colors duration-150"
             >
               <option value="">
                 {allowUseCurrentChat
@@ -265,7 +265,7 @@ function CompactConnectionFields({
                     const val = e.target.value;
                     onChangeModelOverride(val ? val : null);
                   }}
-                  className="flex-1 min-w-0 h-[34px] px-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
+                  className="flex-1 min-w-0 h-[34px] px-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary transition-colors duration-150"
                 >
                   <option value="">
                     {effectiveProfile.modelId
@@ -512,7 +512,7 @@ export function AssistantsSettingsSection({
                           archivist: { ...prev.archivist, everyNTurns: val },
                         }));
                       }}
-                      className="w-16 h-7 px-2 rounded-[7px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right focus:outline-none"
+                      className="w-16 h-7 px-2 rounded-[7px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right"
                     />
                     <span className="text-[11.5px] text-secondary">ходов</span>
                   </div>

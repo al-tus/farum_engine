@@ -471,7 +471,7 @@ export function MobileConnectionEditScreen({
           >
             Ключ доступа (API)
           </label>
-          <div className="h-[56px] pl-4 pr-1 rounded-[16px] border border-hairline bg-elevated focus-within:border-accent flex items-center gap-1">
+          <div className="h-[56px] pl-4 pr-1 rounded-[16px] border border-hairline bg-elevated focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center gap-1">
             <input
               id="mobile-conn-api-key"
               type={showKey ? "text" : "password"}
@@ -564,7 +564,7 @@ export function MobileConnectionEditScreen({
                   type="text"
                   value={profile.name}
                   onChange={(e) => updateProfile({ name: e.target.value })}
-                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-input text-[16px] text-primary focus:border-accent focus:outline-none"
+                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
                 />
               </label>
 
@@ -574,7 +574,7 @@ export function MobileConnectionEditScreen({
                   type="url"
                   value={profile.baseUrl}
                   onChange={(e) => updateProfile({ baseUrl: e.target.value })}
-                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
+                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent"
                 />
               </label>
 
@@ -584,7 +584,7 @@ export function MobileConnectionEditScreen({
                   type="text"
                   value={profile.modelId}
                   onChange={(e) => updateProfile({ modelId: e.target.value })}
-                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
+                  className="h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent"
                 />
               </label>
 
@@ -676,7 +676,7 @@ export function MobileConnectionEditScreen({
             value={modelSearch}
             onChange={(e) => setModelSearch(e.target.value)}
             placeholder="Поиск или введите Model ID…"
-            className="h-12 px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+            className="h-12 px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary placeholder:text-secondary focus:border-accent"
           />
 
           <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1">

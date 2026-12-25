@@ -199,11 +199,13 @@ export function StoryOutlineRail({
                           setOpenMenuSceneId(isMenuOpen ? null : scene.id);
                         }}
                         aria-label={`Действия с главой ${scene.title}`}
+                        aria-haspopup="menu"
+                        aria-expanded={isMenuOpen}
                         className={[
                           "mt-1.5 mr-1.5 w-6 h-6 rounded-[6px] flex items-center justify-center shrink-0 transition-opacity cursor-pointer",
                           isMenuOpen
                             ? "opacity-100 bg-story-surface-hover text-story-ink"
-                            : "opacity-0 group-hover/item:opacity-100 focus:opacity-100 text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
+                            : "opacity-0 touch-ui:opacity-100 group-hover/item:opacity-100 focus-visible:opacity-100 text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
                         ].join(" ")}
                       >
                         <MoreIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -213,6 +215,8 @@ export function StoryOutlineRail({
                     <AnimatePresence>
                       {isMenuOpen && (
                         <motion.div
+                          role="menu"
+                          aria-label={`Действия с главой ${scene.title}`}
                           initial={{ opacity: 0, y: 4, scale: 0.97 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 3, scale: 0.97 }}
@@ -282,6 +286,8 @@ export function StoryOutlineRail({
                                   <button
                                     key={opt}
                                     type="button"
+                                    role="menuitemradio"
+                                    aria-checked={mode === opt}
                                     onClick={() => {
                                       setOpenMenuSceneId(null);
                                       void onUpdateSceneMode(scene.id, opt);
@@ -306,6 +312,7 @@ export function StoryOutlineRail({
                               {idx > 0 && (
                                 <button
                                   type="button"
+                                  role="menuitem"
                                   onClick={() => setConfirmMergeId(scene.id)}
                                   className="w-full h-7 px-2 rounded-[6px] hover:bg-story-surface-hover text-[11.5px] text-story-ink flex items-center gap-2 cursor-pointer text-left"
                                 >
@@ -320,6 +327,7 @@ export function StoryOutlineRail({
                               {scenes.length > 1 && (
                                 <button
                                   type="button"
+                                  role="menuitem"
                                   onClick={() => setConfirmDeleteId(scene.id)}
                                   className="w-full h-7 px-2 rounded-[6px] hover:bg-danger-subtle text-[11.5px] text-danger flex items-center gap-2 cursor-pointer text-left"
                                 >

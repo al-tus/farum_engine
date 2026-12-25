@@ -20,6 +20,8 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   );
 }
 
+const activeTrapStack: symbol[] = [];
+
 interface UseDialogFocusTrapOptions {
   initialFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -34,12 +36,16 @@ export function useDialogFocusTrap(
   useEffect(() => {
     if (!isOpen) return;
 
+    const trapId = Symbol("dialog-focus-trap");
+    activeTrapStack.push(trapId);
+
     const previousActiveElement =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
 
     const rafId = window.requestAnimationFrame(() => {
+      if (activeTrapStack[activeTrapStack.length - 1] !== trapId) return;
       const container = containerRef.current;
       if (!container) return;
 
@@ -60,6 +66,7 @@ export function useDialogFocusTrap(
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Tab") return;
+      if (activeTrapStack[activeTrapStack.length - 1] !== trapId) return;
       const container = containerRef.current;
       if (!container) return;
 
@@ -92,6 +99,8 @@ export function useDialogFocusTrap(
     return () => {
       window.cancelAnimationFrame(rafId);
       document.removeEventListener("keydown", handleKeyDown, true);
+      const idx = activeTrapStack.lastIndexOf(trapId);
+      if (idx !== -1) activeTrapStack.splice(idx, 1);
       if (previousActiveElement && previousActiveElement.isConnected) {
         previousActiveElement.focus();
       }

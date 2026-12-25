@@ -2538,7 +2538,7 @@ function ConnectionsSectionView() {
                       updateActiveProfile({ modelId: e.target.value });
                     }
                   }}
-                  className="w-full h-9 px-3 rounded-[8px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
+                  className="w-full h-9 px-3 rounded-[8px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary transition-colors duration-150"
                 >
                   <option value="">Выбрать модель из списка…</option>
                   {(activeProfile.cachedModels ?? []).map((model) => (

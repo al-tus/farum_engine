@@ -34,17 +34,23 @@ export function Checkbox({
         disabled={disabled}
         aria-label={ariaLabel}
         onChange={(e) => onChange(e.target.checked)}
-        className="sr-only peer"
+        className={[
+          "absolute inset-0 w-full h-full m-0 opacity-0 peer z-[1]",
+          disabled ? "cursor-not-allowed" : "cursor-pointer",
+        ].join(" ")}
       />
       <span
         aria-hidden="true"
         className={[
           boxSize,
           "rounded-[4px] border flex items-center justify-center transition-colors duration-150",
-          "peer-focus-visible:ring-1 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-canvas",
+          "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--accent)]",
           checked
             ? "bg-accent border-accent text-on-accent"
-            : "bg-input border-hairline hover:border-accent/50",
+            : [
+                "bg-input border-hairline",
+                !disabled ? "hover:border-[var(--control-border-off-hover)]" : "",
+              ].join(" "),
         ].join(" ")}
       >
         {checked && <CheckIcon className={iconSize} strokeWidth={2.8} />}

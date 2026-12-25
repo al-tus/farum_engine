@@ -281,7 +281,7 @@ export function CreateCampaignModal({
                         setTitle(e.target.value);
                         setErrorMsg(null);
                       }}
-                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
                     />
                   </label>
 
@@ -293,7 +293,7 @@ export function CreateCampaignModal({
                       type="text"
                       value={firstSceneTitle}
                       onChange={(e) => setFirstSceneTitle(e.target.value)}
-                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary focus:border-accent focus:outline-none"
+                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary focus:border-accent"
                     />
                   </label>
 
@@ -313,7 +313,7 @@ export function CreateCampaignModal({
                       onChange={(e) =>
                         setGmConfig({ ...gmConfig, systemPrompt: e.target.value })
                       }
-                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                     />
                     <button
                       type="button"
@@ -333,7 +333,7 @@ export function CreateCampaignModal({
                       placeholder="Стартовый пост Мастера, с которого начинается кампания…"
                       value={openingMessage}
                       onChange={(e) => setOpeningMessage(e.target.value)}
-                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                     />
                   </label>
                 </section>
@@ -389,7 +389,7 @@ export function CreateCampaignModal({
                               next[idx] = { ...rule, content: e.target.value };
                               setGmConfig({ ...gmConfig, hiddenRules: next });
                             }}
-                            className="w-full px-3 py-2 rounded-[10px] border border-hairline bg-surface text-[13px] leading-[1.45] text-primary/90 resize-none focus:border-accent focus:outline-none"
+                            className="w-full px-3 py-2 rounded-[10px] border border-hairline bg-surface text-[13px] leading-[1.45] text-primary/90 resize-none focus:border-accent"
                           />
                         </div>
                       ))}
@@ -524,7 +524,7 @@ export function CreateCampaignModal({
                       placeholder="Например, Хроники Белого Порта"
                       autoFocus
                       className={[
-                        "h-9 px-3 rounded-[8px] bg-input border text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors",
+                        "h-9 px-3 rounded-[8px] bg-input border text-[13px] text-primary placeholder:text-secondary transition-colors",
                         titleError
                           ? "border-danger focus:border-danger"
                           : "border-accent/35 focus:border-accent",
@@ -546,7 +546,7 @@ export function CreateCampaignModal({
                       value={firstSceneTitle}
                       onChange={(e) => setFirstSceneTitle(e.target.value)}
                       placeholder="Сцена 1"
-                      className="h-9 px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
+                      className="h-9 px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary transition-colors"
                     />
                   </label>
                 </div>
@@ -569,7 +569,7 @@ export function CreateCampaignModal({
                       setGmConfig({ ...gmConfig, systemPrompt: e.target.value })
                     }
                     placeholder="Опишите мир, атмосферу, стиль повествования Мастера и роль {{user}}…"
-                    className="w-full min-h-[92px] px-3 py-[11px] rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                    className="w-full min-h-[92px] px-3 py-[11px] rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
                   />
                 </label>
 
@@ -582,7 +582,7 @@ export function CreateCampaignModal({
                     value={openingMessage}
                     onChange={(e) => setOpeningMessage(e.target.value)}
                     placeholder="Стартовый пост Мастера, с которого начинается кампания…"
-                    className="w-full min-h-[74px] px-3 py-[11px] rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                    className="w-full min-h-[74px] px-3 py-[11px] rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
                   />
                 </label>
 
@@ -678,7 +678,7 @@ export function CreateCampaignModal({
                                           setGmConfig({ ...gmConfig, hiddenRules: next });
                                         }}
                                         placeholder="Текст директивы для Мастера…"
-                                        className="w-full px-3 py-2 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                                        className="w-full px-3 py-2 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary resize-y"
                                       />
                                     </div>
                                   </motion.div>

@@ -4,9 +4,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { hexToHsv, hsvToHex, normalizeHex } from "../../lib/themes";
 
 interface ColorPickerPillProps {
@@ -38,6 +40,8 @@ export function ColorPickerPill({
   const svRef = useRef<HTMLDivElement>(null);
   const hueRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string | null>(null);
+
+  useDialogFocusTrap(isOpen, popoverRef, { initialFocusRef: svRef });
 
   useEffect(() => {
     setInputText(normalizedValue.slice(1));
@@ -163,6 +167,39 @@ export function ColorPickerPill({
     updateHueFromPointer(e.clientX);
   };
 
+  const handleSvKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 0.1 : 0.02;
+    let nextS = hsv.s;
+    let nextV = hsv.v;
+    if (e.key === "ArrowLeft") nextS = Math.max(0, hsv.s - step);
+    else if (e.key === "ArrowRight") nextS = Math.min(1, hsv.s + step);
+    else if (e.key === "ArrowDown") nextV = Math.max(0, hsv.v - step);
+    else if (e.key === "ArrowUp") nextV = Math.min(1, hsv.v + step);
+    else if (e.key === "Home") nextS = 0;
+    else if (e.key === "End") nextS = 1;
+    else return;
+    e.preventDefault();
+    emitHsv(hsv.h, nextS, nextV);
+  };
+
+  const handleHueKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 15 : 2;
+    let nextH = hsv.h;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      nextH = Math.max(0, hsv.h - step);
+    } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      nextH = Math.min(359.99, hsv.h + step);
+    } else if (e.key === "Home") {
+      nextH = 0;
+    } else if (e.key === "End") {
+      nextH = 359.99;
+    } else {
+      return;
+    }
+    e.preventDefault();
+    emitHsv(nextH, hsv.s, hsv.v);
+  };
+
   const commitInput = (raw: string) => {
     const normalized = normalizeHex(raw);
     if (!normalized) {
@@ -188,7 +225,7 @@ export function ColorPickerPill({
     <>
       <div
         ref={triggerRef}
-        className="h-[32px] pl-1.5 pr-3 rounded-full bg-input border border-hairline hover:border-[var(--control-border-off-hover)] focus-within:border-accent inline-flex items-center gap-2 transition-colors duration-150"
+        className="h-[32px] pl-1.5 pr-3 rounded-full bg-input border border-hairline hover:border-[var(--control-border-off-hover)] focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] inline-flex items-center gap-2 transition-colors duration-150"
       >
         <button
           type="button"
@@ -241,7 +278,9 @@ export function ColorPickerPill({
         createPortal(
           <div
             ref={popoverRef}
+            tabIndex={-1}
             role="dialog"
+            aria-modal="true"
             aria-label={`Палитра: ${ariaLabel}`}
             style={{
               top: `${popoverPos.top}px`,
@@ -252,9 +291,17 @@ export function ColorPickerPill({
           >
             <div
               ref={svRef}
+              role="slider"
+              tabIndex={0}
+              aria-label={`Насыщенность и яркость: ${ariaLabel}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(hsv.s * 100)}
+              aria-valuetext={`Насыщенность ${Math.round(hsv.s * 100)}%, яркость ${Math.round(hsv.v * 100)}%`}
+              onKeyDown={handleSvKeyDown}
               onPointerDown={handleSvPointerDown}
               onPointerMove={handleSvPointerMove}
-              className="relative h-[156px] w-full rounded-[8px] cursor-crosshair select-none touch-none overflow-hidden"
+              className="relative h-[156px] w-full rounded-[8px] cursor-crosshair select-none touch-none overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               style={{
                 backgroundColor: pureHueHex,
                 backgroundImage:
@@ -274,9 +321,17 @@ export function ColorPickerPill({
 
             <div
               ref={hueRef}
+              role="slider"
+              tabIndex={0}
+              aria-label={`Оттенок: ${ariaLabel}`}
+              aria-valuemin={0}
+              aria-valuemax={360}
+              aria-valuenow={Math.round(hsv.h)}
+              aria-valuetext={`${Math.round(hsv.h)}°`}
+              onKeyDown={handleHueKeyDown}
               onPointerDown={handleHuePointerDown}
               onPointerMove={handleHuePointerMove}
-              className="relative mt-2.5 h-[14px] w-full rounded-[7px] cursor-pointer select-none touch-none"
+              className="relative mt-2.5 h-[14px] w-full rounded-[7px] cursor-pointer select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               style={{
                 backgroundImage:
                   "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)",

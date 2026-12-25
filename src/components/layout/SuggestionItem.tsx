@@ -60,7 +60,7 @@ export function SuggestionItem({
           onSelect(suggestion.text);
         }}
         className={[
-          "w-full text-left px-3.5 py-2.5 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:ring-inset rounded-[10px]",
+          "w-full text-left px-3.5 py-2.5 cursor-pointer focus-visible:ring-inset rounded-[10px]",
           showToggle ? "pb-1.5" : "",
         ].join(" ")}
       >
@@ -89,7 +89,7 @@ export function SuggestionItem({
               e.stopPropagation();
               setIsExpanded((v) => !v);
             }}
-            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-secondary hover:text-accent transition-colors cursor-pointer rounded px-1.5 py-0.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-secondary hover:text-accent transition-colors cursor-pointer rounded px-1.5 py-0.5"
           >
             {isExpanded ? (
               <>

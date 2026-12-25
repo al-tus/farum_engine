@@ -270,7 +270,7 @@ function ChapterHeadingBar({
                   setIsRenaming(false);
                 }
               }}
-              className="w-full h-11 px-3 rounded-[12px] bg-elevated border border-accent text-[18px] font-semibold text-primary focus:outline-none"
+              className="w-full h-11 px-3 rounded-[12px] bg-elevated border border-accent text-[18px] font-semibold text-primary"
             />
           ) : (
             <button
@@ -447,7 +447,7 @@ function ChapterHeadingBar({
                       value={summaryDraft}
                       onChange={(e) => setSummaryDraft(e.target.value)}
                       placeholder="Кратко опишите ключевые события и итоги главы…"
-                      className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                     />
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <button
@@ -569,7 +569,7 @@ function ChapterHeadingBar({
                   setIsRenaming(false);
                 }
               }}
-              className="h-9 px-2.5 rounded-[7px] bg-story-surface border border-accent font-serif text-[22px] font-semibold text-story-ink focus:outline-none w-full max-w-[460px]"
+              className="h-9 px-2.5 rounded-[7px] bg-story-surface border border-accent font-serif text-[22px] font-semibold text-story-ink w-full max-w-[460px]"
             />
           ) : (
             <button
@@ -1895,7 +1895,7 @@ export function StoryDocumentCanvas({
                             }
                           }}
                           placeholder="Название новой главы…"
-                          className="flex-1 min-w-[180px] h-8 px-3 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink placeholder:text-story-ink-muted focus:outline-none"
+                          className="flex-1 min-w-[180px] h-8 px-3 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[13px] text-story-ink placeholder:text-story-ink-muted"
                         />
                         <button
                           type="button"
@@ -2014,7 +2014,7 @@ export function StoryDocumentCanvas({
                   }
                 }}
                 placeholder="Например: Берег соляных туманов"
-                className="w-full h-[52px] px-4 rounded-[16px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
               />
             </div>
 

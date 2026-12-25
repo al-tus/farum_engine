@@ -497,7 +497,7 @@ export function InspectorDrawer({
                                   onClick={() => setIsLightboxOpen(true)}
                                   title="Открыть изображение"
                                   aria-label="Открыть изображение"
-                                  className="portrait-trigger group relative w-full h-full rounded-[var(--radius-md)] overflow-hidden border border-hairline bg-canvas active:scale-[0.97] transition-transform duration-150 cursor-pointer focus:outline-none focus-visible:border-accent"
+                                  className="portrait-trigger group relative w-full h-full rounded-[var(--radius-md)] overflow-hidden border border-hairline bg-canvas active:scale-[0.97] transition-transform duration-150 cursor-pointer"
                                 >
                                   <img
                                     src={avatarUrl}
@@ -893,7 +893,11 @@ export function InspectorDrawer({
                               transition={SPRING_COLLAPSE}
                               className="overflow-hidden"
                             >
-                              <div className="rounded-[var(--radius-md)] bg-surface border border-hairline p-1 space-y-0.5 max-h-44 overflow-y-auto">
+                              <div
+                                role="listbox"
+                                aria-label="Выбор персоны"
+                                className="rounded-[var(--radius-md)] bg-surface border border-hairline p-1 space-y-0.5 max-h-44 overflow-y-auto"
+                              >
                                 {personas.map((persona) => {
                                   const isSelected =
                                     persona.id === activePersona?.id;
@@ -901,6 +905,8 @@ export function InspectorDrawer({
                                     <button
                                       key={persona.id}
                                       type="button"
+                                      role="option"
+                                      aria-selected={isSelected}
                                       onClick={() => {
                                         setIsPersonaPickerOpen(false);
                                         void setChatPersona(
@@ -1224,7 +1230,7 @@ export function InspectorDrawer({
               exit={{ opacity: 0 }}
               transition={FADE_CRISP}
               onClick={() => setIsLightboxOpen(false)}
-              className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-6 focus:outline-none"
+              className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-6"
             >
               <button
                 ref={lightboxCloseBtnRef}

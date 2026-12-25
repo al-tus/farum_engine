@@ -503,7 +503,7 @@ export function InspectorGmConsole({
                                     : hudDraft.currentLocationName,
                                 });
                               }}
-                              className="w-full h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary focus:outline-none"
+                              className="w-full h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary"
                             >
                               <option value="">Без привязки к Кодексу</option>
                               {locations.map((loc) => (
@@ -531,7 +531,7 @@ export function InspectorGmConsole({
                               }
                             }}
                             placeholder="Название локации…"
-                            className="w-full h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
+                            className="w-full h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary"
                           />
                         </div>
                       </motion.div>
@@ -636,7 +636,7 @@ export function InspectorGmConsole({
                         }
                       }}
                       placeholder="Добавить предмет…"
-                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary focus:outline-none"
+                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary"
                     />
                     <button
                       type="button"
@@ -724,7 +724,7 @@ export function InspectorGmConsole({
                         }
                       }}
                       placeholder="Добавить цель…"
-                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary focus:outline-none"
+                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary"
                     />
                     <button
                       type="button"
@@ -800,9 +800,10 @@ export function InspectorGmConsole({
                     transition={SPRING_COLLAPSE}
                     className="overflow-hidden"
                   >
-                    <div className="flex items-center gap-1.5 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus-within:border-accent/55">
+                    <div className="flex items-center gap-1.5 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus-within:border-accent/55 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)]">
                       <input
                         type="text"
+                        aria-label="Поиск по Кодексу"
                         autoFocus={isCastSearchOpen}
                         value={codexSearch}
                         onChange={(e) => setCodexSearch(e.target.value)}
@@ -841,7 +842,7 @@ export function InspectorGmConsole({
                         onChange={(e) => setQuickNpcName(e.target.value)}
                         placeholder="Имя персонажа…"
                         autoFocus
-                        className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary"
                       />
                       <input
                         type="text"
@@ -854,7 +855,7 @@ export function InspectorGmConsole({
                             void handleCreateQuickNpc();
                           }
                         }}
-                        className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary"
                       />
                       <div className="flex items-center justify-between gap-1.5">
                         <button
@@ -1179,7 +1180,7 @@ export function InspectorGmConsole({
                                     }
                                     onBlur={() => void persistGmConfig(gmDraft)}
                                     placeholder="Сеттинг, тон, формат…"
-                                    className="w-full min-h-[88px] px-2.5 py-2 rounded-[var(--radius-md)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                                    className="w-full min-h-[88px] px-2.5 py-2 rounded-[var(--radius-md)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary resize-y"
                                   />
                                 </div>
                               </motion.div>
@@ -1218,7 +1219,7 @@ export function InspectorGmConsole({
                                 e.currentTarget.blur();
                               }
                             }}
-                            className="w-12 h-[26px] rounded-[var(--radius-sm)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] focus:border-accent font-mono text-[12px] text-primary text-center focus:outline-none shrink-0"
+                            className="w-12 h-[26px] rounded-[var(--radius-sm)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] focus:border-accent font-mono text-[12px] text-primary text-center shrink-0"
                           />
                         </div>
                       </div>
@@ -1306,7 +1307,7 @@ export function InspectorGmConsole({
                                             }}
                                             onBlur={() => void persistGmConfig(gmDraft)}
                                             placeholder="Название правила…"
-                                            className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary focus:outline-none"
+                                            className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary"
                                           />
                                         )}
                                         <textarea
@@ -1322,7 +1323,7 @@ export function InspectorGmConsole({
                                           }}
                                           onBlur={() => void persistGmConfig(gmDraft)}
                                           placeholder="Текст директивы для Мастера…"
-                                          className="w-full min-h-[60px] px-2.5 py-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                                          className="w-full min-h-[60px] px-2.5 py-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                                         />
                                         {!rule.builtin && (
                                           <div className="flex items-center justify-end gap-1.5 pt-0.5">

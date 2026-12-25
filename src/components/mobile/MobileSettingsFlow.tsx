@@ -623,7 +623,7 @@ export function MobileSettingsFlow({
             placeholder="Поиск"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-12 pl-11 pr-11 rounded-[24px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+            className="w-full h-12 pl-11 pr-11 rounded-[24px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent"
           />
           {searchQuery && (
             <button

@@ -86,6 +86,8 @@ export function StoryBeatDock({
 
   const saveTimerRef = useRef<number | null>(null);
   const desktopTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const moreMenuContainerRef = useRef<HTMLDivElement | null>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement | null>(null);
   const latestSpanIdRef = useRef<string | null>(span?.id ?? null);
   const latestBeatDraftRef = useRef<string>(span?.beatText ?? "");
   const lastCommittedBeatRef = useRef<string>(span?.beatText ?? "");
@@ -162,6 +164,29 @@ export function StoryBeatDock({
     flushBeatSave();
     onClose();
   }, [flushBeatSave, onClose]);
+
+  useEffect(() => {
+    if (!isMoreOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (target && moreMenuContainerRef.current?.contains(target)) return;
+      setIsMoreOpen(false);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsMoreOpen(false);
+        moreTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, [isMoreOpen]);
 
   useEffect(() => {
     if (generationError) {
@@ -289,7 +314,7 @@ export function StoryBeatDock({
               }}
               onBlur={() => flushBeatSave(span.id, beatDraft)}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
-              className="w-full rounded-[16px] bg-input border border-hairline focus:border-accent px-4 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y disabled:opacity-60"
+              className="w-full rounded-[16px] bg-input border border-hairline focus:border-accent px-4 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y disabled:opacity-60"
             />
 
             {/* Error banner */}
@@ -680,7 +705,7 @@ export function StoryBeatDock({
                 }
               }}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
-              className="w-full rounded-[8px] bg-story-desk border border-story-border focus:border-accent px-3 py-2 text-[13px] leading-[1.5] text-story-ink placeholder:text-story-ink-muted focus:outline-none resize-none overflow-y-auto max-h-[168px] disabled:opacity-60"
+              className="w-full rounded-[8px] bg-story-desk border border-story-border focus:border-accent px-3 py-2 text-[13px] leading-[1.5] text-story-ink placeholder:text-story-ink-muted resize-none overflow-y-auto max-h-[168px] disabled:opacity-60"
             />
 
             {/* Non-blocking LLM error banner */}
@@ -814,10 +839,12 @@ export function StoryBeatDock({
               </div>
 
               {!isGenerating && (
-                <div className="relative">
+                <div ref={moreMenuContainerRef} className="relative">
                   <button
+                    ref={moreTriggerRef}
                     type="button"
                     onClick={() => setIsMoreOpen((v) => !v)}
+                    aria-haspopup="menu"
                     aria-expanded={isMoreOpen}
                     aria-label="Дополнительные действия с битом"
                     className={[
@@ -834,6 +861,8 @@ export function StoryBeatDock({
                   <AnimatePresence>
                     {isMoreOpen && (
                       <motion.div
+                        role="menu"
+                        aria-label="Дополнительные действия с битом"
                         initial={{ opacity: 0, y: 4, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 3, scale: 0.97 }}
@@ -842,6 +871,7 @@ export function StoryBeatDock({
                       >
                         <button
                           type="button"
+                          role="menuitem"
                           disabled={!beatDraft.trim()}
                           onClick={() => {
                             if (swipeCount > 1) {
@@ -860,6 +890,7 @@ export function StoryBeatDock({
 
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => {
                             if (swipeCount > 1) {
                               setPendingDestructive("flatten");

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CloseIcon, SearchIcon } from "../ui/Icons";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_POP, SPRING_TAB } from "../../lib/motion";
 import { MobileSettingsFlow } from "../mobile";
@@ -52,6 +53,9 @@ export function SettingsModal({
   } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(isOpen && !isCompact, dialogRef);
 
   const handleNavigateFromSearch = useCallback(
     (section: SettingsSectionId, subTab?: string) => {
@@ -161,6 +165,8 @@ export function SettingsModal({
             </motion.div>
           ) : (
             <motion.div
+              ref={dialogRef}
+              tabIndex={-1}
               onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, scale: 0.97, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -171,7 +177,7 @@ export function SettingsModal({
               {/* Left grouped navigation sidebar (240px) */}
               <aside className="w-[240px] shrink-0 bg-recessed border-r border-hairline flex flex-col">
                 <div className="p-3.5 pb-2">
-                  <label className="relative flex items-center h-[34px] px-2.5 rounded-[8px] bg-surface border border-hairline focus-within:border-accent/50 transition-colors duration-150">
+                  <label className="relative flex items-center h-[34px] px-2.5 rounded-[8px] bg-surface border border-hairline focus-within:border-accent/50 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors duration-150">
                     <SearchIcon
                       className="w-[14px] h-[14px] text-secondary shrink-0"
                       strokeWidth={1.6}
@@ -214,6 +220,7 @@ export function SettingsModal({
                           <button
                             key={id}
                             type="button"
+                            aria-current={isActive ? "page" : undefined}
                             onClick={() => {
                               setSearchQuery("");
                               setSectionSubTab(null);
@@ -272,12 +279,12 @@ export function SettingsModal({
                   {normalizedQuery ? (
                     <>
                       <div>
-                        <h2
-                          id="settings-modal-title"
-                          className="text-[22px] font-semibold tracking-[-0.01em] text-primary"
-                        >
-                          Результаты поиска
-                        </h2>
+                    <h2
+                      id="settings-modal-title"
+                      className="text-[22px] font-semibold tracking-[-0.01em] text-primary"
+                    >
+                      Результаты поиска
+                    </h2>
                         <p className="text-[13.5px] text-secondary mt-1">
                           Найдено пунктов: {matchedItems.length} по запросу «
                           {searchQuery.trim()}»

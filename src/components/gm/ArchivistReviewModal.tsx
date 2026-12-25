@@ -550,7 +550,7 @@ export function ArchivistReviewModal({
                     value={summaryDraft}
                     disabled={!includeSummary}
                     onChange={(e) => setSummaryDraft(e.target.value)}
-                    className="w-full rounded-[14px] bg-canvas border border-hairline focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-primary focus:outline-none disabled:opacity-45 resize-y"
+                    className="w-full rounded-[14px] bg-canvas border border-hairline focus:border-accent px-3 py-2.5 text-[16px] leading-[1.45] text-primary disabled:opacity-45 resize-y"
                   />
                 </section>
               )}

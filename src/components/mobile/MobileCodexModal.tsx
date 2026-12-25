@@ -42,6 +42,7 @@ import {
 } from "../../hooks/useAvatarUrl";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { useBackHandler } from "../../lib/backHandler";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
@@ -807,11 +808,41 @@ export function MobileCodexModal({
     return idx >= 0 ? `CODE-${String(idx + 1).padStart(2, "0")}` : "CODE";
   }, [codexEntries, draft?.id]);
 
+  const codexDialogRef = useRef<HTMLDivElement>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(
+    isOpen && Boolean(activeChatId) && !isLightboxOpen && !isActionsSheetOpen && !isAiImportOpen,
+    codexDialogRef
+  );
+  useDialogFocusTrap(
+    Boolean(isLightboxOpen && displayedAvatarUrl && draft),
+    lightboxRef
+  );
+
+  useEffect(() => {
+    if (!isOpen || !activeChatId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (isLightboxOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsLightboxOpen(false);
+      } else if (!isActionsSheetOpen && !isAiImportOpen) {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, activeChatId, isLightboxOpen, isActionsSheetOpen, isAiImportOpen, onClose]);
+
   return (
     <>
       <AnimatePresence>
         {isOpen && activeChatId && (
           <motion.div
+            ref={codexDialogRef}
+            tabIndex={-1}
             key="mobile-codex-fullscreen"
             role="dialog"
             aria-modal="true"
@@ -888,13 +919,14 @@ export function MobileCodexModal({
                   )}
 
                   {/* Search Input */}
-                  <div className="h-[44px] rounded-[14px] bg-surface border border-hairline focus-within:border-accent px-3 flex items-center gap-2 shrink-0">
+                  <div className="h-[44px] rounded-[14px] bg-surface border border-hairline focus-within:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] px-3 flex items-center gap-2 shrink-0">
                     <SearchIcon
                       className="w-4 h-4 text-secondary shrink-0"
                       strokeWidth={2}
                     />
                     <input
                       type="text"
+                      aria-label="Поиск по Кодексу"
                       inputMode="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
@@ -1390,7 +1422,7 @@ export function MobileCodexModal({
                                       setEncOutcome(e.target.value)
                                     }
                                     placeholder="Что произошло при встрече…"
-                                    className="w-full rounded-[12px] bg-canvas border border-hairline focus:border-accent px-3 py-2 text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                                    className="w-full rounded-[12px] bg-canvas border border-hairline focus:border-accent px-3 py-2 text-[16px] text-primary placeholder:text-secondary"
                                   />
                                   <div className="grid grid-cols-2 gap-2">
                                     <select
@@ -1871,7 +1903,7 @@ export function MobileCodexModal({
                           setDraft({ ...draft, name: e.target.value })
                         }
                         placeholder="Например: Капитан Вейра Соль"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                     </div>
 
@@ -1894,7 +1926,7 @@ export function MobileCodexModal({
                             dynamicState: empty.dynamicState,
                           });
                         }}
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                       >
                         <option value="npc">Персонаж</option>
                         <option value="location">Локация</option>
@@ -1913,7 +1945,7 @@ export function MobileCodexModal({
                         value={aliasesInput}
                         onChange={(e) => setAliasesInput(e.target.value)}
                         placeholder="Вейра, Железная Фонарщица"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                       />
                     </div>
 
@@ -1979,7 +2011,7 @@ export function MobileCodexModal({
                                 staticTraits: { ...npcStatic, role: e.target.value },
                               })
                             }
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                           />
                         </div>
 
@@ -2000,7 +2032,7 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             />
                           </div>
                           <div className="space-y-1.5">
@@ -2019,7 +2051,7 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             />
                           </div>
                         </div>
@@ -2041,7 +2073,7 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             />
                           </div>
                           <div className="space-y-1.5">
@@ -2060,7 +2092,7 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             />
                           </div>
                         </div>
@@ -2081,7 +2113,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                           />
                         </div>
 
@@ -2101,7 +2133,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none resize-y"
+                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                           />
                         </div>
                       </section>
@@ -2128,7 +2160,7 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                             >
                               <option value="">Не указана</option>
                               {locations.map((loc) => (
@@ -2183,7 +2215,7 @@ export function MobileCodexModal({
                                 })
                               }
                               placeholder="Напр.: Союзница"
-                              className="w-full h-[46px] px-3 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                              className="w-full h-[46px] px-3 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                             />
                           </div>
                         </div>
@@ -2205,7 +2237,7 @@ export function MobileCodexModal({
                               })
                             }
                             placeholder="Дежурит у врат…"
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                           />
                         </div>
 
@@ -2225,7 +2257,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                           />
                         </div>
 
@@ -2245,7 +2277,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none resize-y"
+                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                           />
                         </div>
                       </section>
@@ -2275,7 +2307,7 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                          className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                         />
                       </div>
 
@@ -2295,7 +2327,7 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none resize-y"
+                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                         />
                       </div>
 
@@ -2315,7 +2347,7 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none resize-y"
+                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                         />
                       </div>
 
@@ -2335,7 +2367,7 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none resize-y"
+                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                         />
                       </div>
 
@@ -2355,7 +2387,7 @@ export function MobileCodexModal({
                               },
                             })
                           }
-                          className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                          className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                         />
                       </div>
                     </section>
@@ -2386,7 +2418,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none resize-y"
+                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                           />
                         </div>
 
@@ -2406,7 +2438,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none resize-y"
+                            className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary resize-y"
                           />
                         </div>
 
@@ -2432,7 +2464,7 @@ export function MobileCodexModal({
                                 },
                               })
                             }
-                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
                           />
                         </div>
                       </section>
@@ -2553,7 +2585,7 @@ export function MobileCodexModal({
                         setDraft({ ...draft, secretNotes: e.target.value })
                       }
                       placeholder="Скрытые мотивы, тайны, ловушки — не видны игроку…"
-                      className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
+                      className="w-full px-3.5 py-2.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
                     />
                   </section>
                 </div>
@@ -2683,6 +2715,8 @@ export function MobileCodexModal({
         <AnimatePresence>
           {isLightboxOpen && displayedAvatarUrl && draft && (
             <motion.div
+              ref={lightboxRef}
+              tabIndex={-1}
               key="mobile-codex-avatar-lightbox"
               role="dialog"
               aria-modal="true"

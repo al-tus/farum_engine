@@ -935,7 +935,7 @@ export function AiImportModal({
                           value={userIdea}
                           onChange={(e) => setUserIdea(e.target.value)}
                           placeholder="Например: нуарный портовый город, где старый маяк скрывает проход в иной мир…"
-                          className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.45] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                          className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.45] text-primary placeholder:text-secondary resize-none focus:border-accent"
                         />
                       </label>
 
@@ -1010,7 +1010,7 @@ export function AiImportModal({
                           setParseError(null);
                         }}
                         placeholder="Вставьте ответ нейросети (можно целиком с пояснениями и блоком ```json)…"
-                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input font-mono text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input font-mono text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent"
                       />
 
                       <div className="flex items-center justify-between gap-2.5">
@@ -1063,7 +1063,14 @@ export function AiImportModal({
           isFullscreenPrompt &&
           typeof document !== "undefined" &&
           createPortal(
-            <div className="fixed inset-0 z-[90] bg-canvas flex flex-col text-primary">
+            <div
+              ref={fullscreenDialogRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Промпт · ${activeModeLabel}`}
+              className="fixed inset-0 z-[90] bg-canvas flex flex-col text-primary"
+            >
               <MobileHeader
                 left={
                   <button
@@ -1091,13 +1098,14 @@ export function AiImportModal({
                 }
               />
               <textarea
+                aria-label="Текст промпта для нейросети"
                 value={effectiveMobilePrompt}
                 onChange={(e) => {
                   setUserIdea("");
                   setPromptText(e.target.value);
                   setIsPromptEdited(true);
                 }}
-                className="flex-1 min-h-0 w-full p-4 bg-canvas font-mono text-[13px] leading-[1.55] text-primary resize-none focus:outline-none"
+                className="flex-1 min-h-0 w-full p-4 bg-canvas font-mono text-[13px] leading-[1.55] text-primary resize-none"
               />
             </div>,
             document.body
@@ -1401,13 +1409,14 @@ export function AiImportModal({
                         }}
                         onDrop={handleDrop}
                         className={[
-                          "rounded-[10px] border transition-colors",
+                          "rounded-[10px] border has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors",
                           isDraggingFile
                             ? "border-accent bg-accent-surface"
                             : "border-accent/30 bg-input focus-within:border-accent/65",
                         ].join(" ")}
                       >
                         <textarea
+                          aria-label="Ответ нейросети (JSON или текст)"
                           value={rawResponseText}
                           onChange={(e) => {
                             setRawResponseText(e.target.value);
@@ -1834,7 +1843,7 @@ export function AiImportModal({
               ref={fullscreenDialogRef}
               tabIndex={-1}
               onClick={(e) => e.stopPropagation()}
-              className="fixed inset-5 z-[70] rounded-[14px] bg-canvas border border-hairline shadow-[var(--shadow-modal)] flex flex-col overflow-hidden"
+              className="fixed inset-5 z-10 rounded-[14px] bg-canvas border border-hairline shadow-[var(--shadow-modal)] flex flex-col overflow-hidden"
             >
               <header className="px-[22px] py-3 border-b border-hairline bg-surface flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
@@ -1893,7 +1902,7 @@ export function AiImportModal({
                 }}
                 spellCheck={false}
                 autoFocus
-                className="flex-1 w-full bg-recessed p-5 text-[12.5px] leading-relaxed font-mono text-soft focus:outline-none resize-none"
+                className="flex-1 w-full bg-recessed p-5 text-[12.5px] leading-relaxed font-mono text-soft resize-none"
               />
             </div>
           </div>,

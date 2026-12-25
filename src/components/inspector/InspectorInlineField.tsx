@@ -27,7 +27,7 @@ export function InspectorInlineField({
       </span>
       <span
         className={[
-          "group relative flex items-center rounded-[var(--radius-sm)] border transition-[background-color,border-color] duration-150",
+          "group relative flex items-center rounded-[var(--radius-sm)] border has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-[background-color,border-color] duration-150",
           isFocused
             ? "border-accent bg-[var(--inspector-input-focus-bg)]"
             : "border-[var(--inspector-border)] bg-[var(--inspector-input-bg)]/75 hover:bg-[var(--inspector-surface-hover)] hover:border-accent/40",

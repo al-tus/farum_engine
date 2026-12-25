@@ -200,7 +200,7 @@ export function PersonaGalleryModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.975, y: 8 }}
             transition={SPRING_PANEL}
-            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:h-auto md:max-w-[760px] md:max-h-[82vh] md:rounded-xl md:border md:border-hairline bg-canvas shadow-2xl flex flex-col overflow-hidden focus:outline-none"
+            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:h-auto md:max-w-[760px] md:max-h-[82vh] md:rounded-xl md:border md:border-hairline bg-canvas shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-hairline shrink-0">
@@ -247,10 +247,11 @@ export function PersonaGalleryModal({
                 <input
                   ref={searchRef}
                   type="text"
+                  aria-label="Поиск персон"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Поиск по имени или пометке сеттинга…"
-                  className="w-full h-9 pl-9 pr-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[12.5px] text-primary placeholder:text-secondary transition-colors"
+                  className="w-full h-9 pl-9 pr-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 text-[12.5px] text-primary placeholder:text-secondary transition-colors"
                 />
               </div>
               {error && (
@@ -287,7 +288,7 @@ export function PersonaGalleryModal({
                           }
                         }}
                         className={[
-                          "group relative flex flex-col rounded-lg overflow-hidden border bg-recessed/50 transition-all duration-150 cursor-pointer focus:outline-none",
+                          "group relative flex flex-col rounded-lg overflow-hidden border bg-recessed/50 transition-all duration-150 cursor-pointer",
                           isActive
                             ? "border-accent ring-1 ring-accent/40"
                             : "border-hairline hover:border-[var(--control-border-off-hover)]",

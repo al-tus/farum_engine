@@ -324,7 +324,7 @@ export function Composer({
                     }
                   }}
                   placeholder="Например: Зал соляных зеркал"
-                  className="w-full h-[52px] px-4 rounded-[16px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
+                  className="w-full h-[52px] px-4 rounded-[16px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary"
                 />
               </div>
 
@@ -494,7 +494,7 @@ export function Composer({
         <div className="mx-3 flex items-end gap-2">
           <div
             className={[
-              "flex-1 min-w-0 min-h-[52px] rounded-[26px] border px-5 py-2.5 flex items-center transition-colors duration-150",
+              "flex-1 min-w-0 min-h-[52px] rounded-[26px] border px-5 py-2.5 flex items-center has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors duration-150",
               isOocActive
                 ? "bg-accent-surface border-accent"
                 : "bg-elevated border-hairline focus-within:border-accent",
@@ -588,7 +588,7 @@ export function Composer({
                       ? "Название новой главы (текущая закроется)…"
                       : "Название новой сцены (текущая закроется)…"
                   }
-                  className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-secondary focus:outline-none transition-colors duration-150"
+                  className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-secondary transition-colors duration-150"
                 />
                 <button
                   type="button"
@@ -623,7 +623,7 @@ export function Composer({
 
         <div
           className={[
-            "rounded-[12px] border p-2 flex items-end gap-2 transition-colors duration-150",
+            "rounded-[12px] border p-2 flex items-end gap-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors duration-150",
             isOocActive
               ? "bg-surface border-accent"
               : isSuggestionsOpen

@@ -6,8 +6,11 @@ import {
   useDragControls,
   type PanInfo,
 } from "motion/react";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_PANEL } from "../../lib/motion";
+
+const openSheetStack: symbol[] = [];
 
 interface MobileBottomSheetProps {
   isOpen: boolean;
@@ -62,6 +65,8 @@ export function MobileBottomSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
 
+  useDialogFocusTrap(isOpen, sheetRef);
+
   const pullStateRef = useRef<{
     active: boolean;
     startX: number;
@@ -76,14 +81,21 @@ export function MobileBottomSheet({
 
   useEffect(() => {
     if (!isOpen) return;
+    const sheetId = Symbol("mobile-bottom-sheet");
+    openSheetStack.push(sheetId);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && openSheetStack[openSheetStack.length - 1] === sheetId) {
         e.preventDefault();
+        e.stopPropagation();
         onClose();
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      const idx = openSheetStack.lastIndexOf(sheetId);
+      if (idx !== -1) openSheetStack.splice(idx, 1);
+    };
   }, [isOpen, onClose]);
 
   const handleSheetPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -148,6 +160,7 @@ export function MobileBottomSheet({
         >
           <motion.button
             type="button"
+            tabIndex={-1}
             aria-label="Закрыть"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -159,6 +172,7 @@ export function MobileBottomSheet({
 
           <motion.div
             ref={sheetRef}
+            tabIndex={-1}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}

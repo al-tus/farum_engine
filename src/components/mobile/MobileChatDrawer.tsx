@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import {
   AdventureIcon,
   CharacterSettingsIcon,
@@ -286,16 +287,42 @@ export function MobileChatDrawer({
     onClose();
   };
 
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(
+    isOpen && !contextChat && !renamingChat && !confirmDeleteChat,
+    drawerRef
+  );
+
+  useEffect(() => {
+    if (!isOpen || contextChat || renamingChat || confirmDeleteChat) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, contextChat, renamingChat, confirmDeleteChat, onClose]);
+
   if (typeof document === "undefined") return null;
 
   return createPortal(
     <>
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-40 flex">
+          <div
+            ref={drawerRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Навигация и чаты"
+            className="fixed inset-0 z-40 flex"
+          >
             {/* Backdrop */}
             <motion.button
               type="button"
+              tabIndex={-1}
               aria-label="Закрыть список чатов"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -346,7 +373,7 @@ export function MobileChatDrawer({
                     placeholder="Поиск чатов…"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    className="w-full h-11 pl-10 pr-9 rounded-[22px] border border-hairline bg-elevated text-[15px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
+                    className="w-full h-11 pl-10 pr-9 rounded-[22px] border border-hairline bg-elevated text-[15px] text-primary placeholder:text-secondary focus:border-accent"
                   />
                   {query && (
                     <button
@@ -592,7 +619,7 @@ export function MobileChatDrawer({
                 commitRename();
               }
             }}
-            className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent focus:outline-none"
+            className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
           />
           <div className="flex gap-2.5">
             <button

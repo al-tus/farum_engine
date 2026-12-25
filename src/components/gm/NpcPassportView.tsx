@@ -275,7 +275,7 @@ export function NpcPassportView({
                     onClick={() => setIsLightboxOpen(true)}
                     title="Открыть портрет"
                     aria-label="Открыть портрет"
-                    className="portrait-trigger relative w-full h-full block active:scale-[0.98] transition-transform duration-150 cursor-pointer focus:outline-none"
+                    className="portrait-trigger relative w-full h-full block active:scale-[0.98] transition-transform duration-150 cursor-pointer"
                   >
                     <img
                       src={avatarUrl}
@@ -334,7 +334,7 @@ export function NpcPassportView({
                   onDragLeave={() => setIsDraggingAvatar(false)}
                   onDrop={handleDrop}
                   className={[
-                    "group w-full h-full rounded-lg border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-2 active:scale-[0.98] transition-[colors,transform] duration-150 cursor-pointer focus:outline-none focus-visible:border-accent disabled:opacity-60",
+                    "group w-full h-full rounded-lg border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-2 active:scale-[0.98] transition-[color,background-color,border-color,transform] duration-150 cursor-pointer disabled:opacity-60",
                     isDraggingAvatar
                       ? "border-accent bg-accent/10"
                       : "border-hairline hover:border-accent/60 bg-surface/70",

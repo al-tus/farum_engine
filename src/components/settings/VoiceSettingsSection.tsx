@@ -466,7 +466,7 @@ export function VoiceSettingsSection({
                         },
                       }));
                     }}
-                    className="flex-1 min-w-0 h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none transition-colors duration-150"
+                    className="flex-1 min-w-0 h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary transition-colors duration-150"
                   >
                     <option value="">Авто (русский / голос системы)</option>
                     {voices.map((v) => (
@@ -482,6 +482,7 @@ export function VoiceSettingsSection({
                     type="button"
                     onClick={() => void refreshVoices()}
                     disabled={loadingVoices}
+                    aria-label="Обновить список голосов"
                     title="Обновить список голосов"
                     className="w-[34px] h-[34px] rounded-[8px] bg-input hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                   >
@@ -540,7 +541,7 @@ export function VoiceSettingsSection({
                               }));
                             }
                           }}
-                          className="flex-1 min-w-0 h-[34px] px-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none transition-colors"
+                          className="flex-1 min-w-0 h-[34px] px-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary transition-colors"
                         >
                           {!voices.some((v) => v.id === tts.voice) && (
                             <option value="">{tts.voice || "Выбрать…"}</option>

@@ -253,7 +253,7 @@ export function ReplySuggestionsOverlay({
                       <button
                         type="button"
                         onClick={onRefresh}
-                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-danger/45 bg-canvas/80 hover:bg-elevated text-[12px] font-medium text-danger hover:text-primary cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent shrink-0 transition-colors"
+                        className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-danger/45 bg-canvas/80 hover:bg-elevated text-[12px] font-medium text-danger hover:text-primary cursor-pointer shrink-0 transition-colors"
                       >
                         Повторить
                       </button>
@@ -263,7 +263,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onClose}
                         title="Закрыть подсказки (Esc)"
                         aria-label="Закрыть подсказки"
-                        className="w-7 h-7 rounded-[var(--radius-sm)] text-secondary hover:text-primary hover:bg-elevated flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent shrink-0 transition-colors"
+                        className="w-7 h-7 rounded-[var(--radius-sm)] text-secondary hover:text-primary hover:bg-elevated flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                       >
                         <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -304,7 +304,7 @@ export function ReplySuggestionsOverlay({
                         onClick={goPrev}
                         disabled={count <= 1}
                         aria-label="Предыдущий вариант"
-                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35"
                       >
                         <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.7} />
                       </button>
@@ -319,7 +319,7 @@ export function ReplySuggestionsOverlay({
                         onClick={goNext}
                         disabled={count <= 1}
                         aria-label="Следующий вариант"
-                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35"
                       >
                         <ChevronRightIcon className="w-4 h-4" strokeWidth={1.7} />
                       </button>
@@ -332,7 +332,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onRefresh}
                         title="Сгенерировать 3 новых варианта"
                         aria-label="Перегенерировать варианты"
-                        className="w-8 h-8 rounded-md text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-8 h-8 rounded-md text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <RefreshIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -342,7 +342,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onClose}
                         title="Закрыть подсказки"
                         aria-label="Закрыть подсказки"
-                        className="w-8 h-8 rounded-md text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-8 h-8 rounded-md text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -395,7 +395,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onRefresh}
                         title="Сгенерировать 3 новых варианта"
                         aria-label="Перегенерировать варианты"
-                        className="w-6 h-6 rounded-[6px] text-secondary hover:text-primary hover:bg-surface flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-6 h-6 rounded-[6px] text-secondary hover:text-primary hover:bg-surface flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <RefreshIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -405,7 +405,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onClose}
                         title="Закрыть подсказки (Esc)"
                         aria-label="Закрыть подсказки"
-                        className="w-6 h-6 rounded-[6px] text-secondary hover:text-primary hover:bg-surface flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-6 h-6 rounded-[6px] text-secondary hover:text-primary hover:bg-surface flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
