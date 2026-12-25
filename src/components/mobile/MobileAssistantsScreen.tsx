@@ -336,7 +336,7 @@ export function MobileAssistantsScreen({
                         }))
                       }
                       className={[
-                        "flex-1 h-[38px] rounded-[9px] text-[13px] transition-colors cursor-pointer",
+                        "flex-1 h-11 rounded-[9px] text-[13px] transition-colors cursor-pointer",
                         active
                           ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
                           : "bg-transparent text-secondary",
@@ -544,7 +544,7 @@ export function MobileAssistantsScreen({
                           },
                         }))
                       }
-                      className="h-10 px-3.5 rounded-[20px] border border-hairline text-[13px] text-secondary active:text-primary cursor-pointer"
+                      className="h-11 px-3.5 rounded-[22px] border border-hairline text-[13px] text-secondary active:text-primary cursor-pointer"
                     >
                       Сбросить
                     </button>
@@ -554,7 +554,7 @@ export function MobileAssistantsScreen({
                   <button
                     type="button"
                     onClick={() => setShowSuggPrompt(false)}
-                    className="h-10 px-4.5 rounded-[20px] bg-accent active:opacity-90 text-on-accent text-[14px] font-semibold cursor-pointer"
+                    className="h-11 px-4.5 rounded-[22px] bg-accent active:opacity-90 text-on-accent text-[14px] font-semibold cursor-pointer"
                   >
                     Готово
                   </button>
@@ -591,7 +591,7 @@ export function MobileAssistantsScreen({
                   type="button"
                   onClick={() => setPickerProfileId(null)}
                   className={[
-                    "h-10 px-3.5 rounded-[20px] border text-[14px] cursor-pointer",
+                    "h-11 px-3.5 rounded-[22px] border text-[14px] cursor-pointer",
                     pickerProfileId === null
                       ? "border-accent/40 bg-accent-surface text-accent font-medium"
                       : "border-hairline bg-surface text-primary",
@@ -612,7 +612,7 @@ export function MobileAssistantsScreen({
                     type="button"
                     onClick={() => setPickerProfileId(prof.id)}
                     className={[
-                      "h-10 px-3.5 rounded-[20px] border text-[14px] cursor-pointer max-w-full truncate",
+                      "h-11 px-3.5 rounded-[22px] border text-[14px] cursor-pointer max-w-full truncate",
                       active
                         ? "border-accent/40 bg-accent-surface text-accent font-medium"
                         : "border-hairline bg-surface text-primary",
@@ -693,7 +693,7 @@ export function MobileAssistantsScreen({
                       type="button"
                       onClick={() => setPickerModel(m.id)}
                       className={[
-                        "h-10 px-3.5 rounded-[20px] border font-mono text-[13px] cursor-pointer max-w-full truncate",
+                        "h-11 px-3.5 rounded-[22px] border font-mono text-[13px] cursor-pointer max-w-full truncate",
                         active
                           ? "border-accent/40 bg-accent-surface text-accent"
                           : "border-hairline bg-surface text-primary",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowLeftIcon, RefreshIcon } from "../ui/Icons";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
 import { useSettings } from "../../context/SettingsContext";
 import { GENERATION_PRESETS } from "../../lib/settingsStorage";
 import { isTauriRuntime, testConnection } from "../../lib/tauriApi";
@@ -29,6 +30,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
 
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState<string | null>(null);
+  useAutoDismiss(refreshStatus, setRefreshStatus, null, 2400);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [openSamplers, setOpenSamplers] = useState(false);
   const [openPenalties, setOpenPenalties] = useState(false);
@@ -125,7 +127,6 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
         }));
       }
       setRefreshStatus("Параметры обновлены");
-      window.setTimeout(() => setRefreshStatus(null), 2400);
     } catch (err) {
       setRefreshError(
         err instanceof Error ? err.message : "Не удалось обновить параметры"

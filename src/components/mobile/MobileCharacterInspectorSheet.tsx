@@ -167,7 +167,7 @@ export function MobileCharacterInspectorSheet({
       )}
 
       {/* Segmented tabs: Персонаж | Модель */}
-      <div className="shrink-0 mx-5 mt-4 p-1 rounded-[16px] bg-elevated flex gap-1">
+      <div className="shrink-0 mx-5 mt-4 p-1 rounded-[16px] bg-canvas border border-hairline flex gap-1">
         <button
           type="button"
           aria-pressed={tab === "persona"}
@@ -175,7 +175,7 @@ export function MobileCharacterInspectorSheet({
           className={[
             "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
             tab === "persona"
-              ? "bg-[var(--seg-pill-bg)] text-primary"
+              ? "bg-divider text-primary shadow-sm"
               : "bg-transparent text-secondary",
           ].join(" ")}
         >
@@ -188,7 +188,7 @@ export function MobileCharacterInspectorSheet({
           className={[
             "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
             tab === "model"
-              ? "bg-[var(--seg-pill-bg)] text-primary"
+              ? "bg-divider text-primary shadow-sm"
               : "bg-transparent text-secondary",
           ].join(" ")}
         >

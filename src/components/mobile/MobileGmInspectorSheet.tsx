@@ -9,22 +9,19 @@ import {
   ChevronRightIcon,
   CloseIcon,
   CodexIcon,
-  ContextIcon,
   DeleteIcon,
   HideIcon,
   JournalIcon,
   LoaderIcon,
   LockIcon,
   MinusIcon,
-  ParametersIcon,
   PlusIcon,
-  RefreshIcon,
   ShowIcon,
   SyncMemoryIcon,
   UserPlusIcon,
 } from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
-import { useSettings } from "../../context/SettingsContext";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
 import { applyMessageMacros } from "../../lib/macros";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import {
@@ -39,6 +36,7 @@ import {
 } from "../../types";
 import type { GmInspectorTab } from "../gm";
 import { MobileBottomSheet } from "./MobileBottomSheet";
+import { MobileContextXRay } from "./MobileContextXRay";
 import { MobileSwitch } from "./MobileSwitch";
 
 interface MobileGmInspectorSheetProps {
@@ -56,18 +54,6 @@ interface MobileGmInspectorSheetProps {
 }
 
 type MobileGmTab = "scene" | "screen" | "xray";
-
-const CATEGORY_COLOR: Record<string, string> = {
-  system: "bg-[var(--xray-system)]",
-  world_state: "bg-[var(--xray-world-state)]",
-  lore: "bg-[var(--xray-lore)]",
-  lore_mentions: "bg-[var(--xray-lore)]",
-  lore_radar: "bg-[var(--xray-lore-radar)]",
-  scenes: "bg-[var(--xray-scenes)]",
-  pinned: "bg-[var(--xray-pinned)]",
-  history: "bg-[var(--xray-history)]",
-  scratchpad: "bg-[var(--xray-scratchpad)]",
-};
 
 const ENTRY_TYPE_RU: Record<string, string> = {
   npc: "Персонаж",
@@ -103,14 +89,6 @@ function maskSecretsForXRay(block: ContextPreviewBlock): string[] {
   return text.split(SECRET_TOKEN);
 }
 
-function formatCompactTokens(n: number): string {
-  if (n >= 1000) {
-    const k = n / 1000;
-    return k >= 100 ? `${Math.round(k)}k` : `${k.toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return String(n);
-}
-
 /**
  * Native mobile GM Console Bottom Sheet (Screens 1–3 in fatum-ui-new-14.html):
  * Tabs: Сцена | Ширма | Контекст, plus Живой Кодекс button in header.
@@ -130,8 +108,6 @@ export function MobileGmInspectorSheet({
     codexEntries,
     worldState,
     gmScratchpad,
-    contextPreview,
-    isLoadingPreview,
     isArchivingActiveChat,
     pendingPatchesCount,
     archivistError,
@@ -143,16 +119,8 @@ export function MobileGmInspectorSheet({
     saveCodexEntry,
     toggleEntryActiveInScene,
     createCodexLink,
-    refreshContextPreview,
     activePersonaName,
   } = useChat();
-  const { settings } = useSettings();
-  const { generation } = settings;
-
-  const activeProfile =
-    settings.connections.profiles.find(
-      (p) => p.id === settings.connections.activeProfileId
-    ) ?? settings.connections.profiles[0];
 
   const effectiveTab: MobileGmTab =
     activeTab === "screen" || activeTab === "xray" ? activeTab : "scene";
@@ -161,6 +129,7 @@ export function MobileGmInspectorSheet({
   const [newItemInput, setNewItemInput] = useState("");
   const [newQuestInput, setNewQuestInput] = useState("");
   const [hudSavedNotice, setHudSavedNotice] = useState(false);
+  useAutoDismiss(hudSavedNotice, setHudSavedNotice, false, 1400);
 
   const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
   const [isNpcPickerOpen, setIsNpcPickerOpen] = useState(false);
@@ -171,12 +140,13 @@ export function MobileGmInspectorSheet({
   const [scratchDraft, setScratchDraft] = useState("");
   const [scratchUnlocked, setScratchUnlocked] = useState(false);
   const [scratchSavedNotice, setScratchSavedNotice] = useState(false);
+  useAutoDismiss(scratchSavedNotice, setScratchSavedNotice, false, 1400);
 
   const [gmDraft, setGmDraft] = useState<GmConfig>(createDefaultGmConfig);
   const [gmSavedNotice, setGmSavedNotice] = useState(false);
+  useAutoDismiss(gmSavedNotice, setGmSavedNotice, false, 1400);
   const [expandedRules, setExpandedRules] = useState<Record<string, boolean>>({});
 
-  const [expandedBlocks, setExpandedBlocks] = useState<Record<string, boolean>>({});
   const [hideSecretsInXRay, setHideSecretsInXRay] = useState(true);
 
   useEffect(() => {
@@ -229,13 +199,11 @@ export function MobileGmInspectorSheet({
     setHudDraft(next);
     await updateWorldState(next);
     setHudSavedNotice(true);
-    window.setTimeout(() => setHudSavedNotice(false), 1400);
   };
 
   const persistScratchpad = async (value: string) => {
     await updateGmScratchpad(value);
     setScratchSavedNotice(true);
-    window.setTimeout(() => setScratchSavedNotice(false), 1400);
   };
 
   const persistGmConfig = async (nextConfig: GmConfig) => {
@@ -243,7 +211,6 @@ export function MobileGmInspectorSheet({
     setGmDraft(nextConfig);
     await updateGmConfig(activeChat.id, nextConfig);
     setGmSavedNotice(true);
-    window.setTimeout(() => setGmSavedNotice(false), 1400);
   };
 
   const handleCreateQuickNpc = async () => {
@@ -306,14 +273,6 @@ export function MobileGmInspectorSheet({
     });
   };
 
-  const hasContextPreview = contextPreview !== null;
-  const totalTokens = contextPreview?.totalEstimatedTokens ?? 0;
-  const contextLimit =
-    contextPreview?.contextLimit ?? generation.contextLength;
-  const fillPct =
-    contextLimit > 0
-      ? Math.min(100, Math.round((totalTokens / contextLimit) * 100))
-      : 0;
   const enabledRulesCount = gmDraft.hiddenRules.filter((r) => r.enabled).length;
 
   return (
@@ -380,7 +339,7 @@ export function MobileGmInspectorSheet({
                     aria-selected={active}
                     onClick={() => onChangeTab(tab.id)}
                     className={[
-                      "h-[38px] rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
+                      "h-11 rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
                       active
                         ? "bg-divider text-primary shadow-sm"
                         : "text-secondary active:text-primary",
@@ -394,7 +353,7 @@ export function MobileGmInspectorSheet({
           </div>
 
           {/* Scrollable tab body */}
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pb-8 space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] space-y-4">
             {/* TAB 1: СЦЕНА */}
             {effectiveTab === "scene" && (
               <>
@@ -455,7 +414,7 @@ export function MobileGmInspectorSheet({
                         <button
                           type="button"
                           onClick={onOpenArchivistSettings}
-                          className="h-9 px-3.5 rounded-[18px] bg-accent-subtle border border-accent/40 text-[13px] font-medium text-accent cursor-pointer"
+                          className="touch-hit h-9 px-3.5 rounded-[18px] bg-accent-subtle border border-accent/40 text-[13px] font-medium text-accent cursor-pointer"
                         >
                           Настроить Архивариуса
                         </button>
@@ -463,7 +422,7 @@ export function MobileGmInspectorSheet({
                       <button
                         type="button"
                         onClick={clearArchivistError}
-                        className="h-9 px-3 text-[13px] text-secondary cursor-pointer"
+                        className="touch-hit h-9 px-3 text-[13px] text-secondary cursor-pointer"
                       >
                         Скрыть
                       </button>
@@ -595,7 +554,7 @@ export function MobileGmInspectorSheet({
                                   ),
                                 })
                               }
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-secondary active:text-accent cursor-pointer"
+                              className="touch-hit w-5 h-5 rounded-full flex items-center justify-center text-secondary active:text-accent cursor-pointer"
                             >
                               <CloseIcon className="w-3.5 h-3.5" />
                             </button>
@@ -668,7 +627,7 @@ export function MobileGmInspectorSheet({
                                   ),
                                 })
                               }
-                              className="w-7 h-7 rounded-full flex items-center justify-center text-secondary active:text-accent shrink-0 cursor-pointer"
+                              className="touch-hit w-7 h-7 rounded-full flex items-center justify-center text-secondary active:text-accent shrink-0 cursor-pointer"
                             >
                               <CloseIcon className="w-4 h-4" />
                             </button>
@@ -725,7 +684,7 @@ export function MobileGmInspectorSheet({
                     <button
                       type="button"
                       onClick={() => setShowQuickNpc((v) => !v)}
-                      className="h-8 px-3 rounded-full bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      className="touch-hit h-8 px-3 rounded-full bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <UserPlusIcon className="w-3.5 h-3.5" strokeWidth={1.9} />
                       <span>Персонаж</span>
@@ -767,7 +726,7 @@ export function MobileGmInspectorSheet({
                             <button
                               type="button"
                               onClick={() => setShowQuickNpc(false)}
-                              className="flex-1 h-10 rounded-[20px] border border-hairline text-[14px] text-primary cursor-pointer"
+                              className="flex-1 h-11 rounded-[22px] border border-hairline text-[14px] text-primary cursor-pointer"
                             >
                               Отмена
                             </button>
@@ -775,7 +734,7 @@ export function MobileGmInspectorSheet({
                               type="button"
                               disabled={!quickNpcName.trim()}
                               onClick={() => void handleCreateQuickNpc()}
-                              className="flex-1 h-10 rounded-[20px] bg-accent disabled:opacity-45 text-[14px] font-semibold text-on-accent cursor-pointer"
+                              className="flex-1 h-11 rounded-[22px] bg-accent disabled:opacity-45 text-[14px] font-semibold text-on-accent cursor-pointer"
                             >
                               Добавить
                             </button>
@@ -926,7 +885,7 @@ export function MobileGmInspectorSheet({
                             void persistScratchpad(scratchDraft);
                             setScratchUnlocked(false);
                           }}
-                          className="h-9 px-3.5 rounded-[18px] border border-hairline text-[13px] text-secondary inline-flex items-center gap-1.5 cursor-pointer"
+                          className="touch-hit h-9 px-3.5 rounded-[18px] border border-hairline text-[13px] text-secondary inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <HideIcon className="w-3.5 h-3.5" />
                           <span>Скрыть</span>
@@ -934,7 +893,7 @@ export function MobileGmInspectorSheet({
                         <button
                           type="button"
                           onClick={() => void persistScratchpad(scratchDraft)}
-                          className="h-9 px-4 rounded-[18px] bg-accent text-[13.5px] font-semibold text-on-accent cursor-pointer"
+                          className="touch-hit h-9 px-4 rounded-[18px] bg-accent text-[13.5px] font-semibold text-on-accent cursor-pointer"
                         >
                           Сохранить
                         </button>
@@ -994,7 +953,7 @@ export function MobileGmInspectorSheet({
                             defaultOocTtl: Math.max(1, gmDraft.defaultOocTtl - 1),
                           })
                         }
-                        className="w-10 h-10 rounded-[12px] bg-divider border border-hairline text-primary disabled:opacity-35 flex items-center justify-center cursor-pointer active:bg-hover"
+                        className="w-11 h-11 rounded-[12px] bg-divider border border-hairline text-primary disabled:opacity-35 flex items-center justify-center cursor-pointer active:bg-hover"
                       >
                         <MinusIcon className="w-4 h-4" strokeWidth={2} />
                       </button>
@@ -1011,7 +970,7 @@ export function MobileGmInspectorSheet({
                             defaultOocTtl: Math.min(20, gmDraft.defaultOocTtl + 1),
                           })
                         }
-                        className="w-10 h-10 rounded-[12px] bg-divider border border-hairline text-primary disabled:opacity-35 flex items-center justify-center cursor-pointer active:bg-hover"
+                        className="w-11 h-11 rounded-[12px] bg-divider border border-hairline text-primary disabled:opacity-35 flex items-center justify-center cursor-pointer active:bg-hover"
                       >
                         <PlusIcon className="w-4 h-4" strokeWidth={2} />
                       </button>
@@ -1028,7 +987,7 @@ export function MobileGmInspectorSheet({
                     <button
                       type="button"
                       onClick={handleAddRule}
-                      className="h-8 px-3 rounded-full bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                      className="touch-hit h-8 px-3 rounded-full bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1 cursor-pointer"
                     >
                       <PlusIcon className="w-3.5 h-3.5" strokeWidth={2} />
                       <span>Добавить</span>
@@ -1052,7 +1011,7 @@ export function MobileGmInspectorSheet({
                                   [rule.id]: !prev[rule.id],
                                 }))
                               }
-                              className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
+                              className="flex-1 min-w-0 min-h-11 -my-2 flex items-center gap-2 text-left cursor-pointer"
                             >
                               <ChevronRightIcon
                                 className={[
@@ -1110,7 +1069,7 @@ export function MobileGmInspectorSheet({
                                           void persistGmConfig(gmDraft)
                                         }
                                         placeholder="Название правила…"
-                                        className="flex-1 min-w-0 h-10 px-3 rounded-[10px] bg-recessed border border-hairline focus:border-accent text-[16px] text-primary"
+                                        className="flex-1 min-w-0 h-11 px-3 rounded-[10px] bg-recessed border border-hairline focus:border-accent text-[16px] text-primary"
                                       />
                                       <button
                                         type="button"
@@ -1124,7 +1083,7 @@ export function MobileGmInspectorSheet({
                                             hiddenRules: next,
                                           });
                                         }}
-                                        className="w-10 h-10 rounded-[10px] bg-danger-subtle border border-danger/35 text-danger flex items-center justify-center shrink-0 cursor-pointer"
+                                        className="w-11 h-11 rounded-[10px] bg-danger-subtle border border-danger/35 text-danger flex items-center justify-center shrink-0 cursor-pointer"
                                       >
                                         <DeleteIcon className="w-4 h-4" />
                                       </button>
@@ -1163,19 +1122,14 @@ export function MobileGmInspectorSheet({
 
             {/* TAB 3: КОНТЕКСТ (X-RAY) */}
             {effectiveTab === "xray" && (
-              <>
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary inline-flex items-center gap-1.5">
-                    <ContextIcon className="w-3.5 h-3.5 text-accent" />
-                    <span>Контекст модели</span>
-                  </span>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
+              <MobileContextXRay
+                headerAction={
+                  <button
                       type="button"
+                      aria-pressed={hideSecretsInXRay}
                       onClick={() => setHideSecretsInXRay((v) => !v)}
                       className={[
-                        "h-8 px-3 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer",
+                        "touch-hit h-8 px-3 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer",
                         hideSecretsInXRay
                           ? "bg-accent-subtle border-accent/40 text-accent"
                           : "bg-elevated border-hairline text-secondary",
@@ -1190,123 +1144,10 @@ export function MobileGmInspectorSheet({
                         {hideSecretsInXRay ? "Секреты скрыты" : "Секреты видны"}
                       </span>
                     </button>
-
-                    <button
-                      type="button"
-                      disabled={isLoadingPreview}
-                      onClick={() => void refreshContextPreview()}
-                      aria-label="Обновить контекст"
-                      className="w-8 h-8 rounded-full bg-elevated border border-hairline text-primary flex items-center justify-center cursor-pointer disabled:opacity-50"
-                    >
-                      <RefreshIcon
-                        className={[
-                          "w-3.5 h-3.5",
-                          isLoadingPreview ? "animate-spin text-accent" : "",
-                        ].join(" ")}
-                      />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Segmented Token Bar Card */}
-                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[14px] text-secondary">
-                      Собранный контекст
-                    </span>
-                    <span className="font-mono text-[14px] font-semibold text-primary">
-                      {hasContextPreview ? formatCompactTokens(totalTokens) : "—"} /{" "}
-                      {formatCompactTokens(contextLimit)}
-                      {hasContextPreview && (
-                        <span className="text-secondary font-normal">
-                          {" "}
-                          ({fillPct}%)
-                        </span>
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="h-2.5 w-full rounded-full bg-canvas overflow-hidden flex gap-0.5">
-                    {(contextPreview?.blocks ?? []).map((block) => {
-                      const widthPct =
-                        contextLimit > 0
-                          ? Math.max(
-                              1.5,
-                              (block.estimatedTokens / contextLimit) * 100
-                            )
-                          : 0;
-                      const barColor =
-                        CATEGORY_COLOR[block.category] ?? "bg-secondary";
-                      return (
-                        <div
-                          key={block.id}
-                          style={{ width: `${widthPct}%` }}
-                          className={[barColor, "h-full rounded-full"].join(" ")}
-                        />
-                      );
-                    })}
-                  </div>
-                </section>
-
-                {/* Token Breakdown Accordions */}
-                <div className="space-y-2">
-                  {(contextPreview?.blocks ?? []).length === 0 ? (
-                    <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-secondary">
-                      Блоки контекста пока пусты.
-                    </div>
-                  ) : (
-                    contextPreview?.blocks.map((block) => {
-                      const isExpanded = Boolean(expandedBlocks[block.id]);
-                      const dotColor =
-                        CATEGORY_COLOR[block.category] ?? "bg-secondary";
-                      return (
-                        <div
-                          key={block.id}
-                          className="rounded-[18px] bg-elevated border border-hairline overflow-hidden"
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedBlocks((prev) => ({
-                                ...prev,
-                                [block.id]: !prev[block.id],
-                              }))
-                            }
-                            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-2.5 text-left active:bg-hover cursor-pointer"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <span
-                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`}
-                              />
-                              <span className="text-[14.5px] font-medium text-primary truncate">
-                                {block.label}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[12.5px] font-mono text-secondary">
-                                ~{block.estimatedTokens}
-                              </span>
-                              <ChevronRightIcon
-                                className={[
-                                  "w-4 h-4 text-secondary transition-transform",
-                                  isExpanded ? "rotate-90" : "",
-                                ].join(" ")}
-                              />
-                            </div>
-                          </button>
-
-                          <AnimatePresence initial={false}>
-                            {isExpanded && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={SPRING_COLLAPSE}
-                                className="overflow-hidden border-t border-hairline"
-                              >
-                                <div className="px-4 py-3 bg-input text-[12.5px] leading-[1.55] font-mono text-secondary whitespace-pre-wrap [overflow-wrap:anywhere] max-h-64 overflow-y-auto">
-                                  {hideSecretsInXRay
-                                    ? maskSecretsForXRay(block).map(
+                }
+                renderBlockContent={(block) =>
+                  hideSecretsInXRay
+                    ? maskSecretsForXRay(block).map(
                                         (part, idx, arr) => (
                                           <span key={idx}>
                                             {part}
@@ -1318,48 +1159,13 @@ export function MobileGmInspectorSheet({
                                           </span>
                                         )
                                       )
-                                    : block.content}
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                {/* Model & Generation Card */}
-                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary inline-flex items-center gap-1.5">
-                      <ParametersIcon className="w-3.5 h-3.5 text-accent" />
-                      <span>Модель и генерация</span>
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent font-mono text-[12px] font-semibold shrink-0">
-                      T ={" "}
-                      {generation.temperature.enabled
-                        ? generation.temperature.value.toFixed(2)
-                        : "—"}
-                    </span>
-                  </div>
-
-                  <div className="w-full min-w-0 px-3.5 py-2.5 rounded-[12px] bg-input border border-hairline font-mono text-[13.5px] text-primary truncate">
-                    {activeProfile?.modelId || activeProfile?.name || "Не выбрана"}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenGenerationSettings();
-                    }}
-                    className="w-full h-[46px] rounded-[23px] bg-divider border border-hairline text-[14.5px] font-medium text-primary active:bg-hover cursor-pointer"
-                  >
-                    Параметры генерации…
-                  </button>
-                </section>
-              </>
+                    : block.content
+                }
+                onOpenGenerationSettings={() => {
+                  onClose();
+                  onOpenGenerationSettings();
+                }}
+              />
             )}
           </div>
         </div>

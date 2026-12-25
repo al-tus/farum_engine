@@ -143,7 +143,7 @@ function MobileCharacterRowCard({
           type="button"
           aria-label={`Действия с персонажем ${character.name}`}
           onClick={onOpenMenu}
-          className="w-10 h-10 -mt-1 -mr-1.5 shrink-0 rounded-full flex items-center justify-center text-secondary active:bg-hover cursor-pointer"
+          className="w-11 h-11 -mt-1 -mr-1.5 shrink-0 rounded-full flex items-center justify-center text-secondary active:bg-hover cursor-pointer"
         >
           <MoreVerticalIcon className="w-5 h-5" strokeWidth={1.8} />
         </button>
@@ -656,7 +656,7 @@ export function MobileCharacterLibrary({
                                 prev ? { ...prev, avatarPath: null } : prev
                               );
                             }}
-                            className="absolute -top-1.5 -right-1.5 w-7 h-7 rounded-full bg-divider border border-hairline text-primary flex items-center justify-center cursor-pointer"
+                            className="touch-hit absolute -top-1.5 -right-1.5 w-7 h-7 rounded-full bg-divider border border-hairline text-primary flex items-center justify-center cursor-pointer"
                           >
                             <CloseIcon className="w-3.5 h-3.5" strokeWidth={2} />
                           </button>
@@ -737,7 +737,7 @@ export function MobileCharacterLibrary({
                               key={tag}
                               type="button"
                               onClick={() => handleRemoveTag(tag)}
-                              className="h-[30px] px-2.5 rounded-[15px] border border-accent/40 bg-accent-surface text-accent text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+                              className="touch-hit h-[30px] px-2.5 rounded-[15px] border border-accent/40 bg-accent-surface text-accent text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <span>{tag}</span>
                               <span className="opacity-70">×</span>
@@ -999,7 +999,7 @@ export function MobileCharacterLibrary({
                           type="button"
                           aria-label="Очистить поиск"
                           onClick={() => setSearch("")}
-                          className="w-8 h-8 flex items-center justify-center text-secondary cursor-pointer"
+                          className="touch-hit w-8 h-8 flex items-center justify-center text-secondary cursor-pointer"
                         >
                           <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
                         </button>
@@ -1013,7 +1013,7 @@ export function MobileCharacterLibrary({
                           type="button"
                           onClick={() => setSelectedTag(null)}
                           className={[
-                            "shrink-0 h-[34px] px-3.5 rounded-[17px] border text-[13px] cursor-pointer",
+                            "shrink-0 h-11 px-3.5 rounded-[22px] border text-[13px] cursor-pointer",
                             selectedTag === null
                               ? "border-accent/40 bg-accent-surface text-accent font-medium"
                               : "border-hairline bg-surface text-secondary",
@@ -1031,7 +1031,7 @@ export function MobileCharacterLibrary({
                                 setSelectedTag(active ? null : tag)
                               }
                               className={[
-                                "shrink-0 h-[34px] px-3.5 rounded-[17px] border text-[13px] cursor-pointer",
+                                "shrink-0 h-11 px-3.5 rounded-[22px] border text-[13px] cursor-pointer",
                                 active
                                   ? "border-accent/40 bg-accent-surface text-accent font-medium"
                                   : "border-hairline bg-surface text-secondary",

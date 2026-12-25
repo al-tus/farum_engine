@@ -3,18 +3,14 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   CheckIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   CloseIcon,
   CodexIcon,
-  ContextIcon,
-  ParametersIcon,
   PlusIcon,
-  RefreshIcon,
   StoryIcon,
   UserPlusIcon,
 } from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
-import { useSettings } from "../../context/SettingsContext";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import {
   createDefaultStoryConfig,
@@ -27,6 +23,7 @@ import {
 } from "../../types";
 import type { StoryInspectorTab } from "../story";
 import { MobileBottomSheet } from "./MobileBottomSheet";
+import { MobileContextXRay } from "./MobileContextXRay";
 import { MobileSwitch } from "./MobileSwitch";
 
 interface MobileStoryInspectorSheetProps {
@@ -43,15 +40,6 @@ interface MobileStoryInspectorSheetProps {
 
 type MobileStoryTab = "style" | "chapter" | "xray";
 
-const CATEGORY_COLOR: Record<string, string> = {
-  system: "bg-[var(--xray-system)]",
-  world_state: "bg-[var(--xray-world-state)]",
-  lore: "bg-[var(--xray-lore)]",
-  lore_mentions: "bg-[var(--xray-lore)]",
-  scenes: "bg-[var(--xray-scenes)]",
-  history: "bg-[var(--xray-history)]",
-};
-
 const ENTRY_TYPE_RU: Record<string, string> = {
   npc: "Персонаж",
   location: "Локация",
@@ -59,14 +47,6 @@ const ENTRY_TYPE_RU: Record<string, string> = {
   lore: "Лор",
   item: "Предмет",
 };
-
-function formatCompactTokens(n: number): string {
-  if (n >= 1000) {
-    const k = n / 1000;
-    return k >= 100 ? `${Math.round(k)}k` : `${k.toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return String(n);
-}
 
 /**
  * Native mobile Story Passport & Chapters Bottom Sheet (Screens 4–6 in fatum-ui-new-14.html):
@@ -85,22 +65,12 @@ export function MobileStoryInspectorSheet({
     scenes,
     codexEntries,
     worldState,
-    contextPreview,
-    isLoadingPreview,
     updateStoryConfig,
     updateScene,
     updateWorldState,
     saveCodexEntry,
     toggleEntryActiveInScene,
-    refreshContextPreview,
   } = useChat();
-  const { settings } = useSettings();
-  const { generation } = settings;
-
-  const activeProfile =
-    settings.connections.profiles.find(
-      (p) => p.id === settings.connections.activeProfileId
-    ) ?? settings.connections.profiles[0];
 
   const effectiveTab: MobileStoryTab =
     activeTab === "chapter" || activeTab === "xray" ? activeTab : "style";
@@ -109,9 +79,11 @@ export function MobileStoryInspectorSheet({
     createDefaultStoryConfig
   );
   const [styleSavedNotice, setStyleSavedNotice] = useState(false);
+  useAutoDismiss(styleSavedNotice, setStyleSavedNotice, false, 1400);
 
   const [hudDraft, setHudDraft] = useState<WorldState>(createDefaultWorldState);
   const [hudSavedNotice, setHudSavedNotice] = useState(false);
+  useAutoDismiss(hudSavedNotice, setHudSavedNotice, false, 1400);
 
   const [showQuickChar, setShowQuickChar] = useState(false);
   const [quickCharName, setQuickCharName] = useState("");
@@ -121,7 +93,6 @@ export function MobileStoryInspectorSheet({
     null | "defaultPov" | "chapterPov" | "location" | "addChar"
   >(null);
 
-  const [expandedBlocks, setExpandedBlocks] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setStyleDraft(activeChat?.storyConfig ?? createDefaultStoryConfig());
@@ -172,6 +143,10 @@ export function MobileStoryInspectorSheet({
     );
   }, [styleDraft.defaultPovEntryId, characters]);
 
+  // Backend normalizes "inherit" to null; accept both representations.
+  const chapterPovMode: string | null | undefined = activeChapter?.povMode;
+  const inheritsPov = !chapterPovMode || chapterPovMode === "inherit";
+
   const chapterPovLabel = useMemo(() => {
     if (!activeChapter) return "По умолчанию Истории";
     if (activeChapter.povMode === "omniscient") return "Всезнающий рассказчик";
@@ -187,14 +162,12 @@ export function MobileStoryInspectorSheet({
     setStyleDraft(next);
     await updateStoryConfig(activeChat.id, next);
     setStyleSavedNotice(true);
-    window.setTimeout(() => setStyleSavedNotice(false), 1400);
   };
 
   const persistHud = async (next: WorldState) => {
     setHudDraft(next);
     await updateWorldState(next);
     setHudSavedNotice(true);
-    window.setTimeout(() => setHudSavedNotice(false), 1400);
   };
 
   const handleCreateQuickChar = async () => {
@@ -229,14 +202,6 @@ export function MobileStoryInspectorSheet({
     setShowQuickChar(false);
   };
 
-  const hasContextPreview = contextPreview !== null;
-  const totalTokens = contextPreview?.totalEstimatedTokens ?? 0;
-  const contextLimit =
-    contextPreview?.contextLimit ?? generation.contextLength;
-  const fillPct =
-    contextLimit > 0
-      ? Math.min(100, Math.round((totalTokens / contextLimit) * 100))
-      : 0;
 
   return (
     <>
@@ -302,7 +267,7 @@ export function MobileStoryInspectorSheet({
                     aria-selected={active}
                     onClick={() => onChangeTab(tab.id)}
                     className={[
-                      "h-[38px] rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
+                      "h-11 rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
                       active
                         ? "bg-divider text-primary shadow-sm"
                         : "text-secondary active:text-primary",
@@ -316,7 +281,7 @@ export function MobileStoryInspectorSheet({
           </div>
 
           {/* Scrollable tab body */}
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pb-8 space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pb-[max(2rem,env(safe-area-inset-bottom,0px))] space-y-4">
             {/* TAB 1: СТИЛЬ */}
             {effectiveTab === "style" && (
               <>
@@ -431,7 +396,7 @@ export function MobileStoryInspectorSheet({
                               })
                             }
                             className={[
-                              "h-[38px] rounded-[9px] text-[14px] font-medium transition-colors cursor-pointer",
+                              "h-11 rounded-[9px] text-[14px] font-medium transition-colors cursor-pointer",
                               active
                                 ? "bg-[var(--seg-pill-bg)] text-primary"
                                 : "text-secondary",
@@ -467,7 +432,7 @@ export function MobileStoryInspectorSheet({
                               })
                             }
                             className={[
-                              "h-[38px] rounded-[9px] text-[14px] font-medium transition-colors cursor-pointer",
+                              "h-11 rounded-[9px] text-[14px] font-medium transition-colors cursor-pointer",
                               active
                                 ? "bg-[var(--seg-pill-bg)] text-primary"
                                 : "text-secondary",
@@ -652,7 +617,7 @@ export function MobileStoryInspectorSheet({
                     <button
                       type="button"
                       onClick={() => setShowQuickChar((v) => !v)}
-                      className="h-8 px-3 rounded-full bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      className="touch-hit h-8 px-3 rounded-full bg-accent-surface border border-accent/40 text-accent text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <UserPlusIcon className="w-3.5 h-3.5" strokeWidth={1.9} />
                       <span>Персонаж</span>
@@ -694,7 +659,7 @@ export function MobileStoryInspectorSheet({
                             <button
                               type="button"
                               onClick={() => setShowQuickChar(false)}
-                              className="flex-1 h-10 rounded-[20px] border border-hairline text-[14px] text-primary cursor-pointer"
+                              className="flex-1 h-11 rounded-[22px] border border-hairline text-[14px] text-primary cursor-pointer"
                             >
                               Отмена
                             </button>
@@ -702,7 +667,7 @@ export function MobileStoryInspectorSheet({
                               type="button"
                               disabled={!quickCharName.trim()}
                               onClick={() => void handleCreateQuickChar()}
-                              className="flex-1 h-10 rounded-[20px] bg-accent disabled:opacity-45 text-[14px] font-semibold text-on-accent cursor-pointer"
+                              className="flex-1 h-11 rounded-[22px] bg-accent disabled:opacity-45 text-[14px] font-semibold text-on-accent cursor-pointer"
                             >
                               Добавить
                             </button>
@@ -774,169 +739,12 @@ export function MobileStoryInspectorSheet({
 
             {/* TAB 3: КОНТЕКСТ (X-RAY) */}
             {effectiveTab === "xray" && (
-              <>
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary inline-flex items-center gap-1.5">
-                    <ContextIcon className="w-3.5 h-3.5 text-accent" />
-                    <span>Контекст модели</span>
-                  </span>
-
-                  <button
-                    type="button"
-                    disabled={isLoadingPreview}
-                    onClick={() => void refreshContextPreview()}
-                    aria-label="Обновить контекст"
-                    className="h-8 px-3 rounded-full bg-elevated border border-hairline text-[12.5px] text-primary inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  >
-                    <RefreshIcon
-                      className={[
-                        "w-3.5 h-3.5",
-                        isLoadingPreview ? "animate-spin text-accent" : "",
-                      ].join(" ")}
-                    />
-                    <span>Обновить</span>
-                  </button>
-                </div>
-
-                {/* Segmented Token Bar Card */}
-                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[14px] text-secondary">
-                      Собранный контекст
-                    </span>
-                    <span className="font-mono text-[14px] font-semibold text-primary">
-                      {hasContextPreview ? formatCompactTokens(totalTokens) : "—"} /{" "}
-                      {formatCompactTokens(contextLimit)}
-                      {hasContextPreview && (
-                        <span className="text-secondary font-normal">
-                          {" "}
-                          ({fillPct}%)
-                        </span>
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="h-2.5 w-full rounded-full bg-canvas overflow-hidden flex gap-0.5">
-                    {(contextPreview?.blocks ?? []).map((block) => {
-                      const widthPct =
-                        contextLimit > 0
-                          ? Math.max(
-                              1.5,
-                              (block.estimatedTokens / contextLimit) * 100
-                            )
-                          : 0;
-                      const barColor =
-                        CATEGORY_COLOR[block.category] ?? "bg-secondary";
-                      return (
-                        <div
-                          key={block.id}
-                          style={{ width: `${widthPct}%` }}
-                          className={[barColor, "h-full rounded-full"].join(" ")}
-                        />
-                      );
-                    })}
-                  </div>
-                </section>
-
-                {/* Token Breakdown Accordions */}
-                <div className="space-y-2">
-                  {(contextPreview?.blocks ?? []).length === 0 ? (
-                    <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-secondary">
-                      Блоки контекста пока пусты.
-                    </div>
-                  ) : (
-                    contextPreview?.blocks.map((block) => {
-                      const isExpanded = Boolean(expandedBlocks[block.id]);
-                      const dotColor =
-                        CATEGORY_COLOR[block.category] ?? "bg-secondary";
-                      return (
-                        <div
-                          key={block.id}
-                          className="rounded-[18px] bg-elevated border border-hairline overflow-hidden"
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedBlocks((prev) => ({
-                                ...prev,
-                                [block.id]: !prev[block.id],
-                              }))
-                            }
-                            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-2.5 text-left active:bg-hover cursor-pointer"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <span
-                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`}
-                              />
-                              <span className="text-[14.5px] font-medium text-primary truncate">
-                                {block.label}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[12.5px] font-mono text-secondary">
-                                ~{block.estimatedTokens}
-                              </span>
-                              <ChevronRightIcon
-                                className={[
-                                  "w-4 h-4 text-secondary transition-transform",
-                                  isExpanded ? "rotate-90" : "",
-                                ].join(" ")}
-                              />
-                            </div>
-                          </button>
-
-                          <AnimatePresence initial={false}>
-                            {isExpanded && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={SPRING_COLLAPSE}
-                                className="overflow-hidden border-t border-hairline"
-                              >
-                                <div className="px-4 py-3 bg-input text-[12.5px] leading-[1.55] font-mono text-secondary whitespace-pre-wrap [overflow-wrap:anywhere] max-h-64 overflow-y-auto">
-                                  {block.content}
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                {/* Model & Generation Card */}
-                <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary inline-flex items-center gap-1.5">
-                      <ParametersIcon className="w-3.5 h-3.5 text-accent" />
-                      <span>Модель и генерация</span>
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-accent-subtle text-accent font-mono text-[12px] font-semibold shrink-0">
-                      T ={" "}
-                      {generation.temperature.enabled
-                        ? generation.temperature.value.toFixed(2)
-                        : "—"}
-                    </span>
-                  </div>
-
-                  <div className="w-full min-w-0 px-3.5 py-2.5 rounded-[12px] bg-input border border-hairline font-mono text-[13.5px] text-primary truncate">
-                    {activeProfile?.modelId || activeProfile?.name || "Не выбрана"}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenGenerationSettings();
-                    }}
-                    className="w-full h-[46px] rounded-[23px] bg-divider border border-hairline text-[14.5px] font-medium text-primary active:bg-hover cursor-pointer"
-                  >
-                    Параметры генерации…
-                  </button>
-                </section>
-              </>
+              <MobileContextXRay
+                onOpenGenerationSettings={() => {
+                  onClose();
+                  onOpenGenerationSettings();
+                }}
+              />
             )}
           </div>
         </div>
@@ -1020,13 +828,13 @@ export function MobileStoryInspectorSheet({
                 }}
                 className={[
                   "w-full min-h-[52px] px-4 rounded-[14px] border flex items-center justify-between text-left text-[15px] cursor-pointer",
-                  !activeChapter.povMode
+                  inheritsPov
                     ? "bg-accent-surface border-accent text-primary"
                     : "bg-surface border-hairline text-primary",
                 ].join(" ")}
               >
                 <span>По умолчанию Истории</span>
-                {!activeChapter.povMode && (
+                {inheritsPov && (
                   <CheckIcon className="w-4 h-4 text-accent" />
                 )}
               </button>

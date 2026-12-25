@@ -73,7 +73,7 @@ export function MobileValuePillInput({
       type="button"
       onClick={() => setEditing(true)}
       title="Нажмите, чтобы ввести вручную"
-      className="h-[30px] px-2.5 rounded-[10px] bg-accent-subtle active:opacity-80 text-accent text-[14px] font-medium tabular-nums whitespace-nowrap cursor-pointer shrink-0"
+      className="touch-hit h-[30px] px-2.5 rounded-[10px] bg-accent-subtle active:opacity-80 text-accent text-[14px] font-medium tabular-nums whitespace-nowrap cursor-pointer shrink-0"
     >
       {displayValue}
     </button>

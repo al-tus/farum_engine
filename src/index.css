@@ -163,6 +163,24 @@
   }
 }
 
+/* Expands the hit area of visually compact mobile controls to 44x44px (DESIGN.md §10).
+   In a layer so positioning utilities such as `absolute` still win. */
+@layer components {
+  .touch-hit {
+    position: relative;
+  }
+
+  .touch-hit::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Subtle native-style scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

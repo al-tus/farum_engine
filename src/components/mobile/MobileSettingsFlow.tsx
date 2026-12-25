@@ -630,7 +630,7 @@ export function MobileSettingsFlow({
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Очистить поиск"
-              className="absolute right-2 w-9 h-9 flex items-center justify-center text-secondary active:text-primary cursor-pointer"
+              className="touch-hit absolute right-2 w-9 h-9 flex items-center justify-center text-secondary active:text-primary cursor-pointer"
             >
               <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
             </button>

@@ -658,7 +658,7 @@ export function MobileConnectionEditScreen({
               type="button"
               disabled={testState.status === "testing"}
               onClick={() => void handleCheckAndConnect()}
-              className="h-9 px-3 rounded-[14px] bg-elevated text-[13px] text-accent inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="touch-hit h-9 px-3 rounded-[14px] bg-elevated text-[13px] text-accent inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <RefreshIcon
                 className={[

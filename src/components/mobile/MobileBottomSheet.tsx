@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   AnimatePresence,
@@ -7,10 +7,9 @@ import {
   type PanInfo,
 } from "motion/react";
 import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
+import { useMobileLayerEscape } from "../../hooks/useMobileLayerEscape";
 import { useBackHandler } from "../../lib/backHandler";
 import { FADE_CRISP, SPRING_PANEL } from "../../lib/motion";
-
-const openSheetStack: symbol[] = [];
 
 interface MobileBottomSheetProps {
   isOpen: boolean;
@@ -79,24 +78,11 @@ export function MobileBottomSheet({
     scrollable: null,
   });
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const sheetId = Symbol("mobile-bottom-sheet");
-    openSheetStack.push(sheetId);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && openSheetStack[openSheetStack.length - 1] === sheetId) {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      const idx = openSheetStack.lastIndexOf(sheetId);
-      if (idx !== -1) openSheetStack.splice(idx, 1);
-    };
-  }, [isOpen, onClose]);
+  useMobileLayerEscape(isOpen, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onClose();
+  });
 
   const handleSheetPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (isInteractiveDragExcluded(e.target)) {
@@ -192,7 +178,7 @@ export function MobileBottomSheet({
             className={[
               "relative z-10 w-full flex flex-col rounded-t-[24px] border-t border-hairline text-primary overflow-hidden overscroll-contain",
               isTall
-                ? "bg-surface h-[calc(100dvh-1rem)]"
+                ? "bg-surface h-[calc(100dvh-max(1rem,env(safe-area-inset-top,0px)))]"
                 : "bg-elevated max-h-[86dvh] pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]",
             ].join(" ")}
           >

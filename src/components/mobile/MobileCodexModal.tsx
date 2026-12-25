@@ -42,12 +42,14 @@ import {
 } from "../../hooks/useAvatarUrl";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
+import { useAutoDismiss } from "../../hooks/useAutoDismiss";
 import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
+import { useMobileLayerEscape } from "../../hooks/useMobileLayerEscape";
 import { useBackHandler } from "../../lib/backHandler";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import { applyMessageMacros } from "../../lib/macros";
-import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
+import { EASE_CRISP, FADE_CRISP, SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
 import {
   getToneMeta,
   normalizeRelationshipTone,
@@ -72,6 +74,7 @@ import {
 } from "../../types";
 import { AiImportModal } from "../gm/AiImportModal";
 import { MobileBottomSheet } from "./MobileBottomSheet";
+import { MobileHeader } from "./MobileHeader";
 import { MobileSwitch } from "./MobileSwitch";
 
 interface MobileCodexModalProps {
@@ -385,6 +388,7 @@ export function MobileCodexModal({
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  useAutoDismiss(saveNotice, setSaveNotice, null, 1500);
   const [secretRevealed, setSecretRevealed] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isActionsSheetOpen, setIsActionsSheetOpen] = useState(false);
@@ -686,7 +690,6 @@ export function MobileCodexModal({
       setOriginalAvatarPath(saved.avatarPath ?? null);
       setScreen("view");
       setSaveNotice("Сохранено");
-      window.setTimeout(() => setSaveNotice(null), 1500);
       await loadEntryDetails(saved);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -819,25 +822,23 @@ export function MobileCodexModal({
     lightboxRef
   );
 
-  useEffect(() => {
-    if (!isOpen || !activeChatId) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (isLightboxOpen) {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsLightboxOpen(false);
-      } else if (!isActionsSheetOpen && !isAiImportOpen) {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, activeChatId, isLightboxOpen, isActionsSheetOpen, isAiImportOpen, onClose]);
+  useMobileLayerEscape(isOpen && Boolean(activeChatId), (e) => {
+    // AiImportModal opens on top and handles Escape itself.
+    if (isAiImportOpen) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (isLightboxOpen) {
+      setIsLightboxOpen(false);
+    } else {
+      onClose();
+    }
+  });
 
+  // z-[74]: portaled after #root, so it must stay below the inline z-[75]
+  // ArchivistReviewModal that opens on top of the Codex.
   return (
     <>
+      {createPortal(
       <AnimatePresence>
         {isOpen && activeChatId && (
           <motion.div
@@ -850,8 +851,8 @@ export function MobileCodexModal({
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 14 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-0 z-[75] w-full h-full bg-canvas text-primary flex flex-col overflow-hidden"
+            transition={{ duration: 0.2, ease: EASE_CRISP }}
+            className="fixed inset-0 z-[74] w-full h-full bg-canvas text-primary flex flex-col overflow-hidden"
           >
             {/* Hidden file input for NPC avatar upload */}
             <input
@@ -865,8 +866,9 @@ export function MobileCodexModal({
             {/* ==================== SCREEN 1: LIST ==================== */}
             {screen === "list" && (
               <>
-                <header className="h-[56px] px-4 border-b border-hairline flex items-center justify-between gap-3 shrink-0 bg-canvas">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <MobileHeader
+                  center={
+                    <div className="flex items-center gap-2.5 min-w-0 pl-3">
                     <CodexIcon
                       className="w-[19px] h-[19px] text-accent shrink-0"
                       strokeWidth={2}
@@ -878,15 +880,18 @@ export function MobileCodexModal({
                       {codexEntries.length}
                     </span>
                   </div>
-                  <button
+                  }
+                  right={
+                    <button
                     type="button"
                     onClick={onClose}
                     aria-label="Закрыть Кодекс"
-                    className="w-9 h-9 rounded-[10px] bg-elevated text-secondary active:text-primary flex items-center justify-center shrink-0 cursor-pointer"
+                    className="w-12 h-12 text-secondary active:text-primary flex items-center justify-center shrink-0 cursor-pointer"
                   >
-                    <CloseIcon className="w-[18px] h-[18px]" strokeWidth={2} />
+                    <CloseIcon className="w-6 h-6" strokeWidth={1.8} />
                   </button>
-                </header>
+                  }
+                />
 
                 <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-3.5 pb-5 flex flex-col gap-3">
                   {/* Archivist Pending Banner */}
@@ -938,7 +943,7 @@ export function MobileCodexModal({
                         type="button"
                         onClick={() => setSearch("")}
                         aria-label="Очистить поиск"
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-secondary cursor-pointer"
+                        className="touch-hit w-7 h-7 rounded-full flex items-center justify-center text-secondary cursor-pointer"
                       >
                         <CloseIcon className="w-4 h-4" />
                       </button>
@@ -955,7 +960,7 @@ export function MobileCodexModal({
                           type="button"
                           onClick={() => setCategoryFilter(cat.id)}
                           className={[
-                            "px-3.5 py-2 rounded-full text-[12.5px] shrink-0 cursor-pointer transition-colors border",
+                            "min-h-11 px-3.5 py-2 rounded-full text-[12.5px] shrink-0 cursor-pointer transition-colors border",
                             active
                               ? "bg-accent-subtle border-accent/40 text-accent font-semibold"
                               : "bg-surface border-hairline text-secondary font-medium",
@@ -1016,16 +1021,19 @@ export function MobileCodexModal({
             {/* ==================== SCREEN 2: VIEW ==================== */}
             {screen === "view" && draft && (
               <>
-                <header className="h-[56px] px-3 border-b border-hairline flex items-center justify-between gap-2 shrink-0 bg-canvas">
-                  <div className="flex items-center gap-1.5 min-w-0">
+                <MobileHeader
+                  left={
                     <button
                       type="button"
                       onClick={() => setScreen("list")}
                       aria-label="К списку Кодекса"
-                      className="w-10 h-10 rounded-[12px] flex items-center justify-center text-primary active:bg-hover cursor-pointer shrink-0"
+                      className="w-12 h-12 flex items-center justify-center text-primary active:opacity-70 cursor-pointer shrink-0"
                     >
-                      <ArrowLeftIcon className="w-5 h-5" strokeWidth={2} />
+                      <ArrowLeftIcon className="w-6 h-6" strokeWidth={1.8} />
                     </button>
+                  }
+                  center={
+                    <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-[16px] font-semibold text-primary truncate">
                       {ENTRY_TYPE_RU[draft.entryType]}
                     </span>
@@ -1035,12 +1043,13 @@ export function MobileCodexModal({
                       </span>
                     )}
                   </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  }
+                  right={
+                    <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => setScreen("edit")}
-                      className="h-9 px-3.5 rounded-full bg-surface border border-hairline active:bg-hover text-[13px] font-semibold text-primary cursor-pointer"
+                      className="h-11 px-3.5 rounded-full bg-surface border border-hairline active:bg-hover text-[13px] font-semibold text-primary cursor-pointer"
                     >
                       Править
                     </button>
@@ -1051,14 +1060,15 @@ export function MobileCodexModal({
                         setIsActionsSheetOpen(true);
                       }}
                       aria-label="Действия с записью"
-                      className="w-9 h-9 rounded-[12px] flex items-center justify-center text-primary active:bg-hover cursor-pointer"
+                      className="w-12 h-12 flex items-center justify-center text-primary active:opacity-70 cursor-pointer"
                     >
-                      <MoreVerticalIcon className="w-5 h-5" strokeWidth={2} />
+                      <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
                     </button>
-                  </div>
-                </header>
+                    </div>
+                  }
+                />
 
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-3 pb-8 flex flex-col gap-3">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-3 pb-[max(2rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-3">
                   {errorMsg && (
                     <div
                       role="alert"
@@ -1079,7 +1089,7 @@ export function MobileCodexModal({
                         )
                       }
                       className={[
-                        "h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+                        "touch-hit h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer",
                         draft.isActiveInScene
                           ? "bg-accent-subtle border-accent/40 text-accent"
                           : "bg-surface border-hairline text-secondary",
@@ -1094,7 +1104,7 @@ export function MobileCodexModal({
                         type="button"
                         onClick={() => void handleSetCurrentLocation()}
                         className={[
-                          "h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+                          "touch-hit h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer",
                           worldState.currentLocationId === draft.id
                             ? "bg-accent-subtle border-accent/40 text-accent"
                             : "bg-surface border-hairline text-secondary",
@@ -1109,7 +1119,7 @@ export function MobileCodexModal({
                       type="button"
                       onClick={() => void handleQuickTogglePin()}
                       className={[
-                        "h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+                        "touch-hit h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer",
                         draft.alwaysInclude
                           ? "bg-accent-subtle border-accent/40 text-accent"
                           : "bg-surface border-hairline text-secondary",
@@ -1315,7 +1325,7 @@ export function MobileCodexModal({
                               <button
                                 type="button"
                                 onClick={() => void handleToggleStatusPersistence()}
-                                className="h-7 px-2.5 rounded-full bg-elevated border border-hairline text-[11px] text-secondary inline-flex items-center gap-1 cursor-pointer"
+                                className="touch-hit h-7 px-2.5 rounded-full bg-elevated border border-hairline text-[11px] text-secondary inline-flex items-center gap-1 cursor-pointer"
                               >
                                 {isAnchored ? (
                                   <AnchorIcon className="w-3 h-3 text-accent" />
@@ -1336,7 +1346,7 @@ export function MobileCodexModal({
                               <button
                                 type="button"
                                 onClick={() => openEntryView(locEntry)}
-                                className="text-accent font-semibold underline underline-offset-2 text-left truncate cursor-pointer"
+                                className="py-3 -my-3 text-accent font-semibold underline underline-offset-2 text-left truncate cursor-pointer"
                               >
                                 {locEntry.name}
                               </button>
@@ -1367,7 +1377,7 @@ export function MobileCodexModal({
                             <button
                               type="button"
                               onClick={() => setShowAddEncounter((v) => !v)}
-                              className="h-7 px-2.5 rounded-full bg-elevated border border-hairline text-[12px] text-accent font-medium cursor-pointer"
+                              className="touch-hit h-7 px-2.5 rounded-full bg-elevated border border-hairline text-[12px] text-accent font-medium cursor-pointer"
                             >
                               + Встреча
                             </button>
@@ -1432,7 +1442,7 @@ export function MobileCodexModal({
                                           e.target.value as RelationshipTone
                                         )
                                       }
-                                      className="h-10 px-2.5 rounded-[10px] bg-canvas border border-hairline text-[14px] text-primary"
+                                      className="h-11 px-2.5 rounded-[10px] bg-canvas border border-hairline text-[14px] text-primary"
                                     >
                                       {RELATIONSHIP_TONE_LIST.map((t) => (
                                         <option key={t.value} value={t.value}>
@@ -1445,7 +1455,7 @@ export function MobileCodexModal({
                                       onChange={(e) =>
                                         setEncLocationId(e.target.value)
                                       }
-                                      className="h-10 px-2.5 rounded-[10px] bg-canvas border border-hairline text-[14px] text-primary"
+                                      className="h-11 px-2.5 rounded-[10px] bg-canvas border border-hairline text-[14px] text-primary"
                                     >
                                       <option value="">Без локации</option>
                                       {locations.map((loc) => (
@@ -1459,7 +1469,7 @@ export function MobileCodexModal({
                                     type="button"
                                     disabled={!encOutcome.trim()}
                                     onClick={() => void handleAddEncounter()}
-                                    className="w-full h-10 rounded-full bg-accent disabled:opacity-40 text-on-accent text-[14px] font-semibold cursor-pointer"
+                                    className="w-full h-11 rounded-full bg-accent disabled:opacity-40 text-on-accent text-[14px] font-semibold cursor-pointer"
                                   >
                                     Добавить запись
                                   </button>
@@ -1504,7 +1514,7 @@ export function MobileCodexModal({
                                           );
                                         }}
                                         aria-label="Удалить запись встречи"
-                                        className="text-secondary active:text-accent cursor-pointer"
+                                        className="touch-hit w-7 h-7 shrink-0 flex items-center justify-center text-secondary active:text-accent cursor-pointer"
                                       >
                                         <CloseIcon className="w-3.5 h-3.5" />
                                       </button>
@@ -1778,7 +1788,7 @@ export function MobileCodexModal({
                               onClick={() => {
                                 if (other) openEntryView(other);
                               }}
-                              className="w-full px-3 py-2.5 rounded-[12px] bg-elevated border border-hairline active:bg-hover flex items-center justify-between gap-2 text-left cursor-pointer"
+                              className="w-full min-h-11 px-3 py-2.5 rounded-[12px] bg-elevated border border-hairline active:bg-hover flex items-center justify-between gap-2 text-left cursor-pointer"
                             >
                               <div className="flex items-center gap-2 min-w-0 flex-wrap">
                                 <span className="px-2 py-0.5 rounded-[6px] bg-canvas text-[11px] text-secondary shrink-0">
@@ -1844,8 +1854,9 @@ export function MobileCodexModal({
             {/* ==================== SCREEN 3: EDIT / CREATE ==================== */}
             {screen === "edit" && draft && (
               <>
-                <header className="h-[56px] px-3 border-b border-hairline flex items-center justify-between gap-2 shrink-0 bg-canvas">
-                  <button
+                <MobileHeader
+                  left={
+                    <button
                     type="button"
                     onClick={() => {
                       if (draft.id) {
@@ -1861,26 +1872,29 @@ export function MobileCodexModal({
                         setScreen("list");
                       }
                     }}
-                    className="px-2 py-2 text-[14.5px] font-medium text-secondary active:text-primary cursor-pointer"
+                    className="h-12 px-3 text-[14.5px] font-medium text-secondary active:text-primary cursor-pointer"
                   >
                     Отмена
                   </button>
-
-                  <span className="text-[15.5px] font-semibold text-primary truncate">
+                  }
+                  center={
+                    <span className="text-[15.5px] font-semibold text-primary truncate w-full text-center">
                     {draft.id ? "Редактирование" : "Новая запись"}
                   </span>
-
-                  <button
+                  }
+                  right={
+                    <button
                     type="button"
                     disabled={isSaving || !draft.name.trim()}
                     onClick={() => void handleSave()}
-                    className="h-9 px-4 rounded-full bg-accent disabled:opacity-45 text-on-accent text-[13.5px] font-semibold cursor-pointer"
+                    className="h-11 px-4 mr-2 rounded-full bg-accent disabled:opacity-45 text-on-accent text-[13.5px] font-semibold cursor-pointer"
                   >
                     {isSaving ? "…" : "Сохранить"}
                   </button>
-                </header>
+                  }
+                />
 
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-3.5 pb-10 flex flex-col gap-3.5">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-3.5 pb-[max(2.5rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-3.5">
                   {errorMsg && (
                     <div
                       role="alert"
@@ -1989,7 +2003,7 @@ export function MobileCodexModal({
                           <button
                             type="button"
                             onClick={() => avatarFileInputRef.current?.click()}
-                            className="h-8 px-3 rounded-full bg-elevated border border-hairline text-[12px] text-accent inline-flex items-center gap-1.5 cursor-pointer"
+                            className="touch-hit h-8 px-3 rounded-full bg-elevated border border-hairline text-[12px] text-accent inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <ImagePlusIcon className="w-3.5 h-3.5" />
                             <span>
@@ -2481,7 +2495,7 @@ export function MobileCodexModal({
                           <button
                             type="button"
                             onClick={() => setShowAddLink((v) => !v)}
-                            className="h-8 px-3 rounded-full bg-elevated border border-hairline text-[12px] text-primary cursor-pointer"
+                            className="touch-hit h-8 px-3 rounded-full bg-elevated border border-hairline text-[12px] text-primary cursor-pointer"
                           >
                             + Связь
                           </button>
@@ -2529,7 +2543,7 @@ export function MobileCodexModal({
                                 type="button"
                                 disabled={!linkTargetId}
                                 onClick={() => void handleAddLink()}
-                                className="w-full h-10 rounded-full bg-accent disabled:opacity-40 text-on-accent text-[14px] font-semibold cursor-pointer"
+                                className="w-full h-11 rounded-full bg-accent disabled:opacity-40 text-on-accent text-[14px] font-semibold cursor-pointer"
                               >
                                 Связать
                               </button>
@@ -2563,7 +2577,7 @@ export function MobileCodexModal({
                                 );
                               }}
                               aria-label="Удалить связь"
-                              className="w-7 h-7 flex items-center justify-center text-secondary active:text-accent shrink-0 cursor-pointer"
+                              className="touch-hit w-7 h-7 flex items-center justify-center text-secondary active:text-accent shrink-0 cursor-pointer"
                             >
                               <CloseIcon className="w-4 h-4" />
                             </button>
@@ -2593,7 +2607,9 @@ export function MobileCodexModal({
             )}
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
 
       {/* Actions Bottom Sheet (⋮) in our grouped-card style */}
       <MobileBottomSheet
@@ -2726,13 +2742,13 @@ export function MobileCodexModal({
               exit={{ opacity: 0 }}
               transition={FADE_CRISP}
               onClick={() => setIsLightboxOpen(false)}
-              className="fixed inset-0 z-[95] bg-black/90 flex items-center justify-center p-6"
+              className="fixed inset-0 z-[95] bg-backdrop-strong flex items-center justify-center p-6"
             >
               <button
                 type="button"
                 onClick={() => setIsLightboxOpen(false)}
                 aria-label="Закрыть портрет"
-                className="fixed top-4 right-4 w-10 h-10 rounded-full bg-elevated text-primary flex items-center justify-center cursor-pointer"
+                className="fixed top-[max(1rem,env(safe-area-inset-top,0px))] right-4 w-11 h-11 rounded-full bg-elevated text-primary flex items-center justify-center cursor-pointer"
               >
                 <CloseIcon className="w-5 h-5" />
               </button>

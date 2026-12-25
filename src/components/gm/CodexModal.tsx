@@ -631,6 +631,8 @@ export function CodexModal({
     if (initialEntryId || initialCreateType) {
       setMobileShowDetail(true);
     }
+    // MobileCodexModal owns Escape in compact mode.
+    if (isCompact) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (isAiImportOpen) return;
       if (e.key === "Escape") {
@@ -647,6 +649,7 @@ export function CodexModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     isOpen,
+    isCompact,
     isAiImportOpen,
     initialEntryId,
     initialCreateType,

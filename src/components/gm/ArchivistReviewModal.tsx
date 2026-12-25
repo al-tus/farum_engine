@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
+import { useMobileLayerEscape } from "../../hooks/useMobileLayerEscape";
 import { useBackHandler } from "../../lib/backHandler";
 import {
   formatStatusPersistenceLabel,
@@ -214,6 +215,9 @@ export function ArchivistReviewModal({
     }
     return pendingPatches[0];
   }, [pendingPatches, activePatchId]);
+
+  // Claims the top mobile layer so sheets underneath ignore this Escape.
+  useMobileLayerEscape(isOpen, () => {});
 
   useEffect(() => {
     if (!isOpen) return;
@@ -480,7 +484,7 @@ export function ArchivistReviewModal({
             className="fixed inset-0 z-[75] w-full h-full bg-canvas text-primary flex flex-col overflow-hidden"
           >
         {/* Header */}
-        <header className="h-[56px] px-4 border-b border-hairline flex items-center justify-between gap-2 shrink-0 bg-canvas">
+        <header className="h-[calc(56px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-4 border-b border-hairline flex items-center justify-between gap-2 shrink-0 bg-canvas">
           <div className="flex items-center gap-2.5 min-w-0">
             <ArchiveIcon
               className="w-[18px] h-[18px] text-accent shrink-0"

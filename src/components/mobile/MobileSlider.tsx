@@ -34,7 +34,7 @@ export function MobileSlider({
   return (
     <div
       className={[
-        "relative w-full h-10 flex items-center select-none touch-pan-y",
+        "relative w-full h-11 flex items-center select-none touch-pan-y",
         disabled ? "opacity-45" : "opacity-100",
       ].join(" ")}
     >

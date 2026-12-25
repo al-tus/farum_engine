@@ -725,7 +725,7 @@ export function ChatHeader({
                       ? `Живой Кодекс (патчей Архивариуса: ${pendingPatchesCount})`
                       : "Живой Кодекс"
                   }
-                  className="relative w-10 h-10 rounded-[12px] bg-surface border border-hairline flex items-center justify-center text-primary active:bg-hover transition-colors cursor-pointer shrink-0"
+                  className="relative w-11 h-11 rounded-[12px] bg-surface border border-hairline flex items-center justify-center text-primary active:bg-hover transition-colors cursor-pointer shrink-0"
                 >
                   <CodexIcon className="w-[18px] h-[18px]" strokeWidth={1.9} />
                   {pendingPatchesCount > 0 && (
@@ -740,7 +740,7 @@ export function ChatHeader({
                 type="button"
                 onClick={() => setIsMenuOpen(true)}
                 aria-label="Меню кампании"
-                className="w-10 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
+                className="w-11 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
               >
                 <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
               </button>

@@ -342,7 +342,7 @@ export function MobileChatDrawer({
               className="relative z-10 w-[min(86vw,340px)] h-full bg-recessed border-r border-hairline flex flex-col overflow-hidden text-primary"
             >
               {/* Drawer top bar */}
-              <div className="shrink-0 px-4 pt-3 pb-3 flex items-center justify-between gap-2">
+              <div className="shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-3 flex items-center justify-between gap-2">
                 <FatumLogo
                   variant="regular"
                   className="h-[22px] w-auto text-primary select-none"
@@ -351,7 +351,7 @@ export function MobileChatDrawer({
                   type="button"
                   onClick={handleGoHome}
                   aria-label="На главный экран"
-                  className="h-10 px-3 rounded-[20px] border border-hairline bg-elevated active:bg-hover text-secondary text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-11 px-3 rounded-[22px] border border-hairline bg-elevated active:bg-hover text-secondary text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <HomeIcon className="w-[15px] h-[15px]" strokeWidth={1.8} />
                   <span>Главная</span>
@@ -380,7 +380,7 @@ export function MobileChatDrawer({
                       type="button"
                       aria-label="Очистить поиск"
                       onClick={() => setQuery("")}
-                      className="absolute right-1.5 w-8 h-8 flex items-center justify-center text-secondary active:text-primary cursor-pointer"
+                      className="touch-hit absolute right-1.5 w-8 h-8 flex items-center justify-center text-secondary active:text-primary cursor-pointer"
                     >
                       <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
                     </button>

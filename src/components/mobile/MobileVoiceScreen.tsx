@@ -183,7 +183,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 }))
               }
               className={[
-                "flex-1 h-[42px] rounded-[12px] text-[14px] font-medium transition-colors cursor-pointer",
+                "flex-1 h-11 rounded-[12px] text-[14px] font-medium transition-colors cursor-pointer",
                 tts.provider === "system"
                   ? "bg-[var(--seg-pill-bg)] text-primary"
                   : "bg-transparent text-secondary",
@@ -201,7 +201,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 }))
               }
               className={[
-                "flex-1 h-[42px] rounded-[12px] text-[14px] font-medium transition-colors cursor-pointer",
+                "flex-1 h-11 rounded-[12px] text-[14px] font-medium transition-colors cursor-pointer",
                 tts.provider === "openai_compatible"
                   ? "bg-[var(--seg-pill-bg)] text-primary"
                   : "bg-transparent text-secondary",
@@ -322,7 +322,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                           }))
                         }
                         className={[
-                          "flex-1 h-9 rounded-[9px] text-[13px] uppercase cursor-pointer",
+                          "flex-1 h-11 rounded-[9px] text-[13px] uppercase cursor-pointer",
                           active
                             ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
                             : "bg-transparent text-secondary",
@@ -423,7 +423,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                     }))
                   }
                   className={[
-                    "flex-1 h-[38px] rounded-[9px] text-[14px] cursor-pointer",
+                    "flex-1 h-11 rounded-[9px] text-[14px] cursor-pointer",
                     tts.filterMode === "all"
                       ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
                       : "bg-transparent text-secondary",
@@ -440,7 +440,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                     }))
                   }
                   className={[
-                    "flex-1 h-[38px] rounded-[9px] text-[14px] cursor-pointer",
+                    "flex-1 h-11 rounded-[9px] text-[14px] cursor-pointer",
                     tts.filterMode === "dialogue_only"
                       ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
                       : "bg-transparent text-secondary",
@@ -539,7 +539,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                   clearingCache || !cacheStats || cacheStats.fileCount === 0
                 }
                 onClick={() => void handleClearCache()}
-                className="h-10 px-3.5 rounded-[20px] border border-hairline bg-transparent active:bg-hover text-[14px] font-medium text-accent disabled:text-secondary disabled:opacity-50 disabled:cursor-default cursor-pointer shrink-0"
+                className="h-11 px-3.5 rounded-[22px] border border-hairline bg-transparent active:bg-hover text-[14px] font-medium text-accent disabled:text-secondary disabled:opacity-50 disabled:cursor-default cursor-pointer shrink-0"
               >
                 {clearingCache ? "Очистка…" : "Очистить"}
               </button>
