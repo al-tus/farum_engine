@@ -6,9 +6,8 @@ import {
   useDragControls,
   type PanInfo,
 } from "motion/react";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
-import { useMobileLayerEscape } from "../../hooks/useMobileLayerEscape";
-import { useBackHandler } from "../../lib/backHandler";
+import { useDialogLayer } from "../../hooks/useDialogLayer";
+import { LAYERS, type LayerName } from "../../lib/layers";
 import { FADE_CRISP, SPRING_PANEL } from "../../lib/motion";
 
 interface MobileBottomSheetProps {
@@ -17,8 +16,8 @@ interface MobileBottomSheetProps {
   /** "compact" fits content (menus/confirmations); "tall" fills most of the screen (Inspector). */
   variant?: "compact" | "tall";
   ariaLabel?: string;
-  backPriority?: number;
-  zIndexClass?: string;
+  /** Stacking tier and Android Back order. */
+  layer?: LayerName;
   children: ReactNode;
 }
 
@@ -55,16 +54,18 @@ export function MobileBottomSheet({
   onClose,
   variant = "compact",
   ariaLabel,
-  backPriority = 80,
-  zIndexClass = "z-50",
+  layer = "sheet",
   children,
 }: MobileBottomSheetProps) {
-  useBackHandler(isOpen, onClose, backPriority);
-
   const sheetRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
 
-  useDialogFocusTrap(isOpen, sheetRef);
+  useDialogLayer({
+    isOpen,
+    layer,
+    containerRef: sheetRef,
+    onDismiss: onClose,
+  });
 
   const pullStateRef = useRef<{
     active: boolean;
@@ -76,12 +77,6 @@ export function MobileBottomSheet({
     startX: 0,
     startY: 0,
     scrollable: null,
-  });
-
-  useMobileLayerEscape(isOpen, (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onClose();
   });
 
   const handleSheetPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -138,7 +133,7 @@ export function MobileBottomSheet({
         <div
           className={[
             "fixed inset-0 flex flex-col justify-end",
-            zIndexClass,
+            LAYERS[layer].zClass,
           ].join(" ")}
           role="dialog"
           aria-modal="true"

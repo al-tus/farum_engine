@@ -103,21 +103,7 @@ export function ThemePresetSelect({
     window.addEventListener("resize", handleReposition);
     window.addEventListener("scroll", handleReposition, true);
 
-    useEffect(() => {
-    if (!isOpen) return;
-    const rafId = window.requestAnimationFrame(() => {
-      const selected = menuRef.current?.querySelector<HTMLButtonElement>(
-        'button[role="option"][aria-selected="true"]'
-      );
-      const first = menuRef.current?.querySelector<HTMLButtonElement>(
-        'button[role="option"]'
-      );
-      (selected ?? first)?.focus();
-    });
-    return () => window.cancelAnimationFrame(rafId);
-  }, [isOpen]);
-
-  return () => {
+    return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("resize", handleReposition);
@@ -179,25 +165,11 @@ export function ThemePresetSelect({
               left: `${menuPos.left}px`,
               width: `${MENU_WIDTH}px`,
             }}
-            className="fixed z-[120] p-1.5 rounded-[11px] bg-elevated border border-hairline shadow-[var(--shadow-popover)] space-y-0.5"
+            className="fixed z-layer-popover p-1.5 rounded-[11px] bg-elevated border border-hairline shadow-[var(--shadow-popover)] space-y-0.5"
           >
             {THEME_PRESETS.map((preset) => {
               const isActive = value === preset.id;
-              useEffect(() => {
-    if (!isOpen) return;
-    const rafId = window.requestAnimationFrame(() => {
-      const selected = menuRef.current?.querySelector<HTMLButtonElement>(
-        'button[role="option"][aria-selected="true"]'
-      );
-      const first = menuRef.current?.querySelector<HTMLButtonElement>(
-        'button[role="option"]'
-      );
-      (selected ?? first)?.focus();
-    });
-    return () => window.cancelAnimationFrame(rafId);
-  }, [isOpen]);
-
-  return (
+              return (
                 <button
                   key={preset.id}
                   type="button"

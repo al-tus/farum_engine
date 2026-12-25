@@ -2,20 +2,40 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentPropsWithRef,
   type InputHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import { HideIcon, ShowIcon } from "./Icons";
 import { estimateTokens } from "../../lib/format";
 
-type TextInputProps = InputHTMLAttributes<HTMLInputElement>;
+type TextInputProps = Omit<ComponentPropsWithRef<"input">, "size"> & {
+  /** `sm` 28px for dense inspectors, `md` 32px everywhere else. */
+  size?: "sm" | "md";
+};
 
-export function TextInput({ className = "", ...props }: TextInputProps) {
+/** Tailwind cannot order conflicting utilities, so defaults step aside. */
+const hasOwnWidth = (className: string) => /(?:^|\s)w-/.test(className);
+const hasOwnTextSize = (className: string) =>
+  /\btext-(?:xs|sm|base|lg|xl|\[)/.test(className);
+
+export function TextInput({
+  className = "",
+  size = "md",
+  ...props
+}: TextInputProps) {
   return (
     <input
       {...props}
       className={[
-        "w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus text-[13px] text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-[border-color,background-color] duration-150",
+        "rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-[var(--control-border-off-hover)] focus:border-accent focus:bg-input-focus aria-invalid:border-danger text-primary placeholder:text-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-[border-color,background-color] duration-150",
+        size === "sm" ? "h-7 px-2" : "h-8 px-2.5",
+        hasOwnWidth(className) ? "" : "w-full",
+        hasOwnTextSize(className)
+          ? ""
+          : size === "sm"
+            ? "text-[12px]"
+            : "text-[13px]",
         className,
       ].join(" ")}
     />
@@ -99,7 +119,7 @@ export function TextArea({
   const tokenCount = showTokenHint ? estimateTokens(strValue) : 0;
   const hasFocusOverlay = showTokenHint || Boolean(focusStatusText);
 
-  const hasCustomTextSize = /\btext-(?:xs|sm|base|lg|xl|\[)/.test(className);
+  const hasCustomTextSize = hasOwnTextSize(className);
   const hintLabel = focusStatusText
     ? focusStatusText
     : showTokenHint

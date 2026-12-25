@@ -14,6 +14,42 @@
   }
 }
 
+@utility z-layer-drawer {
+  z-index: var(--z-drawer);
+}
+
+@utility z-layer-modal {
+  z-index: var(--z-modal);
+}
+
+@utility z-layer-sheet {
+  z-index: var(--z-sheet);
+}
+
+@utility z-layer-menu {
+  z-index: var(--z-menu);
+}
+
+@utility z-layer-domain {
+  z-index: var(--z-domain);
+}
+
+@utility z-layer-nested {
+  z-index: var(--z-nested);
+}
+
+@utility z-layer-top {
+  z-index: var(--z-top);
+}
+
+@utility z-layer-lightbox {
+  z-index: var(--z-lightbox);
+}
+
+@utility z-layer-popover {
+  z-index: var(--z-popover);
+}
+
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-recessed: var(--bg-recessed);
@@ -440,6 +476,16 @@
   --inspector-ink: var(--story-ink);
   --inspector-ink-secondary: var(--story-ink);
   --inspector-ink-muted: var(--story-ink-muted);
+}
+
+/* Dialog cards in the Story palette: shared controls read shell tokens. */
+.story-modal {
+  --bg-canvas: var(--story-surface);
+  --bg-elevated: var(--story-desk);
+  --bg-recessed: var(--story-rail);
+  --border-hairline: var(--story-border);
+  --text-primary: var(--story-ink);
+  --text-secondary: var(--story-ink-muted);
 }
 
 .story-editor-prose {

@@ -21,6 +21,7 @@ import {
   InspectorTabs,
 } from "../inspector";
 import {
+  Select,
   AiGenerateIcon,
   ChevronDownIcon,
   CloseIcon,
@@ -34,6 +35,7 @@ import {
   Toggle,
   UserPlusIcon,
 } from "../ui";
+import { ENTRY_TYPE_LABELS_RU } from "../../lib/codexLabels";
 
 export type StoryInspectorTab = "style" | "chapter" | "codex" | "xray";
 
@@ -55,17 +57,8 @@ const TABS: { id: StoryInspectorTab; label: string }[] = [
   { id: "xray", label: "Контекст" },
 ];
 
-const CODEX_TYPE_LABELS: Record<CodexEntryType, string> = {
-  npc: "Персонаж",
-  location: "Локация",
-  faction: "Фракция",
-  item: "Предмет",
-  lore: "Лор",
-  other: "Другое",
-};
-
 function getCodexTypeLabel(type: CodexEntryType): string {
-  return CODEX_TYPE_LABELS[type] ?? type;
+  return ENTRY_TYPE_LABELS_RU[type] ?? type;
 }
 
 export function InspectorStoryConsole({
@@ -414,7 +407,7 @@ export function InspectorStoryConsole({
                 <span className="block text-[11px] text-story-ink-muted">
                   Фокальный персонаж
                 </span>
-                <select
+                <Select
                   value={defaultPovExists ? (styleDraft.defaultPovEntryId ?? "") : ""}
                   onChange={(e) => {
                     const nextId = e.target.value || null;
@@ -423,7 +416,7 @@ export function InspectorStoryConsole({
                       defaultPovEntryId: nextId,
                     });
                   }}
-                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
+                  tone="story"
                 >
                   <option value="">Всезнающий рассказчик</option>
                   {characters.map((ch) => (
@@ -431,7 +424,7 @@ export function InspectorStoryConsole({
                       {ch.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <div className="space-y-1">
@@ -489,7 +482,7 @@ export function InspectorStoryConsole({
                     <span className="block text-[11px] text-story-ink-muted">
                       Фокальный персонаж главы
                     </span>
-                    <select
+                    <Select
                       value={chapterPovSelectValue}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -510,7 +503,7 @@ export function InspectorStoryConsole({
                           });
                         }
                       }}
-                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
+                      tone="story"
                     >
                       <option value="inherit">По умолчанию Истории</option>
                       <option value="omniscient">Всезнающий рассказчик</option>
@@ -519,7 +512,7 @@ export function InspectorStoryConsole({
                           {ch.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -527,7 +520,7 @@ export function InspectorStoryConsole({
                       <span className="block text-[11px] text-story-ink-muted">
                         Лицо главы
                       </span>
-                      <select
+                      <Select
                         value={activeChapter.narrativePerson ?? "inherit"}
                         onChange={(e) =>
                           void updateScene(activeChapter.id, {
@@ -536,19 +529,19 @@ export function InspectorStoryConsole({
                               | "inherit",
                           })
                         }
-                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
+                        tone="story"
                       >
                         <option value="inherit">По умолч.</option>
                         <option value="third">3-е лицо</option>
                         <option value="first">1-е лицо</option>
-                      </select>
+                      </Select>
                     </label>
 
                     <label className="block space-y-1">
                       <span className="block text-[11px] text-story-ink-muted">
                         Время главы
                       </span>
-                      <select
+                      <Select
                         value={activeChapter.narrativeTense ?? "inherit"}
                         onChange={(e) =>
                           void updateScene(activeChapter.id, {
@@ -557,12 +550,12 @@ export function InspectorStoryConsole({
                               | "inherit",
                           })
                         }
-                        className="w-full h-8 px-2 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
+                        tone="story"
                       >
                         <option value="inherit">По умолч.</option>
                         <option value="past">Прошедшее</option>
                         <option value="present">Настоящее</option>
-                      </select>
+                      </Select>
                     </label>
                   </div>
                 </>
@@ -709,7 +702,7 @@ export function InspectorStoryConsole({
                       >
                         <div className="pt-2 space-y-1.5">
                           {locations.length > 0 && (
-                            <select
+                            <Select
                               value={hudDraft.currentLocationId ?? ""}
                               onChange={(e) => {
                                 const locId = e.target.value || null;
@@ -723,7 +716,7 @@ export function InspectorStoryConsole({
                                     loc?.name ?? hudDraft.currentLocationName,
                                 });
                               }}
-                              className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-surface border border-story-border text-[12px] text-story-ink focus:border-accent"
+                              tone="story"
                             >
                               <option value="">Без привязки к Кодексу</option>
                               {locations.map((loc) => (
@@ -731,7 +724,7 @@ export function InspectorStoryConsole({
                                   {loc.name}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           )}
                           <TextInput
                             value={hudDraft.currentLocationName}
@@ -917,14 +910,14 @@ export function InspectorStoryConsole({
                   <span className="block text-[11px] text-story-ink-muted">
                     Быстро ввести персонажа в главу
                   </span>
-                  <select
+                  <Select
                     value=""
                     onChange={(e) => {
                       if (e.target.value) {
                         void toggleEntryActiveInScene(e.target.value, true);
                       }
                     }}
-                    className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-story-desk border border-story-border text-[12px] text-story-ink focus:border-accent"
+                    tone="story"
                   >
                     <option value="">Выбрать персонажа из Кодекса…</option>
                     {inactiveCharacters.map((ch) => (
@@ -932,7 +925,7 @@ export function InspectorStoryConsole({
                         {ch.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
             </section>

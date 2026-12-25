@@ -570,8 +570,6 @@ export function MobileAssistantsScreen({
         isOpen={Boolean(pickerTarget)}
         onClose={() => setPickerTarget(null)}
         ariaLabel="Выбор модели помощника"
-        backPriority={92}
-        zIndexClass="z-[60]"
       >
         <div className="px-4 pt-1 pb-2 flex flex-col gap-4 max-h-[75dvh] overflow-y-auto">
           <h2 className="text-[18px] leading-[24px] font-semibold text-primary">

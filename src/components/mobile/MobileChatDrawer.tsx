@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
+import { useDialogLayer } from "../../hooks/useDialogLayer";
 import {
   AdventureIcon,
   CharacterSettingsIcon,
@@ -288,22 +288,12 @@ export function MobileChatDrawer({
   };
 
   const drawerRef = useRef<HTMLDivElement>(null);
-  useDialogFocusTrap(
-    isOpen && !contextChat && !renamingChat && !confirmDeleteChat,
-    drawerRef
-  );
-
-  useEffect(() => {
-    if (!isOpen || contextChat || renamingChat || confirmDeleteChat) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, contextChat, renamingChat, confirmDeleteChat, onClose]);
+  useDialogLayer({
+    isOpen,
+    layer: "drawer",
+    containerRef: drawerRef,
+    onDismiss: onClose,
+  });
 
   if (typeof document === "undefined") return null;
 
@@ -317,7 +307,7 @@ export function MobileChatDrawer({
             role="dialog"
             aria-modal="true"
             aria-label="Навигация и чаты"
-            className="fixed inset-0 z-40 flex"
+            className="fixed inset-0 z-layer-drawer flex"
           >
             {/* Backdrop */}
             <motion.button
@@ -525,8 +515,6 @@ export function MobileChatDrawer({
         isOpen={Boolean(contextChat)}
         onClose={() => setContextChat(null)}
         ariaLabel="Действия с чатом"
-        backPriority={85}
-        zIndexClass="z-50"
       >
         {contextChat && (
           <div className="px-2 flex flex-col">
@@ -601,8 +589,6 @@ export function MobileChatDrawer({
         isOpen={Boolean(renamingChat)}
         onClose={() => setRenamingChat(null)}
         ariaLabel="Переименовать чат"
-        backPriority={88}
-        zIndexClass="z-50"
       >
         <div className="px-5 pt-2 pb-3 flex flex-col gap-3.5">
           <h2 className="text-[18px] font-semibold text-primary">
@@ -646,8 +632,6 @@ export function MobileChatDrawer({
         isOpen={Boolean(confirmDeleteChat)}
         onClose={() => setConfirmDeleteChat(null)}
         ariaLabel="Удалить чат"
-        backPriority={88}
-        zIndexClass="z-50"
       >
         {confirmDeleteChat && (
           <div className="px-5 pt-2 pb-3 flex flex-col gap-3">

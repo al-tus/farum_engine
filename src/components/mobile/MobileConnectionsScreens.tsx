@@ -648,8 +648,6 @@ export function MobileConnectionEditScreen({
         isOpen={isModelPickerOpen}
         onClose={() => setIsModelPickerOpen(false)}
         ariaLabel="Выбор модели"
-        backPriority={92}
-        zIndexClass="z-[60]"
       >
         <div className="px-4 pt-1 pb-2 flex flex-col gap-3 max-h-[70dvh]">
           <div className="flex items-center justify-between gap-2 px-1">

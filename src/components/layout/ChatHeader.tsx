@@ -34,7 +34,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
-import { getInitials } from "../../lib/format";
+import { getInitials, formatCompactTokens } from "../../lib/format";
 import { formatModelDisplayName } from "../../lib/modelBrand";
 import { SPRING_POP } from "../../lib/motion";
 import { MobileBottomSheet, MobileHeader, MobileSwitch } from "../mobile";
@@ -69,14 +69,6 @@ interface ChatHeaderProps {
   onToggleStoryOutline?: () => void;
   isStoryZenMode?: boolean;
   onToggleStoryZenMode?: () => void;
-}
-
-function formatCompactTokens(n: number): string {
-  if (n >= 1000) {
-    const k = n / 1000;
-    return k >= 100 ? `${Math.round(k)}k` : `${k.toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return String(n);
 }
 
 export function ChatHeader({
@@ -351,7 +343,6 @@ export function ChatHeader({
           isOpen={isMenuOpen}
           onClose={closeMenu}
           ariaLabel="Меню чата"
-          backPriority={85}
         >
           {isRenamingInSheet ? (
             <div className="px-5 pt-2 pb-4 space-y-3">
@@ -752,7 +743,6 @@ export function ChatHeader({
           isOpen={isMenuOpen}
           onClose={closeMenu}
           ariaLabel="Меню кампании"
-          backPriority={85}
         >
           {isRenamingInSheet ? (
             <div className="px-5 pt-2 pb-4 space-y-3">
@@ -1078,7 +1068,6 @@ export function ChatHeader({
           isOpen={isMenuOpen}
           onClose={closeMenu}
           ariaLabel="Меню Истории"
-          backPriority={85}
         >
           {isRenamingInSheet ? (
             <div className="px-5 pt-2 pb-4 space-y-3">

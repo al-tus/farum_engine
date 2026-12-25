@@ -152,7 +152,7 @@ function SelectedPersonaDetailCard({
             <button
               type="button"
               onClick={onEdit}
-              className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="h-8 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <EditIcon className="w-3 h-3 text-secondary" strokeWidth={1.7} />
               <span>Изменить</span>
@@ -284,7 +284,7 @@ export function PersonasSettingsSection() {
         <button
           type="button"
           onClick={() => setEditorState({ open: true, persona: null })}
-          className="h-[34px] px-3.5 rounded-[8px] bg-accent-surface hover:bg-accent/20 border border-accent/40 text-accent text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-accent-surface hover:bg-accent/20 border border-accent/40 text-accent text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
           <PlusIcon className="w-3.5 h-3.5" strokeWidth={2} />
           <span>Создать</span>

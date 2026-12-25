@@ -43,13 +43,11 @@ import {
 import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
 import { useAutoDismiss } from "../../hooks/useAutoDismiss";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
-import { useMobileLayerEscape } from "../../hooks/useMobileLayerEscape";
-import { useBackHandler } from "../../lib/backHandler";
+import { useDialogLayer } from "../../hooks/useDialogLayer";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import { applyMessageMacros } from "../../lib/macros";
-import { EASE_CRISP, FADE_CRISP, SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
+import { EASE_CRISP, SPRING_COLLAPSE } from "../../lib/motion";
 import {
   getToneMeta,
   normalizeRelationshipTone,
@@ -76,6 +74,7 @@ import { AiImportModal } from "../gm/AiImportModal";
 import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileHeader } from "./MobileHeader";
 import { MobileSwitch } from "./MobileSwitch";
+import { Select, ImageLightbox } from "../ui";
 
 interface MobileCodexModalProps {
   isOpen: boolean;
@@ -522,33 +521,26 @@ export function MobileCodexModal({
   }, [isOpen, selectedId, codexEntries, screen]);
 
   // Android Back button navigation hierarchy
-  useBackHandler(
-    isOpen && !isAiImportOpen && !isActionsSheetOpen && !isLightboxOpen,
-    () => {
-      if (screen === "edit") {
-        if (draft?.id) {
-          const latest = codexEntries.find((e) => e.id === draft.id);
-          if (latest) {
-            openEntryView(latest);
-          } else {
-            setScreen("view");
-          }
+  const handleDismiss = () => {
+    if (screen === "edit") {
+      if (draft?.id) {
+        const latest = codexEntries.find((e) => e.id === draft.id);
+        if (latest) {
+          openEntryView(latest);
         } else {
-          setScreen("list");
+          setScreen("view");
         }
-        return true;
-      }
-      if (screen === "view") {
+      } else {
         setScreen("list");
-        return true;
       }
-      onClose();
-      return true;
-    },
-    80
-  );
-
-  useBackHandler(isLightboxOpen, () => setIsLightboxOpen(false), 100);
+      return;
+    }
+    if (screen === "view") {
+      setScreen("list");
+      return;
+    }
+    onClose();
+  };
 
   const entryById = useMemo(
     () => new Map(codexEntries.map((e) => [e.id, e])),
@@ -812,30 +804,13 @@ export function MobileCodexModal({
   }, [codexEntries, draft?.id]);
 
   const codexDialogRef = useRef<HTMLDivElement>(null);
-  const lightboxRef = useRef<HTMLDivElement>(null);
-  useDialogFocusTrap(
-    isOpen && Boolean(activeChatId) && !isLightboxOpen && !isActionsSheetOpen && !isAiImportOpen,
-    codexDialogRef
-  );
-  useDialogFocusTrap(
-    Boolean(isLightboxOpen && displayedAvatarUrl && draft),
-    lightboxRef
-  );
-
-  useMobileLayerEscape(isOpen && Boolean(activeChatId), (e) => {
-    // AiImportModal opens on top and handles Escape itself.
-    if (isAiImportOpen) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (isLightboxOpen) {
-      setIsLightboxOpen(false);
-    } else {
-      onClose();
-    }
+  useDialogLayer({
+    isOpen: isOpen && Boolean(activeChatId),
+    layer: "domain",
+    containerRef: codexDialogRef,
+    onDismiss: handleDismiss,
   });
 
-  // z-[74]: portaled after #root, so it must stay below the inline z-[75]
-  // ArchivistReviewModal that opens on top of the Codex.
   return (
     <>
       {createPortal(
@@ -852,7 +827,7 @@ export function MobileCodexModal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 14 }}
             transition={{ duration: 0.2, ease: EASE_CRISP }}
-            className="fixed inset-0 z-[74] w-full h-full bg-canvas text-primary flex flex-col overflow-hidden"
+            className="fixed inset-0 z-layer-domain w-full h-full bg-canvas text-primary flex flex-col overflow-hidden"
           >
             {/* Hidden file input for NPC avatar upload */}
             <input
@@ -1435,27 +1410,29 @@ export function MobileCodexModal({
                                     className="w-full rounded-[12px] bg-canvas border border-hairline focus:border-accent px-3 py-2 text-[16px] text-primary placeholder:text-secondary"
                                   />
                                   <div className="grid grid-cols-2 gap-2">
-                                    <select
+                                    <Select
                                       value={encTone}
                                       onChange={(e) =>
                                         setEncTone(
                                           e.target.value as RelationshipTone
                                         )
                                       }
-                                      className="h-11 px-2.5 rounded-[10px] bg-canvas border border-hairline text-[14px] text-primary"
+                                      size="touch"
+                                      className=""
                                     >
                                       {RELATIONSHIP_TONE_LIST.map((t) => (
                                         <option key={t.value} value={t.value}>
                                           {t.label}
                                         </option>
                                       ))}
-                                    </select>
-                                    <select
+                                    </Select>
+                                    <Select
                                       value={encLocationId}
                                       onChange={(e) =>
                                         setEncLocationId(e.target.value)
                                       }
-                                      className="h-11 px-2.5 rounded-[10px] bg-canvas border border-hairline text-[14px] text-primary"
+                                      size="touch"
+                                      className=""
                                     >
                                       <option value="">Без локации</option>
                                       {locations.map((loc) => (
@@ -1463,7 +1440,7 @@ export function MobileCodexModal({
                                           {loc.name}
                                         </option>
                                       ))}
-                                    </select>
+                                    </Select>
                                   </div>
                                   <button
                                     type="button"
@@ -1925,7 +1902,7 @@ export function MobileCodexModal({
                       <label className="text-[12.5px] text-secondary block">
                         Категория
                       </label>
-                      <select
+                      <Select
                         value={draft.entryType}
                         onChange={(e) => {
                           const nextType = e.target.value as CodexEntryType;
@@ -1940,14 +1917,14 @@ export function MobileCodexModal({
                             dynamicState: empty.dynamicState,
                           });
                         }}
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                        size="touch"
                       >
                         <option value="npc">Персонаж</option>
                         <option value="location">Локация</option>
                         <option value="faction">Фракция</option>
                         <option value="item">Предмет</option>
                         <option value="lore">Лор</option>
-                      </select>
+                      </Select>
                     </div>
 
                     <div className="space-y-1.5">
@@ -2163,7 +2140,7 @@ export function MobileCodexModal({
                             <label className="text-[12.5px] text-secondary block">
                               Текущая локация
                             </label>
-                            <select
+                            <Select
                               value={npcDynamic.currentLocationId ?? ""}
                               onChange={(e) =>
                                 setDraft({
@@ -2174,7 +2151,7 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3.5 rounded-[14px] bg-canvas border border-hairline focus:border-accent text-[16px] text-primary"
+                              size="touch"
                             >
                               <option value="">Не указана</option>
                               {locations.map((loc) => (
@@ -2182,7 +2159,7 @@ export function MobileCodexModal({
                                   {loc.name}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </div>
                         )}
 
@@ -2191,7 +2168,7 @@ export function MobileCodexModal({
                             <label className="text-[12.5px] text-secondary block">
                               Тон отношений
                             </label>
-                            <select
+                            <Select
                               value={npcDynamic.relationshipTone}
                               onChange={(e) =>
                                 setDraft({
@@ -2203,14 +2180,14 @@ export function MobileCodexModal({
                                   },
                                 })
                               }
-                              className="w-full h-[46px] px-3 rounded-[14px] bg-canvas border border-hairline text-[15px] text-primary"
+                              size="touch"
                             >
                               {RELATIONSHIP_TONE_LIST.map((t) => (
                                 <option key={t.value} value={t.value}>
                                   {t.label}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </div>
                           <div className="space-y-1.5">
                             <label className="text-[12.5px] text-secondary block">
@@ -2512,25 +2489,25 @@ export function MobileCodexModal({
                             className="overflow-hidden"
                           >
                             <div className="p-3 rounded-[14px] bg-input border border-hairline space-y-2">
-                              <select
+                              <Select
                                 value={linkRelationType}
                                 onChange={(e) =>
                                   setLinkRelationType(e.target.value)
                                 }
-                                className="w-full h-11 px-3 rounded-[10px] bg-elevated border border-hairline text-[15px] text-primary"
+                                size="touch"
                               >
                                 {RELATION_TYPE_OPTIONS.map((opt) => (
                                   <option key={opt.value} value={opt.value}>
                                     {opt.label}
                                   </option>
                                 ))}
-                              </select>
-                              <select
+                              </Select>
+                              <Select
                                 value={linkTargetId}
                                 onChange={(e) =>
                                   setLinkTargetId(e.target.value)
                                 }
-                                className="w-full h-11 px-3 rounded-[10px] bg-elevated border border-hairline text-[15px] text-primary"
+                                size="touch"
                               >
                                 <option value="">Выберите карточку…</option>
                                 {availableLinkTargets.map((e) => (
@@ -2538,7 +2515,7 @@ export function MobileCodexModal({
                                     {e.name} ({ENTRY_TYPE_RU[e.entryType]})
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                               <button
                                 type="button"
                                 disabled={!linkTargetId}
@@ -2619,8 +2596,7 @@ export function MobileCodexModal({
           setConfirmDelete(false);
         }}
         ariaLabel="Действия с записью"
-        backPriority={90}
-        zIndexClass="z-[85]"
+        layer="nested"
       >
         {draft &&
           (confirmDelete ? (
@@ -2726,48 +2702,12 @@ export function MobileCodexModal({
           ))}
       </MobileBottomSheet>
 
-      {/* Portrait Lightbox */}
-      {createPortal(
-        <AnimatePresence>
-          {isLightboxOpen && displayedAvatarUrl && draft && (
-            <motion.div
-              ref={lightboxRef}
-              tabIndex={-1}
-              key="mobile-codex-avatar-lightbox"
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Портрет: ${draft.name}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={FADE_CRISP}
-              onClick={() => setIsLightboxOpen(false)}
-              className="fixed inset-0 z-[95] bg-backdrop-strong flex items-center justify-center p-6"
-            >
-              <button
-                type="button"
-                onClick={() => setIsLightboxOpen(false)}
-                aria-label="Закрыть портрет"
-                className="fixed top-[max(1rem,env(safe-area-inset-top,0px))] right-4 w-11 h-11 rounded-full bg-elevated text-primary flex items-center justify-center cursor-pointer"
-              >
-                <CloseIcon className="w-5 h-5" />
-              </button>
-              <motion.img
-                src={displayedAvatarUrl}
-                alt={draft.name}
-                draggable={false}
-                onClick={(e) => e.stopPropagation()}
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={SPRING_POP}
-                className="max-w-[92vw] max-h-[84dvh] w-auto h-auto object-contain rounded-[16px] select-none"
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
+      <ImageLightbox
+        isOpen={isLightboxOpen}
+        src={draft ? displayedAvatarUrl : null}
+        alt={draft?.name ?? ""}
+        onClose={() => setIsLightboxOpen(false)}
+      />
 
       {/* AI Import into Codex */}
       <AiImportModal

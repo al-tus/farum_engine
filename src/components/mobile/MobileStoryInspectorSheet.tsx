@@ -9,6 +9,7 @@ import {
   StoryIcon,
   UserPlusIcon,
 } from "../ui/Icons";
+import { Select } from "../ui";
 import { useChat } from "../../context/ChatContext";
 import { useAutoDismiss } from "../../hooks/useAutoDismiss";
 import { SPRING_COLLAPSE } from "../../lib/motion";
@@ -210,7 +211,7 @@ export function MobileStoryInspectorSheet({
         onClose={onClose}
         ariaLabel="Паспорт и главы"
         variant="tall"
-        backPriority={70}
+        layer="drawer"
       >
         <div className="flex flex-col h-full min-h-0 w-full min-w-0 overflow-x-hidden">
           {/* Header */}
@@ -496,7 +497,7 @@ export function MobileStoryInspectorSheet({
                         <span className="text-[13px] text-secondary block">
                           Лицо главы
                         </span>
-                        <select
+                        <Select
                           value={activeChapter.narrativePerson ?? "inherit"}
                           onChange={(e) =>
                             void updateScene(activeChapter.id, {
@@ -505,19 +506,19 @@ export function MobileStoryInspectorSheet({
                                 | "inherit",
                             })
                           }
-                          className="w-full h-[46px] px-3 rounded-[14px] bg-input border border-hairline focus:border-accent text-[15px] text-primary"
+                          size="touch"
                         >
                           <option value="inherit">По умолч.</option>
                           <option value="third">3-е лицо</option>
                           <option value="first">1-е лицо</option>
-                        </select>
+                        </Select>
                       </label>
 
                       <label className="space-y-1.5 min-w-0 block">
                         <span className="text-[13px] text-secondary block">
                           Время главы
                         </span>
-                        <select
+                        <Select
                           value={activeChapter.narrativeTense ?? "inherit"}
                           onChange={(e) =>
                             void updateScene(activeChapter.id, {
@@ -526,12 +527,12 @@ export function MobileStoryInspectorSheet({
                                 | "inherit",
                             })
                           }
-                          className="w-full h-[46px] px-3 rounded-[14px] bg-input border border-hairline focus:border-accent text-[15px] text-primary"
+                          size="touch"
                         >
                           <option value="inherit">По умолч.</option>
                           <option value="past">Прошедшее</option>
                           <option value="present">Настоящее</option>
-                        </select>
+                        </Select>
                       </label>
                     </div>
                   </section>
@@ -755,8 +756,6 @@ export function MobileStoryInspectorSheet({
         isOpen={pickerMode !== null}
         onClose={() => setPickerMode(null)}
         ariaLabel="Выбор значения"
-        backPriority={85}
-        zIndexClass="z-[70]"
       >
         <div className="px-4 pt-1 pb-4 space-y-2 overflow-y-auto">
           {pickerMode === "defaultPov" && (

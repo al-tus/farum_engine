@@ -15,7 +15,9 @@ import {
   VoiceIcon,
 } from "../ui/Icons";
 import { useSettings } from "../../context/SettingsContext";
+import { useLayerEscape } from "../../hooks/useLayerEscape";
 import { useBackHandler } from "../../lib/backHandler";
+import { LAYERS } from "../../lib/layers";
 import { type SettingsSectionId } from "../settings/SettingsSections";
 import { MobileAppearanceScreen } from "./MobileAppearanceScreen";
 import { MobileAssistantsScreen } from "./MobileAssistantsScreen";
@@ -408,14 +410,8 @@ export function MobileSettingsFlow({
     onClose();
   };
 
-  useBackHandler(
-    isOpen,
-    () => {
-      pop();
-      return true;
-    },
-    65
-  );
+  useLayerEscape(isOpen, pop);
+  useBackHandler(isOpen, pop, LAYERS.modal.backPriority);
 
   const matchedEntries = useMemo(() => {
     if (!normalizedQuery) return [];

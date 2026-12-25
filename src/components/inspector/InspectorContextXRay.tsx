@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
-import { useBackHandler } from "../../lib/backHandler";
-import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
+import { SPRING_COLLAPSE } from "../../lib/motion";
 import type { ContextPreview, ContextPreviewBlock } from "../../types";
 import {
+  ConfirmDialog,
   Checkbox,
   ChevronRightIcon,
   ContextIcon,
@@ -13,6 +11,7 @@ import {
   RefreshIcon,
 } from "../ui";
 import { InspectorSectionHeader } from "./InspectorSectionHeader";
+import { formatCompactTokens } from "../../lib/format";
 
 export interface InspectorXRaySpoilerShield {
   enabled: boolean;
@@ -41,14 +40,6 @@ const CATEGORY_COLOR: Record<string, string> = {
   scratchpad: "var(--xray-scratchpad)",
 };
 
-function formatCompactTokens(n: number): string {
-  if (n >= 1000) {
-    const k = n / 1000;
-    return k >= 100 ? `${Math.round(k)}k` : `${k.toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return String(n);
-}
-
 export function InspectorContextXRay({
   contextPreview,
   fallbackContextLimit,
@@ -60,28 +51,6 @@ export function InspectorContextXRay({
     {}
   );
   const [isRevealConfirmOpen, setIsRevealConfirmOpen] = useState(false);
-  const keepHiddenBtnRef = useRef<HTMLButtonElement>(null);
-  const confirmDialogRef = useRef<HTMLDivElement>(null);
-
-  useDialogFocusTrap(isRevealConfirmOpen, confirmDialogRef, {
-    initialFocusRef: keepHiddenBtnRef,
-  });
-
-  useBackHandler(isRevealConfirmOpen, () => setIsRevealConfirmOpen(false), 100);
-
-  useEffect(() => {
-    if (!isRevealConfirmOpen) return;
-    keepHiddenBtnRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsRevealConfirmOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [isRevealConfirmOpen]);
 
   useEffect(() => {
     if (!spoilerShield?.enabled) {
@@ -315,81 +284,23 @@ export function InspectorContextXRay({
         </div>
       )}
 
-      {typeof document !== "undefined"
-        ? createPortal(
-            <AnimatePresence>
-              {isRevealConfirmOpen && spoilerShield && (
-                <motion.div
-                  key="xray-reveal-confirm-backdrop"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={FADE_CRISP}
-                  className="fixed inset-0 z-[85] bg-backdrop flex items-center justify-center p-4"
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    if (e.target === e.currentTarget) {
-                      setIsRevealConfirmOpen(false);
-                    }
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <motion.div
-                    ref={confirmDialogRef}
-                    tabIndex={-1}
-                    key="xray-reveal-confirm-card"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Подтверждение показа секретов в X-Ray"
-                    initial={{ opacity: 0, scale: 0.96, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.97, y: 4 }}
-                    transition={SPRING_POP}
-                    className="w-[420px] max-w-[92vw] rounded-[10px] bg-canvas border border-hairline p-5 space-y-4"
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="w-8 h-8 rounded-[var(--radius-sm)] border border-accent/30 bg-accent-subtle text-accent flex items-center justify-center shrink-0">
-                        <LockIcon className="w-4 h-4" strokeWidth={1.6} />
-                      </span>
-                      <div className="space-y-1">
-                        <h3 className="text-[14px] font-medium text-primary leading-snug">
-                          Показать скрытые секреты в X-Ray?
-                        </h3>
-                        <p className="text-[12.5px] text-secondary leading-relaxed">
-                          В блоках контекста станут видны [GM SECRET] и
-                          содержимое «За ширмой Мастера». Это может раскрыть
-                          интригу кампании.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-1">
-                      <button
-                        ref={keepHiddenBtnRef}
-                        type="button"
-                        onClick={() => setIsRevealConfirmOpen(false)}
-                        className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] font-medium text-primary cursor-pointer"
-                      >
-                        Оставить скрытыми
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsRevealConfirmOpen(false);
-                          spoilerShield.onToggle();
-                        }}
-                        className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold cursor-pointer"
-                      >
-                        Показать секреты
-                      </button>
-                    </div>
-                  </motion.div>
-                </motion.div>
-              )}
-            </AnimatePresence>,
-            document.body
-          )
-        : null}
+      <ConfirmDialog
+        isOpen={isRevealConfirmOpen && Boolean(spoilerShield)}
+        icon={<LockIcon className="w-4 h-4" strokeWidth={1.6} />}
+        title="Показать скрытые секреты в X-Ray?"
+        description="В блоках контекста станут видны [GM SECRET] и содержимое «За ширмой Мастера». Это может раскрыть интригу кампании."
+        cancelLabel="Оставить скрытыми"
+        onCancel={() => setIsRevealConfirmOpen(false)}
+        actions={[
+          {
+            label: "Показать секреты",
+            onClick: () => {
+              setIsRevealConfirmOpen(false);
+              spoilerShield?.onToggle();
+            },
+          },
+        ]}
+      />
     </div>
   );
 }

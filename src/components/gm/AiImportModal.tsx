@@ -14,7 +14,6 @@ import {
   CharacterIcon,
   CheckIcon,
   ChevronRightIcon,
-  CloseIcon,
   CodexIcon,
   CollapseIcon,
   CopyIcon,
@@ -31,8 +30,7 @@ import {
 } from "../ui/Icons";
 import { AnimatePresence, motion } from "motion/react";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
-import { useBackHandler } from "../../lib/backHandler";
+import { useDialogLayer } from "../../hooks/useDialogLayer";
 import {
   copyTextToClipboard,
   readTextFromClipboard,
@@ -51,7 +49,7 @@ import {
   type AiImportMode,
 } from "../../lib/aiPromptTemplates";
 import { getCodexRelationLabel } from "../../lib/codexLabels";
-import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
+import { FADE_CRISP, SPRING_COLLAPSE } from "../../lib/motion";
 import type {
   CodexEntry,
   GenericStaticTraits,
@@ -61,7 +59,7 @@ import type {
 import { MobileHeader } from "../mobile/MobileHeader";
 import { MobileProgressBar } from "../mobile/MobileProgressBar";
 import { MobileSwitch } from "../mobile/MobileSwitch";
-import { Checkbox, SegmentedControl } from "../ui";
+import { ModalHeader, ModalShell, Checkbox, SegmentedControl } from "../ui";
 
 export type AiImportContext = "gm_creation" | "story_creation" | "codex";
 
@@ -196,11 +194,10 @@ export function AiImportModal({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const fullscreenPromptRef = useRef<HTMLTextAreaElement>(null);
   const fullscreenDialogRef = useRef<HTMLDivElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
-  useDialogFocusTrap(isOpen && !isCompact && !isFullscreenPrompt, dialogRef);
-  useDialogFocusTrap(isOpen && isFullscreenPrompt, fullscreenDialogRef);
   const parseTimerRef = useRef<number | null>(null);
 
   const clearTimers = useCallback(() => {
@@ -236,21 +233,7 @@ export function AiImportModal({
       return;
     }
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (isFullscreenPrompt) {
-        setIsFullscreenPrompt(false);
-        return;
-      }
-      onClose();
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [isOpen, isFullscreenPrompt, defaultMode, onClose, clearTimers]);
+  }, [isOpen, defaultMode, clearTimers]);
 
   useEffect(() => clearTimers, [clearTimers]);
 
@@ -260,22 +243,25 @@ export function AiImportModal({
     setIsPromptEdited(false);
   };
 
-  useBackHandler(
-    isOpen,
-    () => {
-      if (isFullscreenPrompt) {
-        setIsFullscreenPrompt(false);
-        return true;
-      }
-      if (isCompact && responseStep === "preview") {
+  // Desktop dismissal lives in <ModalShell>.
+  useDialogLayer({
+    isOpen: isOpen && isCompact,
+    layer: "nested",
+    containerRef: dialogRef,
+    onDismiss: () => {
+      if (responseStep === "preview") {
         setResponseStep("input");
-        return true;
+      } else {
+        onClose();
       }
-      onClose();
-      return true;
     },
-    95
-  );
+  });
+  useDialogLayer({
+    isOpen: isOpen && isCompact && isFullscreenPrompt,
+    layer: "top",
+    containerRef: fullscreenDialogRef,
+    onDismiss: () => setIsFullscreenPrompt(false),
+  });
 
   const handlePromptReset = () => {
     setPromptText(generateAiImportPrompt(mode));
@@ -594,7 +580,9 @@ export function AiImportModal({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={FADE_CRISP}
-              className="fixed inset-0 z-[80] bg-canvas flex flex-col overflow-hidden text-primary"
+              ref={dialogRef}
+              tabIndex={-1}
+              className="fixed inset-0 z-layer-nested bg-canvas flex flex-col overflow-hidden text-primary"
             >
               <MobileHeader
                 left={
@@ -1069,7 +1057,7 @@ export function AiImportModal({
               role="dialog"
               aria-modal="true"
               aria-label={`Промпт · ${activeModeLabel}`}
-              className="fixed inset-0 z-[90] bg-canvas flex flex-col text-primary"
+              className="fixed inset-0 z-layer-top bg-canvas flex flex-col text-primary"
             >
               <MobileHeader
                 left={
@@ -1116,798 +1104,752 @@ export function AiImportModal({
 
   return (
     <>
-      <AnimatePresence>
+      <ModalShell
+        isOpen={isOpen}
+        onClose={onClose}
+        layer="nested"
+        className="w-[660px] max-w-full max-h-[88vh]"
+      >
         {isOpen && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ai-import-modal-title"
-            onClick={onClose}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={FADE_CRISP}
-            className="fixed inset-0 z-[80] bg-backdrop flex items-center justify-center p-4"
-          >
-            <motion.div
-              ref={dialogRef}
-              tabIndex={-1}
-              onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.965, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.975, y: 4 }}
-              transition={SPRING_POP}
-              className="w-[660px] max-w-[92vw] max-h-[88vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline shadow-[var(--shadow-modal)] overflow-hidden flex flex-col"
-            >
-              {/* Modal Header */}
-              <header className="px-[22px] py-[18px] border-b border-divider flex items-center justify-between gap-3 shrink-0">
-                <div className="flex items-center gap-[11px] min-w-0">
-                  <span className="w-8 h-8 rounded-[var(--radius-md)] border border-accent/35 bg-accent-surface flex items-center justify-center text-accent shrink-0">
-                    <AiImportIcon className="w-4 h-4" strokeWidth={1.6} />
-                  </span>
-                  <div className="min-w-0">
-                    <h2
-                      id="ai-import-modal-title"
-                      className="text-[15.5px] font-semibold text-primary leading-tight truncate"
-                    >
-                      Импорт через ИИ
-                    </h2>
-                    <p className="text-[12px] text-secondary mt-px truncate">
-                      {context === "gm_creation" || context === "story_creation"
-                        ? "Скопируйте промпт, отправьте любой нейросети и вставьте готовый JSON"
-                        : "Создайте персонажей, локации или лор во внешней нейросети и добавьте в Кодекс"}
-                    </p>
-                  </div>
-                </div>
+          <>
+            <ModalHeader
+              icon={<AiImportIcon className="w-4 h-4" strokeWidth={1.6} />}
+              title="Импорт через ИИ"
+              subtitle={
+                context === "gm_creation" || context === "story_creation"
+                  ? "Скопируйте промпт, отправьте любой нейросети и вставьте готовый JSON"
+                  : "Создайте персонажей, локации или лор во внешней нейросети и добавьте в Кодекс"
+              }
+              onClose={onClose}
+              closeLabel="Закрыть импорт"
+            />
 
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Закрыть импорт"
-                  className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip transition-colors cursor-pointer shrink-0"
-                >
-                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-                </button>
-              </header>
-
-              {/* Body */}
-              <div className="flex-1 min-h-0 overflow-y-auto px-[22px] pt-[18px] pb-5 flex flex-col gap-4">
-                {/* Step 1: Compact Prompt Card */}
-                {(() => {
-                  const isStep1Collapsed =
-                    responseStep === "preview" && !isPromptExpandedInPreview;
-                  return (
-                    <section className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden shrink-0">
-                      <div className="px-3.5 py-2.5 bg-surface flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          {responseStep === "preview" && (
-                            <ChevronRightIcon
-                              className={[
-                                "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
-                                isStep1Collapsed ? "" : "rotate-90",
-                              ].join(" ")}
-                              strokeWidth={1.7}
-                            />
-                          )}
-                          <span className="text-[12.5px] font-semibold text-primary truncate">
-                            1. Промпт для нейросети
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded-[5px] bg-chip border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
-                            {isStep1Collapsed ? activeModeLabel : "JSON-схема"}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {isStep1Collapsed ? (
-                            <button
-                              type="button"
-                              onClick={() => setIsPromptExpandedInPreview(true)}
-                              className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
-                            >
-                              Показать
-                            </button>
-                          ) : (
-                            <>
-                              {responseStep === "preview" && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setIsPromptExpandedInPreview(false)
-                                  }
-                                  className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
-                                >
-                                  Свернуть
-                                </button>
-                              )}
-                              {isPromptEdited && (
-                                <button
-                                  type="button"
-                                  onClick={handlePromptReset}
-                                  title="Сбросить правки к исходному шаблону"
-                                  className="h-7 px-2 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
-                                >
-                                  <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
-                                  <span>Сброс</span>
-                                </button>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() => setIsFullscreenPrompt(true)}
-                                title="На весь экран"
-                                aria-label="Развернуть промпт на весь экран"
-                                className="w-7 h-7 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-secondary hover:text-primary inline-flex items-center justify-center cursor-pointer transition-colors"
-                              >
-                                <ExpandIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => void handleCopyPrompt()}
-                                className="h-7 px-[11px] rounded-[7px] border border-accent/35 bg-accent-surface hover:bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
-                              >
-                                {copiedPrompt ? (
-                                  <>
-                                    <CheckIcon className="w-[13px] h-[13px]" strokeWidth={1.9} />
-                                    <span>Скопировано</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <CopyIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
-                                    <span>Копировать</span>
-                                  </>
-                                )}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      <AnimatePresence initial={false}>
-                        {!isStep1Collapsed && (
-                          <motion.div
-                            key="step1-body"
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={SPRING_COLLAPSE}
-                            className="overflow-hidden"
-                          >
-                            <div className="px-3.5 pt-2.5 pb-3 border-t border-divider flex flex-col gap-2.5">
-                              <div className="overflow-x-auto pb-0.5">
-                                <SegmentedControl<AiImportMode>
-                                  size="sm"
-                                  accentActive
-                                  ariaLabel="Режим генерации промпта"
-                                  value={mode}
-                                  options={modeOptions.map((option) => ({
-                                    value: option.id,
-                                    label: option.label,
-                                  }))}
-                                  onChange={handleModeChange}
-                                />
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() => setIsFullscreenPrompt(true)}
-                                title="Нажмите, чтобы просмотреть и отредактировать полный промпт"
-                                className="relative w-full text-left rounded-[var(--radius-md)] bg-recessed border border-hairline hover:border-accent/35 px-3 py-2.5 font-mono text-[11.5px] leading-[1.6] text-soft max-h-[84px] overflow-hidden transition-colors cursor-pointer"
-                              >
-                                <div className="whitespace-pre-wrap break-words">
-                                  {promptText}
-                                </div>
-                                <div
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-b from-transparent to-recessed"
-                                />
-                              </button>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </section>
-                  );
-                })()}
-
-                {/* Step 2: Focal Paste Area / Parse / Preview */}
-                <section className="flex flex-col gap-2 min-h-0">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-[13px] font-semibold text-primary whitespace-nowrap shrink-0">
-                      {responseStep === "preview"
-                        ? "2. Предпросмотр ответа"
-                        : "2. Вставить ответ нейросети"}
-                    </span>
-
-                    {responseStep === "input" && (
-                      <div className="flex items-center gap-2">
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept={ACCEPT_AI_IMPORT}
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            e.target.value = "";
-                            if (file) void loadDroppedOrPickedFile(file);
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void handlePasteResponse()}
-                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <PasteIcon className="w-[13px] h-[13px]" strokeWidth={1.6} />
-                          <span>Вставить из буфера</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <ImportIcon className="w-[13px] h-[13px]" strokeWidth={1.6} />
-                          <span>Загрузить .json</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {responseStep === "preview" && plan && (
-                      <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-                        <span className="text-[11px] font-mono text-secondary whitespace-nowrap">
-                          {buildPlanHeaderStats(plan, context)}
-                        </span>
-                        {totalPlanSelectable > 1 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              toggleAllPlanItems(
-                                selectedCountSummary.totalActions <
-                                  totalPlanSelectable
-                              )
-                            }
-                            className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                          >
-                            {selectedCountSummary.totalActions <
-                            totalPlanSelectable
-                              ? "Выбрать все"
-                              : "Снять все"}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setResponseStep("input");
-                            setSubmitError(null);
-                          }}
-                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <ArrowLeftIcon className="w-3 h-3" strokeWidth={1.7} />
-                          <span>Назад</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* State A: Input */}
-                  {responseStep === "input" && (
-                    <div className="flex flex-col gap-2">
-                      <div
-                        onDragEnter={(e) => {
-                          e.preventDefault();
-                          setIsDraggingFile(true);
-                        }}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setIsDraggingFile(true);
-                        }}
-                        onDragLeave={(e) => {
-                          e.preventDefault();
-                          if (e.currentTarget.contains(e.relatedTarget as Node)) {
-                            return;
-                          }
-                          setIsDraggingFile(false);
-                        }}
-                        onDrop={handleDrop}
-                        className={[
-                          "rounded-[10px] border has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors",
-                          isDraggingFile
-                            ? "border-accent bg-accent-surface"
-                            : "border-accent/30 bg-input focus-within:border-accent/65",
-                        ].join(" ")}
-                      >
-                        <textarea
-                          aria-label="Ответ нейросети (JSON или текст)"
-                          value={rawResponseText}
-                          onChange={(e) => {
-                            setRawResponseText(e.target.value);
-                            if (parseError) setParseError(null);
-                          }}
-                          placeholder={'```json\n{\n  "title": "Хроники Белого Порта",\n  "entities": []\n}\n```'}
-                          spellCheck={false}
-                          className="w-full min-h-[184px] bg-transparent px-3.5 py-3 text-[12px] leading-[1.6] font-mono text-soft placeholder:text-secondary focus:outline-none resize-y"
-                        />
-                      </div>
-
-                      {parseError && (
-                        <div
-                          role="alert"
-                          className="px-3 py-2 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[12px] text-danger flex items-start gap-2"
-                        >
-                          <AlertTriangleIcon
-                            className="w-3.5 h-3.5 mt-0.5 shrink-0"
+            {/* Body */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-[18px] pb-5 flex flex-col gap-4">
+              {/* Step 1: Compact Prompt Card */}
+              {(() => {
+                const isStep1Collapsed =
+                  responseStep === "preview" && !isPromptExpandedInPreview;
+                return (
+                  <section className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden shrink-0">
+                    <div className="px-3.5 py-2.5 bg-surface flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {responseStep === "preview" && (
+                          <ChevronRightIcon
+                            className={[
+                              "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
+                              isStep1Collapsed ? "" : "rotate-90",
+                            ].join(" ")}
                             strokeWidth={1.7}
                           />
-                          <span className="break-words min-w-0">{parseError}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                        )}
+                        <span className="text-[12.5px] font-semibold text-primary truncate">
+                          1. Промпт для нейросети
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded-[5px] bg-chip border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
+                          {isStep1Collapsed ? activeModeLabel : "JSON-схема"}
+                        </span>
+                      </div>
 
-                  {/* State B: Pseudo-loading */}
-                  {responseStep === "parsing" && (
-                    <div className="min-h-[184px] rounded-[10px] border border-hairline bg-card flex flex-col items-center justify-center gap-3 px-4">
-                      <span
-                        aria-hidden="true"
-                        className="text-accent animate-pulse inline-flex items-center justify-center"
-                      >
-                        <AiImportIcon className="w-5 h-5" strokeWidth={1.7} />
-                      </span>
-                      <span className="thinking-shimmer-text text-[13px] font-medium">
-                        Разбираю структуру…
-                      </span>
-                    </div>
-                  )}
-
-                  {/* State C: Interactive Preview */}
-                  {responseStep === "preview" && plan && (
-                    <div className="flex flex-col gap-2.5">
-                      {plan.warnings.length > 0 && (
-                        <div className="px-3 py-2 rounded-[8px] border border-hairline bg-card text-[11.5px] text-secondary space-y-1">
-                          <div className="flex items-center gap-1.5 text-primary font-medium">
-                            <AlertTriangleIcon
-                              className="w-3.5 h-3.5 text-accent shrink-0"
-                              strokeWidth={1.6}
-                            />
-                            <span>Замечания разбора ({plan.warnings.length})</span>
-                          </div>
-                          <ul className="list-disc pl-4 space-y-0.5">
-                            {plan.warnings.slice(0, 4).map((w, idx) => (
-                              <li key={idx} className="break-words">
-                                {w}
-                              </li>
-                            ))}
-                            {plan.warnings.length > 4 && (
-                              <li>и ещё {plan.warnings.length - 4}…</li>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isStep1Collapsed ? (
+                          <button
+                            type="button"
+                            onClick={() => setIsPromptExpandedInPreview(true)}
+                            className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                          >
+                            Показать
+                          </button>
+                        ) : (
+                          <>
+                            {responseStep === "preview" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setIsPromptExpandedInPreview(false)
+                                }
+                                className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                              >
+                                Свернуть
+                              </button>
                             )}
-                          </ul>
+                            {isPromptEdited && (
+                              <button
+                                type="button"
+                                onClick={handlePromptReset}
+                                title="Сбросить правки к исходному шаблону"
+                                className="h-7 px-2 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                              >
+                                <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
+                                <span>Сброс</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => setIsFullscreenPrompt(true)}
+                              title="На весь экран"
+                              aria-label="Развернуть промпт на весь экран"
+                              className="w-7 h-7 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-secondary hover:text-primary inline-flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                              <ExpandIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyPrompt()}
+                              className="h-7 px-[11px] rounded-[7px] border border-accent/35 bg-accent-surface hover:bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                            >
+                              {copiedPrompt ? (
+                                <>
+                                  <CheckIcon className="w-[13px] h-[13px]" strokeWidth={1.9} />
+                                  <span>Скопировано</span>
+                                </>
+                              ) : (
+                                <>
+                                  <CopyIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
+                                  <span>Копировать</span>
+                                </>
+                              )}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <AnimatePresence initial={false}>
+                      {!isStep1Collapsed && (
+                        <motion.div
+                          key="step1-body"
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={SPRING_COLLAPSE}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-3.5 pt-2.5 pb-3 border-t border-divider flex flex-col gap-2.5">
+                            <div className="overflow-x-auto pb-0.5">
+                              <SegmentedControl<AiImportMode>
+                                size="sm"
+                                accentActive
+                                ariaLabel="Режим генерации промпта"
+                                value={mode}
+                                options={modeOptions.map((option) => ({
+                                  value: option.id,
+                                  label: option.label,
+                                }))}
+                                onChange={handleModeChange}
+                              />
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => setIsFullscreenPrompt(true)}
+                              title="Нажмите, чтобы просмотреть и отредактировать полный промпт"
+                              className="relative w-full text-left rounded-[var(--radius-md)] bg-recessed border border-hairline hover:border-accent/35 px-3 py-2.5 font-mono text-[11.5px] leading-[1.6] text-soft max-h-[84px] overflow-hidden transition-colors cursor-pointer"
+                            >
+                              <div className="whitespace-pre-wrap break-words">
+                                {promptText}
+                              </div>
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-b from-transparent to-recessed"
+                              />
+                            </button>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </section>
+                );
+              })()}
+
+              {/* Step 2: Focal Paste Area / Parse / Preview */}
+              <section className="flex flex-col gap-2 min-h-0">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[13px] font-semibold text-primary whitespace-nowrap shrink-0">
+                    {responseStep === "preview"
+                      ? "2. Предпросмотр ответа"
+                      : "2. Вставить ответ нейросети"}
+                  </span>
+
+                  {responseStep === "input" && (
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept={ACCEPT_AI_IMPORT}
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (file) void loadDroppedOrPickedFile(file);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handlePasteResponse()}
+                        className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <PasteIcon className="w-[13px] h-[13px]" strokeWidth={1.6} />
+                        <span>Вставить из буфера</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <ImportIcon className="w-[13px] h-[13px]" strokeWidth={1.6} />
+                        <span>Загрузить .json</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {responseStep === "preview" && plan && (
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                      <span className="text-[11px] font-mono text-secondary whitespace-nowrap">
+                        {buildPlanHeaderStats(plan, context)}
+                      </span>
+                      {totalPlanSelectable > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleAllPlanItems(
+                              selectedCountSummary.totalActions <
+                                totalPlanSelectable
+                            )
+                          }
+                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                        >
+                          {selectedCountSummary.totalActions <
+                          totalPlanSelectable
+                            ? "Выбрать все"
+                            : "Снять все"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResponseStep("input");
+                          setSubmitError(null);
+                        }}
+                        className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <ArrowLeftIcon className="w-3 h-3" strokeWidth={1.7} />
+                        <span>Назад</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* State A: Input */}
+                {responseStep === "input" && (
+                  <div className="flex flex-col gap-2">
+                    <div
+                      onDragEnter={(e) => {
+                        e.preventDefault();
+                        setIsDraggingFile(true);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDraggingFile(true);
+                      }}
+                      onDragLeave={(e) => {
+                        e.preventDefault();
+                        if (e.currentTarget.contains(e.relatedTarget as Node)) {
+                          return;
+                        }
+                        setIsDraggingFile(false);
+                      }}
+                      onDrop={handleDrop}
+                      className={[
+                        "rounded-[10px] border has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] transition-colors",
+                        isDraggingFile
+                          ? "border-accent bg-accent-surface"
+                          : "border-accent/30 bg-input focus-within:border-accent/65",
+                      ].join(" ")}
+                    >
+                      <textarea
+                        aria-label="Ответ нейросети (JSON или текст)"
+                        value={rawResponseText}
+                        onChange={(e) => {
+                          setRawResponseText(e.target.value);
+                          if (parseError) setParseError(null);
+                        }}
+                        placeholder={'```json\n{\n  "title": "Хроники Белого Порта",\n  "entities": []\n}\n```'}
+                        spellCheck={false}
+                        className="w-full min-h-[184px] bg-transparent px-3.5 py-3 text-[12px] leading-[1.6] font-mono text-soft placeholder:text-secondary focus:outline-none resize-y"
+                      />
+                    </div>
+
+                    {parseError && (
+                      <div
+                        role="alert"
+                        className="px-3 py-2 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[12px] text-danger flex items-start gap-2"
+                      >
+                        <AlertTriangleIcon
+                          className="w-3.5 h-3.5 mt-0.5 shrink-0"
+                          strokeWidth={1.7}
+                        />
+                        <span className="break-words min-w-0">{parseError}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* State B: Pseudo-loading */}
+                {responseStep === "parsing" && (
+                  <div className="min-h-[184px] rounded-[10px] border border-hairline bg-card flex flex-col items-center justify-center gap-3 px-4">
+                    <span
+                      aria-hidden="true"
+                      className="text-accent animate-pulse inline-flex items-center justify-center"
+                    >
+                      <AiImportIcon className="w-5 h-5" strokeWidth={1.7} />
+                    </span>
+                    <span className="thinking-shimmer-text text-[13px] font-medium">
+                      Разбираю структуру…
+                    </span>
+                  </div>
+                )}
+
+                {/* State C: Interactive Preview */}
+                {responseStep === "preview" && plan && (
+                  <div className="flex flex-col gap-2.5">
+                    {plan.warnings.length > 0 && (
+                      <div className="px-3 py-2 rounded-[8px] border border-hairline bg-card text-[11.5px] text-secondary space-y-1">
+                        <div className="flex items-center gap-1.5 text-primary font-medium">
+                          <AlertTriangleIcon
+                            className="w-3.5 h-3.5 text-accent shrink-0"
+                            strokeWidth={1.6}
+                          />
+                          <span>Замечания разбора ({plan.warnings.length})</span>
+                        </div>
+                        <ul className="list-disc pl-4 space-y-0.5">
+                          {plan.warnings.slice(0, 4).map((w, idx) => (
+                            <li key={idx} className="break-words">
+                              {w}
+                            </li>
+                          ))}
+                          {plan.warnings.length > 4 && (
+                            <li>и ещё {plan.warnings.length - 4}…</li>
+                          )}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      {/* Story block */}
+                      {(plan.story || plan.campaign) &&
+                        context === "story_creation" && (() => {
+                          const storyTitle =
+                            plan.story?.title ||
+                            plan.campaign?.title ||
+                            "Без названия";
+                          const chapterTitle =
+                            plan.story?.firstChapterTitle ||
+                            plan.campaign?.firstSceneTitle ||
+                            "Глава 1";
+                          const summaryLine =
+                            plan.story?.synopsis ||
+                            plan.story?.stylePassport ||
+                            plan.campaign?.systemPrompt ||
+                            "";
+                          const hasOpening = Boolean(
+                            plan.story?.openingPassage.trim() ||
+                              plan.campaign?.openingMessage.trim()
+                          );
+                          return (
+                            <div className="rounded-[10px] border border-hairline bg-card p-3 space-y-2">
+                              <label className="flex items-start gap-2.5 cursor-pointer">
+                                <Checkbox
+                                  checked={includeCampaign}
+                                  onChange={setIncludeCampaign}
+                                  className="mt-0.5"
+                                />
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[12.5px] font-medium text-primary break-words">
+                                      История: {storyTitle}
+                                    </span>
+                                    <span className="text-[10.5px] font-mono text-secondary shrink-0">
+                                      {chapterTitle}
+                                    </span>
+                                  </div>
+                                  {summaryLine && (
+                                    <p className="text-[11px] text-secondary line-clamp-2 break-words">
+                                      {summaryLine}
+                                    </p>
+                                  )}
+                                  {plan.story && (
+                                    <div className="text-[10.5px] font-mono text-secondary flex flex-wrap gap-2">
+                                      <span>
+                                        {plan.story.defaultPerson === "first"
+                                          ? "1-е лицо"
+                                          : "3-е лицо"}
+                                      </span>
+                                      <span>·</span>
+                                      <span>
+                                        {plan.story.defaultTense === "present"
+                                          ? "настоящее"
+                                          : "прошедшее"}
+                                      </span>
+                                      {plan.story.povCharacterName && (
+                                        <>
+                                          <span>·</span>
+                                          <span>
+                                            POV: {plan.story.povCharacterName}
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </label>
+
+                              {includeCampaign && hasOpening && (
+                                <label className="pl-6 flex items-center gap-2 text-[11.5px] text-secondary cursor-pointer">
+                                  <Checkbox
+                                    size="sm"
+                                    checked={includeOpeningMessage}
+                                    onChange={setIncludeOpeningMessage}
+                                  />
+                                  <span>Подставить стартовый фрагмент главы</span>
+                                </label>
+                              )}
+                            </div>
+                          );
+                        })()}
+
+                      {/* Campaign block */}
+                      {plan.campaign && context === "gm_creation" && (
+                        <div className="rounded-[10px] border border-hairline bg-card p-3 space-y-2">
+                          <label className="flex items-start gap-2.5 cursor-pointer">
+                            <Checkbox
+                              checked={includeCampaign}
+                              onChange={setIncludeCampaign}
+                              className="mt-0.5"
+                            />
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[12.5px] font-medium text-primary break-words">
+                                  Кампания: {plan.campaign.title || "Без названия"}
+                                </span>
+                                <span className="text-[10.5px] font-mono text-secondary shrink-0">
+                                  {plan.campaign.firstSceneTitle || "Сцена 1"}
+                                </span>
+                              </div>
+                              {plan.campaign.systemPrompt && (
+                                <p className="text-[11px] text-secondary line-clamp-2 break-words">
+                                  {plan.campaign.systemPrompt}
+                                </p>
+                              )}
+                            </div>
+                          </label>
+
+                          {includeCampaign && plan.campaign.openingMessage.trim() && (
+                            <label className="pl-6 flex items-center gap-2 text-[11.5px] text-secondary cursor-pointer">
+                              <Checkbox
+                                size="sm"
+                                checked={includeOpeningMessage}
+                                onChange={setIncludeOpeningMessage}
+                              />
+                              <span>
+                                Подставить вводное сообщение и системный промпт
+                              </span>
+                            </label>
+                          )}
                         </div>
                       )}
 
-                      <div className="space-y-2">
-                        {/* Story block */}
-                        {(plan.story || plan.campaign) &&
-                          context === "story_creation" && (() => {
-                            const storyTitle =
-                              plan.story?.title ||
-                              plan.campaign?.title ||
-                              "Без названия";
-                            const chapterTitle =
-                              plan.story?.firstChapterTitle ||
-                              plan.campaign?.firstSceneTitle ||
-                              "Глава 1";
-                            const summaryLine =
-                              plan.story?.synopsis ||
-                              plan.story?.stylePassport ||
-                              plan.campaign?.systemPrompt ||
-                              "";
-                            const hasOpening = Boolean(
-                              plan.story?.openingPassage.trim() ||
-                                plan.campaign?.openingMessage.trim()
-                            );
+                      {plan.campaign && context === "codex" && (
+                        <div className="px-3 py-1.5 rounded-[8px] border border-hairline bg-card text-[11px] text-secondary">
+                          Поля создания кампании («{plan.campaign.title || "Кампания"}») пропускаются при импорте в существующий Кодекс.
+                        </div>
+                      )}
+
+                      {/* World State (HUD) */}
+                      {plan.worldState && (
+                        <label className="rounded-[10px] border border-hairline bg-card px-3 py-2 flex items-start gap-2.5 cursor-pointer">
+                          <Checkbox
+                            checked={plan.worldState.included}
+                            onChange={toggleWorldStateIncluded}
+                            className="mt-0.5"
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-1.5 text-[12px] font-medium text-primary">
+                              <GlobeIcon
+                                className="w-3.5 h-3.5 text-accent shrink-0"
+                                strokeWidth={1.6}
+                              />
+                              <span>Состояние мира</span>
+                            </div>
+                            <p className="text-[11px] text-secondary break-words">
+                              {[
+                                plan.worldState.currentLocationName &&
+                                  `Локация: ${plan.worldState.currentLocationName}`,
+                                plan.worldState.timeOfDay,
+                                plan.worldState.dateLabel,
+                                plan.worldState.inventory.length > 0 &&
+                                  `инвентарь: ${plan.worldState.inventory.length}`,
+                                plan.worldState.activeQuests.length > 0 &&
+                                  `задач: ${plan.worldState.activeQuests.length}`,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "Обновление полей сцены"}
+                            </p>
+                          </div>
+                        </label>
+                      )}
+
+                      {/* Entities */}
+                      {plan.entities.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-medium uppercase tracking-wide text-secondary px-0.5">
+                            Сущности Кодекса ({plan.entities.length})
+                          </div>
+                          {plan.entities.map((entity) => {
+                            const subtitle = getEntitySubtitle(entity);
+                            const hasDuplicate = Boolean(entity.existingMatchId);
+                            const hasSecret = entity.secretNotes.trim().length > 0;
+
                             return (
-                              <div className="rounded-[10px] border border-hairline bg-card p-3 space-y-2">
-                                <label className="flex items-start gap-2.5 cursor-pointer">
+                              <div
+                                key={entity.tempId}
+                                className="rounded-[10px] border border-hairline bg-card px-3 py-2 flex items-start justify-between gap-2.5"
+                              >
+                                <label className="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
                                   <Checkbox
-                                    checked={includeCampaign}
-                                    onChange={setIncludeCampaign}
+                                    checked={entity.included}
+                                    onChange={() =>
+                                      toggleEntityIncluded(entity.tempId)
+                                    }
                                     className="mt-0.5"
                                   />
-                                  <div className="min-w-0 flex-1 space-y-1">
-                                    <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      {renderEntryIcon(entity.entryType)}
                                       <span className="text-[12.5px] font-medium text-primary break-words">
-                                        История: {storyTitle}
+                                        {entity.name}
                                       </span>
-                                      <span className="text-[10.5px] font-mono text-secondary shrink-0">
-                                        {chapterTitle}
+                                      <span className="px-1.5 py-0.5 rounded-full border border-hairline bg-[var(--seg-track-bg)] text-[10px] font-mono text-secondary">
+                                        {getCodexEntryTypeLabel(entity.entryType)}
                                       </span>
+                                      {hasSecret && (
+                                        <span
+                                          title="Содержит скрытые заметки Мастера (скрыто до применения)"
+                                          className="px-1.5 py-0.5 rounded-full border border-accent/35 bg-accent-surface text-[10px] font-mono text-accent inline-flex items-center gap-1"
+                                        >
+                                          <LockIcon
+                                            className="w-2.5 h-2.5"
+                                            strokeWidth={1.7}
+                                          />
+                                          <span>Секрет</span>
+                                        </span>
+                                      )}
                                     </div>
-                                    {summaryLine && (
-                                      <p className="text-[11px] text-secondary line-clamp-2 break-words">
-                                        {summaryLine}
+
+                                    {subtitle && (
+                                      <p className="text-[11px] text-secondary break-words">
+                                        {subtitle}
                                       </p>
-                                    )}
-                                    {plan.story && (
-                                      <div className="text-[10.5px] font-mono text-secondary flex flex-wrap gap-2">
-                                        <span>
-                                          {plan.story.defaultPerson === "first"
-                                            ? "1-е лицо"
-                                            : "3-е лицо"}
-                                        </span>
-                                        <span>·</span>
-                                        <span>
-                                          {plan.story.defaultTense === "present"
-                                            ? "настоящее"
-                                            : "прошедшее"}
-                                        </span>
-                                        {plan.story.povCharacterName && (
-                                          <>
-                                            <span>·</span>
-                                            <span>
-                                              POV: {plan.story.povCharacterName}
-                                            </span>
-                                          </>
-                                        )}
-                                      </div>
                                     )}
                                   </div>
                                 </label>
 
-                                {includeCampaign && hasOpening && (
-                                  <label className="pl-6 flex items-center gap-2 text-[11.5px] text-secondary cursor-pointer">
-                                    <Checkbox
-                                      size="sm"
-                                      checked={includeOpeningMessage}
-                                      onChange={setIncludeOpeningMessage}
-                                    />
-                                    <span>Подставить стартовый фрагмент главы</span>
-                                  </label>
+                                {hasDuplicate && (
+                                  <SegmentedControl<"skip" | "update">
+                                    size="sm"
+                                    accentActive
+                                    ariaLabel={`Конфликт для ${entity.name}`}
+                                    value={entity.conflictAction}
+                                    options={[
+                                      { value: "skip", label: "Пропустить" },
+                                      { value: "update", label: "Обновить" },
+                                    ]}
+                                    onChange={(val) =>
+                                      setEntityConflictAction(
+                                        entity.tempId,
+                                        val
+                                      )
+                                    }
+                                  />
                                 )}
                               </div>
                             );
-                          })()}
+                          })}
+                        </div>
+                      )}
 
-                        {/* Campaign block */}
-                        {plan.campaign && context === "gm_creation" && (
-                          <div className="rounded-[10px] border border-hairline bg-card p-3 space-y-2">
-                            <label className="flex items-start gap-2.5 cursor-pointer">
+                      {/* Links */}
+                      {validLinks.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-medium uppercase tracking-wide text-secondary px-0.5">
+                            Связи ({validLinks.length})
+                          </div>
+                          {validLinks.map((link) => (
+                            <label
+                              key={link.tempId}
+                              className="rounded-[10px] border border-hairline bg-card px-3 py-1.5 flex items-start gap-2.5 cursor-pointer"
+                            >
                               <Checkbox
-                                checked={includeCampaign}
-                                onChange={setIncludeCampaign}
+                                checked={link.included}
+                                onChange={() => toggleLinkIncluded(link.tempId)}
                                 className="mt-0.5"
                               />
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[12.5px] font-medium text-primary break-words">
-                                    Кампания: {plan.campaign.title || "Без названия"}
+                              <div className="min-w-0 flex-1 text-[11.5px]">
+                                <div className="flex items-center gap-1.5 flex-wrap text-primary">
+                                  <LinkIcon
+                                    className="w-3 h-3 text-secondary shrink-0"
+                                    strokeWidth={1.6}
+                                  />
+                                  <span className="font-medium break-words">
+                                    {link.fromName}
                                   </span>
-                                  <span className="text-[10.5px] font-mono text-secondary shrink-0">
-                                    {plan.campaign.firstSceneTitle || "Сцена 1"}
+                                  <span className="text-secondary">—</span>
+                                  <span className="px-1.5 py-0.5 rounded-full border border-accent/35 bg-accent-surface text-[10.5px] font-mono text-accent">
+                                    {getCodexRelationLabel(link.relationType)}
+                                  </span>
+                                  <span className="text-secondary">→</span>
+                                  <span className="font-medium break-words">
+                                    {link.toName}
                                   </span>
                                 </div>
-                                {plan.campaign.systemPrompt && (
-                                  <p className="text-[11px] text-secondary line-clamp-2 break-words">
-                                    {plan.campaign.systemPrompt}
-                                  </p>
-                                )}
                               </div>
                             </label>
-
-                            {includeCampaign && plan.campaign.openingMessage.trim() && (
-                              <label className="pl-6 flex items-center gap-2 text-[11.5px] text-secondary cursor-pointer">
-                                <Checkbox
-                                  size="sm"
-                                  checked={includeOpeningMessage}
-                                  onChange={setIncludeOpeningMessage}
-                                />
-                                <span>
-                                  Подставить вводное сообщение и системный промпт
-                                </span>
-                              </label>
-                            )}
-                          </div>
-                        )}
-
-                        {plan.campaign && context === "codex" && (
-                          <div className="px-3 py-1.5 rounded-[8px] border border-hairline bg-card text-[11px] text-secondary">
-                            Поля создания кампании («{plan.campaign.title || "Кампания"}») пропускаются при импорте в существующий Кодекс.
-                          </div>
-                        )}
-
-                        {/* World State (HUD) */}
-                        {plan.worldState && (
-                          <label className="rounded-[10px] border border-hairline bg-card px-3 py-2 flex items-start gap-2.5 cursor-pointer">
-                            <Checkbox
-                              checked={plan.worldState.included}
-                              onChange={toggleWorldStateIncluded}
-                              className="mt-0.5"
-                            />
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex items-center gap-1.5 text-[12px] font-medium text-primary">
-                                <GlobeIcon
-                                  className="w-3.5 h-3.5 text-accent shrink-0"
-                                  strokeWidth={1.6}
-                                />
-                                <span>Состояние мира</span>
-                              </div>
-                              <p className="text-[11px] text-secondary break-words">
-                                {[
-                                  plan.worldState.currentLocationName &&
-                                    `Локация: ${plan.worldState.currentLocationName}`,
-                                  plan.worldState.timeOfDay,
-                                  plan.worldState.dateLabel,
-                                  plan.worldState.inventory.length > 0 &&
-                                    `инвентарь: ${plan.worldState.inventory.length}`,
-                                  plan.worldState.activeQuests.length > 0 &&
-                                    `задач: ${plan.worldState.activeQuests.length}`,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ") || "Обновление полей сцены"}
-                              </p>
-                            </div>
-                          </label>
-                        )}
-
-                        {/* Entities */}
-                        {plan.entities.length > 0 && (
-                          <div className="space-y-1.5">
-                            <div className="text-[11px] font-medium uppercase tracking-wide text-secondary px-0.5">
-                              Сущности Кодекса ({plan.entities.length})
-                            </div>
-                            {plan.entities.map((entity) => {
-                              const subtitle = getEntitySubtitle(entity);
-                              const hasDuplicate = Boolean(entity.existingMatchId);
-                              const hasSecret = entity.secretNotes.trim().length > 0;
-
-                              return (
-                                <div
-                                  key={entity.tempId}
-                                  className="rounded-[10px] border border-hairline bg-card px-3 py-2 flex items-start justify-between gap-2.5"
-                                >
-                                  <label className="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
-                                    <Checkbox
-                                      checked={entity.included}
-                                      onChange={() =>
-                                        toggleEntityIncluded(entity.tempId)
-                                      }
-                                      className="mt-0.5"
-                                    />
-                                    <div className="min-w-0 flex-1 space-y-0.5">
-                                      <div className="flex items-center gap-1.5 flex-wrap">
-                                        {renderEntryIcon(entity.entryType)}
-                                        <span className="text-[12.5px] font-medium text-primary break-words">
-                                          {entity.name}
-                                        </span>
-                                        <span className="px-1.5 py-0.5 rounded-full border border-hairline bg-[var(--seg-track-bg)] text-[10px] font-mono text-secondary">
-                                          {getCodexEntryTypeLabel(entity.entryType)}
-                                        </span>
-                                        {hasSecret && (
-                                          <span
-                                            title="Содержит скрытые заметки Мастера (скрыто до применения)"
-                                            className="px-1.5 py-0.5 rounded-full border border-accent/35 bg-accent-surface text-[10px] font-mono text-accent inline-flex items-center gap-1"
-                                          >
-                                            <LockIcon
-                                              className="w-2.5 h-2.5"
-                                              strokeWidth={1.7}
-                                            />
-                                            <span>Секрет</span>
-                                          </span>
-                                        )}
-                                      </div>
-
-                                      {subtitle && (
-                                        <p className="text-[11px] text-secondary break-words">
-                                          {subtitle}
-                                        </p>
-                                      )}
-                                    </div>
-                                  </label>
-
-                                  {hasDuplicate && (
-                                    <SegmentedControl<"skip" | "update">
-                                      size="sm"
-                                      accentActive
-                                      ariaLabel={`Конфликт для ${entity.name}`}
-                                      value={entity.conflictAction}
-                                      options={[
-                                        { value: "skip", label: "Пропустить" },
-                                        { value: "update", label: "Обновить" },
-                                      ]}
-                                      onChange={(val) =>
-                                        setEntityConflictAction(
-                                          entity.tempId,
-                                          val
-                                        )
-                                      }
-                                    />
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-
-                        {/* Links */}
-                        {validLinks.length > 0 && (
-                          <div className="space-y-1.5">
-                            <div className="text-[11px] font-medium uppercase tracking-wide text-secondary px-0.5">
-                              Связи ({validLinks.length})
-                            </div>
-                            {validLinks.map((link) => (
-                              <label
-                                key={link.tempId}
-                                className="rounded-[10px] border border-hairline bg-card px-3 py-1.5 flex items-start gap-2.5 cursor-pointer"
-                              >
-                                <Checkbox
-                                  checked={link.included}
-                                  onChange={() => toggleLinkIncluded(link.tempId)}
-                                  className="mt-0.5"
-                                />
-                                <div className="min-w-0 flex-1 text-[11.5px]">
-                                  <div className="flex items-center gap-1.5 flex-wrap text-primary">
-                                    <LinkIcon
-                                      className="w-3 h-3 text-secondary shrink-0"
-                                      strokeWidth={1.6}
-                                    />
-                                    <span className="font-medium break-words">
-                                      {link.fromName}
-                                    </span>
-                                    <span className="text-secondary">—</span>
-                                    <span className="px-1.5 py-0.5 rounded-full border border-accent/35 bg-accent-surface text-[10.5px] font-mono text-accent">
-                                      {getCodexRelationLabel(link.relationType)}
-                                    </span>
-                                    <span className="text-secondary">→</span>
-                                    <span className="font-medium break-words">
-                                      {link.toName}
-                                    </span>
-                                  </div>
-                                </div>
-                              </label>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {submitError && (
-                        <p
-                          role="alert"
-                          className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 text-[12px] text-danger"
-                        >
-                          {submitError}
-                        </p>
+                          ))}
+                        </div>
                       )}
                     </div>
-                  )}
-                </section>
-              </div>
 
-              {/* Footer */}
-              <footer className="px-[22px] py-3.5 border-t border-divider bg-recessed flex items-center justify-between gap-3 shrink-0">
-                {responseStep === "preview" && plan ? (
-                  <>
-                    <span className="text-[11.5px] font-mono text-secondary truncate">
-                      К применению: {selectedCountSummary.entities} сущн.
-                      {selectedCountSummary.links > 0
-                        ? ` · ${selectedCountSummary.links} связ.`
-                        : ""}
-                      {selectedCountSummary.worldState ? " · Состояние мира" : ""}
-                      {selectedCountSummary.campaign ? " · поля кампании" : ""}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={
-                        isSubmitting || selectedCountSummary.totalActions === 0
-                      }
-                      onClick={() => void handleConfirm()}
-                      className="h-[34px] px-4 rounded-[var(--radius-md)] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:pointer-events-none shrink-0"
-                    >
-                      {isSubmitting
-                        ? "Применение…"
-                        : context === "gm_creation" || context === "story_creation"
-                          ? "Подставить в форму"
-                          : "Применить"}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-[11.5px] text-secondary truncate">
-                      Лишний текст вокруг JSON и блоки ```json очистятся автоматически
-                    </span>
-                    <button
-                      type="button"
-                      disabled={!rawResponseText.trim() || responseStep === "parsing"}
-                      onClick={() => runParseWithLoader(rawResponseText)}
-                      className="h-[34px] px-4 rounded-[var(--radius-md)] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:pointer-events-none shrink-0"
-                    >
-                      Разобрать
-                    </button>
-                  </>
+                    {submitError && (
+                      <p
+                        role="alert"
+                        className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 text-[12px] text-danger"
+                      >
+                        {submitError}
+                      </p>
+                    )}
+                  </div>
                 )}
-              </footer>
-            </motion.div>
-          </motion.div>
+              </section>
+            </div>
+
+            {/* Footer */}
+            <footer className="px-5 py-3.5 border-t border-divider bg-recessed flex items-center justify-between gap-3 shrink-0">
+              {responseStep === "preview" && plan ? (
+                <>
+                  <span className="text-[11.5px] font-mono text-secondary truncate">
+                    К применению: {selectedCountSummary.entities} сущн.
+                    {selectedCountSummary.links > 0
+                      ? ` · ${selectedCountSummary.links} связ.`
+                      : ""}
+                    {selectedCountSummary.worldState ? " · Состояние мира" : ""}
+                    {selectedCountSummary.campaign ? " · поля кампании" : ""}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={
+                      isSubmitting || selectedCountSummary.totalActions === 0
+                    }
+                    onClick={() => void handleConfirm()}
+                    className="h-8 px-4 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:pointer-events-none shrink-0"
+                  >
+                    {isSubmitting
+                      ? "Применение…"
+                      : context === "gm_creation" || context === "story_creation"
+                        ? "Подставить в форму"
+                        : "Применить"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="text-[11.5px] text-secondary truncate">
+                    Лишний текст вокруг JSON и блоки ```json очистятся автоматически
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!rawResponseText.trim() || responseStep === "parsing"}
+                    onClick={() => runParseWithLoader(rawResponseText)}
+                    className="h-8 px-4 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:pointer-events-none shrink-0"
+                  >
+                    Разобрать
+                  </button>
+                </>
+              )}
+            </footer>
+          </>
         )}
-      </AnimatePresence>
+      </ModalShell>
 
       {/* Fullscreen Prompt Editor Portal */}
-      {isOpen &&
-        isFullscreenPrompt &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Промпт для нейросети на весь экран"
-            className="fixed inset-0 z-[85] bg-backdrop-strong"
-            onClick={() => setIsFullscreenPrompt(false)}
-          >
-            <div
-              ref={fullscreenDialogRef}
-              tabIndex={-1}
-              onClick={(e) => e.stopPropagation()}
-              className="fixed inset-5 z-10 rounded-[14px] bg-canvas border border-hairline shadow-[var(--shadow-modal)] flex flex-col overflow-hidden"
+      <ModalShell
+        isOpen={isOpen && isFullscreenPrompt}
+        onClose={() => setIsFullscreenPrompt(false)}
+        layer="top"
+        ariaLabel="Промпт для нейросети на весь экран"
+        initialFocusRef={fullscreenPromptRef}
+        className="w-full h-full"
+      >
+        <header className="px-5 py-3 border-b border-hairline bg-surface flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <AiImportIcon className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
+            <span className="text-[13.5px] font-semibold text-primary truncate">
+              Промпт для нейросети · {activeModeLabel}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isPromptEdited && (
+              <button
+                type="button"
+                onClick={handlePromptReset}
+                className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
+                <span>Сброс</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void handleCopyPrompt()}
+              className="h-7 px-[11px] rounded-[7px] border border-accent/35 bg-accent-surface hover:bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <header className="px-[22px] py-3 border-b border-hairline bg-surface flex items-center justify-between gap-3 shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <AiImportIcon className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
-                  <span className="text-[13.5px] font-semibold text-primary truncate">
-                    Промпт для нейросети · {activeModeLabel}
-                  </span>
-                </div>
+              {copiedPrompt ? (
+                <>
+                  <CheckIcon className="w-3.5 h-3.5" strokeWidth={1.9} />
+                  <span>Скопировано</span>
+                </>
+              ) : (
+                <>
+                  <CopyIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                  <span>Копировать</span>
+                </>
+              )}
+            </button>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {isPromptEdited && (
-                    <button
-                      type="button"
-                      onClick={handlePromptReset}
-                      className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
-                    >
-                      <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
-                      <span>Сброс</span>
-                    </button>
-                  )}
+            <button
+              type="button"
+              onClick={() => setIsFullscreenPrompt(false)}
+              aria-label="Свернуть полноэкранный промпт"
+              className="w-7 h-7 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-secondary hover:text-primary inline-flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <CollapseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
+            </button>
+          </div>
+        </header>
 
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyPrompt()}
-                    className="h-7 px-[11px] rounded-[7px] border border-accent/35 bg-accent-surface hover:bg-accent-subtle text-accent text-[11.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    {copiedPrompt ? (
-                      <>
-                        <CheckIcon className="w-3.5 h-3.5" strokeWidth={1.9} />
-                        <span>Скопировано</span>
-                      </>
-                    ) : (
-                      <>
-                        <CopyIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-                        <span>Копировать</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsFullscreenPrompt(false)}
-                    aria-label="Свернуть полноэкранный промпт"
-                    className="w-7 h-7 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-secondary hover:text-primary inline-flex items-center justify-center cursor-pointer transition-colors"
-                  >
-                    <CollapseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                  </button>
-                </div>
-              </header>
-
-              <textarea
-                value={promptText}
-                onChange={(e) => {
-                  setPromptText(e.target.value);
-                  setIsPromptEdited(true);
-                }}
-                spellCheck={false}
-                autoFocus
-                className="flex-1 w-full bg-recessed p-5 text-[12.5px] leading-relaxed font-mono text-soft resize-none"
-              />
-            </div>
-          </div>,
-          document.body
-        )}
+        <textarea
+          value={promptText}
+          onChange={(e) => {
+            setPromptText(e.target.value);
+            setIsPromptEdited(true);
+          }}
+          ref={fullscreenPromptRef}
+          spellCheck={false}
+          className="flex-1 w-full bg-recessed p-5 text-[12.5px] leading-relaxed font-mono text-soft resize-none"
+        />
+      </ModalShell>
     </>
   );
 }

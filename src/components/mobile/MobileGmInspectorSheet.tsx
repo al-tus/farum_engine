@@ -282,7 +282,7 @@ export function MobileGmInspectorSheet({
         onClose={onClose}
         ariaLabel="Консоль Мастера"
         variant="tall"
-        backPriority={70}
+        layer="drawer"
       >
         <div className="flex flex-col h-full min-h-0 w-full min-w-0 overflow-x-hidden">
           {/* Header */}
@@ -1176,8 +1176,6 @@ export function MobileGmInspectorSheet({
         isOpen={isLocationPickerOpen}
         onClose={() => setIsLocationPickerOpen(false)}
         ariaLabel="Выбор локации из Кодекса"
-        backPriority={85}
-        zIndexClass="z-[70]"
       >
         <div className="px-4 pt-1 pb-4 space-y-2 overflow-y-auto">
           <h3 className="px-1 pb-1 text-[18px] font-semibold text-primary">
@@ -1237,8 +1235,6 @@ export function MobileGmInspectorSheet({
         isOpen={isNpcPickerOpen}
         onClose={() => setIsNpcPickerOpen(false)}
         ariaLabel="Ввести NPC в сцену"
-        backPriority={85}
-        zIndexClass="z-[70]"
       >
         <div className="px-4 pt-1 pb-4 space-y-2 overflow-y-auto">
           <h3 className="px-1 pb-1 text-[18px] font-semibold text-primary">

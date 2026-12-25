@@ -7,7 +7,6 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import {
@@ -16,17 +15,15 @@ import {
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
-import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import {
   CODEX_RELATION_LABELS,
   getCodexEntryTypeLabel,
 } from "../../lib/codexLabels";
 import { applyMessageMacros } from "../../lib/macros";
-import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
+import { FADE_CRISP, SPRING_COLLAPSE, SPRING_TAB } from "../../lib/motion";
 import {
   getToneMeta,
   normalizeRelationshipTone,
@@ -50,8 +47,10 @@ import type {
 } from "../../types";
 import { MobileCodexModal } from "../mobile";
 import {
+  Select,
+  ConfirmDialog,
+  ModalShell,
   AiGenerateIcon,
-  ArrowLeftIcon,
   CharacterIcon,
   CheckIcon,
   ChevronRightIcon,
@@ -389,9 +388,6 @@ export function CodexModal({
   const [pendingDiscardAction, setPendingDiscardAction] = useState<
     (() => void) | null
   >(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const stayEditingBtnRef = useRef<HTMLButtonElement>(null);
-  const discardDialogRef = useRef<HTMLDivElement>(null);
   const aliasesInputRef = useRef(aliasesInput);
   const pendingAvatarRef = useRef(pendingAvatar);
   const savedSnapshotRef = useRef(savedSnapshot);
@@ -578,7 +574,6 @@ export function CodexModal({
   }, [codexEntries, isOpen, selectedId, npcMode, loadEntryDetails]);
 
   const isCompact = useCompactLayout();
-  const [mobileShowDetail, setMobileShowDetail] = useState(false);
 
   const isExistingLocationDossier =
     Boolean(draft?.id) &&
@@ -613,67 +608,11 @@ export function CodexModal({
 
   const isDiscardDialogOpen = pendingDiscardAction !== null;
 
-  useDialogFocusTrap(
-    isOpen && !isCompact && !isAiImportOpen && !isDiscardDialogOpen,
-    dialogRef
-  );
-  useDialogFocusTrap(isDiscardDialogOpen, discardDialogRef, {
-    initialFocusRef: stayEditingBtnRef,
-  });
-
   useEffect(() => {
-    if (!isOpen) {
-      setIsAiImportOpen(false);
-      setMobileShowDetail(false);
-      setPendingDiscardAction(null);
-      return;
-    }
-    if (initialEntryId || initialCreateType) {
-      setMobileShowDetail(true);
-    }
-    // MobileCodexModal owns Escape in compact mode.
-    if (isCompact) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (isAiImportOpen) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        if (pendingDiscardAction !== null) {
-          e.stopPropagation();
-          setPendingDiscardAction(null);
-          return;
-        }
-        requestDiscard(onClose);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    isOpen,
-    isCompact,
-    isAiImportOpen,
-    initialEntryId,
-    initialCreateType,
-    onClose,
-    pendingDiscardAction,
-    requestDiscard,
-  ]);
-
-  useBackHandler(
-    !isCompact && isOpen && !isAiImportOpen,
-    () => {
-      if (pendingDiscardAction !== null) {
-        setPendingDiscardAction(null);
-        return true;
-      }
-      if (isCompact && mobileShowDetail) {
-        requestDiscard(() => setMobileShowDetail(false));
-        return true;
-      }
-      requestDiscard(onClose);
-      return true;
-    },
-    80
-  );
+    if (isOpen) return;
+    setIsAiImportOpen(false);
+    setPendingDiscardAction(null);
+  }, [isOpen]);
 
   const handleCodexAiImport = useCallback(
     async (plan: AiImportPlan) => {
@@ -1075,37 +1014,17 @@ export function CodexModal({
 
   return (
     <>
-      <AnimatePresence>
+      <ModalShell
+        isOpen={isOpen && Boolean(activeChatId)}
+        onClose={() => requestDiscard(onClose)}
+        layer="domain"
+        ariaLabel="Живой Кодекс кампании"
+        className="w-[920px] max-w-full h-[660px] max-h-[88vh]"
+      >
         {isOpen && activeChatId && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={FADE_CRISP}
-          className="fixed inset-0 z-[75] bg-black/75 flex items-center justify-center p-0 md:p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) requestDiscard(onClose);
-          }}
-        >
-          <motion.div
-            ref={dialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Живой Кодекс кампании"
-            initial={{ opacity: 0, scale: 0.965, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.975, y: 4 }}
-            transition={SPRING_POP}
-            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[920px] md:max-w-[94vw] md:h-[660px] md:max-h-[88vh] md:rounded-[10px] md:border md:border-hairline bg-canvas flex overflow-hidden"
-          >
+          <div className="flex flex-1 min-h-0">
             {/* Left Navigation Column */}
-            <aside
-              className={[
-                "w-full md:w-[240px] shrink-0 bg-recessed md:border-r border-hairline flex flex-col",
-                isCompact && mobileShowDetail ? "hidden" : "",
-              ].join(" ")}
-            >
+            <aside className="w-[240px] shrink-0 bg-recessed border-r border-hairline flex flex-col">
               <div className="h-12 px-3.5 border-b border-hairline flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 text-[13px] font-medium text-primary">
                   <CodexIcon className="w-4 h-4 text-accent" strokeWidth={1.6} />
@@ -1115,16 +1034,6 @@ export function CodexModal({
                   <span className="text-[11px] font-mono text-secondary">
                     {codexEntries.length}
                   </span>
-                  {isCompact && (
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      aria-label="Закрыть Кодекс"
-                      className="w-8 h-8 -mr-1.5 rounded-md flex items-center justify-center text-secondary active:text-primary active:bg-elevated cursor-pointer"
-                    >
-                      <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -1134,13 +1043,13 @@ export function CodexModal({
                     className="w-3.5 h-3.5 text-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={1.6}
                   />
-                  <input
-                    type="text"
+                  <TextInput
                     aria-label="Поиск по Кодексу"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Имя или альяс…"
-                    className="w-full h-7 pl-8 pr-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary placeholder:text-secondary"
+                    className="pl-8"
+                    size="sm"
                   />
                 </div>
 
@@ -1189,7 +1098,6 @@ export function CodexModal({
                   onClick={() => {
                     requestDiscard(() => {
                       selectExistingEntry(entry, true);
-                      if (isCompact) setMobileShowDetail(true);
                     });
                   }}
                 />
@@ -1210,10 +1118,9 @@ export function CodexModal({
                   startNewEntry(
                     categoryFilter === "all" ? "npc" : categoryFilter
                   );
-                  if (isCompact) setMobileShowDetail(true);
                 });
               }}
-              className="flex-1 h-9 rounded-lg bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 h-8 rounded-lg bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <PlusIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
               <span>Новая запись</span>
@@ -1222,25 +1129,10 @@ export function CodexModal({
         </aside>
 
         {/* Right Detail / Dossier / Editor Pane */}
-        <section
-          className={[
-            "flex-1 min-w-0 flex flex-col bg-canvas overflow-hidden",
-            isCompact && !mobileShowDetail ? "hidden" : "",
-          ].join(" ")}
-        >
-          <header className="h-12 px-3.5 md:px-5 border-b border-hairline flex items-center justify-between gap-2 md:gap-3 shrink-0">
-            <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
-              {isCompact && (
-                <button
-                  type="button"
-                  onClick={() => setMobileShowDetail(false)}
-                  aria-label="Назад к списку Кодекса"
-                  className="w-8 h-8 -ml-1.5 rounded-md flex items-center justify-center text-secondary active:text-primary active:bg-elevated cursor-pointer shrink-0"
-                >
-                  <ArrowLeftIcon className="w-4 h-4" strokeWidth={1.6} />
-                </button>
-              )}
-              <span className="text-[15px] font-semibold text-primary truncate">
+        <section className="flex-1 min-w-0 flex flex-col bg-canvas overflow-hidden">
+          <header className="h-12 px-5 border-b border-hairline flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-[14px] font-semibold text-primary truncate">
                 {draft?.name.trim() || "Новая запись Кодекса"}
               </span>
               {saveFeedback ? (
@@ -1419,7 +1311,7 @@ export function CodexModal({
           )}
 
           <div className="flex-1 overflow-y-auto p-5">
-            <AnimatePresence mode="wait">
+            {/* No exit phase: waiting for one leaves the pane blank between entries. */}
               {draft && (
                 <motion.div
                   key={
@@ -1431,7 +1323,6 @@ export function CodexModal({
                   }
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -2 }}
                   transition={FADE_CRISP}
                   className="space-y-5"
                 >
@@ -1536,11 +1427,12 @@ export function CodexModal({
 
                     {availableNpcsForLocation.length > 0 && (
                       <div className="flex items-center gap-1.5">
-                        <select
+                        <Select
                           aria-label="Выбрать NPC для привязки к локации"
                           value={linkTargetId}
                           onChange={(e) => setLinkTargetId(e.target.value)}
-                          className="h-7 px-2 rounded-[var(--radius-sm)] bg-recessed border border-hairline text-[12px] text-primary focus:border-accent"
+                          size="sm"
+                          className=""
                         >
                           <option value="">Выбрать NPC…</option>
                           {availableNpcsForLocation.map((npc) => (
@@ -1548,7 +1440,7 @@ export function CodexModal({
                               {npc.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <button
                           type="button"
                           disabled={!linkTargetId}
@@ -1852,19 +1744,18 @@ export function CodexModal({
                           <span className="block text-[11px] text-secondary">
                             Категория
                           </span>
-                          <select
+                          <Select
                             value={draft.entryType}
                             onChange={(e) =>
                               handleTypeChange(e.target.value as CodexEntryType)
                             }
-                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline focus:border-accent text-[12.5px] text-primary"
                           >
                             {ENTRY_TYPE_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                       </div>
 
@@ -1962,19 +1853,18 @@ export function CodexModal({
                     <span className="block text-[11px] text-secondary">
                       Категория
                     </span>
-                    <select
+                    <Select
                       value={draft.entryType}
                       onChange={(e) =>
                         handleTypeChange(e.target.value as CodexEntryType)
                       }
-                      className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline focus:border-accent text-[12.5px] text-primary"
                     >
                       {ENTRY_TYPE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 </div>
 
@@ -2166,7 +2056,7 @@ export function CodexModal({
                           <span className="block text-[11px] text-secondary">
                             Текущая локация
                           </span>
-                          <select
+                          <Select
                             value={npcDynamic.currentLocationId ?? ""}
                             onChange={(e) =>
                               setDraft({
@@ -2177,7 +2067,6 @@ export function CodexModal({
                                 },
                               })
                             }
-                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary"
                           >
                             <option value="">Не задана</option>
                             {locations.map((loc) => (
@@ -2185,14 +2074,14 @@ export function CodexModal({
                                 {loc.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
 
                         <label className="block space-y-1">
                           <span className="block text-[11px] text-secondary">
                             Отношение к игроку
                           </span>
-                          <select
+                          <Select
                             value={normalizeRelationshipTone(npcDynamic.relationshipTone)}
                             onChange={(e) =>
                               setDraft({
@@ -2204,14 +2093,13 @@ export function CodexModal({
                                 },
                               })
                             }
-                            className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary"
                           >
                             {RELATIONSHIP_TONE_LIST.map((t) => (
                               <option key={t.value} value={t.value}>
                                 {t.label}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
 
                         <label className="block space-y-1">
@@ -2379,11 +2267,11 @@ export function CodexModal({
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                          <select
+                          <Select
                             aria-label="Локация встречи"
                             value={encLocationId}
                             onChange={(e) => setEncLocationId(e.target.value)}
-                            className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary"
+                            className=""
                           >
                             <option value="">Без локации</option>
                             {locations.map((l) => (
@@ -2391,22 +2279,22 @@ export function CodexModal({
                                 {l.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
 
-                          <select
+                          <Select
                             aria-label="Тон встречи"
                             value={encTone}
                             onChange={(e) =>
                               setEncTone(e.target.value as RelationshipTone)
                             }
-                            className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary"
+                            className=""
                           >
                             {RELATIONSHIP_TONE_LIST.map((t) => (
                               <option key={t.value} value={t.value}>
                                 {t.label}
                               </option>
                             ))}
-                          </select>
+                          </Select>
 
                           <TextInput
                             value={encOutcome}
@@ -2776,23 +2664,23 @@ export function CodexModal({
 
                     {availableLinkTargets.length > 0 && (
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                        <select
+                        <Select
                           aria-label="Тип связи"
                           value={linkRelationType}
                           onChange={(e) => setLinkRelationType(e.target.value)}
-                          className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary"
+                          className=""
                         >
                           {RELATION_TYPE_LABELS.map((r) => (
                             <option key={r.value} value={r.value}>
                               {r.label}
                             </option>
                           ))}
-                        </select>
-                        <select
+                        </Select>
+                        <Select
                           aria-label="Связанная запись Кодекса"
                           value={linkTargetId}
                           onChange={(e) => setLinkTargetId(e.target.value)}
-                          className="h-8 px-2 rounded-[var(--radius-sm)] bg-canvas border border-hairline text-[12px] text-primary"
+                          className=""
                         >
                           <option value="">Связать с…</option>
                           {availableLinkTargets.map((t) => (
@@ -2800,7 +2688,7 @@ export function CodexModal({
                               {t.name} ({getCodexEntryTypeLabel(t.entryType)})
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <TextInput
                           value={linkNote}
                           onChange={(e) => setLinkNote(e.target.value)}
@@ -2842,13 +2730,11 @@ export function CodexModal({
             )}
                 </motion.div>
               )}
-            </AnimatePresence>
           </div>
         </section>
-          </motion.div>
-        </motion.div>
-      )}
-      </AnimatePresence>
+          </div>
+        )}
+      </ModalShell>
 
       <AiImportModal
         isOpen={isAiImportOpen}
@@ -2858,94 +2744,35 @@ export function CodexModal({
         onConfirmPlan={handleCodexAiImport}
       />
 
-      {typeof document !== "undefined"
-        ? createPortal(
-            <AnimatePresence>
-              {isDiscardDialogOpen && (
-                <motion.div
-                  key="codex-discard-backdrop"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={FADE_CRISP}
-                  className="fixed inset-0 z-[90] bg-black/75 flex items-center justify-center p-4"
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    if (e.target === e.currentTarget) {
-                      setPendingDiscardAction(null);
-                    }
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <motion.div
-                    ref={discardDialogRef}
-                    tabIndex={-1}
-                    key="codex-discard-card"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Несохранённые изменения"
-                    initial={{ opacity: 0, scale: 0.96, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.97, y: 4 }}
-                    transition={SPRING_POP}
-                    className="w-[440px] max-w-[92vw] rounded-[10px] bg-canvas border border-hairline p-5 space-y-4"
-                  >
-                    <div className="space-y-1.5">
-                      <h3 className="text-[14px] font-medium text-primary leading-snug">
-                        Несохранённые изменения
-                      </h3>
-                      <p className="text-[12.5px] text-secondary leading-relaxed">
-                        В записи есть несохранённые правки. Если продолжить, они
-                        будут потеряны.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-1">
-                      <button
-                        ref={stayEditingBtnRef}
-                        type="button"
-                        onClick={() => setPendingDiscardAction(null)}
-                        className="h-8 px-3 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] font-medium text-primary cursor-pointer"
-                      >
-                        Остаться
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const action = pendingDiscardAction;
-                          setPendingDiscardAction(null);
-                          action?.();
-                        }}
-                        className="h-8 px-3 rounded-[var(--radius-sm)] border border-danger/45 bg-danger-subtle hover:bg-danger/25 text-[12px] font-medium text-danger cursor-pointer"
-                      >
-                        Сбросить
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isSaving}
-                        onClick={() => {
-                          const action = pendingDiscardAction;
-                          void handleSave().then((ok) => {
-                            if (ok) {
-                              setPendingDiscardAction(null);
-                              action?.();
-                            } else {
-                              setPendingDiscardAction(null);
-                            }
-                          });
-                        }}
-                        className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold cursor-pointer disabled:opacity-50"
-                      >
-                        Сохранить
-                      </button>
-                    </div>
-                  </motion.div>
-                </motion.div>
-              )}
-            </AnimatePresence>,
-            document.body
-          )
-        : null}
+      <ConfirmDialog
+        isOpen={isDiscardDialogOpen}
+        title="Несохранённые изменения"
+        description="В записи есть несохранённые правки. Если продолжить, они будут потеряны."
+        cancelLabel="Остаться"
+        onCancel={() => setPendingDiscardAction(null)}
+        actions={[
+          {
+            label: "Сбросить",
+            tone: "danger-subtle",
+            onClick: () => {
+              const action = pendingDiscardAction;
+              setPendingDiscardAction(null);
+              action?.();
+            },
+          },
+          {
+            label: "Сохранить",
+            disabled: isSaving,
+            onClick: () => {
+              const action = pendingDiscardAction;
+              void handleSave().then((ok) => {
+                setPendingDiscardAction(null);
+                if (ok) action?.();
+              });
+            },
+          },
+        ]}
+      />
     </>
   );
 }

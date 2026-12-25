@@ -3,14 +3,14 @@ import { useEffect, useRef } from "react";
 const openLayerStack: symbol[] = [];
 
 /**
- * Routes `Escape` only to the most recently opened mobile layer (bottom sheets
- * and fullscreen views). The callback is read through a ref so that a changed
- * handler identity never reorders the stack.
+ * Routes `Escape` only to the most recently opened layer (modals, confirms,
+ * lightboxes, bottom sheets, fullscreen views). The callback is read through a
+ * ref so that a changed handler identity never reorders the stack.
+ *
+ * The event is always consumed: closing a layer can flush synchronously, and an
+ * unconsumed event would then reach the layer underneath.
  */
-export function useMobileLayerEscape(
-  isOpen: boolean,
-  onEscape: (event: KeyboardEvent) => void
-): void {
+export function useLayerEscape(isOpen: boolean, onEscape: () => void): void {
   const onEscapeRef = useRef(onEscape);
   useEffect(() => {
     onEscapeRef.current = onEscape;
@@ -18,12 +18,14 @@ export function useMobileLayerEscape(
 
   useEffect(() => {
     if (!isOpen) return;
-    const layerId = Symbol("mobile-layer");
+    const layerId = Symbol("layer");
     openLayerStack.push(layerId);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (openLayerStack[openLayerStack.length - 1] !== layerId) return;
-      onEscapeRef.current(e);
+      e.preventDefault();
+      e.stopPropagation();
+      onEscapeRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {

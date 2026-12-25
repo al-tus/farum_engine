@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
-import { useMobileLayerEscape } from "../../hooks/useMobileLayerEscape";
-import { useBackHandler } from "../../lib/backHandler";
+import { useDialogLayer } from "../../hooks/useDialogLayer";
 import {
   formatStatusPersistenceLabel,
   getCodexEntryTypeLabel,
   getCodexFieldLabel,
   getCodexRelationLabel,
 } from "../../lib/codexLabels";
-import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
+import { FADE_CRISP } from "../../lib/motion";
 import { getToneMeta } from "../../lib/relationshipTones";
 import type {
   ArchivistPatchPayload,
@@ -19,6 +18,8 @@ import type {
   WorldStatePatch,
 } from "../../types";
 import {
+  ModalHeader,
+  ModalShell,
   AdventureIcon,
   AiGenerateIcon,
   ArchiveIcon,
@@ -216,21 +217,6 @@ export function ArchivistReviewModal({
     return pendingPatches[0];
   }, [pendingPatches, activePatchId]);
 
-  // Claims the top mobile layer so sheets underneath ignore this Escape.
-  useMobileLayerEscape(isOpen, () => {});
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
-
   useEffect(() => {
     if (!activePatch) return;
     const p = activePatch.patch;
@@ -289,8 +275,13 @@ export function ArchivistReviewModal({
     return map;
   }, [codexEntries, activePatch]);
 
-  useBackHandler(isOpen, onClose, 80);
-  useDialogFocusTrap(isOpen, dialogRef);
+  // Desktop dismissal lives in <ModalShell>.
+  useDialogLayer({
+    isOpen: isOpen && isCompact,
+    layer: "domain",
+    containerRef: dialogRef,
+    onDismiss: onClose,
+  });
 
   const totalSelectableCount = (() => {
     if (!activePatch) return 0;
@@ -468,7 +459,7 @@ export function ArchivistReviewModal({
     const totalLinksAndEncounters =
       (p?.newLinks.length ?? 0) + (p?.newEncounters.length ?? 0);
 
-    return (
+    return createPortal(
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -481,7 +472,7 @@ export function ArchivistReviewModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-[75] w-full h-full bg-canvas text-primary flex flex-col overflow-hidden"
+            className="fixed inset-0 z-layer-domain w-full h-full bg-canvas text-primary flex flex-col overflow-hidden"
           >
         {/* Header */}
         <header className="h-[calc(56px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-4 border-b border-hairline flex items-center justify-between gap-2 shrink-0 bg-canvas">
@@ -1207,67 +1198,41 @@ export function ArchivistReviewModal({
         )}
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
     );
   }
 
   return (
-    <AnimatePresence>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      layer="domain"
+      className="w-[780px] max-w-full max-h-[84vh]"
+    >
       {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={FADE_CRISP}
-          className="fixed inset-0 z-[75] bg-black/75 flex items-center justify-center p-0 md:p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-        >
-          <motion.div
-            ref={dialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Проверка патча Архивариуса"
-            initial={{ opacity: 0, scale: 0.965, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.975, y: 4 }}
-            transition={SPRING_POP}
-            className="w-full h-full max-w-none max-h-none rounded-none border-0 md:w-[780px] md:h-auto md:max-w-[92vw] md:max-h-[84vh] md:rounded-[10px] md:border md:border-hairline bg-canvas flex flex-col overflow-hidden"
-          >
-            <header className="h-12 px-5 border-b border-hairline bg-recessed flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <JournalIcon className="w-4 h-4 text-accent shrink-0" strokeWidth={1.6} />
-                <span className="text-[14px] font-medium text-primary truncate">
-                  Предложения Архивариуса
-                </span>
-                {pendingPatches.length > 1 && (
-                  <div className="pl-2">
-                    <SegmentedControl<string>
-                      size="sm"
-                      accentActive
-                      ariaLabel="Выбор патча Архивариуса"
-                      value={activePatch?.id ?? ""}
-                      options={pendingPatches.map((rec, idx) => ({
-                        value: rec.id,
-                        label: `#${idx + 1}`,
-                      }))}
-                      onChange={setActivePatchId}
-                    />
-                  </div>
-                )}
-              </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрыть окно проверки"
-            className="w-7 h-7 rounded-[var(--radius-sm)] text-secondary hover:text-primary hover:bg-elevated inline-flex items-center justify-center cursor-pointer"
-          >
-            <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
-          </button>
-        </header>
+        <>
+            <ModalHeader
+              icon={<JournalIcon className="w-4 h-4" strokeWidth={1.6} />}
+              title="Предложения Архивариуса"
+              titleExtra={
+                pendingPatches.length > 1 && (
+                  <SegmentedControl<string>
+                    size="sm"
+                    accentActive
+                    ariaLabel="Выбор патча Архивариуса"
+                    value={activePatch?.id ?? ""}
+                    options={pendingPatches.map((rec, idx) => ({
+                      value: rec.id,
+                      label: `#${idx + 1}`,
+                    }))}
+                    onChange={setActivePatchId}
+                  />
+                )
+              }
+              onClose={onClose}
+              closeLabel="Закрыть окно проверки"
+            />
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5 font-sans">
           {actionError && (
@@ -2005,9 +1970,8 @@ export function ArchivistReviewModal({
             </button>
           </footer>
         )}
-          </motion.div>
-        </motion.div>
+        </>
       )}
-    </AnimatePresence>
+    </ModalShell>
   );
 }

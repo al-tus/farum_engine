@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useBackHandler } from "../../lib/backHandler";
+import { LAYERS } from "../../lib/layers";
 import { ACCEPT_CHAT_BUNDLE } from "../../lib/fileAccept";
 import { getInitials } from "../../lib/format";
 import { SPRING_PANEL, SPRING_POP, SPRING_TAB } from "../../lib/motion";
@@ -157,7 +158,7 @@ export function Sidebar({
     }
   };
 
-  useBackHandler(Boolean(menuAnchor), closeMenu, 100);
+  useBackHandler(Boolean(menuAnchor), closeMenu, LAYERS.sheet.backPriority);
 
   useEffect(() => {
     if (isOpen && isSearchOpen) {
@@ -695,12 +696,11 @@ export function Sidebar({
             position: "fixed",
             top: menuPos.top,
             left: menuPos.left,
-            zIndex: 70,
             transformOrigin: menuPos.isFlippedUp
               ? "bottom right"
               : "top right",
           }}
-          className="w-[220px] rounded-[10px] bg-surface border border-hairline p-1.5 space-y-0.5 shadow-[var(--shadow-popover)]"
+          className="z-layer-menu w-[220px] rounded-[var(--radius-lg)] bg-surface border border-hairline p-1.5 space-y-0.5 shadow-[var(--shadow-popover)]"
         >
           <button
             type="button"

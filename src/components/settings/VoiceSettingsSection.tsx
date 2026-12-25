@@ -21,6 +21,7 @@ import type {
   TtsVoiceOption,
 } from "../../types";
 import {
+  Select,
   AlertCircleIcon,
   DeleteIcon,
   FolderOpenIcon,
@@ -361,7 +362,7 @@ export function VoiceSettingsSection({
                     value={sampleText}
                     onChange={(e) => setSampleText(e.target.value)}
                     placeholder="Введите тестовую фразу…"
-                    className="flex-1 h-9 rounded-[8px] bg-input text-[12.5px]"
+                    className="flex-1 text-[12.5px]"
                   />
                   <button
                     type="button"
@@ -373,7 +374,7 @@ export function VoiceSettingsSection({
                         void speakPreview(sampleText);
                       }
                     }}
-                    className="h-9 px-4 rounded-[8px] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+                    className="h-8 px-4 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
                   >
                     {isPreviewLoading ? (
                       <LoaderIcon className="w-3.5 h-3.5 animate-spin" />
@@ -453,7 +454,7 @@ export function VoiceSettingsSection({
                   Системный голос
                 </span>
                 <div className="flex items-center gap-2">
-                  <select
+                  <Select
                     aria-label="Системный голос"
                     value={tts.systemVoiceId ?? ""}
                     onChange={(e) => {
@@ -466,7 +467,7 @@ export function VoiceSettingsSection({
                         },
                       }));
                     }}
-                    className="flex-1 min-w-0 h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary transition-colors duration-150"
+                    className="flex-1"
                   >
                     <option value="">Авто (русский / голос системы)</option>
                     {voices.map((v) => (
@@ -477,14 +478,14 @@ export function VoiceSettingsSection({
                           : ""}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <button
                     type="button"
                     onClick={() => void refreshVoices()}
                     disabled={loadingVoices}
                     aria-label="Обновить список голосов"
                     title="Обновить список голосов"
-                    className="w-[34px] h-[34px] rounded-[8px] bg-input hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                    className="w-8 h-8 rounded-[var(--radius-sm)] bg-input hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     <RefreshIcon
                       className={[
@@ -510,7 +511,7 @@ export function VoiceSettingsSection({
                     <TextInput
                       value={tts.baseUrl}
                       placeholder="http://127.0.0.1:8880/v1"
-                      className="h-[34px] rounded-[8px] bg-input font-mono text-[12px]"
+                      className="font-mono text-[12px]"
                       onChange={(e) =>
                         updateSettings((prev) => ({
                           ...prev,
@@ -526,7 +527,7 @@ export function VoiceSettingsSection({
                     </span>
                     <div className="flex items-center gap-1.5">
                       {voices.length > 0 ? (
-                        <select
+                        <Select
                           aria-label="Голос по умолчанию"
                           value={
                             voices.some((v) => v.id === tts.voice)
@@ -541,7 +542,7 @@ export function VoiceSettingsSection({
                               }));
                             }
                           }}
-                          className="flex-1 min-w-0 h-[34px] px-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary transition-colors"
+                          className="flex-1"
                         >
                           {!voices.some((v) => v.id === tts.voice) && (
                             <option value="">{tts.voice || "Выбрать…"}</option>
@@ -551,12 +552,12 @@ export function VoiceSettingsSection({
                               {v.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       ) : (
                         <TextInput
                           value={tts.voice}
                           placeholder="xenia, alloy, nova…"
-                          className="flex-1 h-[34px] rounded-[8px] bg-input font-mono text-[12px]"
+                          className="flex-1 font-mono text-[12px]"
                           onChange={(e) =>
                             updateSettings((prev) => ({
                               ...prev,
@@ -572,7 +573,7 @@ export function VoiceSettingsSection({
                         disabled={loadingVoices}
                         title="Загрузить голоса с сервера"
                         aria-label="Загрузить голоса с сервера"
-                        className="w-[34px] h-[34px] rounded-[8px] bg-input hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                        className="w-8 h-8 rounded-[var(--radius-sm)] bg-input hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                       >
                         <RefreshIcon
                           className={[
@@ -594,7 +595,7 @@ export function VoiceSettingsSection({
                     <TextInput
                       value={tts.model}
                       placeholder="tts-1 / kokoro"
-                      className="h-[34px] rounded-[8px] bg-input font-mono text-[12px]"
+                      className="font-mono text-[12px]"
                       onChange={(e) =>
                         updateSettings((prev) => ({
                           ...prev,
@@ -677,7 +678,7 @@ export function VoiceSettingsSection({
                     <TextInput
                       value={tts.localServerCommand}
                       placeholder="C:\projects\silero-tts-server\start.bat"
-                      className="flex-1 h-[34px] rounded-[8px] bg-input font-mono text-[12px]"
+                      className="flex-1 font-mono text-[12px]"
                       onChange={(e) => {
                         setServerError(null);
                         updateSettings((prev) => ({
@@ -692,7 +693,7 @@ export function VoiceSettingsSection({
                     <button
                       type="button"
                       onClick={() => void handleBrowseLaunchScript()}
-                      className="h-[34px] px-3 rounded-[8px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                      className="h-8 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                     >
                       <FolderOpenIcon
                         className="w-3.5 h-3.5 text-secondary"

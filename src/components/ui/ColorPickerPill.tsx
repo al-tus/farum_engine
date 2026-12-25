@@ -233,7 +233,7 @@ export function ColorPickerPill({
           aria-label={`Выбрать цвет: ${ariaLabel}`}
           aria-expanded={isOpen}
           data-press="none"
-          className="w-[18px] h-[18px] rounded-[5px] border border-hairline shrink-0 cursor-pointer transition-transform active:scale-95"
+          className="w-[18px] h-[18px] rounded-[5px] border border-hairline shrink-0 cursor-pointer transition-transform"
           style={{ backgroundColor: normalizedValue }}
         />
         <label className="flex items-center gap-0.5 cursor-text">
@@ -287,7 +287,7 @@ export function ColorPickerPill({
               left: `${popoverPos.left}px`,
               width: `${POPOVER_WIDTH}px`,
             }}
-            className="fixed z-[120] p-2.5 rounded-[12px] bg-elevated border border-hairline shadow-[var(--shadow-popover)]"
+            className="fixed z-layer-popover p-2.5 rounded-[12px] bg-elevated border border-hairline shadow-[var(--shadow-popover)]"
           >
             <div
               ref={svRef}

@@ -5,17 +5,12 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
-import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
 import { readAvatarFile, type PreparedAvatarFile } from "../../lib/avatarUpload";
-import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import { CODEX_RELATION_LABELS } from "../../lib/codexLabels";
 import { applyMessageMacros } from "../../lib/macros";
-import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { getToneMeta } from "../../lib/relationshipTones";
 import {
   formatEffectiveNpcStatus,
@@ -25,6 +20,7 @@ import {
   type NpcStaticTraits,
 } from "../../types";
 import {
+  ImageLightbox,
   AnchorIcon,
   CloseIcon,
   EditIcon,
@@ -72,7 +68,6 @@ export function NpcPassportView({
 
   const avatarUrl = useAvatarUrl(entry.avatarPath);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const lightboxRef = useRef<HTMLDivElement>(null);
   const [isDraggingAvatar, setIsDraggingAvatar] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isTogglingPersistence, setIsTogglingPersistence] = useState(false);
@@ -81,22 +76,6 @@ export function NpcPassportView({
   useEffect(() => {
     setIsLightboxOpen(false);
   }, [entry.id]);
-
-  useBackHandler(isLightboxOpen, () => setIsLightboxOpen(false), 100);
-  useDialogFocusTrap(isLightboxOpen && Boolean(avatarUrl), lightboxRef);
-
-  useEffect(() => {
-    if (!isLightboxOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsLightboxOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [isLightboxOpen]);
 
   const handleFile = async (file: File) => {
     setIsUploadingAvatar(true);
@@ -703,52 +682,12 @@ export function NpcPassportView({
         )}
       </div>
 
-      {/* Lightbox Portal */}
-      {createPortal(
-        <AnimatePresence>
-          {isLightboxOpen && avatarUrl && (
-            <motion.div
-              ref={lightboxRef}
-              tabIndex={-1}
-              key="npc-avatar-lightbox"
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Портрет: ${entry.name}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={FADE_CRISP}
-              onClick={() => setIsLightboxOpen(false)}
-              className="fixed inset-0 z-[90] bg-backdrop-strong backdrop-blur-sm flex items-center justify-center p-6"
-            >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsLightboxOpen(false);
-                }}
-                aria-label="Закрыть изображение"
-                className="fixed top-4 right-4 w-9 h-9 rounded-md bg-elevated/90 border border-hairline text-secondary hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
-              >
-                <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
-              </button>
-
-              <motion.img
-                src={avatarUrl}
-                alt={entry.name}
-                draggable={false}
-                onClick={(e) => e.stopPropagation()}
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={SPRING_POP}
-                className="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-lg border border-hairline select-none"
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
+      <ImageLightbox
+        isOpen={isLightboxOpen}
+        src={avatarUrl}
+        alt={entry.name}
+        onClose={() => setIsLightboxOpen(false)}
+      />
     </>
   );
 }

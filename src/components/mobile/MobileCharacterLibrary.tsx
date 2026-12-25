@@ -25,8 +25,7 @@ import {
   setAvatarCacheEntry,
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
-import { useBackHandler } from "../../lib/backHandler";
+import { useDialogLayer } from "../../hooks/useDialogLayer";
 import {
   ACCEPT_AVATAR_IMAGE,
   ACCEPT_CHARACTER_CARD,
@@ -39,6 +38,7 @@ import { isTauriRuntime, saveCharacterAvatar } from "../../lib/tauriApi";
 import type { Character } from "../../types";
 import { MobileBottomSheet } from "./MobileBottomSheet";
 import { MobileHeader } from "./MobileHeader";
+import { readAvatarFile } from "../../lib/avatarUpload";
 
 interface MobileCharacterLibraryProps {
   isOpen: boolean;
@@ -298,20 +298,15 @@ export function MobileCharacterLibrary({
     }
   }, [isOpen, initialEditCharacterId]);
 
-  useBackHandler(
-    isOpen,
-    () => {
-      if (editingDraft && !isDirectEdit) {
-        setEditingDraft(null);
-        setPendingAvatar(null);
-        setOriginalAvatarPath(null);
-        return true;
-      }
+  const handleDismiss = () => {
+    if (editingDraft && !isDirectEdit) {
+      setEditingDraft(null);
+      setPendingAvatar(null);
+      setOriginalAvatarPath(null);
+    } else {
       onClose();
-      return true;
-    },
-    65
-  );
+    }
+  };
 
   const allTags = useMemo(() => {
     const set = new Set<string>();
@@ -419,37 +414,8 @@ export function MobileCharacterLibrary({
   };
 
   const handleAvatarFile = async (file: File) => {
-    const nameLower = file.name.toLowerCase();
-    const isSupported =
-      ["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-      /\.(png|jpe?g|webp)$/i.test(nameLower);
-    if (!isSupported) {
-      setStatusMsg({
-        type: "error",
-        text: "Поддерживаются только PNG, JPG и WEBP",
-      });
-      return;
-    }
-
     try {
-      const [buffer, previewUrl] = await Promise.all([
-        file.arrayBuffer(),
-        new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () =>
-            typeof reader.result === "string"
-              ? resolve(reader.result)
-              : reject(new Error("Не удалось прочитать изображение"));
-          reader.onerror = () =>
-            reject(new Error("Не удалось прочитать изображение"));
-          reader.readAsDataURL(file);
-        }),
-      ]);
-      setPendingAvatar({
-        fileName: file.name,
-        bytes: Array.from(new Uint8Array(buffer)),
-        previewUrl,
-      });
+      setPendingAvatar(await readAvatarFile(file));
     } catch (err) {
       setStatusMsg({
         type: "error",
@@ -530,23 +496,12 @@ export function MobileCharacterLibrary({
   };
 
   const libDialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocusTrap(isOpen, libDialogRef);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) {
-        e.preventDefault();
-        if (editingDraft) {
-          setEditingDraft(null);
-        } else {
-          onClose();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, editingDraft, onClose]);
+  useDialogLayer({
+    isOpen,
+    layer: "modal",
+    containerRef: libDialogRef,
+    onDismiss: handleDismiss,
+  });
 
   if (typeof document === "undefined") return null;
 
@@ -566,7 +521,7 @@ export function MobileCharacterLibrary({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-50 bg-canvas flex flex-col overflow-hidden"
+            className="fixed inset-0 z-layer-modal bg-canvas flex flex-col overflow-hidden"
           >
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -1090,8 +1045,6 @@ export function MobileCharacterLibrary({
         isOpen={Boolean(menuCharacter)}
         onClose={() => setMenuCharacter(null)}
         ariaLabel="Действия с персонажем"
-        backPriority={86}
-        zIndexClass="z-[60]"
       >
         {menuCharacter && (
           <div className="px-4 flex flex-col gap-1.5">
@@ -1150,8 +1103,6 @@ export function MobileCharacterLibrary({
         isOpen={Boolean(confirmDeleteChar)}
         onClose={() => setConfirmDeleteChar(null)}
         ariaLabel="Удалить персонажа"
-        backPriority={90}
-        zIndexClass="z-[60]"
       >
         {confirmDeleteChar && (
           <div className="px-5 pt-2 pb-3 flex flex-col gap-3">

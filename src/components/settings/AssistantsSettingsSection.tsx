@@ -14,6 +14,7 @@ import type {
   ModelCapabilities,
 } from "../../types";
 import {
+  Select,
   HintIcon,
   LoaderIcon,
   RefreshIcon,
@@ -208,7 +209,7 @@ function CompactConnectionFields({
             <span className="block text-[11.5px] text-secondary">
               Профиль из Подключений
             </span>
-            <select
+            <Select
               value={selectedProfile?.id ?? ""}
               onChange={(e) => {
                 const nextId = e.target.value || null;
@@ -216,7 +217,6 @@ function CompactConnectionFields({
                 onChangeModelOverride(null);
                 setIsManualModel(false);
               }}
-              className="w-full h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary transition-colors duration-150"
             >
               <option value="">
                 {allowUseCurrentChat
@@ -228,7 +228,7 @@ function CompactConnectionFields({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           {/* Model Select / Manual + Refresh */}
@@ -252,20 +252,21 @@ function CompactConnectionFields({
                     formatModelDisplayName(effectiveProfile.modelId) ||
                     "gemini-3.5-flash-lite"
                   }
-                  className="flex-1 h-[34px] rounded-[8px] bg-input font-mono text-[12px]"
+                  className="flex-1 font-mono text-[12px]"
                   onChange={(e) => {
                     const val = e.target.value;
                     onChangeModelOverride(val.trim() ? val : null);
                   }}
                 />
               ) : (
-                <select
+                <Select
                   value={trimmedOverride}
                   onChange={(e) => {
                     const val = e.target.value;
                     onChangeModelOverride(val ? val : null);
                   }}
-                  className="flex-1 min-w-0 h-[34px] px-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary transition-colors duration-150"
+                  mono
+                  className="flex-1"
                 >
                   <option value="">
                     {effectiveProfile.modelId
@@ -283,7 +284,7 @@ function CompactConnectionFields({
                         {formatModelDisplayName(trimmedOverride)}
                       </option>
                     )}
-                </select>
+                </Select>
               )}
 
               <button
@@ -292,7 +293,7 @@ function CompactConnectionFields({
                 disabled={isRefreshing}
                 title="Обновить список моделей"
                 aria-label="Обновить список моделей"
-                className="w-[34px] h-[34px] rounded-[8px] bg-input hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                className="w-8 h-8 rounded-[var(--radius-sm)] bg-input hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
               >
                 <RefreshIcon
                   className={[
@@ -497,7 +498,7 @@ export function AssistantsSettingsSection({
                     Интервал ходов до запуска разбора
                   </span>
                   <div className="flex items-center gap-2">
-                    <input
+                    <TextInput
                       type="number"
                       min={2}
                       max={20}
@@ -512,7 +513,8 @@ export function AssistantsSettingsSection({
                           archivist: { ...prev.archivist, everyNTurns: val },
                         }));
                       }}
-                      className="w-16 h-7 px-2 rounded-[7px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right"
+                      className="w-16 font-mono text-right"
+                      size="sm"
                     />
                     <span className="text-[11.5px] text-secondary">ходов</span>
                   </div>
@@ -617,7 +619,7 @@ export function AssistantsSettingsSection({
                 <TextArea
                   rows={8}
                   value={currentSuggestionsPrompt}
-                  className="min-h-[180px] p-3.5 rounded-[8px] font-mono text-[12px] leading-[1.65] bg-input"
+                  className="min-h-[180px] p-3.5 rounded-[8px] font-mono text-[12px] leading-[1.65]"
                   onChange={(e) =>
                     updateSettings((prev) => ({
                       ...prev,

@@ -213,7 +213,6 @@ export function StoryBeatDock({
         isOpen={Boolean(span)}
         onClose={handleCloseDock}
         ariaLabel="Бит фрагмента"
-        backPriority={80}
       >
         {span && (
           <div

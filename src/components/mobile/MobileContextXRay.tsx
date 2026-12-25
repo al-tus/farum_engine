@@ -10,6 +10,7 @@ import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import type { ContextPreviewBlock } from "../../types";
+import { formatCompactTokens } from "../../lib/format";
 
 const CATEGORY_COLOR: Record<string, string> = {
   system: "bg-[var(--xray-system)]",
@@ -22,14 +23,6 @@ const CATEGORY_COLOR: Record<string, string> = {
   history: "bg-[var(--xray-history)]",
   scratchpad: "bg-[var(--xray-scratchpad)]",
 };
-
-function formatCompactTokens(n: number): string {
-  if (n >= 1000) {
-    const k = n / 1000;
-    return k >= 100 ? `${Math.round(k)}k` : `${k.toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return String(n);
-}
 
 interface MobileContextXRayProps {
   /** Extra control shown before the refresh button (e.g. GM spoiler toggle). */

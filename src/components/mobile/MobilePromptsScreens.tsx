@@ -155,8 +155,6 @@ export function MobilePromptsScreen({
         isOpen={confirmMatureOpen}
         onClose={() => setConfirmMatureOpen(false)}
         ariaLabel="Подтверждение режима 18+"
-        backPriority={92}
-        zIndexClass="z-[60]"
       >
         <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
           <h2 className="text-[20px] leading-[26px] font-semibold text-primary">

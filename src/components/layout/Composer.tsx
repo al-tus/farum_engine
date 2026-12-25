@@ -21,6 +21,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "../../context/SettingsContext";
 import { useCanHover } from "../../hooks/useCanHover";
 import { useBackHandler } from "../../lib/backHandler";
+import { LAYERS } from "../../lib/layers";
 import { formatRussianTurns } from "../../lib/codexLabels";
 import { FADE_CRISP, SPRING_POP, SPRING_TACTILE } from "../../lib/motion";
 import { isAndroidPlatform } from "../../lib/platform";
@@ -109,7 +110,7 @@ export function Composer({
   const supportsScenes = isGmMode || isStoryMode;
   const maxTextareaHeight = isCompact ? 112 : 200;
 
-  useBackHandler(isNewSceneOpen, () => setIsNewSceneOpen(false), 95);
+  useBackHandler(isNewSceneOpen, () => setIsNewSceneOpen(false), LAYERS.sheet.backPriority);
 
   useEffect(() => {
     if (!isGmMode) {
@@ -296,7 +297,6 @@ export function Composer({
               if (!isCreatingScene) setIsNewSceneOpen(false);
             }}
             ariaLabel="Новая сцена"
-            backPriority={95}
           >
             <div className="px-5 pt-1 pb-4 space-y-4">
               <div>

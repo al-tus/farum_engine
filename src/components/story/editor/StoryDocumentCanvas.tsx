@@ -23,6 +23,7 @@ import { useTts } from "../../../context/TtsContext";
 import { useCanHover } from "../../../hooks/useCanHover";
 import { useCompactLayout } from "../../../hooks/useCompactLayout";
 import { useBackHandler } from "../../../lib/backHandler";
+import { LAYERS } from "../../../lib/layers";
 import { SPRING_COLLAPSE, SPRING_POP } from "../../../lib/motion";
 import { isAndroidPlatform } from "../../../lib/platform";
 import type {
@@ -1160,8 +1161,9 @@ export function StoryDocumentCanvas({
   }, [activeChatId]);
 
   // Android hardware/gesture Back navigation hierarchy
-  useBackHandler(isNewChapterOpen, () => setIsNewChapterOpen(false), 95);
-  useBackHandler(Boolean(activeSpanId), () => setActiveSpanId(null), 85);
+  useBackHandler(isNewChapterOpen, () => setIsNewChapterOpen(false), LAYERS.sheet.backPriority);
+  // Below any drawer or sheet that covers the text.
+  useBackHandler(Boolean(activeSpanId), () => setActiveSpanId(null), LAYERS.drawer.backPriority - 5);
 
   // Only scroll the highlighted AI span into view on mobile if it would actually be covered by the Bottom Sheet
   useEffect(() => {
@@ -1983,7 +1985,6 @@ export function StoryDocumentCanvas({
           isOpen={isNewChapterOpen}
           onClose={() => setIsNewChapterOpen(false)}
           ariaLabel="Новая глава"
-          backPriority={95}
         >
           <div
             onClick={(e) => e.stopPropagation()}

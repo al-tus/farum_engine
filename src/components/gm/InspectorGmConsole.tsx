@@ -23,6 +23,9 @@ import {
   InspectorTabs,
 } from "../inspector";
 import {
+  Select,
+  TextArea,
+  TextInput,
   AiGenerateIcon,
   AlertCircleIcon,
   AnchorIcon,
@@ -37,6 +40,7 @@ import {
   SegmentedControl,
   Toggle,
 } from "../ui";
+import { estimateTokens } from "../../lib/format";
 
 export type GmInspectorTab = "scene" | "codex" | "screen" | "xray";
 
@@ -369,10 +373,7 @@ export function InspectorGmConsole({
     });
   };
 
-  const masterPromptTokens = Math.max(
-    0,
-    Math.ceil(gmDraft.systemPrompt.trim().length / 4)
-  );
+  const masterPromptTokens = estimateTokens(gmDraft.systemPrompt);
   const enabledRulesCount = gmDraft.hiddenRules.filter((r) => r.enabled).length;
 
   return (
@@ -487,7 +488,7 @@ export function InspectorGmConsole({
                       >
                         <div className="pt-2 flex flex-col gap-1.5">
                           {locations.length > 0 && (
-                            <select
+                            <Select
                               aria-label="Привязанная локация из Кодекса"
                               value={hudDraft.currentLocationId ?? ""}
                               onChange={(e) => {
@@ -503,7 +504,7 @@ export function InspectorGmConsole({
                                     : hudDraft.currentLocationName,
                                 });
                               }}
-                              className="w-full h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary"
+                              size="sm"
                             >
                               <option value="">Без привязки к Кодексу</option>
                               {locations.map((loc) => (
@@ -511,10 +512,9 @@ export function InspectorGmConsole({
                                   {loc.name}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           )}
-                          <input
-                            type="text"
+                          <TextInput
                             value={hudDraft.currentLocationName}
                             onChange={(e) =>
                               setHudDraft({
@@ -531,7 +531,7 @@ export function InspectorGmConsole({
                               }
                             }}
                             placeholder="Название локации…"
-                            className="w-full h-7 px-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary"
+                            size="sm"
                           />
                         </div>
                       </motion.div>
@@ -616,8 +616,7 @@ export function InspectorGmConsole({
                 )}
                 {showInventoryInput && (
                   <div className="flex gap-1.5">
-                    <input
-                      type="text"
+                    <TextInput
                       autoFocus
                       value={newItemInput}
                       onChange={(e) => setNewItemInput(e.target.value)}
@@ -636,7 +635,8 @@ export function InspectorGmConsole({
                         }
                       }}
                       placeholder="Добавить предмет…"
-                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary"
+                      className="flex-1 min-w-0"
+                      size="sm"
                     />
                     <button
                       type="button"
@@ -704,8 +704,7 @@ export function InspectorGmConsole({
                 )}
                 {showQuestInput && (
                   <div className="flex gap-1.5">
-                    <input
-                      type="text"
+                    <TextInput
                       autoFocus
                       value={newQuestInput}
                       onChange={(e) => setNewQuestInput(e.target.value)}
@@ -724,7 +723,8 @@ export function InspectorGmConsole({
                         }
                       }}
                       placeholder="Добавить цель…"
-                      className="flex-1 min-w-0 h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] text-primary placeholder:text-secondary"
+                      className="flex-1 min-w-0"
+                      size="sm"
                     />
                     <button
                       type="button"
@@ -836,16 +836,14 @@ export function InspectorGmConsole({
                     className="overflow-hidden"
                   >
                     <div className="rounded-[var(--radius-lg)] border border-[var(--inspector-border)] bg-[var(--inspector-card-bg)] p-2.5 space-y-2">
-                      <input
-                        type="text"
+                      <TextInput
                         value={quickNpcName}
                         onChange={(e) => setQuickNpcName(e.target.value)}
                         placeholder="Имя персонажа…"
                         autoFocus
-                        className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary"
+                        size="sm"
                       />
-                      <input
-                        type="text"
+                      <TextInput
                         value={quickNpcRole}
                         onChange={(e) => setQuickNpcRole(e.target.value)}
                         placeholder="Роль (опционально)…"
@@ -855,7 +853,7 @@ export function InspectorGmConsole({
                             void handleCreateQuickNpc();
                           }
                         }}
-                        className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary placeholder:text-secondary"
+                        size="sm"
                       />
                       <div className="flex items-center justify-between gap-1.5">
                         <button
@@ -1169,7 +1167,7 @@ export function InspectorGmConsole({
                                 className="overflow-hidden"
                               >
                                 <div className="px-3 pb-3 pt-0.5">
-                                  <textarea
+                                  <TextArea
                                     rows={4}
                                     value={gmDraft.systemPrompt}
                                     onChange={(e) =>
@@ -1180,7 +1178,7 @@ export function InspectorGmConsole({
                                     }
                                     onBlur={() => void persistGmConfig(gmDraft)}
                                     placeholder="Сеттинг, тон, формат…"
-                                    className="w-full min-h-[88px] px-2.5 py-2 rounded-[var(--radius-md)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary resize-y"
+                                    className="min-h-[88px]"
                                   />
                                 </div>
                               </motion.div>
@@ -1200,7 +1198,7 @@ export function InspectorGmConsole({
                               Сколько ходов OOC-заметки держатся в контексте
                             </span>
                           </label>
-                          <input
+                          <TextInput
                             id={oocTtlInputId}
                             type="number"
                             inputMode="numeric"
@@ -1219,7 +1217,8 @@ export function InspectorGmConsole({
                                 e.currentTarget.blur();
                               }
                             }}
-                            className="w-12 h-[26px] rounded-[var(--radius-sm)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] focus:border-accent font-mono text-[12px] text-primary text-center shrink-0"
+                            className="w-12 font-mono text-center shrink-0"
+                            size="sm"
                           />
                         </div>
                       </div>
@@ -1294,8 +1293,7 @@ export function InspectorGmConsole({
                                     >
                                       <div className="px-3 pb-3 pt-0.5 space-y-2">
                                         {!rule.builtin && (
-                                          <input
-                                            type="text"
+                                          <TextInput
                                             value={rule.title}
                                             onChange={(e) => {
                                               const next = [...gmDraft.hiddenRules];
@@ -1307,10 +1305,10 @@ export function InspectorGmConsole({
                                             }}
                                             onBlur={() => void persistGmConfig(gmDraft)}
                                             placeholder="Название правила…"
-                                            className="w-full h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[12px] text-primary"
+                                            size="sm"
                                           />
                                         )}
-                                        <textarea
+                                        <TextArea
                                           rows={2}
                                           value={rule.content}
                                           onChange={(e) => {
@@ -1323,7 +1321,7 @@ export function InspectorGmConsole({
                                           }}
                                           onBlur={() => void persistGmConfig(gmDraft)}
                                           placeholder="Текст директивы для Мастера…"
-                                          className="w-full min-h-[60px] px-2.5 py-2 rounded-[var(--radius-sm)] bg-[var(--inspector-input-bg)] border border-[var(--inspector-border)] focus:border-accent/55 text-[11.5px] leading-[1.45] text-primary placeholder:text-secondary resize-y"
+                                          className="min-h-[60px]"
                                         />
                                         {!rule.builtin && (
                                           <div className="flex items-center justify-end gap-1.5 pt-0.5">

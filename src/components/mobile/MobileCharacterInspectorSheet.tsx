@@ -106,8 +106,7 @@ export function MobileCharacterInspectorSheet({
       onClose={onClose}
       variant="tall"
       ariaLabel={`Инспектор: ${displayName}`}
-      backPriority={50}
-      zIndexClass="z-40"
+      layer="drawer"
     >
       {/* Header */}
       <header className="shrink-0 pl-5 pr-2 flex items-center gap-4">

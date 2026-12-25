@@ -1,18 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
-import { useBackHandler } from "../../lib/backHandler";
-import { estimateTokens, getInitials } from "../../lib/format";
+import { estimateTokens, getInitials, formatCompactTokens } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
 import {
-  FADE_CRISP,
   SPRING_COLLAPSE,
   SPRING_PANEL,
-  SPRING_POP,
 } from "../../lib/motion";
 import type { CodexEntryType } from "../../types";
 import { InspectorGmConsole, type GmInspectorTab } from "../gm";
@@ -31,6 +26,7 @@ import {
 import { PersonaAvatarCircle } from "../personas/PersonaAvatar";
 import { InspectorStoryConsole, type StoryInspectorTab } from "../story";
 import {
+  ImageLightbox,
   AiImportIcon,
   CharacterIcon,
   CheckIcon,
@@ -43,16 +39,6 @@ import {
   SplitMaximizeIcon,
   TextArea,
 } from "../ui";
-
-function formatCompactTokens(n: number): string {
-  if (n >= 1000) {
-    const k = n / 1000;
-    return k >= 100
-      ? `${Math.round(k)}k`
-      : `${k.toFixed(1).replace(/\.0$/, "")}k`;
-  }
-  return String(n);
-}
 
 export type DialogInspectorTab = "character" | "xray";
 
@@ -161,8 +147,6 @@ export function InspectorDrawer({
   const headerTextRef = useRef<HTMLDivElement>(null);
   const measureContainerRef = useRef<HTMLDivElement>(null);
   const tagSlotContainerRef = useRef<HTMLDivElement>(null);
-  const lightboxRef = useRef<HTMLDivElement>(null);
-  const lightboxCloseBtnRef = useRef<HTMLButtonElement>(null);
 
   const characterTags = useMemo(
     () => activeCharacter?.tags ?? [],
@@ -322,25 +306,6 @@ export function InspectorDrawer({
     characterTags,
     avatarUrl,
   ]);
-
-  useDialogFocusTrap(isLightboxOpen, lightboxRef, {
-    initialFocusRef: lightboxCloseBtnRef,
-  });
-
-  useBackHandler(isLightboxOpen, () => setIsLightboxOpen(false), 100);
-
-  useEffect(() => {
-    if (!isLightboxOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsLightboxOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [isLightboxOpen]);
 
   const startEditing = () => {
     if (!activeCharacter) return;
@@ -1215,52 +1180,12 @@ export function InspectorDrawer({
         </AnimatePresence>
       )}
 
-      {createPortal(
-        <AnimatePresence>
-          {isLightboxOpen && avatarUrl && activeCharacter && (
-            <motion.div
-              ref={lightboxRef}
-              tabIndex={-1}
-              key="character-avatar-lightbox"
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Портрет: ${activeCharacter.name}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={FADE_CRISP}
-              onClick={() => setIsLightboxOpen(false)}
-              className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-6"
-            >
-              <button
-                ref={lightboxCloseBtnRef}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsLightboxOpen(false);
-                }}
-                aria-label="Закрыть изображение"
-                className="fixed top-4 right-4 w-9 h-9 rounded-[var(--radius-sm)] bg-elevated/90 border border-hairline text-secondary hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
-              >
-                <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
-              </button>
-
-              <motion.img
-                src={avatarUrl}
-                alt={activeCharacter.name}
-                draggable={false}
-                onClick={(e) => e.stopPropagation()}
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={SPRING_POP}
-                className="max-w-[90vw] max-h-[90vh] w-auto h-auto object-contain rounded-[var(--radius-md)] border border-hairline select-none"
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
+      <ImageLightbox
+        isOpen={isLightboxOpen}
+        src={avatarUrl}
+        alt={activeCharacter?.name ?? ""}
+        onClose={() => setIsLightboxOpen(false)}
+      />
     </>
   );
 }

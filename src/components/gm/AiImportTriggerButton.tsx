@@ -29,9 +29,9 @@ export function AiImportTriggerButton({
       onClick={onClick}
       className={[
         iconOnly
-          ? "w-9 h-9 justify-center rounded-[var(--radius-md)] bg-surface"
+          ? "w-8 h-8 justify-center rounded-[var(--radius-sm)] bg-surface"
           : compact
-            ? "h-[30px] px-2.5 text-[11.5px] rounded-[var(--radius-sm)] bg-elevated/60"
+            ? "h-8 px-2.5 text-[11.5px] rounded-[var(--radius-sm)] bg-elevated/60"
             : "h-8 px-3 text-[12px] rounded-[var(--radius-sm)] bg-elevated/60",
         "border border-hairline text-secondary font-medium",
         "hover:border-accent/50 hover:text-primary active:scale-[0.97] transition-all duration-150",

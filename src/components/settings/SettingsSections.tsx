@@ -56,6 +56,7 @@ import type {
 } from "../../types";
 import { getThemePreset } from "../../lib/themes";
 import {
+  Select,
   ColorPickerPill,
   SecretInput,
   SegmentedControl,
@@ -704,7 +705,7 @@ export function useSearchableSettingsItems(
                         }}
                         title="Очистить папку с музыкой"
                         aria-label="Очистить папку с музыкой"
-                        className="w-[30px] h-[30px] rounded-[7px] bg-chip hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer"
+                        className="w-8 h-8 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer"
                       >
                         <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -712,7 +713,7 @@ export function useSearchableSettingsItems(
                     <button
                       type="button"
                       onClick={() => void handlePickMusicFolder()}
-                      className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+                      className="h-8 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
                     >
                       <span>Выбрать…</span>
                     </button>
@@ -1580,7 +1581,7 @@ export function useSearchableSettingsItems(
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
                 <ExportIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 <span>Экспорт</span>
@@ -1589,7 +1590,7 @@ export function useSearchableSettingsItems(
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
                 <ImportIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 <span>Импорт</span>
@@ -1650,7 +1651,7 @@ export function useSearchableSettingsItems(
               <button
                 type="button"
                 onClick={() => chatBundleInputRef.current?.click()}
-                className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-8 px-3 rounded-[var(--radius-sm)] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
                 <ImportIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 <span>Выбрать файл…</span>
@@ -2400,7 +2401,7 @@ function ConnectionsSectionView() {
                   }))
                 }
                 className={[
-                  "h-[34px] px-3 rounded-[8px] border text-[13px] inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer",
+                  "h-8 px-3 rounded-[var(--radius-sm)] border text-[13px] inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer",
                   isActive
                     ? "bg-accent-surface border-accent/45 text-primary font-medium"
                     : "bg-card border-hairline hover:border-[var(--control-border-off-hover)] text-secondary hover:text-primary",
@@ -2417,7 +2418,7 @@ function ConnectionsSectionView() {
           <button
             type="button"
             onClick={handleAddProfile}
-            className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-[var(--control-border-off-hover)] hover:border-accent/45 text-[12.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-8 px-3 rounded-[var(--radius-sm)] bg-transparent border border-dashed border-[var(--control-border-off-hover)] hover:border-accent/45 text-[12.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
             <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
             <span>Добавить</span>
@@ -2427,7 +2428,7 @@ function ConnectionsSectionView() {
             <button
               type="button"
               onClick={handleAddGoogleAiProfile}
-              className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-accent/35 hover:border-accent/65 text-[12.5px] text-accent inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+              className="h-8 px-3 rounded-[var(--radius-sm)] bg-transparent border border-dashed border-accent/35 hover:border-accent/65 text-[12.5px] text-accent inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
               <AiGenerateIcon className="w-3 h-3" strokeWidth={1.7} />
               <span>Google AI Studio</span>
@@ -2471,7 +2472,7 @@ function ConnectionsSectionView() {
               type="button"
               onClick={() => void handleTestConnection()}
               disabled={testState.status === "testing"}
-              className="h-[30px] px-3 rounded-[7px] bg-accent-surface hover:bg-accent/20 border border-accent/40 text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-60"
+              className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent-surface hover:bg-accent/20 border border-accent/40 text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-60"
             >
               {testState.status === "testing" ? (
                 <LoaderIcon className="w-3.5 h-3.5 animate-spin" strokeWidth={1.7} />
@@ -2492,7 +2493,6 @@ function ConnectionsSectionView() {
                 <TextInput
                   value={activeProfile.name}
                   placeholder="Например, Local Llama"
-                  className="h-9 rounded-[8px] bg-input"
                   onChange={(e) =>
                     updateActiveProfile({ name: e.target.value })
                   }
@@ -2507,7 +2507,7 @@ function ConnectionsSectionView() {
                   list={`models-list-v2-${activeProfile.id}`}
                   value={activeProfile.modelId}
                   placeholder="gemini-3.5-flash-lite"
-                  className="h-9 rounded-[8px] bg-input font-mono text-[12.5px]"
+                  className="font-mono text-[12.5px]"
                   onChange={(e) =>
                     updateActiveProfile({ modelId: e.target.value })
                   }
@@ -2525,7 +2525,7 @@ function ConnectionsSectionView() {
                 <span className="block text-[11.5px] text-secondary">
                   Быстрый выбор из списка ({cachedCount})
                 </span>
-                <select
+                <Select
                   value={
                     (activeProfile.cachedModels ?? []).some(
                       (m) => m.id === activeProfile.modelId
@@ -2538,7 +2538,7 @@ function ConnectionsSectionView() {
                       updateActiveProfile({ modelId: e.target.value });
                     }
                   }}
-                  className="w-full h-9 px-3 rounded-[8px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary transition-colors duration-150"
+                  mono
                 >
                   <option value="">Выбрать модель из списка…</option>
                   {(activeProfile.cachedModels ?? []).map((model) => (
@@ -2549,7 +2549,7 @@ function ConnectionsSectionView() {
                         : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
 
@@ -2558,7 +2558,7 @@ function ConnectionsSectionView() {
               <TextInput
                 value={activeProfile.baseUrl}
                 placeholder="http://localhost:11434/v1"
-                className="h-9 rounded-[8px] bg-input font-mono text-[12.5px]"
+                className="font-mono text-[12.5px]"
                 onChange={(e) =>
                   updateActiveProfile({ baseUrl: e.target.value })
                 }
@@ -2742,7 +2742,7 @@ function PromptsTabbedView({
                 ? "Введите общие инструкции для обычных диалогов 1-на-1…"
                 : "Вставьте общие правила стиля и ведения для всех GM-кампаний (необязательно)…"
             }
-            className="min-h-[210px] p-3.5 rounded-[8px] font-mono text-[12.5px] leading-[1.65] bg-input"
+            className="min-h-[210px] p-3.5 rounded-[8px] font-mono text-[12.5px] leading-[1.65]"
             onChange={(e) =>
               updateSettings((prev) => ({
                 ...prev,
@@ -2849,7 +2849,7 @@ function PromptsTabbedView({
                     rows={4}
                     value={settings.prompts.maturePrompt}
                     placeholder="Вставьте инструкцию для режима 18+…"
-                    className="font-mono text-[12.5px] bg-input"
+                    className="font-mono text-[12.5px]"
                     onChange={(e) =>
                       updateSettings((prev) => ({
                         ...prev,

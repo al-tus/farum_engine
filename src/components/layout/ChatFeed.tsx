@@ -9,7 +9,7 @@ import { useCompactLayout } from "../../hooks/useCompactLayout";
 import { formatRussianTurns } from "../../lib/codexLabels";
 import { copyTextToClipboard } from "../../lib/clipboard";
 import { detectUnsupportedSampler } from "../../lib/errorRecovery";
-import { formatShortTime, getInitials } from "../../lib/format";
+import { formatShortTime, getInitials, estimateTokens } from "../../lib/format";
 import { applyMessageMacros } from "../../lib/macros";
 import { SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
 import { isAndroidPlatform } from "../../lib/platform";
@@ -53,10 +53,6 @@ import {
 import { ThinkingIndicator } from "../chat/ThinkingIndicator";
 import { MobileBottomSheet } from "../mobile";
 import { MarkdownMessage } from "./MarkdownMessage";
-
-function estimateTokens(text: string): number {
-  return Math.max(1, Math.ceil(text.length / 4));
-}
 
 function stripThinkTags(text: string): string {
   if (!text.toLowerCase().includes("<think")) {
@@ -2213,7 +2209,6 @@ export function ChatFeed() {
         isOpen={Boolean(sheetMessage)}
         onClose={() => setSheetMessageId(null)}
         ariaLabel="Действия с сообщением"
-        backPriority={88}
       >
         {sheetMessage && (
           <div className="px-2 flex flex-col">

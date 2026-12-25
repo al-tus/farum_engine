@@ -25,3 +25,12 @@ export function estimateTokens(text: string): number {
   if (!trimmed) return 0;
   return Math.ceil(trimmed.length / 3.5);
 }
+
+/** `1234` → `1.2k`, `128000` → `128k`. */
+export function formatCompactTokens(n: number): string {
+  if (n < 1000) return String(n);
+  const k = n / 1000;
+  return k >= 100
+    ? `${Math.round(k)}k`
+    : `${k.toFixed(1).replace(/\.0$/, "")}k`;
+}

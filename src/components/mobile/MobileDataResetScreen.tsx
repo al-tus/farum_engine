@@ -359,8 +359,6 @@ export function MobileDataResetScreen({ onBack }: MobileDataResetScreenProps) {
         isOpen={confirmReset}
         onClose={() => setConfirmReset(false)}
         ariaLabel="Подтвердить сброс настроек"
-        backPriority={92}
-        zIndexClass="z-[60]"
       >
         <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
           <h2 className="text-[20px] leading-[26px] font-semibold text-primary">

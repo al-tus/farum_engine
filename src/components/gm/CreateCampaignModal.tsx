@@ -2,14 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
+import { useDialogLayer } from "../../hooks/useDialogLayer";
 import type { AiImportPlan } from "../../lib/aiJsonParser";
-import { useBackHandler } from "../../lib/backHandler";
-import { FADE_CRISP, SPRING_COLLAPSE, SPRING_POP, SPRING_TAB } from "../../lib/motion";
+import { FADE_CRISP, SPRING_COLLAPSE, SPRING_TAB } from "../../lib/motion";
 import { createDefaultGmConfig, type GmConfig } from "../../types/gm";
 import { MobileHeader } from "../mobile/MobileHeader";
 import { MobileSwitch } from "../mobile/MobileSwitch";
 import {
+  TextArea,
+  TextInput,
+  ModalHeader,
+  ModalShell,
   AdventureIcon,
   AiImportIcon,
   ArrowLeftIcon,
@@ -19,6 +22,7 @@ import {
 } from "../ui";
 import { AiImportModal } from "./AiImportModal";
 import { AiImportTriggerButton } from "./AiImportTriggerButton";
+import { estimateTokens } from "../../lib/format";
 
 interface CreateCampaignModalProps {
   isOpen: boolean;
@@ -65,16 +69,7 @@ export function CreateCampaignModal({
       return;
     }
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (isAiImportOpen) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, isAiImportOpen, onClose]);
+  }, [isOpen]);
 
   const handleAiPlanConfirm = useCallback((plan: AiImportPlan) => {
     if (plan.campaign) {
@@ -146,9 +141,12 @@ export function CreateCampaignModal({
     }
   };
 
-  useBackHandler(isOpen && !isAiImportOpen, onClose, 60);
-  useDialogFocusTrap(isOpen && !isAiImportOpen, dialogRef, {
-    initialFocusRef: titleInputRef,
+  // Desktop dismissal lives in <ModalShell>.
+  useDialogLayer({
+    isOpen: isOpen && isCompact,
+    layer: "modal",
+    containerRef: dialogRef,
+    onDismiss: onClose,
   });
 
   const insertUserMacroIntoPrompt = () => {
@@ -193,7 +191,9 @@ export function CreateCampaignModal({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={FADE_CRISP}
-              className="fixed inset-0 z-50 bg-canvas flex flex-col overflow-hidden text-primary"
+              ref={dialogRef}
+              tabIndex={-1}
+              className="fixed inset-0 z-layer-modal bg-canvas flex flex-col overflow-hidden text-primary"
             >
               <MobileHeader
                 left={
@@ -438,321 +438,270 @@ export function CreateCampaignModal({
       prev.includes(ruleId) ? prev.filter((id) => id !== ruleId) : [...prev, ruleId]
     );
   };
-  const promptTokenEstimate = Math.max(
-    0,
-    Math.ceil(gmConfig.systemPrompt.trim().length / 4)
-  );
+  const promptTokenEstimate = estimateTokens(gmConfig.systemPrompt);
 
   return (
     <>
-      <AnimatePresence>
+      <ModalShell
+        isOpen={isOpen}
+        onClose={onClose}
+        initialFocusRef={titleInputRef}
+        className="w-[680px] max-w-full max-h-[88vh]"
+      >
         {isOpen && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-campaign-title"
-            onClick={onClose}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={FADE_CRISP}
-            className="fixed inset-0 z-50 bg-backdrop flex items-center justify-center p-4"
-          >
-            <motion.div
-              ref={dialogRef}
-              tabIndex={-1}
-              onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.965, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.975, y: 4 }}
-              transition={SPRING_POP}
-              className="w-[680px] max-w-[92vw] max-h-[88vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline shadow-[var(--shadow-modal)] overflow-hidden flex flex-col"
-            >
-              {/* Header */}
-              <header className="px-[22px] py-[18px] border-b border-hairline flex items-center justify-between gap-3 shrink-0">
-                <div className="flex items-center gap-[11px] min-w-0">
-                  <div className="w-8 h-8 rounded-[8px] bg-accent-surface border border-accent/35 text-accent flex items-center justify-center shrink-0">
-                    <AdventureIcon className="w-4 h-4" strokeWidth={1.6} />
-                  </div>
-                  <div className="min-w-0">
-                    <h2
-                      id="create-campaign-title"
-                      className="text-[15.5px] font-semibold text-primary leading-tight truncate"
-                    >
-                      Новая GM-кампания
-                    </h2>
-                    <p className="text-[12px] text-secondary mt-px leading-snug truncate">
-                      Сцены, скрытые режиссёрские правила и контроль контекста
-                    </p>
-                  </div>
-                </div>
+          <>
+            <ModalHeader
+              icon={<AdventureIcon className="w-4 h-4" strokeWidth={1.6} />}
+              title="Новая GM-кампания"
+              subtitle="Сцены, скрытые режиссёрские правила и контроль контекста"
+              onClose={onClose}
+              actions={
+                <AiImportTriggerButton
+                  compact
+                  onClick={() => setIsAiImportOpen(true)}
+                  title="Сгенерировать и импортировать кампанию через внешнюю нейросеть"
+                />
+              }
+            />
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <AiImportTriggerButton
-                    compact
-                    onClick={() => setIsAiImportOpen(true)}
-                    title="Сгенерировать и импортировать кампанию через внешнюю нейросеть"
-                  />
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Закрыть"
-                    className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip transition-colors cursor-pointer"
-                  >
-                    <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-                  </button>
-                </div>
-              </header>
-
-              {/* Body */}
-              <div className="flex-1 min-h-0 overflow-y-auto px-[22px] py-5 flex flex-col gap-[15px]">
-                <div className="grid grid-cols-[1.35fr_1fr] gap-3">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[11.5px] text-secondary">
-                      Название кампании <span className="text-accent">*</span>
-                    </span>
-                    <input
-                      ref={titleInputRef}
-                      type="text"
-                      value={title}
-                      aria-invalid={Boolean(titleError)}
-                      onChange={(e) => {
-                        setTitle(e.target.value);
-                        if (titleError) setTitleError(null);
-                        if (errorMsg) setErrorMsg(null);
-                      }}
-                      placeholder="Например, Хроники Белого Порта"
-                      autoFocus
-                      className={[
-                        "h-9 px-3 rounded-[8px] bg-input border text-[13px] text-primary placeholder:text-secondary transition-colors",
-                        titleError
-                          ? "border-danger focus:border-danger"
-                          : "border-accent/35 focus:border-accent",
-                      ].join(" ")}
-                    />
-                    {titleError && (
-                      <span role="alert" className="text-[11.5px] text-danger">
-                        {titleError}
-                      </span>
-                    )}
-                  </label>
-
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[11.5px] text-secondary">
-                      Первая сцена
-                    </span>
-                    <input
-                      type="text"
-                      value={firstSceneTitle}
-                      onChange={(e) => setFirstSceneTitle(e.target.value)}
-                      placeholder="Сцена 1"
-                      className="h-9 px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary transition-colors"
-                    />
-                  </label>
-                </div>
-
+            {/* Body */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5 flex flex-col gap-[15px]">
+              <div className="grid grid-cols-[1.35fr_1fr] gap-3">
                 <label className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11.5px] text-secondary">
-                      Системный промпт Мастера (сеттинг, правила, тон)
-                    </span>
-                    {promptTokenEstimate > 0 && (
-                      <span className="text-[11px] font-mono text-secondary">
-                        ~{promptTokenEstimate} ток.
-                      </span>
-                    )}
-                  </div>
-                  <textarea
-                    rows={4}
-                    value={gmConfig.systemPrompt}
-                    onChange={(e) =>
-                      setGmConfig({ ...gmConfig, systemPrompt: e.target.value })
-                    }
-                    placeholder="Опишите мир, атмосферу, стиль повествования Мастера и роль {{user}}…"
-                    className="w-full min-h-[92px] px-3 py-[11px] rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
+                  <span className="text-[11.5px] text-secondary">
+                    Название кампании <span className="text-accent">*</span>
+                  </span>
+                  <TextInput
+                    ref={titleInputRef}
+                    value={title}
+                    aria-invalid={Boolean(titleError)}
+                    onChange={(e) => {
+                      setTitle(e.target.value);
+                      if (titleError) setTitleError(null);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    placeholder="Например, Хроники Белого Порта"
+                    autoFocus
                   />
+                  {titleError && (
+                    <span role="alert" className="text-[11.5px] text-danger">
+                      {titleError}
+                    </span>
+                  )}
                 </label>
 
                 <label className="flex flex-col gap-1.5">
                   <span className="text-[11.5px] text-secondary">
-                    Вводная сцена / завязка (опционально)
+                    Первая сцена
                   </span>
-                  <textarea
-                    rows={3}
-                    value={openingMessage}
-                    onChange={(e) => setOpeningMessage(e.target.value)}
-                    placeholder="Стартовый пост Мастера, с которого начинается кампания…"
-                    className="w-full min-h-[74px] px-3 py-[11px] rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
+                  <TextInput
+                    value={firstSceneTitle}
+                    onChange={(e) => setFirstSceneTitle(e.target.value)}
+                    placeholder="Сцена 1"
                   />
                 </label>
-
-                {/* Compact Director Rules Card */}
-                <div className="rounded-[12px] bg-card border border-hairline overflow-hidden shrink-0">
-                  <button
-                    type="button"
-                    aria-expanded={isDesktopRulesOpen}
-                    onClick={() => setIsDesktopRulesOpen((v) => !v)}
-                    className="w-full px-3.5 py-[11px] bg-surface hover:bg-elevated flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-[7px] text-[12.5px] font-medium text-primary">
-                      <motion.span
-                        animate={{ rotate: isDesktopRulesOpen ? 90 : 0 }}
-                        transition={SPRING_TAB}
-                        className="inline-flex items-center justify-center text-secondary"
-                      >
-                        <ChevronRightIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
-                      </motion.span>
-                      <span>Скрытые режиссёрские правила</span>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full bg-accent-surface border border-accent/35 text-accent text-[11px] font-medium tabular-nums shrink-0">
-                      {enabledRulesCount} / {gmConfig.hiddenRules.length} вкл.
-                    </span>
-                  </button>
-
-                  <AnimatePresence initial={false}>
-                    {isDesktopRulesOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={SPRING_COLLAPSE}
-                        className="overflow-hidden"
-                      >
-                        {gmConfig.hiddenRules.map((rule, idx) => {
-                          const isExpanded = expandedRuleIds.includes(rule.id);
-                          return (
-                            <div
-                              key={rule.id}
-                              className="border-t border-hairline"
-                            >
-                              <div className="px-3.5 py-2.5 flex items-center justify-between gap-4">
-                                <div className="min-w-0 flex-1">
-                                  <div className="text-[12.5px] font-medium text-primary truncate">
-                                    {rule.title}
-                                  </div>
-                                  <div className="text-[11.5px] text-secondary mt-px truncate">
-                                    {rule.content.trim() || "Пустое правило — нажмите «Текст», чтобы заполнить"}
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-3 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleRuleExpanded(rule.id)}
-                                    className={[
-                                      "text-[11.5px] transition-colors cursor-pointer whitespace-nowrap",
-                                      isExpanded
-                                        ? "text-accent"
-                                        : "text-secondary hover:text-primary",
-                                    ].join(" ")}
-                                  >
-                                    {isExpanded ? "Текст ▾" : "Текст ▸"}
-                                  </button>
-                                  <Toggle
-                                    ariaLabel={`Включить правило ${rule.title}`}
-                                    checked={rule.enabled}
-                                    onChange={(checked) => {
-                                      const next = [...gmConfig.hiddenRules];
-                                      next[idx] = { ...rule, enabled: checked };
-                                      setGmConfig({ ...gmConfig, hiddenRules: next });
-                                    }}
-                                  />
-                                </div>
-                              </div>
-
-                              <AnimatePresence initial={false}>
-                                {isExpanded && (
-                                  <motion.div
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: "auto", opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    transition={SPRING_COLLAPSE}
-                                    className="overflow-hidden"
-                                  >
-                                    <div className="px-3.5 pb-3 pt-0.5">
-                                      <textarea
-                                        rows={2}
-                                        value={rule.content}
-                                        onChange={(e) => {
-                                          const next = [...gmConfig.hiddenRules];
-                                          next[idx] = { ...rule, content: e.target.value };
-                                          setGmConfig({ ...gmConfig, hiddenRules: next });
-                                        }}
-                                        placeholder="Текст директивы для Мастера…"
-                                        className="w-full px-3 py-2 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary resize-y"
-                                      />
-                                    </div>
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-                            </div>
-                          );
-                        })}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {pendingAiImportPlan && (
-                  <div className="rounded-[8px] border border-accent/35 bg-accent-surface px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
-                    <span className="text-primary min-w-0 break-words">
-                      К импорту в Кодекс после создания:{" "}
-                      <span className="font-mono text-accent">
-                        {[
-                          pendingAiImportPlan.entities.filter((e) => e.included)
-                            .length > 0 &&
-                            `${pendingAiImportPlan.entities.filter((e) => e.included).length} сущн.`,
-                          pendingAiImportPlan.links.filter((l) => l.included)
-                            .length > 0 &&
-                            `${pendingAiImportPlan.links.filter((l) => l.included).length} связ.`,
-                          pendingAiImportPlan.worldState?.included && "Состояние мира",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPendingAiImportPlan(null)}
-                      aria-label="Очистить отложенный импорт"
-                      className="w-5 h-5 rounded-[5px] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip cursor-pointer shrink-0"
-                    >
-                      <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
-                    </button>
-                  </div>
-                )}
-
-                {errorMsg && (
-                  <div
-                    role="alert"
-                    className="px-3 py-2 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[12px] text-danger"
-                  >
-                    {errorMsg}
-                  </div>
-                )}
               </div>
 
-              {/* Footer */}
-              <footer className="px-[22px] py-3.5 border-t border-divider bg-recessed flex items-center justify-end gap-2.5 shrink-0">
+              <label className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11.5px] text-secondary">
+                    Системный промпт Мастера (сеттинг, правила, тон)
+                  </span>
+                  {promptTokenEstimate > 0 && (
+                    <span className="text-[11px] font-mono text-secondary">
+                      ~{promptTokenEstimate} ток.
+                    </span>
+                  )}
+                </div>
+                <TextArea
+                  rows={4}
+                  value={gmConfig.systemPrompt}
+                  onChange={(e) =>
+                    setGmConfig({ ...gmConfig, systemPrompt: e.target.value })
+                  }
+                  placeholder="Опишите мир, атмосферу, стиль повествования Мастера и роль {{user}}…"
+                  className="min-h-[92px]"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11.5px] text-secondary">
+                  Вводная сцена / завязка (опционально)
+                </span>
+                <TextArea
+                  rows={3}
+                  value={openingMessage}
+                  onChange={(e) => setOpeningMessage(e.target.value)}
+                  placeholder="Стартовый пост Мастера, с которого начинается кампания…"
+                  className="min-h-[74px]"
+                />
+              </label>
+
+              {/* Compact Director Rules Card */}
+              <div className="rounded-[12px] bg-card border border-hairline overflow-hidden shrink-0">
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="h-[34px] px-3.5 rounded-[var(--radius-md)] bg-chip border border-hairline hover:bg-elevated text-[12.5px] text-soft hover:text-primary transition-colors cursor-pointer"
+                  aria-expanded={isDesktopRulesOpen}
+                  onClick={() => setIsDesktopRulesOpen((v) => !v)}
+                  className="w-full px-3.5 py-[11px] bg-surface hover:bg-elevated flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
                 >
-                  Отмена
+                  <div className="flex items-center gap-[7px] text-[12.5px] font-medium text-primary">
+                    <motion.span
+                      animate={{ rotate: isDesktopRulesOpen ? 90 : 0 }}
+                      transition={SPRING_TAB}
+                      className="inline-flex items-center justify-center text-secondary"
+                    >
+                      <ChevronRightIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
+                    </motion.span>
+                    <span>Скрытые режиссёрские правила</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-accent-surface border border-accent/35 text-accent text-[11px] font-medium tabular-nums shrink-0">
+                    {enabledRulesCount} / {gmConfig.hiddenRules.length} вкл.
+                  </span>
                 </button>
-                <button
-                  type="button"
-                  disabled={isCreating}
-                  onClick={() => void handleSubmit()}
-                  className="h-[34px] px-4 rounded-[var(--radius-md)] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-55"
+
+                <AnimatePresence initial={false}>
+                  {isDesktopRulesOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={SPRING_COLLAPSE}
+                      className="overflow-hidden"
+                    >
+                      {gmConfig.hiddenRules.map((rule, idx) => {
+                        const isExpanded = expandedRuleIds.includes(rule.id);
+                        return (
+                          <div
+                            key={rule.id}
+                            className="border-t border-hairline"
+                          >
+                            <div className="px-3.5 py-2.5 flex items-center justify-between gap-4">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[12.5px] font-medium text-primary truncate">
+                                  {rule.title}
+                                </div>
+                                <div className="text-[11.5px] text-secondary mt-px truncate">
+                                  {rule.content.trim() || "Пустое правило — нажмите «Текст», чтобы заполнить"}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-3 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleRuleExpanded(rule.id)}
+                                  className={[
+                                    "text-[11.5px] transition-colors cursor-pointer whitespace-nowrap",
+                                    isExpanded
+                                      ? "text-accent"
+                                      : "text-secondary hover:text-primary",
+                                  ].join(" ")}
+                                >
+                                  {isExpanded ? "Текст ▾" : "Текст ▸"}
+                                </button>
+                                <Toggle
+                                  ariaLabel={`Включить правило ${rule.title}`}
+                                  checked={rule.enabled}
+                                  onChange={(checked) => {
+                                    const next = [...gmConfig.hiddenRules];
+                                    next[idx] = { ...rule, enabled: checked };
+                                    setGmConfig({ ...gmConfig, hiddenRules: next });
+                                  }}
+                                />
+                              </div>
+                            </div>
+
+                            <AnimatePresence initial={false}>
+                              {isExpanded && (
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: "auto", opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
+                                  transition={SPRING_COLLAPSE}
+                                  className="overflow-hidden"
+                                >
+                                  <div className="px-3.5 pb-3 pt-0.5">
+                                    <TextArea
+                                      rows={2}
+                                      value={rule.content}
+                                      onChange={(e) => {
+                                        const next = [...gmConfig.hiddenRules];
+                                        next[idx] = { ...rule, content: e.target.value };
+                                        setGmConfig({ ...gmConfig, hiddenRules: next });
+                                      }}
+                                      placeholder="Текст директивы для Мастера…"
+                                    />
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {pendingAiImportPlan && (
+                <div className="rounded-[8px] border border-accent/35 bg-accent-surface px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
+                  <span className="text-primary min-w-0 break-words">
+                    К импорту в Кодекс после создания:{" "}
+                    <span className="font-mono text-accent">
+                      {[
+                        pendingAiImportPlan.entities.filter((e) => e.included)
+                          .length > 0 &&
+                          `${pendingAiImportPlan.entities.filter((e) => e.included).length} сущн.`,
+                        pendingAiImportPlan.links.filter((l) => l.included)
+                          .length > 0 &&
+                          `${pendingAiImportPlan.links.filter((l) => l.included).length} связ.`,
+                        pendingAiImportPlan.worldState?.included && "Состояние мира",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingAiImportPlan(null)}
+                    aria-label="Очистить отложенный импорт"
+                    className="w-5 h-5 rounded-[5px] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip cursor-pointer shrink-0"
+                  >
+                    <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
+                  </button>
+                </div>
+              )}
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="px-3 py-2 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[12px] text-danger"
                 >
-                  {isCreating ? "Создание…" : "Создать кампанию"}
-                </button>
-              </footer>
-            </motion.div>
-          </motion.div>
+                  {errorMsg}
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <footer className="px-5 py-3.5 border-t border-divider bg-recessed flex items-center justify-end gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-chip border border-hairline hover:bg-elevated text-[12.5px] text-soft hover:text-primary transition-colors cursor-pointer"
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                disabled={isCreating}
+                onClick={() => void handleSubmit()}
+                className="h-8 px-4 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-55"
+              >
+                {isCreating ? "Создание…" : "Создать кампанию"}
+              </button>
+            </footer>
+          </>
         )}
-      </AnimatePresence>
+      </ModalShell>
 
       <AiImportModal
         isOpen={isAiImportOpen}

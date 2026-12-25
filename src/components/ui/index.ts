@@ -1,11 +1,16 @@
 export { CharacterAvatar } from "./CharacterAvatar";
 export { Checkbox } from "./Checkbox";
 export { ColorPickerPill } from "./ColorPickerPill";
+export { ConfirmDialog } from "./ConfirmDialog";
+export { DiscardChangesBar } from "./DiscardChangesBar";
 export { FatumLogo } from "./FatumLogo";
 export * from "./Icons";
+export { ImageLightbox } from "./ImageLightbox";
 export { SecretInput, TextArea, TextInput } from "./Inputs";
+export { ModalCloseButton, ModalHeader, ModalShell } from "./ModalShell";
 export { SecretField } from "./SecretField";
 export { SegmentedControl } from "./SegmentedControl";
+export { Select } from "./Select";
 export { SliderField } from "./SliderField";
 export { SplitMaximizeIcon } from "./SplitMaximizeIcon";
 export { Toggle } from "./Toggle";

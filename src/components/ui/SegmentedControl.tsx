@@ -13,7 +13,9 @@ interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   ariaLabel?: string;
   accentActive?: boolean;
+  /** `sm` 28px, `md` 32px. */
   size?: "sm" | "md";
+  disabled?: boolean;
 }
 
 export function SegmentedControl<T extends string>({
@@ -23,6 +25,7 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   accentActive = false,
   size = "md",
+  disabled = false,
 }: SegmentedControlProps<T>) {
   const pillLayoutId = `seg-pill-${useId()}`;
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -54,9 +57,11 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
+      aria-disabled={disabled || undefined}
       className={[
-        "inline-flex items-center rounded-[var(--radius-md)] bg-[var(--seg-track-bg)] border border-[var(--seg-track-border)] gap-0.5 shrink-0",
-        size === "sm" ? "p-[2px]" : "p-[3px]",
+        "inline-flex items-center rounded-[var(--radius-md)] bg-[var(--seg-track-bg)] border border-[var(--seg-track-border)] gap-0.5 p-0.5 shrink-0",
+        size === "sm" ? "h-7" : "h-8",
+        disabled ? "opacity-50" : "",
       ].join(" ")}
     >
       {options.map((option, index) => {
@@ -68,16 +73,18 @@ export function SegmentedControl<T extends string>({
               optionRefs.current[index] = el;
             }}
             type="button"
+            data-press="none"
+            disabled={disabled}
             role="radio"
             aria-checked={isActive}
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(option.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={[
-              "relative rounded-[var(--radius-sm)] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap",
+              "relative h-full rounded-[var(--radius-sm)] font-medium transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap",
               size === "sm"
-                ? "h-[22px] px-2 text-[11px]"
-                : "h-[26px] px-3 text-[12px]",
+                ? "px-2 text-[11px]"
+                : "px-3 text-[12px]",
               isActive
                 ? accentActive
                   ? "text-accent"

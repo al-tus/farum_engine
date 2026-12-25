@@ -6,7 +6,6 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import {
   CloseIcon,
   DeleteIcon,
@@ -24,18 +23,17 @@ import {
   setAvatarCacheEntry,
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
-import { useBackHandler } from "../../lib/backHandler";
 import {
   ACCEPT_AVATAR_IMAGE,
   ACCEPT_CHARACTER_CARD,
 } from "../../lib/fileAccept";
 import { applyMessageMacros } from "../../lib/macros";
-import { FADE_CRISP, SPRING_POP } from "../../lib/motion";
 import { isTauriRuntime, saveCharacterAvatar } from "../../lib/tauriApi";
 import type { Character } from "../../types";
 import { MobileCharacterLibrary } from "../mobile/MobileCharacterLibrary";
-import { SegmentedControl } from "../ui";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
+import { TextArea, TextInput, DiscardChangesBar, ModalHeader, ModalShell, SegmentedControl } from "../ui";
+import { estimateTokens } from "../../lib/format";
+import { readAvatarFile } from "../../lib/avatarUpload";
 
 interface CharacterLibraryModalProps {
   isOpen: boolean;
@@ -134,7 +132,6 @@ export function CharacterLibraryModal({
   );
   const [isDraggingAvatar, setIsDraggingAvatar] = useState(false);
 
-  const dialogRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const deleteResetTimerRef = useRef<number | null>(null);
@@ -167,8 +164,6 @@ export function CharacterLibraryModal({
       deleteResetTimerRef.current = null;
     }
   };
-
-  useDialogFocusTrap(isOpen && !isCompact, dialogRef);
 
   const existingAvatarUrl = useAvatarUrl(editingDraft?.avatarPath);
   const displayedAvatarUrl = pendingAvatar?.previewUrl ?? existingAvatarUrl;
@@ -264,42 +259,16 @@ export function CharacterLibraryModal({
     }
   };
 
-  useEffect(() => {
-    if (!isOpen || isCompact) return;
-
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        if (pendingDiscardAction) {
-          setPendingDiscardAction(null);
-          return;
-        }
-        if (confirmDeleteId) {
-          clearDeleteResetTimer();
-          setConfirmDeleteId(null);
-          return;
-        }
-        if (editingDraft && !isDirectEdit) {
-          requestLeaveEditor("editor");
-        } else {
-          requestLeaveEditor("modal");
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [
-    isOpen,
-    isCompact,
-    editingDraft,
-    isDirectEdit,
-    isDirty,
-    isBusy,
-    pendingDiscardAction,
-    confirmDeleteId,
-    onClose,
-  ]);
+  const handleDismiss = () => {
+    if (pendingDiscardAction) {
+      setPendingDiscardAction(null);
+    } else if (confirmDeleteId) {
+      clearDeleteResetTimer();
+      setConfirmDeleteId(null);
+    } else {
+      requestLeaveEditor(editingDraft && !isDirectEdit ? "editor" : "modal");
+    }
+  };
 
   const topTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -348,8 +317,7 @@ export function CharacterLibraryModal({
       editingDraft.exampleDialogue,
       editingDraft.postHistoryInstructions,
     ].join(" ");
-    const trimmed = text.trim();
-    return trimmed ? Math.ceil(trimmed.length / 4) : 0;
+    return estimateTokens(text);
   }, [editingDraft]);
 
   const openEditor = (character: Character) => {
@@ -367,44 +335,10 @@ export function CharacterLibraryModal({
   };
 
   const handleAvatarFile = async (file: File) => {
-    const nameLower = file.name.toLowerCase();
-    const isSupportedMime = [
-      "image/png",
-      "image/jpeg",
-      "image/webp",
-    ].includes(file.type);
-    const isSupportedExt =
-      nameLower.endsWith(".png") ||
-      nameLower.endsWith(".jpg") ||
-      nameLower.endsWith(".jpeg") ||
-      nameLower.endsWith(".webp");
-
-    if (!isSupportedMime && !isSupportedExt) {
-      setStatusError("Поддерживаются только изображения PNG, JPG и WEBP");
-      return;
-    }
-
     try {
-      const [buffer, previewUrl] = await Promise.all([
-        file.arrayBuffer(),
-        new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () =>
-            typeof reader.result === "string"
-              ? resolve(reader.result)
-              : reject(new Error("Не удалось прочитать изображение"));
-          reader.onerror = () =>
-            reject(new Error("Не удалось прочитать изображение"));
-          reader.readAsDataURL(file);
-        }),
-      ]);
-
+      const prepared = await readAvatarFile(file);
       setStatusError(null);
-      setPendingAvatar({
-        fileName: file.name,
-        bytes: Array.from(new Uint8Array(buffer)),
-        previewUrl,
-      });
+      setPendingAvatar(prepared);
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : String(err));
     }
@@ -525,23 +459,6 @@ export function CharacterLibraryModal({
     }
   };
 
-  useBackHandler(
-    isOpen && !isCompact,
-    () => {
-      if (pendingDiscardAction) {
-        setPendingDiscardAction(null);
-        return true;
-      }
-      if (editingDraft && !isDirectEdit) {
-        requestLeaveEditor("editor");
-        return true;
-      }
-      requestLeaveEditor("modal");
-      return true;
-    },
-    60
-  );
-
   const handleStartChat = async (characterId: string) => {
     await createChat(characterId);
     onClose();
@@ -558,665 +475,606 @@ export function CharacterLibraryModal({
   }
 
   return (
-    <AnimatePresence>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={() => requestLeaveEditor("modal")}
+      onDismiss={handleDismiss}
+      className={
+        editingDraft
+          ? "w-[720px] max-w-full max-h-[88vh]"
+          : "w-[960px] max-w-full h-[740px] max-h-[88vh]"
+      }
+    >
       {isOpen && (
-        <motion.div
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) requestLeaveEditor("modal");
-          }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={FADE_CRISP}
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
-        >
-          <motion.div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="library-modal-title"
-            tabIndex={-1}
-            onMouseDown={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.965, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.975, y: 4 }}
-            transition={SPRING_POP}
-            className={[
-              "rounded-[14px] bg-canvas border border-hairline shadow-[var(--shadow-modal)] overflow-hidden flex flex-col",
+        <>
+          <ModalHeader
+            title={
               editingDraft
-                ? "w-[720px] max-w-[92vw] max-h-[88vh]"
-                : "w-[960px] max-w-[94vw] h-[740px] max-h-[88vh]",
-            ].join(" ")}
-          >
-            {/* Header */}
-            <header className="px-[22px] py-[18px] border-b border-divider flex items-center justify-between gap-3.5 shrink-0">
-              <div className="min-w-0">
-                <h2
-                  id="library-modal-title"
-                  className="text-[16px] font-semibold text-primary leading-tight truncate"
-                >
-                  {editingDraft
-                    ? editingDraft.id
-                      ? `Редактирование: ${editingDraft.name || "Персонаж"}`
-                      : "Новый персонаж"
-                    : "Библиотека персонажей"}
-                </h2>
-                <p className="text-[12px] text-secondary mt-0.5 truncate">
-                  {editingDraft
-                    ? "Изменения сохраняются в локальной базе SQLite"
-                    : `Карточек в библиотеке: ${characters.length}`}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {!editingDraft && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="h-8 px-3 rounded-[8px] bg-[var(--seg-track-bg)] border border-hairline hover:border-accent/40 text-[12px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 whitespace-nowrap"
-                    >
-                      <ImportIcon className="w-[14px] h-[14px]" strokeWidth={1.6} />
-                      <span>Импорт (.png / .json)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openEditor(emptyCharacterDraft())}
-                      className="h-8 px-3.5 rounded-[8px] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <PlusIcon className="w-[14px] h-[14px]" strokeWidth={2} />
-                      <span>Создать</span>
-                    </button>
-
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept={ACCEPT_CHARACTER_CARD}
-                      onChange={handleImportFile}
-                      className="hidden"
-                    />
-                  </>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => requestLeaveEditor("modal")}
-                  aria-label="Закрыть библиотеку"
-                  className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip transition-colors cursor-pointer shrink-0"
-                >
-                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-                </button>
-              </div>
-            </header>
-
-            {pendingDiscardAction && (
-              <div
-                role="alert"
-                className="px-[22px] py-2.5 bg-surface border-b border-warning/35 flex items-center justify-between gap-3 text-[12px] shrink-0"
-              >
-                <span className="text-primary min-w-0">
-                  Есть несохранённые изменения. Закрыть без сохранения?
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
+                ? editingDraft.id
+                  ? `Редактирование: ${editingDraft.name || "Персонаж"}`
+                  : "Новый персонаж"
+                : "Библиотека персонажей"
+            }
+            subtitle={
+              editingDraft
+                ? "Изменения сохраняются в локальной базе SQLite"
+                : `Карточек в библиотеке: ${characters.length}`
+            }
+            onClose={() => requestLeaveEditor("modal")}
+            closeLabel="Закрыть библиотеку"
+            actions={
+              !editingDraft && (
+                <>
                   <button
                     type="button"
-                    onClick={() => setPendingDiscardAction(null)}
-                    className="h-7 px-2.5 rounded-[6px] border border-hairline bg-chip text-secondary hover:text-primary text-[11.5px] font-medium transition-colors cursor-pointer"
+                    disabled={isBusy}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated border border-hairline hover:border-accent/40 text-[12px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
-                    Продолжить
+                    <ImportIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <span>Импорт (.png / .json)</span>
                   </button>
+
                   <button
                     type="button"
-                    onClick={confirmDiscard}
-                    className="h-7 px-2.5 rounded-[6px] border border-danger/35 bg-danger-subtle text-danger hover:bg-danger/25 text-[11.5px] font-medium transition-colors cursor-pointer"
+                    onClick={() => openEditor(emptyCharacterDraft())}
+                    className="h-8 px-3 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    Не сохранять
+                    <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                    <span>Создать</span>
                   </button>
-                </div>
-              </div>
-            )}
 
-            {statusError && (
-              <div
-                role="alert"
-                className="px-[22px] py-2.5 bg-danger-subtle border-b border-danger/35 flex items-center justify-between gap-3 text-[12px] text-danger shrink-0"
-              >
-                <span className="min-w-0 break-words">{statusError}</span>
-                <button
-                  type="button"
-                  aria-label="Скрыть ошибку"
-                  onClick={() => setStatusError(null)}
-                  className="text-danger hover:text-primary cursor-pointer shrink-0"
-                >
-                  <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                </button>
-              </div>
-            )}
-
-            {editingDraft ? (
-              <div className="flex-1 min-h-0 overflow-y-auto px-[22px] pt-[18px] pb-5 flex flex-col gap-[15px]">
-                {/* 2-Tab Pill Switcher */}
-                <div className="flex items-center justify-between gap-3 shrink-0">
-                  <SegmentedControl<"profile" | "prompt">
-                    ariaLabel="Разделы редактора персонажа"
-                    accentActive
-                    value={editorTab}
-                    options={[
-                      { value: "profile", label: "Профиль и сценарий" },
-                      { value: "prompt", label: "Промпт и примеры" },
-                    ]}
-                    onChange={setEditorTab}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={ACCEPT_CHARACTER_CARD}
+                    onChange={handleImportFile}
+                    className="hidden"
                   />
-                  <span className="px-2 py-0.5 rounded-[5px] bg-chip border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
-                    Формат PNG / JSON
-                  </span>
-                </div>
+                </>
+              )
+            }
+          />
 
-                {editorTab === "profile" ? (
-                  <>
-                    {/* Portrait Upload + Identity Fields */}
-                    <div className="flex gap-4 items-stretch shrink-0">
-                      <div className="w-[124px] h-[166px] shrink-0">
-                        <input
-                          ref={avatarInputRef}
-                          type="file"
-                          accept={ACCEPT_AVATAR_IMAGE}
-                          onChange={handleAvatarInputChange}
-                          className="hidden"
-                        />
+          {pendingDiscardAction && (
+            <DiscardChangesBar
+              onContinue={() => setPendingDiscardAction(null)}
+              onDiscard={confirmDiscard}
+            />
+          )}
 
-                        {displayedAvatarUrl ? (
-                          <div
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              setIsDraggingAvatar(true);
-                            }}
-                            onDragLeave={() => setIsDraggingAvatar(false)}
-                            onDrop={handleAvatarDrop}
-                            className={[
-                              "group relative w-full h-full rounded-[10px] overflow-hidden border bg-card transition-colors",
-                              isDraggingAvatar
-                                ? "border-accent"
-                                : "border-hairline hover:border-accent/55",
-                            ].join(" ")}
-                          >
-                            <button
-                              type="button"
-                              data-press="none"
-                              onClick={() => avatarInputRef.current?.click()}
-                              title="Изменить фото"
-                              aria-label="Изменить фото персонажа"
-                              className="relative w-full h-full block cursor-pointer"
-                            >
-                              <img
-                                src={displayedAvatarUrl}
-                                alt={editingDraft.name || "Аватар персонажа"}
-                                draggable={false}
-                                className="w-full h-full object-cover select-none"
-                              />
-                              <span
-                                aria-hidden="true"
-                                className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center"
-                              >
-                                <EditIcon
-                                  className="w-5 h-5 text-white"
-                                  strokeWidth={1.7}
-                                />
-                              </span>
-                            </button>
+          {statusError && (
+            <div
+              role="alert"
+              className="px-5 py-2.5 bg-danger-subtle border-b border-danger/35 flex items-center justify-between gap-3 text-[12px] text-danger shrink-0"
+            >
+              <span className="min-w-0 break-words">{statusError}</span>
+              <button
+                type="button"
+                aria-label="Скрыть ошибку"
+                onClick={() => setStatusError(null)}
+                className="text-danger hover:text-primary cursor-pointer shrink-0"
+              >
+                <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
+              </button>
+            </div>
+          )}
 
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleClearAvatar();
-                              }}
-                              title="Убрать фото"
-                              aria-label="Убрать фото"
-                              className="absolute top-1.5 right-1.5 w-6 h-6 rounded-[6px] bg-canvas/90 border border-hairline text-secondary hover:text-danger hover:border-danger/45 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all flex items-center justify-center cursor-pointer z-10"
-                            >
-                              <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-                            </button>
-                          </div>
-                        ) : (
+          {editingDraft ? (
+            <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-[18px] pb-5 flex flex-col gap-[15px]">
+              {/* 2-Tab Pill Switcher */}
+              <div className="flex items-center justify-between gap-3 shrink-0">
+                <SegmentedControl<"profile" | "prompt">
+                  ariaLabel="Разделы редактора персонажа"
+                  accentActive
+                  value={editorTab}
+                  options={[
+                    { value: "profile", label: "Профиль и сценарий" },
+                    { value: "prompt", label: "Промпт и примеры" },
+                  ]}
+                  onChange={setEditorTab}
+                />
+                <span className="px-2 py-0.5 rounded-[5px] bg-chip border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
+                  Формат PNG / JSON
+                </span>
+              </div>
+
+              {editorTab === "profile" ? (
+                <>
+                  {/* Portrait Upload + Identity Fields */}
+                  <div className="flex gap-4 items-stretch shrink-0">
+                    <div className="w-[124px] h-[166px] shrink-0">
+                      <input
+                        ref={avatarInputRef}
+                        type="file"
+                        accept={ACCEPT_AVATAR_IMAGE}
+                        onChange={handleAvatarInputChange}
+                        className="hidden"
+                      />
+
+                      {displayedAvatarUrl ? (
+                        <div
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsDraggingAvatar(true);
+                          }}
+                          onDragLeave={() => setIsDraggingAvatar(false)}
+                          onDrop={handleAvatarDrop}
+                          className={[
+                            "group relative w-full h-full rounded-[10px] overflow-hidden border bg-card transition-colors",
+                            isDraggingAvatar
+                              ? "border-accent"
+                              : "border-hairline hover:border-accent/55",
+                          ].join(" ")}
+                        >
                           <button
                             type="button"
                             data-press="none"
                             onClick={() => avatarInputRef.current?.click()}
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              setIsDraggingAvatar(true);
-                            }}
-                            onDragLeave={() => setIsDraggingAvatar(false)}
-                            onDrop={handleAvatarDrop}
-                            className={[
-                              "group w-full h-full rounded-[10px] border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-colors cursor-pointer",
-                              isDraggingAvatar
-                                ? "border-accent bg-accent-surface"
-                                : "border-[var(--control-border-off-hover)] hover:border-accent/55 bg-card",
-                            ].join(" ")}
+                            title="Изменить фото"
+                            aria-label="Изменить фото персонажа"
+                            className="relative w-full h-full block cursor-pointer"
                           >
-                            <ImagePlusIcon
-                              className="w-5 h-5 text-secondary group-hover:text-accent transition-colors"
-                              strokeWidth={1.5}
+                            <img
+                              src={displayedAvatarUrl}
+                              alt={editingDraft.name || "Аватар персонажа"}
+                              draggable={false}
+                              className="w-full h-full object-cover select-none"
                             />
-                            <span className="text-[12px] font-medium text-primary leading-tight">
-                              Загрузить фото
-                            </span>
-                            <span className="text-[10px] text-secondary">
-                              PNG, JPG, WEBP
+                            <span
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center"
+                            >
+                              <EditIcon
+                                className="w-5 h-5 text-white"
+                                strokeWidth={1.7}
+                              />
                             </span>
                           </button>
-                        )}
-                      </div>
 
-                      <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
-                        <label className="flex flex-col gap-[5px]">
-                          <span className="text-[11.5px] text-secondary">
-                            Имя <span className="text-accent">*</span>
-                          </span>
-                          <input
-                            type="text"
-                            value={editingDraft.name}
-                            placeholder="Имя персонажа"
-                            onChange={(e) =>
-                              setEditingDraft({
-                                ...editingDraft,
-                                name: e.target.value,
-                              })
-                            }
-                            className="h-[34px] px-3 rounded-[8px] bg-input border border-accent/35 focus:border-accent text-[13px] text-primary placeholder:text-secondary transition-colors"
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleClearAvatar();
+                            }}
+                            title="Убрать фото"
+                            aria-label="Убрать фото"
+                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-[6px] bg-canvas/90 border border-hairline text-secondary hover:text-danger hover:border-danger/45 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all flex items-center justify-center cursor-pointer z-10"
+                          >
+                            <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          data-press="none"
+                          onClick={() => avatarInputRef.current?.click()}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsDraggingAvatar(true);
+                          }}
+                          onDragLeave={() => setIsDraggingAvatar(false)}
+                          onDrop={handleAvatarDrop}
+                          className={[
+                            "group w-full h-full rounded-[10px] border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-colors cursor-pointer",
+                            isDraggingAvatar
+                              ? "border-accent bg-accent-surface"
+                              : "border-[var(--control-border-off-hover)] hover:border-accent/55 bg-card",
+                          ].join(" ")}
+                        >
+                          <ImagePlusIcon
+                            className="w-5 h-5 text-secondary group-hover:text-accent transition-colors"
+                            strokeWidth={1.5}
                           />
-                        </label>
-
-                        <label className="flex flex-col gap-[5px]">
-                          <span className="text-[11.5px] text-secondary">
-                            Подзаголовок / роль
+                          <span className="text-[12px] font-medium text-primary leading-tight">
+                            Загрузить фото
                           </span>
-                          <input
-                            type="text"
-                            value={editingDraft.tagline}
-                            placeholder="Короткое описание в списке"
-                            onChange={(e) =>
-                              setEditingDraft({
-                                ...editingDraft,
-                                tagline: e.target.value,
-                              })
-                            }
-                            className="h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary transition-colors"
-                          />
-                        </label>
-
-                        <label className="flex flex-col gap-[5px]">
-                          <span className="text-[11.5px] text-secondary">
-                            Теги (через запятую)
+                          <span className="text-[10px] text-secondary">
+                            PNG, JPG, WEBP
                           </span>
-                          <input
-                            type="text"
-                            value={tagsText}
-                            placeholder="нуар, архив, sci-fi"
-                            onChange={(e) => setTagsText(e.target.value)}
-                            className="h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary transition-colors"
-                          />
-                        </label>
-                      </div>
+                        </button>
+                      )}
                     </div>
 
-                    <label className="flex flex-col gap-[5px]">
-                      <span className="text-[11.5px] text-secondary">Описание</span>
-                      <textarea
-                        rows={3}
-                        value={editingDraft.description}
-                        placeholder="Кто этот персонаж, внешность и контекст…"
-                        onChange={(e) =>
-                          setEditingDraft({
-                            ...editingDraft,
-                            description: e.target.value,
-                          })
-                        }
-                        className="w-full min-h-[74px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
-                      />
-                    </label>
-
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
                       <label className="flex flex-col gap-[5px]">
-                        <span className="text-[11.5px] text-secondary">Характер</span>
-                        <textarea
-                          rows={3}
-                          value={editingDraft.personality}
-                          placeholder="Черты характера и манера речи…"
+                        <span className="text-[11.5px] text-secondary">
+                          Имя <span className="text-accent">*</span>
+                        </span>
+                        <TextInput
+                          value={editingDraft.name}
+                          placeholder="Имя персонажа"
                           onChange={(e) =>
                             setEditingDraft({
                               ...editingDraft,
-                              personality: e.target.value,
+                              name: e.target.value,
                             })
                           }
-                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
                         />
                       </label>
 
                       <label className="flex flex-col gap-[5px]">
-                        <span className="text-[11.5px] text-secondary">Сценарий</span>
-                        <textarea
-                          rows={3}
-                          value={editingDraft.scenario}
-                          placeholder="Исходная ситуация или место действия…"
+                        <span className="text-[11.5px] text-secondary">
+                          Подзаголовок / роль
+                        </span>
+                        <TextInput
+                          value={editingDraft.tagline}
+                          placeholder="Короткое описание в списке"
                           onChange={(e) =>
                             setEditingDraft({
                               ...editingDraft,
-                              scenario: e.target.value,
+                              tagline: e.target.value,
                             })
                           }
-                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
+                        />
+                      </label>
+
+                      <label className="flex flex-col gap-[5px]">
+                        <span className="text-[11.5px] text-secondary">
+                          Теги (через запятую)
+                        </span>
+                        <TextInput
+                          value={tagsText}
+                          placeholder="нуар, архив, sci-fi"
+                          onChange={(e) => setTagsText(e.target.value)}
                         />
                       </label>
                     </div>
-
-                    <label className="flex flex-col gap-[5px]">
-                      <span className="text-[11.5px] text-secondary">
-                        Приветственное сообщение
-                      </span>
-                      <textarea
-                        rows={3}
-                        value={editingDraft.firstMessage}
-                        placeholder="Первая реплика персонажа при создании нового чата…"
-                        onChange={(e) =>
-                          setEditingDraft({
-                            ...editingDraft,
-                            firstMessage: e.target.value,
-                          })
-                        }
-                        className="w-full min-h-[76px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-y transition-colors"
-                      />
-                      <span className="text-[11px] text-secondary">
-                        {"{{char}}"} подставится как имя персонажа, {"{{user}}"} — как имя вашей персоны.
-                      </span>
-                    </label>
-                  </>
-                ) : (
-                  <div className="flex flex-col gap-3.5">
-                    <label className="flex flex-col gap-[5px]">
-                      <span className="text-[11.5px] text-secondary">
-                        Системный промпт персонажа
-                      </span>
-                      <textarea
-                        rows={5}
-                        value={editingDraft.systemPrompt}
-                        placeholder="Инструкции поведения (поддерживаются {{char}} и {{user}})…"
-                        onChange={(e) =>
-                          setEditingDraft({
-                            ...editingDraft,
-                            systemPrompt: e.target.value,
-                          })
-                        }
-                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary resize-y transition-colors"
-                      />
-                      <span className="text-[11px] text-secondary">
-                        Поддерживаются подстановки {"{{char}}"} (персонаж) и {"{{user}}"} (ваша персона).
-                      </span>
-                    </label>
-
-                    <label className="flex flex-col gap-[5px]">
-                      <span className="text-[11.5px] text-secondary">
-                        Примеры диалога
-                      </span>
-                      <textarea
-                        rows={5}
-                        value={editingDraft.exampleDialogue}
-                        placeholder={"<START>\n{{user}}: ...\n{{char}}: ..."}
-                        onChange={(e) =>
-                          setEditingDraft({
-                            ...editingDraft,
-                            exampleDialogue: e.target.value,
-                          })
-                        }
-                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary resize-y transition-colors"
-                      />
-                      <span className="text-[11px] text-secondary">
-                        Показывают модели тон и стиль речи. Разделяйте примеры строкой <code className="font-mono text-primary">&lt;START&gt;</code>; доступны {"{{char}}"} и {"{{user}}"}.
-                      </span>
-                    </label>
-
-                    <label className="flex flex-col gap-[5px]">
-                      <span className="text-[11.5px] text-secondary">
-                        Инструкции в конце истории (опционально)
-                      </span>
-                      <textarea
-                        rows={3}
-                        value={editingDraft.postHistoryInstructions}
-                        placeholder="Финальные указания, которые добавляются в конец истории перед генерацией…"
-                        onChange={(e) =>
-                          setEditingDraft({
-                            ...editingDraft,
-                            postHistoryInstructions: e.target.value,
-                          })
-                        }
-                        className="w-full min-h-[84px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary resize-y transition-colors"
-                      />
-                      <span className="text-[11px] text-secondary">
-                        Добавляются прямо перед ответом модели; поддерживаются {"{{char}}"} и {"{{user}}"}.
-                      </span>
-                    </label>
                   </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-                {/* Search + Tag Filters Bar */}
-                <div className="px-[22px] py-3.5 border-b border-divider flex items-center gap-3 shrink-0">
-                  <label className="flex-1 min-w-0 h-9 px-3 rounded-[8px] bg-input border border-hairline focus-within:border-accent/55 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center gap-[9px] transition-colors">
-                    <SearchIcon
-                      className="w-[15px] h-[15px] text-secondary shrink-0"
-                      strokeWidth={1.6}
+
+                  <label className="flex flex-col gap-[5px]">
+                    <span className="text-[11.5px] text-secondary">Описание</span>
+                    <TextArea
+                      rows={3}
+                      value={editingDraft.description}
+                      placeholder="Кто этот персонаж, внешность и контекст…"
+                      onChange={(e) =>
+                        setEditingDraft({
+                          ...editingDraft,
+                          description: e.target.value,
+                        })
+                      }
+                      className="min-h-[74px]"
                     />
-                    <input
-                      type="text"
-                      aria-label="Поиск персонажей"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Поиск по имени, описанию или тегам…"
-                      className="flex-1 min-w-0 bg-transparent text-[13px] text-primary placeholder:text-secondary focus:outline-none"
-                    />
-                    {search && (
-                      <button
-                        type="button"
-                        aria-label="Очистить поиск"
-                        onClick={() => setSearch("")}
-                        className="text-secondary hover:text-primary cursor-pointer shrink-0"
-                      >
-                        <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                      </button>
-                    )}
                   </label>
 
-                  {topTags.length > 0 && (
-                    <SegmentedControl<string>
-                      ariaLabel="Фильтр по тегу"
-                      value={selectedTag}
-                      options={[
-                        { value: "all", label: "Все" },
-                        ...topTags.map((tag) => ({
-                          value: tag,
-                          label: tag,
-                        })),
-                      ]}
-                      onChange={setSelectedTag}
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-[5px]">
+                      <span className="text-[11.5px] text-secondary">Характер</span>
+                      <TextArea
+                        rows={3}
+                        value={editingDraft.personality}
+                        placeholder="Черты характера и манера речи…"
+                        onChange={(e) =>
+                          setEditingDraft({
+                            ...editingDraft,
+                            personality: e.target.value,
+                          })
+                        }
+                        className="min-h-[72px]"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-[5px]">
+                      <span className="text-[11.5px] text-secondary">Сценарий</span>
+                      <TextArea
+                        rows={3}
+                        value={editingDraft.scenario}
+                        placeholder="Исходная ситуация или место действия…"
+                        onChange={(e) =>
+                          setEditingDraft({
+                            ...editingDraft,
+                            scenario: e.target.value,
+                          })
+                        }
+                        className="min-h-[72px]"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="flex flex-col gap-[5px]">
+                    <span className="text-[11.5px] text-secondary">
+                      Приветственное сообщение
+                    </span>
+                    <TextArea
+                      rows={3}
+                      value={editingDraft.firstMessage}
+                      placeholder="Первая реплика персонажа при создании нового чата…"
+                      onChange={(e) =>
+                        setEditingDraft({
+                          ...editingDraft,
+                          firstMessage: e.target.value,
+                        })
+                      }
+                      className="min-h-[76px]"
                     />
-                  )}
+                    <span className="text-[11px] text-secondary">
+                      {"{{char}}"} подставится как имя персонажа, {"{{user}}"} — как имя вашей персоны.
+                    </span>
+                  </label>
+                </>
+              ) : (
+                <div className="flex flex-col gap-3.5">
+                  <label className="flex flex-col gap-[5px]">
+                    <span className="text-[11.5px] text-secondary">
+                      Системный промпт персонажа
+                    </span>
+                    <TextArea
+                      rows={5}
+                      value={editingDraft.systemPrompt}
+                      placeholder="Инструкции поведения (поддерживаются {{char}} и {{user}})…"
+                      onChange={(e) =>
+                        setEditingDraft({
+                          ...editingDraft,
+                          systemPrompt: e.target.value,
+                        })
+                      }
+                      className="min-h-[120px] font-mono"
+                    />
+                    <span className="text-[11px] text-secondary">
+                      Поддерживаются подстановки {"{{char}}"} (персонаж) и {"{{user}}"} (ваша персона).
+                    </span>
+                  </label>
+
+                  <label className="flex flex-col gap-[5px]">
+                    <span className="text-[11.5px] text-secondary">
+                      Примеры диалога
+                    </span>
+                    <TextArea
+                      rows={5}
+                      value={editingDraft.exampleDialogue}
+                      placeholder={"<START>\n{{user}}: ...\n{{char}}: ..."}
+                      onChange={(e) =>
+                        setEditingDraft({
+                          ...editingDraft,
+                          exampleDialogue: e.target.value,
+                        })
+                      }
+                      className="min-h-[120px] font-mono"
+                    />
+                    <span className="text-[11px] text-secondary">
+                      Показывают модели тон и стиль речи. Разделяйте примеры строкой <code className="font-mono text-primary">&lt;START&gt;</code>; доступны {"{{char}}"} и {"{{user}}"}.
+                    </span>
+                  </label>
+
+                  <label className="flex flex-col gap-[5px]">
+                    <span className="text-[11.5px] text-secondary">
+                      Инструкции в конце истории (опционально)
+                    </span>
+                    <TextArea
+                      rows={3}
+                      value={editingDraft.postHistoryInstructions}
+                      placeholder="Финальные указания, которые добавляются в конец истории перед генерацией…"
+                      onChange={(e) =>
+                        setEditingDraft({
+                          ...editingDraft,
+                          postHistoryInstructions: e.target.value,
+                        })
+                      }
+                      className="min-h-[84px] font-mono"
+                    />
+                    <span className="text-[11px] text-secondary">
+                      Добавляются прямо перед ответом модели; поддерживаются {"{{char}}"} и {"{{user}}"}.
+                    </span>
+                  </label>
                 </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              {/* Search + Tag Filters Bar */}
+              <div className="px-5 py-3.5 border-b border-divider flex items-center gap-3 shrink-0">
+                <label className="flex-1 min-w-0 h-8 px-3 rounded-[var(--radius-sm)] bg-input border border-hairline focus-within:border-accent/55 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)] flex items-center gap-[9px] transition-colors">
+                  <SearchIcon
+                    className="w-[15px] h-[15px] text-secondary shrink-0"
+                    strokeWidth={1.6}
+                  />
+                  <input
+                    type="text"
+                    aria-label="Поиск персонажей"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Поиск по имени, описанию или тегам…"
+                    className="flex-1 min-w-0 bg-transparent text-[13px] text-primary placeholder:text-secondary focus:outline-none"
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      aria-label="Очистить поиск"
+                      onClick={() => setSearch("")}
+                      className="text-secondary hover:text-primary cursor-pointer shrink-0"
+                    >
+                      <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    </button>
+                  )}
+                </label>
 
-                {/* 2-Column Portrait Cards Grid */}
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-[22px] py-[18px]">
-                  {filteredCharacters.length === 0 ? (
-                    <div className="py-16 text-center text-[13px] text-secondary">
-                      Персонажи не найдены
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-3.5 content-start">
-                      {filteredCharacters.map((ch) => {
-                        const visibleTags = ch.tags.slice(0, 3);
-                        const extraTagsCount = Math.max(0, ch.tags.length - 3);
-                        return (
-                          <div
-                            key={ch.id}
-                            className="p-3.5 rounded-[12px] bg-card border border-hairline hover:border-[var(--control-border-off-hover)] transition-colors flex gap-3.5 min-w-0"
-                          >
-                            <CharacterPortraitThumb
-                              name={ch.name}
-                              avatarPath={ch.avatarPath}
-                            />
+                {topTags.length > 0 && (
+                  <SegmentedControl<string>
+                    ariaLabel="Фильтр по тегу"
+                    value={selectedTag}
+                    options={[
+                      { value: "all", label: "Все" },
+                      ...topTags.map((tag) => ({
+                        value: tag,
+                        label: tag,
+                      })),
+                    ]}
+                    onChange={setSelectedTag}
+                  />
+                )}
+              </div>
 
-                            <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
-                              <div className="min-w-0">
-                                <div className="text-[14.5px] font-semibold text-primary truncate leading-tight">
-                                  {ch.name}
-                                </div>
-                                {ch.tagline && (
-                                  <div className="text-[11.5px] text-secondary mt-0.5 truncate">
-                                    {ch.tagline}
-                                  </div>
-                                )}
-                                {ch.description && (
-                                  <p className="text-[12px] leading-[1.45] text-soft mt-1.5 line-clamp-2 [overflow-wrap:anywhere]">
-                                    {applyMessageMacros(
-                                      ch.description,
-                                      ch.name,
-                                      activePersonaName
-                                    )}
-                                  </p>
-                                )}
+              {/* 2-Column Portrait Cards Grid */}
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 py-[18px]">
+                {filteredCharacters.length === 0 ? (
+                  <div className="py-16 text-center text-[13px] text-secondary">
+                    Персонажи не найдены
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3.5 content-start">
+                    {filteredCharacters.map((ch) => {
+                      const visibleTags = ch.tags.slice(0, 3);
+                      const extraTagsCount = Math.max(0, ch.tags.length - 3);
+                      return (
+                        <div
+                          key={ch.id}
+                          className="p-3.5 rounded-[12px] bg-card border border-hairline hover:border-[var(--control-border-off-hover)] transition-colors flex gap-3.5 min-w-0"
+                        >
+                          <CharacterPortraitThumb
+                            name={ch.name}
+                            avatarPath={ch.avatarPath}
+                          />
+
+                          <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-[14.5px] font-semibold text-primary truncate leading-tight">
+                                {ch.name}
                               </div>
+                              {ch.tagline && (
+                                <div className="text-[11.5px] text-secondary mt-0.5 truncate">
+                                  {ch.tagline}
+                                </div>
+                              )}
+                              {ch.description && (
+                                <p className="text-[12px] leading-[1.45] text-soft mt-1.5 line-clamp-2 [overflow-wrap:anywhere]">
+                                  {applyMessageMacros(
+                                    ch.description,
+                                    ch.name,
+                                    activePersonaName
+                                  )}
+                                </p>
+                              )}
+                            </div>
 
-                              <div className="flex flex-col gap-2 min-w-0">
-                                {visibleTags.length > 0 && (
-                                  <div className="flex gap-[5px] flex-wrap min-w-0">
-                                    {visibleTags.map((tag) => (
-                                      <span
-                                        key={tag}
-                                        className="max-w-full truncate px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary"
+                            <div className="flex flex-col gap-2 min-w-0">
+                              {visibleTags.length > 0 && (
+                                <div className="flex gap-[5px] flex-wrap min-w-0">
+                                  {visibleTags.map((tag) => (
+                                    <span
+                                      key={tag}
+                                      className="max-w-full truncate px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary"
+                                    >
+                                      {tag}
+                                    </span>
+                                  ))}
+                                  {extraTagsCount > 0 && (
+                                    <span className="px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary tabular-nums">
+                                      +{extraTagsCount}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="flex items-center justify-between gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleStartChat(ch.id)}
+                                  className="h-7 px-[11px] rounded-[7px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <NewChatIcon
+                                    className="w-[13px] h-[13px]"
+                                    strokeWidth={1.7}
+                                  />
+                                  <span>Начать чат</span>
+                                </button>
+
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {confirmDeleteId === ch.id ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={cancelDeleteConfirm}
+                                        aria-label={`Отменить удаление ${ch.name}`}
+                                        className="h-7 px-2 rounded-[7px] bg-chip border border-hairline text-secondary hover:text-primary text-[11px] transition-colors cursor-pointer"
                                       >
-                                        {tag}
-                                      </span>
-                                    ))}
-                                    {extraTagsCount > 0 && (
-                                      <span className="px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-surface border border-hairline text-secondary tabular-nums">
-                                        +{extraTagsCount}
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
+                                        Отмена
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleDelete(ch.id)}
+                                        title="Нажмите ещё раз для удаления"
+                                        aria-label={`Подтвердить удаление ${ch.name}`}
+                                        className="h-7 px-2 rounded-[7px] border border-danger/45 bg-danger-subtle hover:bg-danger/25 text-danger font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px]"
+                                      >
+                                        <DeleteIcon
+                                          className="w-[13px] h-[13px]"
+                                          strokeWidth={1.6}
+                                        />
+                                        <span>Удалить</span>
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditor(ch)}
+                                        title="Редактировать"
+                                        aria-label={`Редактировать ${ch.name}`}
+                                        className="w-7 h-7 rounded-[7px] bg-chip border border-divider hover:border-accent/40 text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                                      >
+                                        <EditIcon
+                                          className="w-[13px] h-[13px]"
+                                          strokeWidth={1.6}
+                                        />
+                                      </button>
 
-                                <div className="flex items-center justify-between gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleStartChat(ch.id)}
-                                    className="h-7 px-[11px] rounded-[7px] bg-accent-surface border border-accent/35 hover:bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                                  >
-                                    <NewChatIcon
-                                      className="w-[13px] h-[13px]"
-                                      strokeWidth={1.7}
-                                    />
-                                    <span>Начать чат</span>
-                                  </button>
-
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    {confirmDeleteId === ch.id ? (
-                                      <>
-                                        <button
-                                          type="button"
-                                          onClick={cancelDeleteConfirm}
-                                          aria-label={`Отменить удаление ${ch.name}`}
-                                          className="h-7 px-2 rounded-[7px] bg-chip border border-hairline text-secondary hover:text-primary text-[11px] transition-colors cursor-pointer"
-                                        >
-                                          Отмена
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => void handleDelete(ch.id)}
-                                          title="Нажмите ещё раз для удаления"
-                                          aria-label={`Подтвердить удаление ${ch.name}`}
-                                          className="h-7 px-2 rounded-[7px] border border-danger/45 bg-danger-subtle hover:bg-danger/25 text-danger font-medium flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px]"
-                                        >
-                                          <DeleteIcon
-                                            className="w-[13px] h-[13px]"
-                                            strokeWidth={1.6}
-                                          />
-                                          <span>Удалить</span>
-                                        </button>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <button
-                                          type="button"
-                                          onClick={() => openEditor(ch)}
-                                          title="Редактировать"
-                                          aria-label={`Редактировать ${ch.name}`}
-                                          className="w-7 h-7 rounded-[7px] bg-chip border border-divider hover:border-accent/40 text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
-                                        >
-                                          <EditIcon
-                                            className="w-[13px] h-[13px]"
-                                            strokeWidth={1.6}
-                                          />
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          onClick={() => void handleDelete(ch.id)}
-                                          title="Удалить"
-                                          aria-label={`Удалить ${ch.name}`}
-                                          className="w-7 h-7 rounded-[7px] bg-chip border border-divider hover:bg-danger-subtle hover:border-danger/35 text-danger flex items-center justify-center transition-colors cursor-pointer"
-                                        >
-                                          <DeleteIcon
-                                            className="w-[13px] h-[13px]"
-                                            strokeWidth={1.6}
-                                          />
-                                        </button>
-                                      </>
-                                    )}
-                                  </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleDelete(ch.id)}
+                                        title="Удалить"
+                                        aria-label={`Удалить ${ch.name}`}
+                                        className="w-7 h-7 rounded-[7px] bg-chip border border-divider hover:bg-danger-subtle hover:border-danger/35 text-danger flex items-center justify-center transition-colors cursor-pointer"
+                                      >
+                                        <DeleteIcon
+                                          className="w-[13px] h-[13px]"
+                                          strokeWidth={1.6}
+                                        />
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+          )}
 
-            {editingDraft && (
-              <footer className="px-[22px] py-3.5 border-t border-divider bg-recessed flex items-center justify-between gap-3 shrink-0">
-                <span className="px-2 py-1 rounded-[6px] bg-chip border border-hairline font-mono text-[11px] text-secondary tabular-nums">
-                  Вся карточка: ~{totalCardTokens} токенов
-                </span>
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      requestLeaveEditor(isDirectEdit ? "modal" : "editor")
-                    }
-                    className="h-[34px] px-3.5 rounded-[8px] bg-chip border border-hairline hover:bg-hover text-[12.5px] text-soft hover:text-primary transition-colors cursor-pointer"
-                  >
-                    Отмена
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleSaveEditor()}
-                    className="h-[34px] px-4 rounded-[8px] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-55"
-                  >
-                    Сохранить персонажа
-                  </button>
-                </div>
-              </footer>
-            )}
-          </motion.div>
-        </motion.div>
+          {editingDraft && (
+            <footer className="px-5 py-3.5 border-t border-divider bg-recessed flex items-center justify-between gap-3 shrink-0">
+              <span className="px-2 py-1 rounded-[6px] bg-chip border border-hairline font-mono text-[11px] text-secondary tabular-nums">
+                Вся карточка: ~{totalCardTokens} токенов
+              </span>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestLeaveEditor(isDirectEdit ? "modal" : "editor")
+                  }
+                  className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-chip border border-hairline hover:bg-hover text-[12.5px] text-soft hover:text-primary transition-colors cursor-pointer"
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void handleSaveEditor()}
+                  className="h-8 px-4 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-on-accent text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-55"
+                >
+                  Сохранить персонажа
+                </button>
+              </div>
+            </footer>
+          )}
+        </>
       )}
-    </AnimatePresence>
+    </ModalShell>
   );
 }

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
-import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap";
+import { readAvatarFile } from "../../lib/avatarUpload";
+import { useDialogLayer } from "../../hooks/useDialogLayer";
 import {
   invalidateAvatarCache,
   setAvatarCacheEntry,
   useAvatarUrl,
 } from "../../hooks/useAvatarUrl";
-import { useBackHandler } from "../../lib/backHandler";
 import { ACCEPT_AVATAR_IMAGE } from "../../lib/fileAccept";
 import { getInitials } from "../../lib/format";
 import { FADE_CRISP, SPRING_PANEL } from "../../lib/motion";
@@ -17,6 +17,11 @@ import { isTauriRuntime, savePersonaAvatar } from "../../lib/tauriApi";
 import type { Persona, PersonaInput } from "../../types";
 import { MobileSwitch } from "../mobile/MobileSwitch";
 import {
+  TextArea,
+  TextInput,
+  DiscardChangesBar,
+  ModalHeader,
+  ModalShell,
   CameraIcon,
   Checkbox,
   CloseIcon,
@@ -37,15 +42,6 @@ interface PersonaEditorModalProps {
 }
 
 const MAX_AVATAR_BYTES = 12 * 1024 * 1024;
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(new Error("Не удалось прочитать файл"));
-    reader.readAsDataURL(file);
-  });
-}
 
 export function PersonaEditorModal({
   isOpen,
@@ -92,10 +88,6 @@ export function PersonaEditorModal({
         avatarPath !== initialSnapshot.avatarPath)
   );
 
-  useDialogFocusTrap(isOpen, dialogRef, {
-    initialFocusRef: isAndroidPlatform() ? undefined : nameInputRef,
-  });
-
   useEffect(() => {
     if (!isOpen) {
       setShowDiscardConfirm(false);
@@ -132,41 +124,25 @@ export function PersonaEditorModal({
     onClose();
   };
 
-  useBackHandler(
-    isOpen,
-    () => {
-      if (showDiscardConfirm) {
-        setShowDiscardConfirm(false);
-        return true;
-      }
+  const handleDismiss = () => {
+    if (showDiscardConfirm) {
+      setShowDiscardConfirm(false);
+    } else {
       requestClose();
-      return true;
-    },
-    85
-  );
+    }
+  };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        if (showDiscardConfirm) {
-          setShowDiscardConfirm(false);
-          return;
-        }
-        requestClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [isOpen, isDirty, isSaving, showDiscardConfirm, onClose]);
+  // Desktop dismissal lives in <ModalShell>.
+  useDialogLayer({
+    isOpen: isOpen && isCompact,
+    layer: "nested",
+    containerRef: dialogRef,
+    onDismiss: handleDismiss,
+    initialFocusRef: isAndroidPlatform() ? undefined : nameInputRef,
+  });
 
   const handleAvatarFile = async (file: File) => {
     setError(null);
-    if (!file.type.startsWith("image/") && !/\.(png|jpe?g|webp)$/i.test(file.name)) {
-      setError("Поддерживаются изображения PNG, JPG и WEBP.");
-      return;
-    }
     if (file.size > MAX_AVATAR_BYTES) {
       setError("Файл слишком большой (максимум 12 МБ).");
       return;
@@ -174,9 +150,8 @@ export function PersonaEditorModal({
 
     setIsUploadingAvatar(true);
     try {
-      const dataUrl = await readFileAsDataUrl(file);
+      const { bytes, previewUrl: dataUrl } = await readAvatarFile(file);
       if (isTauriRuntime()) {
-        const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
         const prevPath = avatarPath;
         const savedRelPath = await savePersonaAvatar(
           file.name,
@@ -271,7 +246,7 @@ export function PersonaEditorModal({
         {isOpen && (
           <div
             key="mobile-persona-editor-root"
-            className="fixed inset-0 z-[80] flex flex-col justify-end"
+            className="fixed inset-0 z-layer-nested flex flex-col justify-end"
           >
             <motion.button
               type="button"
@@ -281,7 +256,7 @@ export function PersonaEditorModal({
               exit={{ opacity: 0 }}
               transition={FADE_CRISP}
               onClick={requestClose}
-              className="absolute inset-0 bg-black/70 border-0 cursor-default"
+              className="absolute inset-0 bg-backdrop border-0 cursor-default"
             />
             <motion.form
               ref={dialogRef}
@@ -341,33 +316,14 @@ export function PersonaEditorModal({
               {/* Scrollable body */}
               <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 py-4.5 flex flex-col gap-4">
                 {showDiscardConfirm && (
-                  <div
-                    role="alert"
-                    className="px-3.5 py-3 rounded-[14px] border border-warning/35 bg-canvas flex flex-col gap-2.5 text-[13px]"
-                  >
-                    <span className="text-primary">
-                      Есть несохранённые изменения. Закрыть без сохранения?
-                    </span>
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowDiscardConfirm(false)}
-                        className="h-9 px-3.5 rounded-[10px] border border-hairline bg-elevated text-secondary active:text-primary text-[13px] font-medium cursor-pointer"
-                      >
-                        Продолжить
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowDiscardConfirm(false);
-                          onClose();
-                        }}
-                        className="h-9 px-3.5 rounded-[10px] border border-danger/35 bg-danger-subtle text-danger text-[13px] font-medium cursor-pointer"
-                      >
-                        Не сохранять
-                      </button>
-                    </div>
-                  </div>
+                  <DiscardChangesBar
+                    touch
+                    onContinue={() => setShowDiscardConfirm(false)}
+                    onDiscard={() => {
+                      setShowDiscardConfirm(false);
+                      onClose();
+                    }}
+                  />
                 )}
 
                 {error && (
@@ -570,315 +526,261 @@ export function PersonaEditorModal({
     );
   }
 
-  return createPortal(
-    <AnimatePresence>
+  return (
+    <ModalShell
+      isOpen={isOpen}
+      onClose={requestClose}
+      onDismiss={handleDismiss}
+      layer="nested"
+      initialFocusRef={isAndroidPlatform() ? undefined : nameInputRef}
+      onSubmit={(e) => void handleSubmit(e)}
+      className="w-full max-w-[540px] max-h-[88dvh]"
+    >
       {isOpen && (
-        <motion.div
-          key="persona-editor-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={FADE_CRISP}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) requestClose();
-          }}
-          className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-        >
-          <motion.form
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="persona-editor-title"
-            tabIndex={-1}
-            onSubmit={(e) => void handleSubmit(e)}
-            initial={{ opacity: 0, scale: 0.965, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.975, y: 6 }}
-            transition={SPRING_PANEL}
-            className="w-full max-w-[540px] max-h-[92dvh] rounded-xl border border-hairline bg-canvas overflow-hidden flex flex-col"
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-hairline">
-              <h3
-                id="persona-editor-title"
-                className="text-[14px] font-medium text-primary"
-              >
-                {isEditing ? "Редактировать персону" : "Новая персона"}
-              </h3>
-              <button
-                type="button"
-                onClick={requestClose}
-                aria-label="Закрыть"
-                className="w-7 h-7 rounded-md flex items-center justify-center text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
-              >
-                <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
-              </button>
-            </div>
+        <>
+          <ModalHeader
+            title={isEditing ? "Редактировать персону" : "Новая персона"}
+            onClose={requestClose}
+          />
 
-            {showDiscardConfirm && (
+          {showDiscardConfirm && (
+            <DiscardChangesBar
+              onContinue={() => setShowDiscardConfirm(false)}
+              onDiscard={() => {
+                setShowDiscardConfirm(false);
+                onClose();
+              }}
+            />
+          )}
+
+          {/* Body */}
+          <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
+            {error && (
               <div
                 role="alert"
-                className="px-5 py-2.5 border-b border-warning/35 bg-surface flex items-center justify-between gap-3 text-[12px] shrink-0"
+                className="px-3 py-2 rounded-md border border-danger/35 bg-danger-subtle text-[12px] text-danger"
               >
-                <span className="text-primary min-w-0">
-                  Есть несохранённые изменения. Закрыть без сохранения?
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setShowDiscardConfirm(false)}
-                    className="h-7 px-2.5 rounded-md border border-hairline bg-elevated text-secondary hover:text-primary text-[11.5px] font-medium transition-colors cursor-pointer"
-                  >
-                    Продолжить
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDiscardConfirm(false);
-                      onClose();
-                    }}
-                    className="h-7 px-2.5 rounded-md border border-danger/35 bg-danger-subtle text-danger hover:bg-danger/25 text-[11.5px] font-medium transition-colors cursor-pointer"
-                  >
-                    Не сохранять
-                  </button>
-                </div>
+                {error}
               </div>
             )}
 
-            {/* Body */}
-            <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
-              {error && (
+            {/* Top row: 3:4 Portrait left + Name & Private Note right */}
+            <div className="flex items-start gap-4">
+              {/* 3:4 Portrait dropzone */}
+              <div className="w-[114px] shrink-0 flex flex-col gap-1.5">
                 <div
-                  role="alert"
-                  className="px-3 py-2 rounded-md border border-danger/35 bg-danger-subtle text-[12px] text-danger"
-                >
-                  {error}
-                </div>
-              )}
-
-              {/* Top row: 3:4 Portrait left + Name & Private Note right */}
-              <div className="flex items-start gap-4">
-                {/* 3:4 Portrait dropzone */}
-                <div className="w-[114px] shrink-0 flex flex-col gap-1.5">
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => fileInputRef.current?.click()}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        fileInputRef.current?.click();
-                      }
-                    }}
-                    onDragOver={(e) => {
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setIsDragOver(true);
-                    }}
-                    onDragLeave={() => setIsDragOver(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setIsDragOver(false);
-                      const file = e.dataTransfer.files?.[0];
-                      if (file) void handleAvatarFile(file);
-                    }}
-                    aria-label={
-                      effectivePreview
-                        ? "Заменить портрет персоны"
-                        : "Загрузить портрет персоны (3:4)"
+                      fileInputRef.current?.click();
                     }
-                    title="Нажмите или перетащите портрет 3:4"
-                    className={[
-                      "group relative aspect-[3/4] w-full rounded-lg overflow-hidden border transition-colors cursor-pointer",
-                      isDragOver
-                        ? "border-accent bg-accent-subtle/20"
-                        : "border-hairline hover:border-[var(--control-border-off-hover)]",
-                    ].join(" ")}
-                  >
-                    <PersonaPortraitCardVisual
-                      name={name || "Персона"}
-                      avatarPath={avatarPath}
-                      previewUrl={effectivePreview}
-                      compactLabel
-                      showLabel={!effectivePreview}
-                      hideLabelOnGroupHover
-                    />
-                    <div className="absolute inset-0 bg-black/80 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1.5 text-white">
-                      <ImagePlusIcon className="w-4 h-4 text-white/75 group-hover:text-white transition-colors" strokeWidth={1.6} />
-                      <span className="text-[11px] font-medium text-white/95">
-                        {isUploadingAvatar
-                          ? "Загрузка…"
-                          : effectivePreview
-                            ? "Заменить"
-                            : "Аватар 3:4"}
-                      </span>
-                    </div>
-                    <div className="hidden touch-ui:flex absolute inset-x-1.5 bottom-1.5 px-2 py-1 rounded-md bg-black/75 border border-white/10 items-center justify-center gap-1 text-[10.5px] font-medium text-white/95 pointer-events-none">
-                      <ImagePlusIcon className="w-3 h-3 text-white/75 shrink-0" strokeWidth={1.6} />
-                      <span className="truncate">
-                        {isUploadingAvatar
-                          ? "Загрузка…"
-                          : effectivePreview
-                            ? "Заменить"
-                            : "Фото"}
-                      </span>
-                    </div>
-                  </div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept={ACCEPT_AVATAR_IMAGE}
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (file) void handleAvatarFile(file);
-                    }}
-                  />
-                  {effectivePreview && (
-                    <button
-                      type="button"
-                      onClick={handleClearAvatar}
-                      className="inline-flex items-center justify-center gap-1 py-1 text-[11px] text-secondary hover:text-accent transition-colors cursor-pointer"
-                    >
-                      <DeleteIcon className="w-3 h-3" strokeWidth={1.6} />
-                      <span>Убрать фото</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Right fields */}
-                <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="persona-name-input"
-                      className="block text-[12px] font-medium text-secondary"
-                    >
-                      Имя <span className="text-accent">*</span>
-                    </label>
-                    <input
-                      id="persona-name-input"
-                      ref={nameInputRef}
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Например: Кай, Артём, Елена"
-                      maxLength={80}
-                      className="w-full h-9 px-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 text-[13px] text-primary placeholder:text-secondary transition-colors"
-                    />
-                    <p className="text-[11px] text-secondary leading-snug">
-                      Подставляется в контекст модели и макрос{" "}
-                      <span className="font-mono text-secondary">
-                        {"{{user}}"}
-                      </span>
-                      .
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="persona-private-note-input"
-                      className="flex items-center gap-1.5 text-[12px] font-medium text-secondary"
-                    >
-                      <span>Приватная пометка / сеттинг</span>
-                      <span className="text-[10.5px] font-normal text-secondary">
-                        (опционально)
-                      </span>
-                    </label>
-                    <input
-                      id="persona-private-note-input"
-                      type="text"
-                      value={privateNote}
-                      onChange={(e) => setPrivateNote(e.target.value)}
-                      placeholder="Например: Киберпанк · Наёмник"
-                      maxLength={100}
-                      className="w-full h-9 px-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 text-[12.5px] text-primary placeholder:text-secondary transition-colors"
-                    />
-                    <p className="flex items-center gap-1 text-[10.5px] text-secondary leading-snug">
-                      <LockIcon className="w-3 h-3 shrink-0" strokeWidth={1.6} />
-                      <span>Только для вас — никогда не отправляется в ИИ.</span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Full-width Description */}
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="persona-description-input"
-                  className="block text-[12px] font-medium text-secondary"
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragOver(true);
+                  }}
+                  onDragLeave={() => setIsDragOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDragOver(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) void handleAvatarFile(file);
+                  }}
+                  aria-label={
+                    effectivePreview
+                      ? "Заменить портрет персоны"
+                      : "Загрузить портрет персоны (3:4)"
+                  }
+                  title="Нажмите или перетащите портрет 3:4"
+                  className={[
+                    "group relative aspect-[3/4] w-full rounded-lg overflow-hidden border transition-colors cursor-pointer",
+                    isDragOver
+                      ? "border-accent bg-accent-subtle/20"
+                      : "border-hairline hover:border-[var(--control-border-off-hover)]",
+                  ].join(" ")}
                 >
-                  Описание персоны
-                </label>
-                <textarea
-                  id="persona-description-input"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={5}
-                  placeholder="Внешность, характер, роль в мире, привычки и контекст, который должна знать модель о вашем персонаже…"
-                  className="w-full px-3 py-2.5 rounded-md bg-recessed border border-hairline focus:border-accent/60 text-[12.5px] text-primary placeholder:text-secondary leading-relaxed resize-y min-h-[104px] max-h-[240px] transition-colors"
-                />
-              </div>
-
-              {/* Default toggle */}
-              <label
-                className={[
-                  "flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-hairline bg-recessed/60",
-                  isOnlyPersona
-                    ? "opacity-65 cursor-default"
-                    : "cursor-pointer hover:border-[var(--control-border-off-hover)] transition-colors",
-                ].join(" ")}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  {isDefault || isOnlyPersona ? (
-                    <StarFilledIcon
-                      className="w-3.5 h-3.5 shrink-0 text-accent"
-                      strokeWidth={1.7}
-                    />
-                  ) : (
-                    <StarIcon
-                      className="w-3.5 h-3.5 shrink-0 text-secondary"
-                      strokeWidth={1.7}
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <div className="text-[12.5px] font-medium text-primary">
-                      Персона по умолчанию
-                    </div>
-                    <div className="text-[11px] text-secondary">
-                      Автоматически выбирается для новых чатов и кампаний.
-                    </div>
+                  <PersonaPortraitCardVisual
+                    name={name || "Персона"}
+                    avatarPath={avatarPath}
+                    previewUrl={effectivePreview}
+                    compactLabel
+                    showLabel={!effectivePreview}
+                    hideLabelOnGroupHover
+                  />
+                  <div className="absolute inset-0 bg-black/80 opacity-0 can-hover:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 flex flex-col items-center justify-center gap-1.5 text-white">
+                    <ImagePlusIcon className="w-4 h-4 text-white/75 group-hover:text-white transition-colors" strokeWidth={1.6} />
+                    <span className="text-[11px] font-medium text-white/95">
+                      {isUploadingAvatar
+                        ? "Загрузка…"
+                        : effectivePreview
+                          ? "Заменить"
+                          : "Аватар 3:4"}
+                    </span>
+                  </div>
+                  <div className="hidden touch-ui:flex absolute inset-x-1.5 bottom-1.5 px-2 py-1 rounded-md bg-black/75 border border-white/10 items-center justify-center gap-1 text-[10.5px] font-medium text-white/95 pointer-events-none">
+                    <ImagePlusIcon className="w-3 h-3 text-white/75 shrink-0" strokeWidth={1.6} />
+                    <span className="truncate">
+                      {isUploadingAvatar
+                        ? "Загрузка…"
+                        : effectivePreview
+                          ? "Заменить"
+                          : "Фото"}
+                    </span>
                   </div>
                 </div>
-                <Checkbox
-                  checked={isOnlyPersona ? true : isDefault}
-                  disabled={isOnlyPersona}
-                  ariaLabel="Персона по умолчанию"
-                  onChange={setIsDefault}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={ACCEPT_AVATAR_IMAGE}
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void handleAvatarFile(file);
+                  }}
                 />
-              </label>
+                {effectivePreview && (
+                  <button
+                    type="button"
+                    onClick={handleClearAvatar}
+                    className="inline-flex items-center justify-center gap-1 py-1 text-[11px] text-secondary hover:text-accent transition-colors cursor-pointer"
+                  >
+                    <DeleteIcon className="w-3 h-3" strokeWidth={1.6} />
+                    <span>Убрать фото</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Right fields */}
+              <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="persona-name-input"
+                    className="block text-[12px] font-medium text-secondary"
+                  >
+                    Имя <span className="text-accent">*</span>
+                  </label>
+                  <TextInput
+                    id="persona-name-input"
+                    ref={nameInputRef}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Например: Кай, Артём, Елена"
+                    maxLength={80}
+                  />
+                  <p className="text-[11px] text-secondary leading-snug">
+                    Подставляется в контекст модели и макрос{" "}
+                    <span className="font-mono text-secondary">
+                      {"{{user}}"}
+                    </span>
+                    .
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="persona-private-note-input"
+                    className="flex items-center gap-1.5 text-[12px] font-medium text-secondary"
+                  >
+                    <span>Приватная пометка / сеттинг</span>
+                    <span className="text-[10.5px] font-normal text-secondary">
+                      (опционально)
+                    </span>
+                  </label>
+                  <TextInput
+                    id="persona-private-note-input"
+                    value={privateNote}
+                    onChange={(e) => setPrivateNote(e.target.value)}
+                    placeholder="Например: Киберпанк · Наёмник"
+                    maxLength={100}
+                  />
+                  <p className="flex items-center gap-1 text-[10.5px] text-secondary leading-snug">
+                    <LockIcon className="w-3 h-3 shrink-0" strokeWidth={1.6} />
+                    <span>Только для вас — никогда не отправляется в ИИ.</span>
+                  </p>
+                </div>
+              </div>
             </div>
 
-            {/* Footer */}
-            <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-hairline bg-recessed/40">
-              <button
-                type="button"
-                onClick={requestClose}
-                className="h-8 px-3.5 rounded-md border border-hairline text-[12.5px] text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
+            {/* Full-width Description */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="persona-description-input"
+                className="block text-[12px] font-medium text-secondary"
               >
-                Отмена
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving || isUploadingAvatar || !name.trim()}
-                className="h-8 px-4 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-45 text-[12.5px] font-semibold text-on-accent transition-colors cursor-pointer disabled:cursor-default"
-              >
-                {isSaving ? "Сохранение…" : isEditing ? "Сохранить" : "Создать"}
-              </button>
+                Описание персоны
+              </label>
+              <TextArea
+                id="persona-description-input"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={5}
+                placeholder="Внешность, характер, роль в мире, привычки и контекст, который должна знать модель о вашем персонаже…"
+                className="leading-relaxed min-h-[104px] max-h-[240px]"
+              />
             </div>
-          </motion.form>
-        </motion.div>
+
+            {/* Default toggle */}
+            <label
+              className={[
+                "flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-hairline bg-recessed/60",
+                isOnlyPersona
+                  ? "opacity-65 cursor-default"
+                  : "cursor-pointer hover:border-[var(--control-border-off-hover)] transition-colors",
+              ].join(" ")}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {isDefault || isOnlyPersona ? (
+                  <StarFilledIcon
+                    className="w-3.5 h-3.5 shrink-0 text-accent"
+                    strokeWidth={1.7}
+                  />
+                ) : (
+                  <StarIcon
+                    className="w-3.5 h-3.5 shrink-0 text-secondary"
+                    strokeWidth={1.7}
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="text-[12.5px] font-medium text-primary">
+                    Персона по умолчанию
+                  </div>
+                  <div className="text-[11px] text-secondary">
+                    Автоматически выбирается для новых чатов и кампаний.
+                  </div>
+                </div>
+              </div>
+              <Checkbox
+                checked={isOnlyPersona ? true : isDefault}
+                disabled={isOnlyPersona}
+                ariaLabel="Персона по умолчанию"
+                onChange={setIsDefault}
+              />
+            </label>
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-hairline bg-recessed/40">
+            <button
+              type="button"
+              onClick={requestClose}
+              className="h-8 px-3.5 rounded-md border border-hairline text-[12.5px] text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
+            >
+              Отмена
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving || isUploadingAvatar || !name.trim()}
+              className="h-8 px-4 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-45 text-[12.5px] font-semibold text-on-accent transition-colors cursor-pointer disabled:cursor-default"
+            >
+              {isSaving ? "Сохранение…" : isEditing ? "Сохранить" : "Создать"}
+            </button>
+          </div>
+        </>
       )}
-    </AnimatePresence>,
-    document.body
+    </ModalShell>
   );
 }

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { CheckIcon, EditIcon, MoreIcon, PlusIcon } from "../ui/Icons";
 import { useChat } from "../../context/ChatContext";
 import { useBackHandler } from "../../lib/backHandler";
+import { LAYERS } from "../../lib/layers";
 import { SPRING_POP } from "../../lib/motion";
 import type { Persona, PersonaInput } from "../../types";
 import { PersonaAvatarCircle } from "./PersonaAvatar";
@@ -24,7 +25,7 @@ export function ComposerPersonaSwitcher() {
   } = useChat();
 
   const [isOpen, setIsOpen] = useState(false);
-  useBackHandler(isOpen, () => setIsOpen(false), 95);
+  useBackHandler(isOpen, () => setIsOpen(false), LAYERS.sheet.backPriority);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [editorState, setEditorState] = useState<{
     open: boolean;
