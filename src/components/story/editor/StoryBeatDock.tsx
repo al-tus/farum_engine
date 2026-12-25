@@ -269,7 +269,7 @@ export function StoryBeatDock({
                   type="button"
                   onClick={handleCloseDock}
                   aria-label="Закрыть панель бита"
-                  className="w-10 h-10 rounded-full bg-elevated text-muted active:text-primary flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-full bg-elevated text-secondary active:text-primary flex items-center justify-center cursor-pointer"
                 >
                   <CloseIcon className="w-5 h-5" strokeWidth={1.8} />
                 </button>
@@ -289,15 +289,18 @@ export function StoryBeatDock({
               }}
               onBlur={() => flushBeatSave(span.id, beatDraft)}
               placeholder="Опишите или отредактируйте исходный бит для этого фрагмента…"
-              className="w-full rounded-[16px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent px-4 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y disabled:opacity-60"
+              className="w-full rounded-[16px] bg-input border border-hairline focus:border-accent px-4 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y disabled:opacity-60"
             />
 
             {/* Error banner */}
             {generationError && (
-              <div className="rounded-[14px] bg-accent-surface border border-danger/45 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div
+                role="alert"
+                className="rounded-[14px] bg-danger-subtle border border-danger/35 px-3.5 py-2.5 flex items-center justify-between gap-2"
+              >
                 <div className="flex items-start gap-2 min-w-0">
-                  <AlertCircleIcon className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                  <span className="text-[13px] leading-[1.4] text-primary [overflow-wrap:anywhere]">
+                  <AlertCircleIcon className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+                  <span className="text-[13px] leading-[1.4] text-danger [overflow-wrap:anywhere]">
                     {generationError}
                   </span>
                 </div>
@@ -313,7 +316,7 @@ export function StoryBeatDock({
                     type="button"
                     onClick={onClearError}
                     aria-label="Скрыть ошибку"
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-muted cursor-pointer"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-secondary hover:text-primary cursor-pointer"
                   >
                     <CloseIcon className="w-4 h-4" />
                   </button>
@@ -331,7 +334,7 @@ export function StoryBeatDock({
                   transition={SPRING_POP}
                   className="overflow-hidden"
                 >
-                  <div className="rounded-[16px] bg-surface border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+                  <div className="rounded-[16px] bg-surface border border-hairline overflow-hidden divide-y divide-divider">
                     {onEditSpanProse && (
                       <button
                         type="button"
@@ -339,7 +342,7 @@ export function StoryBeatDock({
                           setIsMoreOpen(false);
                           onEditSpanProse(span.id);
                         }}
-                        className="w-full h-[48px] px-4 text-[14.5px] text-primary active:bg-[var(--inspector-surface-hover)] flex items-center gap-3 cursor-pointer text-left"
+                        className="w-full h-[48px] px-4 text-[14.5px] text-primary active:bg-hover flex items-center gap-3 cursor-pointer text-left"
                       >
                         <EditIcon className="w-4 h-4 text-accent" strokeWidth={1.8} />
                         <span>Править текст на листе</span>
@@ -353,7 +356,7 @@ export function StoryBeatDock({
                         setIsMoreOpen(false);
                         onRevertToBeat(span.id, beatDraft);
                       }}
-                      className="w-full h-[48px] px-4 text-[14.5px] text-primary active:bg-[var(--inspector-surface-hover)] disabled:opacity-40 flex items-center gap-3 cursor-pointer text-left"
+                      className="w-full h-[48px] px-4 text-[14.5px] text-primary active:bg-hover disabled:opacity-40 flex items-center gap-3 cursor-pointer text-left"
                     >
                       <UndoIcon className="w-4 h-4 text-accent" strokeWidth={1.8} />
                       <span>Вернуть к сырому биту</span>
@@ -365,7 +368,7 @@ export function StoryBeatDock({
                         setIsMoreOpen(false);
                         onFlattenToPlainText(span.id);
                       }}
-                      className="w-full h-[48px] px-4 text-[14.5px] text-muted active:bg-[var(--inspector-surface-hover)] active:text-primary flex items-center gap-3 cursor-pointer text-left"
+                      className="w-full h-[48px] px-4 text-[14.5px] text-secondary active:bg-hover active:text-primary flex items-center gap-3 cursor-pointer text-left"
                     >
                       <TypeIcon className="w-4 h-4" strokeWidth={1.8} />
                       <span>Сделать обычным текстом</span>
@@ -684,14 +687,14 @@ export function StoryBeatDock({
             {generationError && (
               <div
                 role="alert"
-                className="rounded-[8px] bg-accent-subtle border border-accent/35 px-3 py-2 flex items-center justify-between gap-2"
+                className="rounded-[8px] bg-danger-subtle border border-danger/35 px-3 py-2 flex items-center justify-between gap-2"
               >
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircleIcon
-                    className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5"
+                    className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5"
                     strokeWidth={1.7}
                   />
-                  <span className="text-[12px] leading-[1.45] text-story-ink [overflow-wrap:anywhere]">
+                  <span className="text-[12px] leading-[1.45] text-danger [overflow-wrap:anywhere]">
                     {generationError}
                   </span>
                 </div>
@@ -699,7 +702,7 @@ export function StoryBeatDock({
                   <button
                     type="button"
                     onClick={() => onRewrite(span.id, beatDraft, "weave")}
-                    className="h-6 px-2.5 rounded-[5px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent cursor-pointer"
+                    className="h-7 px-2.5 rounded-[5px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent cursor-pointer"
                   >
                     Повторить
                   </button>
@@ -707,7 +710,7 @@ export function StoryBeatDock({
                     type="button"
                     onClick={onClearError}
                     aria-label="Скрыть ошибку"
-                    className="w-6 h-6 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer"
+                    className="w-7 h-7 rounded-[5px] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer"
                   >
                     <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
                   </button>
@@ -751,7 +754,7 @@ export function StoryBeatDock({
                             onFlattenToPlainText(span.id);
                           }
                         }}
-                        className="h-6 px-2.5 rounded-[5px] bg-danger text-[11.5px] font-semibold text-white cursor-pointer"
+                        className="h-6 px-2.5 rounded-[5px] bg-danger text-[11.5px] font-semibold text-on-accent cursor-pointer"
                       >
                         {pendingDestructive === "revert" ? "Вернуть бит" : "Сделать текстом"}
                       </button>

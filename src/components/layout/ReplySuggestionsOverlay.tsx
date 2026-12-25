@@ -263,7 +263,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onClose}
                         title="Закрыть подсказки (Esc)"
                         aria-label="Закрыть подсказки"
-                        className="w-7 h-7 rounded-[var(--radius-sm)] text-muted hover:text-primary hover:bg-elevated flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent shrink-0 transition-colors"
+                        className="w-7 h-7 rounded-[var(--radius-sm)] text-secondary hover:text-primary hover:bg-elevated flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent shrink-0 transition-colors"
                       >
                         <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -304,12 +304,12 @@ export function ReplySuggestionsOverlay({
                         onClick={goPrev}
                         disabled={count <= 1}
                         aria-label="Предыдущий вариант"
-                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
                         <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.7} />
                       </button>
 
-                      <span className="px-2 text-[11.5px] font-mono text-muted tabular-nums select-none">
+                      <span className="px-2 text-[11.5px] font-mono text-secondary tabular-nums select-none">
                         {safeIndex + 1} / {count}
                       </span>
 
@@ -319,7 +319,7 @@ export function ReplySuggestionsOverlay({
                         onClick={goNext}
                         disabled={count <= 1}
                         aria-label="Следующий вариант"
-                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-8 h-8 rounded-md border border-hairline bg-recessed/80 text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
                         <ChevronRightIcon className="w-4 h-4" strokeWidth={1.7} />
                       </button>
@@ -332,7 +332,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onRefresh}
                         title="Сгенерировать 3 новых варианта"
                         aria-label="Перегенерировать варианты"
-                        className="w-8 h-8 rounded-md text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-8 h-8 rounded-md text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
                         <RefreshIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -342,7 +342,7 @@ export function ReplySuggestionsOverlay({
                         onClick={onClose}
                         title="Закрыть подсказки"
                         aria-label="Закрыть подсказки"
-                        className="w-8 h-8 rounded-md text-muted active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-8 h-8 rounded-md text-secondary active:text-primary active:bg-elevated flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
                         <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -387,7 +387,7 @@ export function ReplySuggestionsOverlay({
                   >
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="pointer-events-auto inline-flex items-center gap-0.5 p-0.5 rounded-[8px] bg-canvas/95 border border-hairline/80 shadow-[0_2px_10px_rgba(0,0,0,0.6)]"
+                      className="pointer-events-auto inline-flex items-center gap-0.5 p-0.5 rounded-[8px] bg-canvas/95 border border-hairline/80 shadow-[var(--shadow-popover)]"
                     >
                       <button
                         type="button"

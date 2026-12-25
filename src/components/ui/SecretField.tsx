@@ -142,9 +142,9 @@ export function SecretField({
                 transition={{ duration: 0.18, ease: EASE_CRISP }}
                 className="absolute inset-0 flex items-center justify-center bg-canvas/35 px-3"
               >
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-sm)] border border-hairline group-hover:border-accent/50 bg-recessed text-[11.5px] font-medium text-muted group-hover:text-primary transition-colors duration-150">
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-sm)] border border-hairline group-hover:border-accent/50 bg-recessed text-[11.5px] font-medium text-secondary group-hover:text-primary transition-colors duration-150">
                   <LockIcon
-                    className="w-3.5 h-3.5 text-muted group-hover:text-accent transition-colors duration-150 shrink-0"
+                    className="w-3.5 h-3.5 text-secondary group-hover:text-accent transition-colors duration-150 shrink-0"
                     strokeWidth={1.6}
                   />
                   <span>Скрытый секрет · Нажмите, чтобы открыть</span>
@@ -183,7 +183,7 @@ export function SecretField({
               e.stopPropagation();
               setIsRevealed(false);
             }}
-            className="h-6 px-2 rounded-[4px] border border-hairline bg-recessed hover:bg-elevated text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
+            className="h-6 px-2 rounded-[4px] border border-hairline bg-recessed hover:bg-elevated text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer"
           >
             <HideIcon className="w-3 h-3" strokeWidth={1.6} />
             <span>Скрыть</span>
@@ -201,7 +201,7 @@ export function SecretField({
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={FADE_CRISP}
-                  className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4"
+                  className="fixed inset-0 z-[85] bg-backdrop flex items-center justify-center p-4"
                   onMouseDown={(e) => {
                     e.stopPropagation();
                     if (e.target === e.currentTarget) setIsConfirmOpen(false);
@@ -229,7 +229,7 @@ export function SecretField({
                         <h3 className="text-[14px] font-medium text-primary leading-snug">
                           Уверены, что хотите узнать чужой секрет?
                         </h3>
-                        <p className="text-[12.5px] text-muted leading-relaxed">
+                        <p className="text-[12.5px] text-secondary leading-relaxed">
                           Это скрытая информация Мастера. Если открыть её, можно
                           испортить интригу истории.
                         </p>

@@ -225,7 +225,7 @@ export function MobileAssistantsScreen({
             "flex-1 h-11 rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
             tab === "archivist"
               ? "bg-[var(--seg-pill-bg)] text-primary"
-              : "bg-transparent text-muted",
+              : "bg-transparent text-secondary",
           ].join(" ")}
         >
           Архивариус
@@ -238,7 +238,7 @@ export function MobileAssistantsScreen({
             "flex-1 h-11 rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
             tab === "suggestions"
               ? "bg-[var(--seg-pill-bg)] text-primary"
-              : "bg-transparent text-muted",
+              : "bg-transparent text-secondary",
           ].join(" ")}
         >
           Подсказки
@@ -253,7 +253,7 @@ export function MobileAssistantsScreen({
               <span className="text-[16px] leading-[22px] font-semibold text-primary">
                 Фоновый Архивариус
               </span>
-              <span className="text-[13px] leading-[18px] text-muted">
+              <span className="text-[13px] leading-[18px] text-secondary">
                 Извлекает NPC, локации, связи и итоги сцен из кампании
               </span>
             </div>
@@ -288,13 +288,13 @@ export function MobileAssistantsScreen({
               <span
                 className={[
                   "flex items-center gap-1.5 text-[12px] mt-0.5 truncate",
-                  archHasKey ? "text-emerald-600 dark:text-emerald-400" : "text-accent",
+                  archHasKey ? "text-success" : "text-accent",
                 ].join(" ")}
               >
                 <span
                   className={[
                     "w-1.5 h-1.5 rounded-full shrink-0",
-                    archHasKey ? "bg-emerald-500" : "bg-accent",
+                    archHasKey ? "bg-success" : "bg-accent",
                   ].join(" ")}
                 />
                 <span className="truncate">
@@ -308,7 +308,7 @@ export function MobileAssistantsScreen({
 
           {/* Triggers & patches */}
           <section className="flex flex-col gap-2.5 shrink-0">
-            <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
+            <h2 className="px-1 text-[14px] leading-[20px] font-medium text-secondary">
               Триггеры и патчи
             </h2>
 
@@ -317,12 +317,12 @@ export function MobileAssistantsScreen({
                 <span className="text-[16px] font-medium text-primary">
                   Режим запуска
                 </span>
-                <span className="text-[13px] leading-[18px] text-muted">
+                <span className="text-[13px] leading-[18px] text-secondary">
                   Когда обновлять Кодекс и состояние мира
                 </span>
               </div>
 
-              <div className="p-1 rounded-[12px] bg-[var(--inspector-input-bg)] flex gap-1">
+              <div className="p-1 rounded-[12px] bg-input flex gap-1">
                 {triggerOptions.map((opt) => {
                   const active = archivist.triggerMode === opt.id;
                   return (
@@ -339,7 +339,7 @@ export function MobileAssistantsScreen({
                         "flex-1 h-[38px] rounded-[9px] text-[13px] transition-colors cursor-pointer",
                         active
                           ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                          : "bg-transparent text-muted",
+                          : "bg-transparent text-secondary",
                       ].join(" ")}
                     >
                       {opt.label}
@@ -369,7 +369,7 @@ export function MobileAssistantsScreen({
                           },
                         }))
                       }
-                      className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[18px] cursor-pointer"
+                      className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-hover text-primary text-[18px] cursor-pointer"
                     >
                       −
                     </button>
@@ -391,7 +391,7 @@ export function MobileAssistantsScreen({
                           },
                         }))
                       }
-                      className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[18px] cursor-pointer"
+                      className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-hover text-primary text-[18px] cursor-pointer"
                     >
                       +
                     </button>
@@ -406,7 +406,7 @@ export function MobileAssistantsScreen({
                   <span className="text-[15px] font-medium text-primary">
                     Применять патчи сразу
                   </span>
-                  <span className="text-[13px] leading-[18px] text-muted">
+                  <span className="text-[13px] leading-[18px] text-secondary">
                     Без очереди на проверку («Память: +N»)
                   </span>
                 </div>
@@ -427,7 +427,7 @@ export function MobileAssistantsScreen({
                   <span className="text-[15px] font-medium text-primary">
                     Сводка при закрытии сцены
                   </span>
-                  <span className="text-[13px] leading-[18px] text-muted">
+                  <span className="text-[13px] leading-[18px] text-secondary">
                     Автоматически заполнять итог сцены
                   </span>
                 </div>
@@ -474,13 +474,13 @@ export function MobileAssistantsScreen({
               <span
                 className={[
                   "flex items-center gap-1.5 text-[12px] mt-0.5 truncate",
-                  suggHasKey ? "text-emerald-600 dark:text-emerald-400" : "text-accent",
+                  suggHasKey ? "text-success" : "text-accent",
                 ].join(" ")}
               >
                 <span
                   className={[
                     "w-1.5 h-1.5 rounded-full shrink-0",
-                    suggHasKey ? "bg-emerald-500" : "bg-accent",
+                    suggHasKey ? "bg-success" : "bg-accent",
                   ].join(" ")}
                 />
                 <span className="truncate">
@@ -508,7 +508,7 @@ export function MobileAssistantsScreen({
             </div>
 
             {!showSuggPrompt ? (
-              <p className="text-[14px] leading-[20px] text-muted line-clamp-2">
+              <p className="text-[14px] leading-[20px] text-secondary line-clamp-2">
                 {effectiveSuggPrompt}
               </p>
             ) : (
@@ -529,7 +529,7 @@ export function MobileAssistantsScreen({
                     }));
                   }}
                   rows={6}
-                  className="w-full p-3 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] text-[15px] leading-[1.5] text-primary focus:border-accent focus:outline-none resize-none"
+                  className="w-full p-3 rounded-[12px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary focus:border-accent focus:outline-none resize-none"
                 />
                 <div className="flex items-center justify-between gap-2">
                   {isSuggestionsPromptCustom ? (
@@ -544,7 +544,7 @@ export function MobileAssistantsScreen({
                           },
                         }))
                       }
-                      className="h-10 px-3.5 rounded-[20px] border border-hairline text-[13px] text-muted active:text-primary cursor-pointer"
+                      className="h-10 px-3.5 rounded-[20px] border border-hairline text-[13px] text-secondary active:text-primary cursor-pointer"
                     >
                       Сбросить
                     </button>
@@ -582,7 +582,7 @@ export function MobileAssistantsScreen({
 
           {/* Profile chips */}
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] text-muted">
+            <span className="text-[13px] text-secondary">
               Профиль из подключений
             </span>
             <div className="flex gap-2 flex-wrap">
@@ -631,13 +631,13 @@ export function MobileAssistantsScreen({
               <span
                 className={[
                   "flex items-center gap-2 text-[13px]",
-                  pickerHasKey ? "text-emerald-600 dark:text-emerald-400" : "text-accent",
+                  pickerHasKey ? "text-success" : "text-accent",
                 ].join(" ")}
               >
                 <span
                   className={[
                     "w-2 h-2 rounded-full shrink-0",
-                    pickerHasKey ? "bg-emerald-500" : "bg-accent",
+                    pickerHasKey ? "bg-success" : "bg-accent",
                   ].join(" ")}
                 />
                 {pickerHasKey ? "API-ключ задан" : "API-ключ не задан"}
@@ -661,7 +661,7 @@ export function MobileAssistantsScreen({
           {/* Model selection */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] text-muted">Модель</span>
+              <span className="text-[13px] text-secondary">Модель</span>
               {pickerCachedModels.length > 0 && (
                 <button
                   type="button"
@@ -681,7 +681,7 @@ export function MobileAssistantsScreen({
                   pickerProfile?.modelId || "Оставьте пустым для модели профиля"
                 }
                 onChange={(e) => setPickerModel(e.target.value)}
-                className="w-full h-12 px-3.5 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] font-mono text-[14px] text-primary placeholder:text-muted/70 focus:border-accent focus:outline-none"
+                className="w-full h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
               />
             ) : (
               <div className="flex gap-2 flex-wrap max-h-[160px] overflow-y-auto">
@@ -710,7 +710,7 @@ export function MobileAssistantsScreen({
           {testState.status === "success" && (
             <p
               role="status"
-              className="text-[13px] text-center text-emerald-600 dark:text-emerald-400"
+              className="text-[13px] text-center text-success"
             >
               {testState.message}
             </p>
@@ -718,7 +718,7 @@ export function MobileAssistantsScreen({
           {testState.status === "error" && (
             <p
               role="alert"
-              className="text-[13px] text-center text-accent [overflow-wrap:anywhere]"
+              className="rounded-[12px] border border-danger/35 bg-danger-subtle px-3 py-2 text-[13px] text-center text-danger [overflow-wrap:anywhere]"
             >
               {testState.message}
             </p>
@@ -729,7 +729,7 @@ export function MobileAssistantsScreen({
               type="button"
               disabled={testState.status === "testing"}
               onClick={() => void handleTestPicker()}
-              className="flex-1 h-[52px] rounded-[26px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[15px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="flex-1 h-[52px] rounded-[26px] border border-hairline bg-elevated active:bg-hover text-primary text-[15px] font-medium inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {testState.status === "testing" && (
                 <LoaderIcon className="w-4 h-4 animate-spin" strokeWidth={2} />

@@ -103,7 +103,7 @@ export function MobileGeneralScreen({ onBack }: MobileGeneralScreenProps) {
                 <span className="text-[16px] leading-[22px] font-medium text-primary">
                   {item.title}
                 </span>
-                <span className="text-[13px] leading-[18px] text-muted">
+                <span className="text-[13px] leading-[18px] text-secondary">
                   {item.desc}
                 </span>
               </div>

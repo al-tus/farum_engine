@@ -187,12 +187,12 @@ export function ComposerPersonaSwitcher() {
                   setIsOpen(false);
                   setIsGalleryOpen(true);
                 }}
-                className="flex-1 h-8 px-2 rounded-lg hover:bg-[var(--inspector-track-bg)] flex items-center gap-2 text-[12.5px] text-primary/90 hover:text-primary transition-colors cursor-pointer"
+                className="flex-1 h-8 px-2 rounded-lg hover:bg-track flex items-center gap-2 text-[12.5px] text-primary/90 hover:text-primary transition-colors cursor-pointer"
               >
-                <MoreIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.8} />
+                <MoreIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.8} />
                 <span className="truncate font-medium">Все персоны</span>
                 {personas.length > 0 && (
-                  <span className="text-[11px] font-mono text-muted">
+                  <span className="text-[11px] font-mono text-secondary">
                     {personas.length}
                   </span>
                 )}
@@ -210,7 +210,7 @@ export function ComposerPersonaSwitcher() {
                 }}
                 title="Создать новую персону"
                 aria-label="Создать новую персону"
-                className="w-7 h-7 rounded-lg border border-hairline hover:border-accent/45 bg-[var(--inspector-track-bg)] hover:bg-accent-surface flex items-center justify-center text-muted hover:text-accent transition-colors cursor-pointer shrink-0"
+                className="w-7 h-7 rounded-lg border border-hairline hover:border-accent/45 bg-track hover:bg-accent-surface flex items-center justify-center text-secondary hover:text-accent transition-colors cursor-pointer shrink-0"
               >
                 <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
               </button>
@@ -228,7 +228,7 @@ export function ComposerPersonaSwitcher() {
                       "group flex items-center gap-2 rounded-[9px] px-2.5 py-2 border transition-colors",
                       isActive
                         ? "bg-accent-surface border-accent/35 text-primary"
-                        : "border-transparent hover:bg-[var(--inspector-track-bg)] text-primary/85 hover:text-primary",
+                        : "border-transparent hover:bg-track text-primary/85 hover:text-primary",
                     ].join(" ")}
                   >
                     <button
@@ -255,7 +255,7 @@ export function ComposerPersonaSwitcher() {
                           {persona.name}
                         </div>
                         {persona.privateNote && (
-                          <div className="text-[11px] text-muted leading-tight truncate mt-0.5">
+                          <div className="text-[11px] text-secondary leading-tight truncate mt-0.5">
                             {persona.privateNote}
                           </div>
                         )}
@@ -276,7 +276,7 @@ export function ComposerPersonaSwitcher() {
                         }}
                         title="Редактировать персону"
                         aria-label={`Редактировать ${persona.name}`}
-                        className="w-6 h-6 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 touch-ui:opacity-100 hover:bg-[var(--inspector-surface-hover)] flex items-center justify-center text-muted hover:text-primary transition-all cursor-pointer"
+                        className="w-6 h-6 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 touch-ui:opacity-100 hover:bg-hover flex items-center justify-center text-secondary hover:text-primary transition-all cursor-pointer"
                       >
                         <EditIcon className="w-3 h-3" strokeWidth={1.6} />
                       </button>

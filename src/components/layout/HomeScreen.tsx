@@ -32,16 +32,6 @@ interface HomeScreenProps {
   onOpenCreateStory: () => void;
 }
 
-const VIGNETTE_OVERLAY_STYLE = {
-  background:
-    "linear-gradient(to top, rgba(8, 8, 9, 0.94) 0%, rgba(8, 8, 9, 0.58) 38%, rgba(8, 8, 9, 0.08) 72%, rgba(8, 8, 9, 0.25) 100%)",
-};
-
-const MOBILE_CARD_GRADIENT = {
-  background:
-    "linear-gradient(to top, rgba(0, 0, 0, 0.92) 55%, rgba(0, 0, 0, 0) 100%)",
-};
-
 function formatSessionTimestamp(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -144,7 +134,7 @@ export function HomeScreen({
         <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] flex flex-col gap-6">
           {lastChat && (
             <section className="flex flex-col gap-2 shrink-0">
-              <h2 className="text-[14px] leading-[20px] font-medium text-muted">
+              <h2 className="text-[14px] leading-[20px] font-medium text-secondary">
                 Продолжить
               </h2>
               <motion.button
@@ -192,7 +182,7 @@ export function HomeScreen({
           )}
 
           <section className="flex flex-col gap-3 shrink-0">
-            <h2 className="text-[14px] leading-[20px] font-medium text-muted">
+            <h2 className="text-[14px] leading-[20px] font-medium text-secondary">
               Начать новое
             </h2>
 
@@ -202,7 +192,7 @@ export function HomeScreen({
               whileTap={{ scale: 0.985 }}
               transition={SPRING_POP}
               onClick={onOpenLibrary}
-              className="relative h-[240px] w-full rounded-[20px] bg-recessed text-white text-left overflow-hidden cursor-pointer"
+              className="relative h-[240px] w-full rounded-[20px] bg-poster text-white text-left overflow-hidden cursor-pointer"
             >
               <img
                 src={chatWithCharMobImg}
@@ -211,8 +201,7 @@ export function HomeScreen({
                 className="absolute inset-0 w-full h-full object-cover object-center select-none"
               />
               <span
-                style={MOBILE_CARD_GRADIENT}
-                className="absolute inset-x-0 bottom-0 pt-12 px-4 pb-4 flex flex-col gap-1"
+                className="home-cover-mobile-scrim absolute inset-x-0 bottom-0 pt-12 px-4 pb-4 flex flex-col gap-1"
               >
                 <span className="text-[20px] leading-[26px] font-semibold text-white">
                   Общение с персонажами
@@ -230,7 +219,7 @@ export function HomeScreen({
                 whileTap={{ scale: 0.98 }}
                 transition={SPRING_POP}
                 onClick={onOpenCreateCampaign}
-                className="relative h-[200px] rounded-[20px] bg-recessed text-white text-left overflow-hidden cursor-pointer"
+                className="relative h-[200px] rounded-[20px] bg-poster text-white text-left overflow-hidden cursor-pointer"
               >
                 <img
                   src={gmCoverImg}
@@ -239,8 +228,7 @@ export function HomeScreen({
                   className="absolute inset-0 w-full h-full object-cover object-[42%_50%] select-none"
                 />
                 <span
-                  style={MOBILE_CARD_GRADIENT}
-                  className="absolute inset-x-0 bottom-0 pt-10 px-3.5 pb-3.5 flex flex-col gap-1"
+                  className="home-cover-mobile-scrim absolute inset-x-0 bottom-0 pt-10 px-3.5 pb-3.5 flex flex-col gap-1"
                 >
                   <span className="text-[17px] leading-[22px] font-semibold text-white">
                     Приключение
@@ -257,7 +245,7 @@ export function HomeScreen({
                 whileTap={{ scale: 0.98 }}
                 transition={SPRING_POP}
                 onClick={onOpenCreateStory}
-                className="relative h-[200px] rounded-[20px] bg-recessed text-white text-left overflow-hidden cursor-pointer"
+                className="relative h-[200px] rounded-[20px] bg-poster text-white text-left overflow-hidden cursor-pointer"
               >
                 <img
                   src={storyCoverImg}
@@ -266,8 +254,7 @@ export function HomeScreen({
                   className="absolute inset-0 w-full h-full object-cover object-[50%_55%] select-none"
                 />
                 <span
-                  style={MOBILE_CARD_GRADIENT}
-                  className="absolute inset-x-0 bottom-0 pt-10 px-3.5 pb-3.5 flex flex-col gap-1"
+                  className="home-cover-mobile-scrim absolute inset-x-0 bottom-0 pt-10 px-3.5 pb-3.5 flex flex-col gap-1"
                 >
                   <span className="text-[17px] leading-[22px] font-semibold text-white">
                     История
@@ -299,21 +286,21 @@ export function HomeScreen({
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <SearchIcon
-                className="w-[15px] h-[15px] text-muted group-hover:text-accent transition-colors shrink-0"
+                className="w-[15px] h-[15px] text-secondary group-hover:text-accent transition-colors shrink-0"
                 strokeWidth={1.7}
               />
-              <span className="text-[13.5px] text-muted group-hover:text-primary/80 transition-colors truncate">
+              <span className="text-[13.5px] text-secondary group-hover:text-primary/80 transition-colors truncate">
                 Найти персонажа, кампанию, запись Кодекса или начать сессию…
               </span>
             </span>
-            <span className="px-2 py-0.5 rounded-[5px] bg-[var(--inspector-chip-bg)] border border-hairline text-[11px] font-mono text-muted shrink-0">
+            <span className="px-2 py-0.5 rounded-[5px] bg-chip border border-hairline text-[11px] font-mono text-secondary shrink-0">
               Ctrl K
             </span>
           </button>
 
           {/* Modes Row */}
           <section className="flex flex-col gap-2.5">
-            <h2 className="text-[12px] font-medium text-muted">
+            <h2 className="text-[12px] font-medium text-secondary">
               Режимы работы
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
@@ -324,7 +311,7 @@ export function HomeScreen({
                 whileHover={canHover ? { y: -2 } : undefined}
                 whileTap={{ scale: 0.985 }}
                 transition={SPRING_POP}
-                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
               >
                 <img
                   src={dgCoverImg}
@@ -334,8 +321,7 @@ export function HomeScreen({
                 />
                 <div
                   aria-hidden="true"
-                  style={VIGNETTE_OVERLAY_STYLE}
-                  className="absolute inset-0 pointer-events-none"
+                  className="home-cover-vignette absolute inset-0 pointer-events-none"
                 />
                 <div className="relative z-10 h-full flex flex-col justify-end p-4">
                   <h3 className="text-[15.5px] font-semibold text-white leading-snug">
@@ -354,7 +340,7 @@ export function HomeScreen({
                 whileHover={canHover ? { y: -2 } : undefined}
                 whileTap={{ scale: 0.985 }}
                 transition={SPRING_POP}
-                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
               >
                 <img
                   src={gmCoverImg}
@@ -364,8 +350,7 @@ export function HomeScreen({
                 />
                 <div
                   aria-hidden="true"
-                  style={VIGNETTE_OVERLAY_STYLE}
-                  className="absolute inset-0 pointer-events-none"
+                  className="home-cover-vignette absolute inset-0 pointer-events-none"
                 />
                 <div className="relative z-10 h-full flex flex-col justify-end p-4">
                   <h3 className="text-[15.5px] font-semibold text-white leading-snug">
@@ -384,7 +369,7 @@ export function HomeScreen({
                 whileHover={canHover ? { y: -2 } : undefined}
                 whileTap={{ scale: 0.985 }}
                 transition={SPRING_POP}
-                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-recessed overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
+                className="group relative h-[216px] sm:h-[236px] w-full rounded-[12px] border border-hairline hover:border-accent/55 bg-poster overflow-hidden text-left transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:border-accent"
               >
                 <img
                   src={storyCoverImg}
@@ -394,8 +379,7 @@ export function HomeScreen({
                 />
                 <div
                   aria-hidden="true"
-                  style={VIGNETTE_OVERLAY_STYLE}
-                  className="absolute inset-0 pointer-events-none"
+                  className="home-cover-vignette absolute inset-0 pointer-events-none"
                 />
                 <div className="relative z-10 h-full flex flex-col justify-end p-4">
                   <h3 className="text-[15.5px] font-semibold text-white leading-snug">
@@ -412,7 +396,7 @@ export function HomeScreen({
           {/* Recent Sessions Table */}
           {recentSessions.length > 0 && (
             <section className="flex flex-col gap-2.5">
-              <h2 className="text-[12px] font-medium text-muted">
+              <h2 className="text-[12px] font-medium text-secondary">
                 Недавние сессии
               </h2>
               <div className="rounded-[12px] bg-surface border border-hairline overflow-hidden divide-y divide-hairline">
@@ -451,7 +435,7 @@ export function HomeScreen({
                         "w-full h-[62px] px-3.5 flex items-center gap-3 text-left transition-colors duration-150 cursor-pointer",
                         isFirst
                           ? "bg-accent-surface/80 hover:bg-accent-surface"
-                          : "hover:bg-[var(--inspector-surface-hover)]",
+                          : "hover:bg-hover",
                       ].join(" ")}
                     >
                       {isGm ? (
@@ -460,7 +444,7 @@ export function HomeScreen({
                             "w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0",
                             isFirst
                               ? "bg-accent/15 border-accent/30 text-accent"
-                              : "bg-[var(--inspector-chip-bg)] border-hairline text-muted",
+                              : "bg-chip border-hairline text-secondary",
                           ].join(" ")}
                         >
                           <AdventureIcon className="w-4 h-4" strokeWidth={1.6} />
@@ -471,7 +455,7 @@ export function HomeScreen({
                             "w-8 h-8 rounded-[8px] border flex items-center justify-center shrink-0",
                             isFirst
                               ? "bg-accent/15 border-accent/30 text-accent"
-                              : "bg-[var(--inspector-chip-bg)] border-hairline text-muted",
+                              : "bg-chip border-hairline text-secondary",
                           ].join(" ")}
                         >
                           <StoryIcon className="w-4 h-4" strokeWidth={1.6} />
@@ -489,7 +473,7 @@ export function HomeScreen({
                         <div className="text-[13.5px] font-medium text-primary truncate leading-snug">
                           {displayName}
                         </div>
-                        <div className="text-[12px] text-muted truncate mt-0.5 leading-snug">
+                        <div className="text-[12px] text-secondary truncate mt-0.5 leading-snug">
                           {preview}
                         </div>
                       </div>
@@ -499,14 +483,14 @@ export function HomeScreen({
                           "px-2 py-0.5 rounded-[5px] text-[11px] font-medium shrink-0",
                           isFirst
                             ? "bg-accent/18 text-accent"
-                            : "bg-[var(--inspector-chip-bg)] text-muted",
+                            : "bg-chip text-secondary",
                         ].join(" ")}
                       >
                         {modeLabel}
                       </span>
 
                       {timestamp && (
-                        <span className="text-[12px] font-mono text-muted tabular-nums shrink-0 min-w-[44px] text-right">
+                        <span className="text-[12px] font-mono text-secondary tabular-nums shrink-0 min-w-[44px] text-right">
                           {timestamp}
                         </span>
                       )}

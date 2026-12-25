@@ -89,7 +89,7 @@ export function SuggestionItem({
               e.stopPropagation();
               setIsExpanded((v) => !v);
             }}
-            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted hover:text-accent transition-colors cursor-pointer rounded px-1.5 py-0.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-secondary hover:text-accent transition-colors cursor-pointer rounded px-1.5 py-0.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
           >
             {isExpanded ? (
               <>

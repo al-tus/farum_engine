@@ -17,7 +17,7 @@ export function MobileProgressBar({
   const pct = Math.max(0, Math.min(100, value));
   const fillBg =
     variant === "success"
-      ? "linear-gradient(90deg, #4E9E66 0%, #8FD6A0 100%)"
+      ? "var(--success)"
       : variant === "warn"
         ? "var(--warning)"
         : "var(--accent)";
@@ -31,7 +31,6 @@ export function MobileProgressBar({
       className="relative w-full rounded-full bg-[var(--control-track-off)] overflow-hidden"
       style={{
         height,
-        boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.15)",
       }}
     >
       {indeterminate ? (

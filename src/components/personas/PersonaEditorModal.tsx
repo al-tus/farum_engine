@@ -306,10 +306,7 @@ export function PersonaEditorModal({
                   requestClose();
                 }
               }}
-              className="relative z-10 w-full max-h-[88dvh] bg-surface rounded-t-[28px] border-t border-hairline flex flex-col overflow-hidden text-primary overscroll-contain focus:outline-none"
-              style={{
-                boxShadow: "0 -20px 60px rgba(0,0,0,0.75)",
-              }}
+              className="relative z-10 w-full max-h-[88dvh] bg-surface rounded-t-[28px] border-t border-hairline flex flex-col overflow-hidden text-primary overscroll-contain focus:outline-none shadow-[var(--shadow-sheet)]"
             >
               {/* Handle + Header (touch-none drag zone) */}
               <div
@@ -321,7 +318,7 @@ export function PersonaEditorModal({
               >
                 <div
                   aria-hidden="true"
-                  className="w-[38px] h-1 rounded-[2px] bg-muted/35 self-center"
+                  className="w-[38px] h-1 rounded-[2px] bg-secondary/35 self-center"
                 />
                 <div className="flex items-center justify-between gap-3">
                   <h2
@@ -334,7 +331,7 @@ export function PersonaEditorModal({
                     type="button"
                     onClick={requestClose}
                     aria-label="Закрыть"
-                    className="w-9 h-9 shrink-0 rounded-full bg-elevated active:bg-[var(--inspector-surface-hover)] text-secondary flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 shrink-0 rounded-full bg-elevated active:bg-hover text-secondary flex items-center justify-center cursor-pointer"
                   >
                     <CloseIcon className="w-5 h-5" strokeWidth={1.8} />
                   </button>
@@ -444,7 +441,7 @@ export function PersonaEditorModal({
                       placeholder="Например, Кай"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full h-12 px-3.5 rounded-[14px] border border-hairline bg-recessed text-[16px] text-primary placeholder:text-secondary/70 focus:border-accent focus:outline-none"
+                      className="w-full h-12 px-3.5 rounded-[14px] border border-hairline bg-recessed text-[16px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
                     />
                     <span className="text-[12px] leading-[16px] text-secondary">
                       Подставляется в контекст и макрос {"{{user}}"}
@@ -472,7 +469,7 @@ export function PersonaEditorModal({
                     value={privateNote}
                     maxLength={100}
                     onChange={(e) => setPrivateNote(e.target.value)}
-                    className="w-full h-12 px-3.5 rounded-[14px] border border-hairline bg-recessed text-[15px] text-primary placeholder:text-secondary/70 focus:border-accent focus:outline-none"
+                    className="w-full h-12 px-3.5 rounded-[14px] border border-hairline bg-recessed text-[15px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
                   />
                   <div className="px-0.5 flex items-center gap-1.5 text-[12px] text-secondary">
                     <LockIcon className="w-[13px] h-[13px] shrink-0" strokeWidth={2} />
@@ -495,7 +492,7 @@ export function PersonaEditorModal({
                     placeholder="Внешность, характер, роль и предыстория вашего героя…"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-recessed text-[15px] leading-[1.5] text-primary placeholder:text-secondary/70 resize-none focus:border-accent focus:outline-none"
+                    className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-recessed text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                   />
                   <button
                     type="button"
@@ -612,7 +609,7 @@ export function PersonaEditorModal({
                 type="button"
                 onClick={requestClose}
                 aria-label="Закрыть"
-                className="w-7 h-7 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
               >
                 <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
               </button>
@@ -736,7 +733,7 @@ export function PersonaEditorModal({
                     <button
                       type="button"
                       onClick={handleClearAvatar}
-                      className="inline-flex items-center justify-center gap-1 py-1 text-[11px] text-muted hover:text-accent transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1 py-1 text-[11px] text-secondary hover:text-accent transition-colors cursor-pointer"
                     >
                       <DeleteIcon className="w-3 h-3" strokeWidth={1.6} />
                       <span>Убрать фото</span>
@@ -761,9 +758,9 @@ export function PersonaEditorModal({
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Например: Кай, Артём, Елена"
                       maxLength={80}
-                      className="w-full h-9 px-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[13px] text-primary placeholder:text-muted/60 transition-colors"
+                      className="w-full h-9 px-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[13px] text-primary placeholder:text-secondary transition-colors"
                     />
-                    <p className="text-[11px] text-muted leading-snug">
+                    <p className="text-[11px] text-secondary leading-snug">
                       Подставляется в контекст модели и макрос{" "}
                       <span className="font-mono text-secondary">
                         {"{{user}}"}
@@ -778,7 +775,7 @@ export function PersonaEditorModal({
                       className="flex items-center gap-1.5 text-[12px] font-medium text-secondary"
                     >
                       <span>Приватная пометка / сеттинг</span>
-                      <span className="text-[10.5px] font-normal text-muted">
+                      <span className="text-[10.5px] font-normal text-secondary">
                         (опционально)
                       </span>
                     </label>
@@ -789,9 +786,9 @@ export function PersonaEditorModal({
                       onChange={(e) => setPrivateNote(e.target.value)}
                       placeholder="Например: Киберпанк · Наёмник"
                       maxLength={100}
-                      className="w-full h-9 px-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[12.5px] text-primary placeholder:text-muted/60 transition-colors"
+                      className="w-full h-9 px-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[12.5px] text-primary placeholder:text-secondary transition-colors"
                     />
-                    <p className="flex items-center gap-1 text-[10.5px] text-muted/80 leading-snug">
+                    <p className="flex items-center gap-1 text-[10.5px] text-secondary leading-snug">
                       <LockIcon className="w-3 h-3 shrink-0" strokeWidth={1.6} />
                       <span>Только для вас — никогда не отправляется в ИИ.</span>
                     </p>
@@ -813,7 +810,7 @@ export function PersonaEditorModal({
                   onChange={(e) => setDescription(e.target.value)}
                   rows={5}
                   placeholder="Внешность, характер, роль в мире, привычки и контекст, который должна знать модель о вашем персонаже…"
-                  className="w-full px-3 py-2.5 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[12.5px] text-primary placeholder:text-muted/60 leading-relaxed resize-y min-h-[104px] max-h-[240px] transition-colors"
+                  className="w-full px-3 py-2.5 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[12.5px] text-primary placeholder:text-secondary leading-relaxed resize-y min-h-[104px] max-h-[240px] transition-colors"
                 />
               </div>
 
@@ -834,7 +831,7 @@ export function PersonaEditorModal({
                     />
                   ) : (
                     <StarIcon
-                      className="w-3.5 h-3.5 shrink-0 text-muted"
+                      className="w-3.5 h-3.5 shrink-0 text-secondary"
                       strokeWidth={1.7}
                     />
                   )}
@@ -842,7 +839,7 @@ export function PersonaEditorModal({
                     <div className="text-[12.5px] font-medium text-primary">
                       Персона по умолчанию
                     </div>
-                    <div className="text-[11px] text-muted">
+                    <div className="text-[11px] text-secondary">
                       Автоматически выбирается для новых чатов и кампаний.
                     </div>
                   </div>
@@ -861,7 +858,7 @@ export function PersonaEditorModal({
               <button
                 type="button"
                 onClick={requestClose}
-                className="h-8 px-3.5 rounded-md border border-hairline text-[12.5px] text-secondary hover:text-primary hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
+                className="h-8 px-3.5 rounded-md border border-hairline text-[12.5px] text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
               >
                 Отмена
               </button>

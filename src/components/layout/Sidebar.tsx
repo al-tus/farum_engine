@@ -297,7 +297,7 @@ export function Sidebar({
             ? searchQuery.trim()
               ? "bg-elevated"
               : ""
-            : "hover:bg-[var(--inspector-surface-hover)]",
+            : "hover:bg-hover",
           chat.id === recentlyCreatedChatId ? "animate-chat-slide-in" : "",
         ].join(" ")}
       >
@@ -346,7 +346,7 @@ export function Sidebar({
                     "w-[26px] h-[26px] rounded-[6px] shrink-0 flex items-center justify-center border transition-colors duration-150",
                     isActive
                       ? "bg-accent-surface text-accent border-accent/35"
-                      : "bg-[var(--inspector-chip-bg)] text-muted border-hairline",
+                      : "bg-chip text-secondary border-hairline",
                   ].join(" ")}
                 >
                   <AdventureIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
@@ -358,7 +358,7 @@ export function Sidebar({
                     "w-[26px] h-[26px] rounded-[6px] shrink-0 flex items-center justify-center border transition-colors duration-150",
                     isActive
                       ? "bg-accent-surface text-accent border-accent/35"
-                      : "bg-[var(--inspector-chip-bg)] text-muted border-hairline",
+                      : "bg-chip text-secondary border-hairline",
                   ].join(" ")}
                 >
                   <StoryIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
@@ -376,7 +376,7 @@ export function Sidebar({
                     "w-[26px] h-[26px] rounded-[6px] shrink-0 flex items-center justify-center text-[10.5px] font-medium border transition-colors duration-150",
                     isActive
                       ? "bg-accent-surface text-accent border-accent/35"
-                      : "bg-[var(--inspector-chip-bg)] text-muted border-hairline",
+                      : "bg-chip text-secondary border-hairline",
                   ].join(" ")}
                 >
                   {getInitials(displayName)}
@@ -430,7 +430,7 @@ export function Sidebar({
                   "w-6 h-6 flex items-center justify-center rounded-md transition-all duration-150 cursor-pointer",
                   isMenuOpen
                     ? "opacity-100 text-accent bg-primary/[0.08]"
-                    : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted hover:text-primary hover:bg-primary/[0.08]",
+                    : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-secondary hover:text-primary hover:bg-primary/[0.08]",
                 ].join(" ")}
               >
                 <MoreVerticalIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -477,7 +477,7 @@ export function Sidebar({
           onClick={onToggleCollapse}
           aria-label={isCompact ? "Закрыть меню" : "Свернуть сайдбар"}
           title={isCompact ? "Закрыть меню" : "Свернуть сайдбар (Ctrl+B)"}
-          className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+          className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
         >
           {isCompact ? (
             <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
@@ -495,16 +495,16 @@ export function Sidebar({
             closeIfCompact();
             clearActiveChat();
           }}
-          className="w-full h-[34px] px-2.5 rounded-[8px] bg-surface hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[13px] font-medium text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
+          className="w-full h-[34px] px-2.5 rounded-[8px] bg-surface hover:bg-hover border border-hairline text-[13px] font-medium text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
         >
           <NewChatIcon className="w-[15px] h-[15px] text-primary/80 shrink-0" strokeWidth={1.8} />
           <span className="truncate">Новый чат</span>
         </button>
 
         {isSearchOpen ? (
-          <div className="w-full h-8 px-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-accent/60 flex items-center gap-2 transition-colors duration-150">
+          <div className="w-full h-8 px-2.5 rounded-[8px] bg-input border border-accent/60 flex items-center gap-2 transition-colors duration-150">
             <SearchIcon
-              className="w-[15px] h-[15px] text-muted shrink-0"
+              className="w-[15px] h-[15px] text-secondary shrink-0"
               strokeWidth={1.6}
             />
             <input
@@ -519,13 +519,13 @@ export function Sidebar({
               }}
               placeholder="Поиск по чатам…"
               aria-label="Поиск по чатам"
-              className="flex-1 min-w-0 bg-transparent text-[13px] text-primary placeholder:text-muted focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[13px] text-primary placeholder:text-secondary focus:outline-none"
             />
             <button
               type="button"
               onClick={handleCloseSearch}
               aria-label="Очистить поиск"
-              className="text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+              className="text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
             >
               <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
@@ -540,13 +540,13 @@ export function Sidebar({
                 setIsSearchOpen(true);
               }
             }}
-            className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-[var(--inspector-surface-hover)] text-[13px] text-muted hover:text-primary flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer"
+            className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-hover text-[13px] text-secondary hover:text-primary flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer"
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <SearchIcon className="w-[15px] h-[15px] shrink-0" strokeWidth={1.6} />
               <span className="truncate">Поиск</span>
             </span>
-            <span className="text-[11px] font-mono text-muted/70 shrink-0">
+            <span className="text-[11px] font-mono text-secondary shrink-0">
               Ctrl+K
             </span>
           </button>
@@ -558,7 +558,7 @@ export function Sidebar({
             closeIfCompact();
             onOpenLibrary();
           }}
-          className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-[var(--inspector-surface-hover)] text-[13px] text-muted hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
+          className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-hover text-[13px] text-secondary hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
         >
           <LibraryIcon className="w-[15px] h-[15px] shrink-0" strokeWidth={1.6} />
           <span className="truncate">Библиотека</span>
@@ -567,7 +567,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => importInputRef.current?.click()}
-          className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-[var(--inspector-surface-hover)] text-[13px] text-muted hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
+          className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-hover text-[13px] text-secondary hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
         >
           <ImportIcon className="w-[15px] h-[15px] shrink-0" strokeWidth={1.6} />
           <span className="truncate">Импорт</span>
@@ -595,14 +595,14 @@ export function Sidebar({
         className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-2 space-y-4"
       >
         {chats.length === 0 ? (
-          <div className="px-2 py-6 text-center text-[12px] text-muted">
+          <div className="px-2 py-6 text-center text-[12px] text-secondary">
             {searchQuery.trim() ? "Ничего не найдено" : "Пока нет чатов"}
           </div>
         ) : (
           <>
             {pinnedChats.length > 0 && (
               <div>
-                <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted">
+                <div className="px-2.5 pb-1.5 text-[11px] font-medium text-secondary">
                   Закреплённые
                 </div>
                 <nav className="space-y-0.5 min-w-0">
@@ -613,7 +613,7 @@ export function Sidebar({
 
             {recentChats.length > 0 && (
               <div>
-                <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted">
+                <div className="px-2.5 pb-1.5 text-[11px] font-medium text-secondary">
                   Недавние
                 </div>
                 <nav className="space-y-0.5 min-w-0">
@@ -638,7 +638,7 @@ export function Sidebar({
             }
           }}
           title={`Персона: ${activePersonaName}`}
-          className="flex-1 min-w-0 flex items-center gap-2 py-1 px-1 -ml-1 rounded-[7px] hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer text-left"
+          className="flex-1 min-w-0 flex items-center gap-2 py-1 px-1 -ml-1 rounded-[7px] hover:bg-hover transition-colors cursor-pointer text-left"
         >
           {activePersona?.avatarPath ? (
             <PersonaAvatarCircle
@@ -651,7 +651,7 @@ export function Sidebar({
               {getInitials(activePersonaName).slice(0, 1)}
             </span>
           )}
-          <span className="text-[12px] text-muted hover:text-primary truncate">
+          <span className="text-[12px] text-secondary hover:text-primary truncate">
             Персона: <span className="text-primary/85">{activePersonaName}</span>
           </span>
         </button>
@@ -664,7 +664,7 @@ export function Sidebar({
           }}
           aria-label="Настройки"
           title="Настройки (Ctrl+,)"
-          className="w-7 h-7 rounded-[7px] flex items-center justify-center text-muted hover:text-accent hover:bg-[var(--inspector-surface-hover)] transition-colors duration-150 cursor-pointer shrink-0"
+          className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-accent hover:bg-hover transition-colors duration-150 cursor-pointer shrink-0"
         >
           <SettingsIcon className="w-[15px] h-[15px]" strokeWidth={1.6} />
         </button>
@@ -713,7 +713,7 @@ export function Sidebar({
             className="w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] text-primary hover:bg-elevated flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
           >
             <CharacterSettingsIcon
-              className="w-3.5 h-3.5 text-muted shrink-0"
+              className="w-3.5 h-3.5 text-secondary shrink-0"
               strokeWidth={1.6}
             />
             <span className="truncate">
@@ -741,7 +741,7 @@ export function Sidebar({
               />
             ) : (
               <PinIcon
-                className="w-3.5 h-3.5 text-muted shrink-0"
+                className="w-3.5 h-3.5 text-secondary shrink-0"
                 strokeWidth={1.6}
               />
             )}
@@ -758,7 +758,7 @@ export function Sidebar({
             className="w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] text-primary hover:bg-elevated flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
           >
             <RenameIcon
-              className="w-3.5 h-3.5 text-muted shrink-0"
+              className="w-3.5 h-3.5 text-secondary shrink-0"
               strokeWidth={1.6}
             />
             <span>Переименовать</span>
@@ -774,7 +774,7 @@ export function Sidebar({
             className="w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] text-primary hover:bg-elevated flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
           >
             <ExportIcon
-              className="w-3.5 h-3.5 text-muted shrink-0"
+              className="w-3.5 h-3.5 text-secondary shrink-0"
               strokeWidth={1.6}
             />
             <span>Экспортировать (.json)</span>
@@ -788,7 +788,7 @@ export function Sidebar({
             className={[
               "w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] flex items-center gap-2.5 transition-colors duration-150 cursor-pointer",
               confirmDeleteId === activeMenuChat.id
-                ? "bg-danger text-white font-medium"
+                ? "bg-danger text-on-accent font-medium"
                 : "text-danger hover:bg-danger-subtle",
             ].join(" ")}
           >
@@ -876,7 +876,7 @@ export function Sidebar({
             onClick={() => clearActiveChat()}
             aria-label="Новый чат"
             title="Новый чат (на главную)"
-            className="w-9 h-9 rounded-[9px] bg-surface hover:bg-[var(--inspector-surface-hover)] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+            className="w-9 h-9 rounded-[9px] bg-surface hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
           >
             <NewChatIcon className="w-4 h-4" strokeWidth={1.6} />
           </button>
@@ -886,7 +886,7 @@ export function Sidebar({
             onClick={handleOpenSearchFromRail}
             aria-label="Поиск"
             title="Поиск (Ctrl+K)"
-            className="w-9 h-9 rounded-[9px] border border-transparent hover:border-hairline hover:bg-[var(--inspector-surface-hover)] flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+            className="w-9 h-9 rounded-[9px] border border-transparent hover:border-hairline hover:bg-hover flex items-center justify-center text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
           >
             <SearchIcon className="w-4 h-4" strokeWidth={1.6} />
           </button>
@@ -896,7 +896,7 @@ export function Sidebar({
             onClick={onOpenLibrary}
             aria-label="Библиотека персонажей"
             title="Библиотека персонажей"
-            className="w-9 h-9 rounded-[9px] border border-transparent hover:border-hairline hover:bg-[var(--inspector-surface-hover)] flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+            className="w-9 h-9 rounded-[9px] border border-transparent hover:border-hairline hover:bg-hover flex items-center justify-center text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
           >
             <LibraryIcon className="w-4 h-4" strokeWidth={1.6} />
           </button>
@@ -932,7 +932,7 @@ export function Sidebar({
             onClick={() => onOpenSettings("general")}
             aria-label="Настройки"
             title="Настройки (Ctrl+,)"
-            className="w-8 h-8 rounded-[8px] flex items-center justify-center text-muted hover:text-accent hover:bg-[var(--inspector-surface-hover)] transition-colors duration-150 cursor-pointer"
+            className="w-8 h-8 rounded-[8px] flex items-center justify-center text-secondary hover:text-accent hover:bg-hover transition-colors duration-150 cursor-pointer"
           >
             <SettingsIcon className="w-4 h-4" strokeWidth={1.6} />
           </button>

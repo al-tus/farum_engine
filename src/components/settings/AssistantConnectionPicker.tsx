@@ -130,7 +130,7 @@ export function AssistantConnectionPicker({
     <div className="space-y-3 pt-1">
       {/* 1. Profile Select */}
       <label className="block space-y-1">
-        <span className="block text-[11.5px] text-muted">
+        <span className="block text-[11.5px] text-secondary">
           Профиль из Connections
         </span>
         <select
@@ -166,12 +166,12 @@ export function AssistantConnectionPicker({
           {showKeyInput ? (
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11.5px] text-muted">API Key</span>
+                <span className="text-[11.5px] text-secondary">API Key</span>
                 {hasApiKey && (
                   <button
                     type="button"
                     onClick={() => setIsEditingKey(false)}
-                    className="text-[11.5px] text-muted hover:text-primary transition-colors cursor-pointer"
+                    className="text-[11.5px] text-secondary hover:text-primary transition-colors cursor-pointer"
                   >
                     Скрыть
                   </button>
@@ -186,16 +186,16 @@ export function AssistantConnectionPicker({
                   })
                 }
               />
-              <span className="block text-[11px] text-muted">
+              <span className="block text-[11px] text-secondary">
                 Ключ сохранится в профиль «{selectedSpecificProfile.name}»
               </span>
             </div>
           ) : (
             <div className="px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline flex items-center justify-between gap-2 text-[12px]">
-              <div className="flex items-center gap-2 text-muted min-w-0">
+              <div className="flex items-center gap-2 text-secondary min-w-0">
                 <span
                   aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"
+                  className="w-1.5 h-1.5 rounded-full bg-success shrink-0"
                 />
                 <span className="truncate">
                   API-ключ задан для «{selectedSpecificProfile.name}»
@@ -204,7 +204,7 @@ export function AssistantConnectionPicker({
               <button
                 type="button"
                 onClick={() => setIsEditingKey(true)}
-                className="text-[11.5px] text-muted hover:text-primary transition-colors cursor-pointer shrink-0"
+                className="text-[11.5px] text-secondary hover:text-primary transition-colors cursor-pointer shrink-0"
               >
                 Изменить
               </button>
@@ -216,11 +216,11 @@ export function AssistantConnectionPicker({
       {/* 3. Model Dropdown + Refresh + Manual Fallback */}
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11.5px] text-muted">Модель</span>
+          <span className="text-[11.5px] text-secondary">Модель</span>
           <button
             type="button"
             onClick={() => setIsManualModel((v) => !v)}
-            className="text-[11.5px] text-muted hover:text-primary transition-colors cursor-pointer"
+            className="text-[11.5px] text-secondary hover:text-primary transition-colors cursor-pointer"
           >
             {isManualModel ? "Выбрать из списка" : "Ввести вручную"}
           </button>
@@ -270,7 +270,7 @@ export function AssistantConnectionPicker({
             onClick={() => void handleRefreshModels(effectiveProfile)}
             title="Обновить список моделей"
             aria-label="Обновить список моделей"
-            className="w-8 h-8 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:border-accent/50 text-muted hover:text-primary inline-flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+            className="w-8 h-8 rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:border-accent/50 text-secondary hover:text-primary inline-flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-50"
           >
             <RefreshIcon
               className={[
@@ -283,12 +283,15 @@ export function AssistantConnectionPicker({
         </div>
 
         {refreshError && (
-          <p className="text-[11px] text-accent [overflow-wrap:anywhere]">
+          <p
+            role="alert"
+            className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 text-[11px] text-danger [overflow-wrap:anywhere]"
+          >
             {refreshError}
           </p>
         )}
 
-        <span className="block text-[11px] text-muted">
+        <span className="block text-[11px] text-secondary">
           Рекомендуется быстрая недорогая модель или оставьте модель профиля по умолчанию.
         </span>
       </div>

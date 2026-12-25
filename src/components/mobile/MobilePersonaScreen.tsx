@@ -29,7 +29,7 @@ function renderDescriptionWithMacroChips(text: string) {
       return (
         <span
           key={idx}
-          className="inline-block px-2 py-0.5 rounded-[8px] bg-[var(--inspector-divider)] text-primary text-[14px] leading-[20px] align-baseline"
+          className="inline-block px-2 py-0.5 rounded-[8px] bg-divider text-primary text-[14px] leading-[20px] align-baseline"
         >
           Имя персонажа
         </span>
@@ -100,7 +100,7 @@ function MobilePersonaCard({
             type="button"
             disabled={isBusy}
             onClick={onSetDefault}
-            className="flex-1 h-12 rounded-[24px] border border-hairline bg-transparent active:bg-[var(--inspector-surface-hover)] text-accent text-[15px] font-medium cursor-pointer disabled:opacity-45"
+            className="flex-1 h-12 rounded-[24px] border border-hairline bg-transparent active:bg-hover text-accent text-[15px] font-medium cursor-pointer disabled:opacity-45"
           >
             По умолчанию
           </button>
@@ -109,7 +109,7 @@ function MobilePersonaCard({
           type="button"
           onClick={onEdit}
           className={[
-            "flex-1 h-12 rounded-[24px] border bg-transparent active:bg-[var(--inspector-surface-hover)] text-primary text-[15px] font-medium cursor-pointer",
+            "flex-1 h-12 rounded-[24px] border bg-transparent active:bg-hover text-primary text-[15px] font-medium cursor-pointer",
             persona.isDefault ? "border-accent/30" : "border-hairline",
           ].join(" ")}
         >

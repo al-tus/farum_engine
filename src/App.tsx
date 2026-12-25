@@ -503,14 +503,14 @@ export function App() {
                     type="button"
                     onClick={() => exitStoryZenMode(true)}
                     title="Выйти из режима фокуса (Esc)"
-                    className="h-7 px-3 rounded-full border border-story-border/80 bg-story-surface/90 hover:bg-story-surface-hover text-[11.5px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.45)] opacity-25 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-all duration-200 cursor-pointer"
+                    className="h-7 px-3 rounded-full border border-story-border/80 bg-story-surface/95 hover:bg-story-surface-hover text-[11.5px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 shadow-[var(--shadow-popover)] opacity-75 hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 cursor-pointer"
                   >
                     <CollapseIcon
                       className="w-3 h-3 text-accent"
                       strokeWidth={1.7}
                     />
                     <span>Выйти</span>
-                    <span className="text-story-ink-muted/70">· Esc</span>
+                    <span className="text-story-ink-muted">· Esc</span>
                   </button>
                 </div>
               </div>

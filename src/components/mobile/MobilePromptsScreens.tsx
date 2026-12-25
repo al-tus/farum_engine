@@ -69,7 +69,7 @@ export function MobilePromptsScreen({
         <button
           type="button"
           onClick={() => onOpenEditor("standard")}
-          className="p-4 rounded-[20px] bg-surface active:bg-[var(--inspector-surface-hover)] text-left flex flex-col gap-2 cursor-pointer shrink-0"
+          className="p-4 rounded-[20px] bg-surface active:bg-hover text-left flex flex-col gap-2 cursor-pointer shrink-0"
         >
           <span className="flex items-center justify-between gap-2">
             <span className="text-[16px] font-semibold text-primary">
@@ -77,7 +77,7 @@ export function MobilePromptsScreen({
             </span>
             <span className="text-[14px] text-accent">Изменить</span>
           </span>
-          <span className="text-[14px] leading-[20px] text-muted line-clamp-2">
+          <span className="text-[14px] leading-[20px] text-secondary line-clamp-2">
             {summarizePrompt(
               prompts.globalSystemPrompt,
               "Инструкция не задана — нажмите «Изменить», чтобы добавить."
@@ -89,7 +89,7 @@ export function MobilePromptsScreen({
         <button
           type="button"
           onClick={() => onOpenEditor("gm")}
-          className="p-4 rounded-[20px] bg-surface active:bg-[var(--inspector-surface-hover)] text-left flex flex-col gap-2 cursor-pointer shrink-0"
+          className="p-4 rounded-[20px] bg-surface active:bg-hover text-left flex flex-col gap-2 cursor-pointer shrink-0"
         >
           <span className="flex items-center justify-between gap-2">
             <span className="text-[16px] font-semibold text-primary">
@@ -97,7 +97,7 @@ export function MobilePromptsScreen({
             </span>
             <span className="text-[14px] text-accent">Изменить</span>
           </span>
-          <span className="text-[14px] leading-[20px] text-muted line-clamp-2">
+          <span className="text-[14px] leading-[20px] text-secondary line-clamp-2">
             {summarizePrompt(
               prompts.gmGlobalSystemPrompt,
               "Инструкция Мастера не задана."
@@ -129,7 +129,7 @@ export function MobilePromptsScreen({
               <span className="text-[16px] font-semibold text-primary">
                 Режим 18+
               </span>
-              <span className="text-[13px] leading-[18px] text-muted">
+              <span className="text-[13px] leading-[18px] text-secondary">
                 Взрослый стиль для любой модели
               </span>
             </span>
@@ -305,25 +305,25 @@ export function MobilePromptEditorScreen({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Введите системную инструкцию для ИИ…"
-        className="flex-1 min-h-0 w-full px-5 py-4 bg-canvas border-0 resize-none text-[16px] leading-[1.6] text-primary placeholder:text-muted focus:outline-none"
+        className="flex-1 min-h-0 w-full px-5 py-4 bg-canvas border-0 resize-none text-[16px] leading-[1.6] text-primary placeholder:text-secondary focus:outline-none"
       />
 
       <div className="shrink-0 px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] border-t border-hairline flex items-center gap-2 flex-wrap">
         <button
           type="button"
           onClick={() => insertMacro("{{char}}")}
-          className="h-[44px] px-3.5 rounded-[22px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-[14px] text-primary cursor-pointer"
+          className="h-[44px] px-3.5 rounded-[22px] border border-hairline bg-elevated active:bg-hover text-[14px] text-primary cursor-pointer"
         >
           + Имя персонажа
         </button>
         <button
           type="button"
           onClick={() => insertMacro("{{user}}")}
-          className="h-[44px] px-3.5 rounded-[22px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-[14px] text-primary cursor-pointer"
+          className="h-[44px] px-3.5 rounded-[22px] border border-hairline bg-elevated active:bg-hover text-[14px] text-primary cursor-pointer"
         >
           + Ваше имя
         </button>
-        <span className="ml-auto text-[12px] text-muted">
+        <span className="ml-auto text-[12px] text-secondary">
           {formatCharCount(draft.length)}
         </span>
       </div>

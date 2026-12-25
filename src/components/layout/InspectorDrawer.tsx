@@ -454,7 +454,7 @@ export function InspectorDrawer({
                               onClick={startEditing}
                               aria-label="Редактировать персонажа"
                               title="Быстрое редактирование"
-                              className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center text-muted hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
+                              className="w-6 h-6 rounded-[var(--radius-sm)] flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
                             >
                               <EditIcon className="w-3 h-3" strokeWidth={1.6} />
                             </button>
@@ -513,7 +513,7 @@ export function InspectorDrawer({
                                   </span>
                                 </button>
                               ) : (
-                                <div className="w-full h-full rounded-[var(--radius-md)] overflow-hidden border border-hairline bg-canvas flex items-center justify-center text-[24px] font-medium text-muted select-none">
+                                <div className="w-full h-full rounded-[var(--radius-md)] overflow-hidden border border-hairline bg-canvas flex items-center justify-center text-[24px] font-medium text-secondary select-none">
                                   {getInitials(activeCharacter.name)}
                                 </div>
                               )}
@@ -528,7 +528,7 @@ export function InspectorDrawer({
                                   {activeCharacter.name}
                                 </h3>
                                 {activeCharacter.tagline && (
-                                  <p className="mt-1 text-[12.5px] text-[var(--text-secondary)] leading-relaxed line-clamp-4 [overflow-wrap:anywhere]">
+                                  <p className="mt-1 text-[12.5px] text-secondary leading-relaxed line-clamp-4 [overflow-wrap:anywhere]">
                                     {activeCharacter.tagline}
                                   </p>
                                 )}
@@ -621,7 +621,7 @@ export function InspectorDrawer({
                         {isEditing ? (
                           <div className="space-y-2.5 pt-1">
                             <label className="block space-y-1">
-                              <span className="block text-[11px] text-muted">
+                              <span className="block text-[11px] text-secondary">
                                 Описание
                               </span>
                               <TextArea
@@ -635,7 +635,7 @@ export function InspectorDrawer({
                             </label>
 
                             <label className="block space-y-1">
-                              <span className="block text-[11px] text-muted">
+                              <span className="block text-[11px] text-secondary">
                                 Сценарий
                               </span>
                               <TextArea
@@ -647,7 +647,7 @@ export function InspectorDrawer({
                             </label>
 
                             <label className="block space-y-1">
-                              <span className="block text-[11px] text-muted">
+                              <span className="block text-[11px] text-secondary">
                                 Системный промпт
                               </span>
                               <TextArea
@@ -676,7 +676,7 @@ export function InspectorDrawer({
                                   setSaveError(null);
                                   setIsEditing(false);
                                 }}
-                                className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1 cursor-pointer"
+                                className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                                 <span>Отмена</span>
@@ -777,7 +777,7 @@ export function InspectorDrawer({
                                         personaName
                                       )}
                                     </p>
-                                    <div className="text-[11px] text-[var(--text-secondary)] tabular-nums mt-1.5">
+                                    <div className="text-[11px] text-secondary tabular-nums mt-1.5">
                                       {totalCardTokens > descriptionTokens
                                         ? `Описание: ~${descriptionTokens} · Вся карточка: ~${totalCardTokens} токенов`
                                         : `~${descriptionTokens} токенов`}
@@ -787,14 +787,14 @@ export function InspectorDrawer({
 
                                 {!activeCharacter.description &&
                                   totalCardTokens > 0 && (
-                                    <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                                    <div className="text-[11px] text-secondary tabular-nums">
                                       Вся карточка: ~{totalCardTokens} токенов
                                     </div>
                                   )}
 
                                 {activeCharacter.scenario && (
                                   <div className="space-y-1 min-w-0">
-                                    <div className="text-[11px] font-medium text-muted">
+                                    <div className="text-[11px] font-medium text-secondary">
                                       Сценарий
                                     </div>
                                     <p className="text-[12px] leading-[1.5] text-primary/90 whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -817,7 +817,7 @@ export function InspectorDrawer({
                                       className="w-full h-8 px-3 rounded-[var(--radius-sm)] bg-surface border border-hairline hover:border-accent/40 hover:bg-[var(--inspector-surface-hover)] text-[12px] font-medium text-primary inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer"
                                     >
                                       <OpenCardIcon
-                                        className="w-3.5 h-3.5 text-muted"
+                                        className="w-3.5 h-3.5 text-secondary"
                                         strokeWidth={1.6}
                                       />
                                       <span>Полная карточка</span>
@@ -830,7 +830,7 @@ export function InspectorDrawer({
                         )}
                       </>
                     ) : (
-                      <p className="text-[12.5px] text-muted">Персонаж не выбран</p>
+                      <p className="text-[12.5px] text-secondary">Персонаж не выбран</p>
                     )}
                   </section>
 
@@ -867,7 +867,7 @@ export function InspectorDrawer({
                               <div className="text-[13px] font-medium text-primary truncate leading-tight">
                                 {activePersonaName}
                               </div>
-                              <div className="text-[11px] text-muted truncate leading-tight mt-0.5">
+                              <div className="text-[11px] text-secondary truncate leading-tight mt-0.5">
                                 {activePersona?.privateNote?.trim() ||
                                   (activePersona?.isDefault
                                     ? "По умолчанию"
@@ -877,7 +877,7 @@ export function InspectorDrawer({
                           </div>
                           <ChevronDownIcon
                             className={[
-                              "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
+                              "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
                               isPersonaPickerOpen ? "rotate-180 text-accent" : "",
                             ].join(" ")}
                             strokeWidth={1.7}
@@ -925,7 +925,7 @@ export function InspectorDrawer({
                                           {persona.name}
                                         </div>
                                         {persona.privateNote && (
-                                          <div className="text-[10.5px] text-muted truncate">
+                                          <div className="text-[10.5px] text-secondary truncate">
                                             {persona.privateNote}
                                           </div>
                                         )}
@@ -985,7 +985,7 @@ export function InspectorDrawer({
                               />
                               <span className="truncate">Системный промпт</span>
                             </span>
-                            <span className="text-[11px] font-mono text-muted tabular-nums shrink-0">
+                            <span className="text-[11px] font-mono text-secondary tabular-nums shrink-0">
                               ~{systemPromptTokens} ток.
                             </span>
                           </button>
@@ -1000,7 +1000,7 @@ export function InspectorDrawer({
                                 className="overflow-hidden"
                               >
                                 <div className="px-3.5 pb-3">
-                                  <div className="rounded-[var(--radius-md)] bg-surface border border-hairline p-2.5 text-[12px] leading-[1.55] text-muted max-h-44 overflow-y-auto overflow-x-hidden whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                  <div className="rounded-[var(--radius-md)] bg-surface border border-hairline p-2.5 text-[12px] leading-[1.55] text-secondary max-h-44 overflow-y-auto overflow-x-hidden whitespace-pre-wrap [overflow-wrap:anywhere]">
                                     {resolvedSystemPrompt || "—"}
                                   </div>
                                 </div>
@@ -1082,7 +1082,7 @@ export function InspectorDrawer({
                           ].join(" ")}
                         >
                           <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                            <span className="text-muted">
+                            <span className="text-secondary">
                               Заполнение контекста
                             </span>
                             <span
@@ -1234,7 +1234,7 @@ export function InspectorDrawer({
                   setIsLightboxOpen(false);
                 }}
                 aria-label="Закрыть изображение"
-                className="fixed top-4 right-4 w-9 h-9 rounded-[var(--radius-sm)] bg-elevated/90 border border-hairline text-muted hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
+                className="fixed top-4 right-4 w-9 h-9 rounded-[var(--radius-sm)] bg-elevated/90 border border-hairline text-secondary hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
               >
                 <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
               </button>

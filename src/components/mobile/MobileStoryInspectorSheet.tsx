@@ -251,7 +251,7 @@ export function MobileStoryInspectorSheet({
           {/* Header */}
           <div className="px-4 pt-1 pb-3 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-9 h-9 rounded-[11px] bg-accent-subtle border border-accent/40/70 text-accent flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-[11px] bg-accent-subtle border border-accent/40 text-accent flex items-center justify-center shrink-0">
                 <StoryIcon className="w-5 h-5" strokeWidth={1.8} />
               </span>
               <h2 className="text-[19px] leading-[24px] font-semibold text-primary truncate">
@@ -264,7 +264,7 @@ export function MobileStoryInspectorSheet({
                 type="button"
                 onClick={() => onOpenCodex()}
                 aria-label="Живой Кодекс"
-                className="w-11 h-11 rounded-[12px] flex items-center justify-center text-accent active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                className="w-11 h-11 rounded-[12px] flex items-center justify-center text-accent active:bg-hover cursor-pointer"
               >
                 <CodexIcon className="w-[21px] h-[21px]" strokeWidth={1.8} />
               </button>
@@ -272,7 +272,7 @@ export function MobileStoryInspectorSheet({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть паспорт Истории"
-                className="w-11 h-11 rounded-[12px] flex items-center justify-center text-muted active:text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                className="w-11 h-11 rounded-[12px] flex items-center justify-center text-secondary active:text-primary active:bg-hover cursor-pointer"
               >
                 <CloseIcon className="w-6 h-6" strokeWidth={1.8} />
               </button>
@@ -304,8 +304,8 @@ export function MobileStoryInspectorSheet({
                     className={[
                       "h-[38px] rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
                       active
-                        ? "bg-[var(--inspector-divider)] text-primary shadow-sm"
-                        : "text-muted active:text-primary",
+                        ? "bg-divider text-primary shadow-sm"
+                        : "text-secondary active:text-primary",
                     ].join(" ")}
                   >
                     {tab.label}
@@ -326,7 +326,7 @@ export function MobileStoryInspectorSheet({
                       Стилевой паспорт
                     </span>
                     {styleSavedNotice && (
-                      <span className="text-[12px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                      <span className="text-[12px] text-success inline-flex items-center gap-1">
                         <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                         <span>Сохранено</span>
                       </span>
@@ -334,7 +334,7 @@ export function MobileStoryInspectorSheet({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] text-muted block">
+                    <label className="text-[13px] text-secondary block">
                       Завязка и синопсис мира
                     </label>
                     <textarea
@@ -345,12 +345,12 @@ export function MobileStoryInspectorSheet({
                       }
                       onBlur={() => void persistStyle(styleDraft)}
                       placeholder="Сеттинг, конфликт и ключевые события…"
-                      className="w-full rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] text-muted block">
+                    <label className="text-[13px] text-secondary block">
                       Голос и правила стиля
                     </label>
                     <textarea
@@ -364,12 +364,12 @@ export function MobileStoryInspectorSheet({
                       }
                       onBlur={() => void persistStyle(styleDraft)}
                       placeholder="Темп, интонация, жанровые правила, запрет штампов…"
-                      className="w-full rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] text-muted block">
+                    <label className="text-[13px] text-secondary block">
                       Образец слога
                     </label>
                     <textarea
@@ -383,33 +383,33 @@ export function MobileStoryInspectorSheet({
                       }
                       onBlur={() => void persistStyle(styleDraft)}
                       placeholder="1–2 абзаца эталонной прозы как ориентир звучания…"
-                      className="w-full rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-input border border-hairline focus:border-accent px-3.5 py-3 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
                     />
                   </div>
                 </section>
 
                 {/* Default Narration POV */}
                 <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3.5">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted block">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary block">
                     Повествование по умолчанию
                   </span>
 
                   <div className="space-y-1.5">
-                    <span className="text-[13px] text-muted block">
+                    <span className="text-[13px] text-secondary block">
                       Фокальный персонаж (POV)
                     </span>
                     <button
                       type="button"
                       onClick={() => setPickerMode("defaultPov")}
-                      className="w-full h-[48px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline flex items-center justify-between gap-2 text-left text-[15px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                      className="w-full h-[48px] px-3.5 rounded-[14px] bg-input border border-hairline flex items-center justify-between gap-2 text-left text-[15px] text-primary active:bg-hover cursor-pointer"
                     >
                       <span className="truncate">{defaultPovLabel}</span>
-                      <ChevronDownIcon className="w-4 h-4 text-muted shrink-0" />
+                      <ChevronDownIcon className="w-4 h-4 text-secondary shrink-0" />
                     </button>
                   </div>
 
                   <div className="space-y-1.5">
-                    <span className="text-[13px] text-muted block">
+                    <span className="text-[13px] text-secondary block">
                       Лицо повествования
                     </span>
                     <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-recessed border border-hairline">
@@ -434,7 +434,7 @@ export function MobileStoryInspectorSheet({
                               "h-[38px] rounded-[9px] text-[14px] font-medium transition-colors cursor-pointer",
                               active
                                 ? "bg-[var(--seg-pill-bg)] text-primary"
-                                : "text-muted",
+                                : "text-secondary",
                             ].join(" ")}
                           >
                             {opt.label}
@@ -445,7 +445,7 @@ export function MobileStoryInspectorSheet({
                   </div>
 
                   <div className="space-y-1.5">
-                    <span className="text-[13px] text-muted block">
+                    <span className="text-[13px] text-secondary block">
                       Время повествования
                     </span>
                     <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-recessed border border-hairline">
@@ -470,7 +470,7 @@ export function MobileStoryInspectorSheet({
                               "h-[38px] rounded-[9px] text-[14px] font-medium transition-colors cursor-pointer",
                               active
                                 ? "bg-[var(--seg-pill-bg)] text-primary"
-                                : "text-muted",
+                                : "text-secondary",
                             ].join(" ")}
                           >
                             {opt.label}
@@ -488,7 +488,7 @@ export function MobileStoryInspectorSheet({
               <>
                 <div className="px-1 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted">
+                    <div className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-secondary">
                       Текущая глава
                     </div>
                     <div className="text-[16px] font-semibold text-primary truncate mt-0.5">
@@ -498,7 +498,7 @@ export function MobileStoryInspectorSheet({
                     </div>
                   </div>
                   {hudSavedNotice && (
-                    <span className="text-[12px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 shrink-0">
+                    <span className="text-[12px] text-success inline-flex items-center gap-1 shrink-0">
                       <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                       <span>Сохранено</span>
                     </span>
@@ -508,27 +508,27 @@ export function MobileStoryInspectorSheet({
                 {/* Chapter POV overrides */}
                 {activeChapter && (
                   <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3.5">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted block">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary block">
                       Повествование этой главы
                     </span>
 
                     <div className="space-y-1.5">
-                      <span className="text-[13px] text-muted block">
+                      <span className="text-[13px] text-secondary block">
                         Фокальный персонаж (POV)
                       </span>
                       <button
                         type="button"
                         onClick={() => setPickerMode("chapterPov")}
-                        className="w-full h-[48px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline flex items-center justify-between gap-2 text-left text-[15px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                        className="w-full h-[48px] px-3.5 rounded-[14px] bg-input border border-hairline flex items-center justify-between gap-2 text-left text-[15px] text-primary active:bg-hover cursor-pointer"
                       >
                         <span className="truncate">{chapterPovLabel}</span>
-                        <ChevronDownIcon className="w-4 h-4 text-muted shrink-0" />
+                        <ChevronDownIcon className="w-4 h-4 text-secondary shrink-0" />
                       </button>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <label className="space-y-1.5 min-w-0 block">
-                        <span className="text-[13px] text-muted block">
+                        <span className="text-[13px] text-secondary block">
                           Лицо главы
                         </span>
                         <select
@@ -540,7 +540,7 @@ export function MobileStoryInspectorSheet({
                                 | "inherit",
                             })
                           }
-                          className="w-full h-[46px] px-3 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[15px] text-primary focus:outline-none"
+                          className="w-full h-[46px] px-3 rounded-[14px] bg-input border border-hairline focus:border-accent text-[15px] text-primary focus:outline-none"
                         >
                           <option value="inherit">По умолч.</option>
                           <option value="third">3-е лицо</option>
@@ -549,7 +549,7 @@ export function MobileStoryInspectorSheet({
                       </label>
 
                       <label className="space-y-1.5 min-w-0 block">
-                        <span className="text-[13px] text-muted block">
+                        <span className="text-[13px] text-secondary block">
                           Время главы
                         </span>
                         <select
@@ -561,7 +561,7 @@ export function MobileStoryInspectorSheet({
                                 | "inherit",
                             })
                           }
-                          className="w-full h-[46px] px-3 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[15px] text-primary focus:outline-none"
+                          className="w-full h-[46px] px-3 rounded-[14px] bg-input border border-hairline focus:border-accent text-[15px] text-primary focus:outline-none"
                         >
                           <option value="inherit">По умолч.</option>
                           <option value="past">Прошедшее</option>
@@ -574,12 +574,12 @@ export function MobileStoryInspectorSheet({
 
                 {/* Location & Time */}
                 <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3.5">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted block">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary block">
                     Место и время действия
                   </span>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] text-muted block">
+                    <label className="text-[13px] text-secondary block">
                       Локация главы
                     </label>
                     <div className="flex items-center gap-2">
@@ -594,7 +594,7 @@ export function MobileStoryInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="Северный причал"
-                        className="flex-1 min-w-0 h-[48px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
+                        className="flex-1 min-w-0 h-[48px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
                       />
                       {locations.length > 0 && (
                         <button
@@ -611,7 +611,7 @@ export function MobileStoryInspectorSheet({
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="space-y-1.5 min-w-0">
-                      <label className="text-[13px] text-muted block">
+                      <label className="text-[13px] text-secondary block">
                         Время суток
                       </label>
                       <input
@@ -622,11 +622,11 @@ export function MobileStoryInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="Сумерки"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
                       />
                     </div>
                     <div className="space-y-1.5 min-w-0">
-                      <label className="text-[13px] text-muted block">
+                      <label className="text-[13px] text-secondary block">
                         Дата / период
                       </label>
                       <input
@@ -637,7 +637,7 @@ export function MobileStoryInspectorSheet({
                         }
                         onBlur={() => void persistHud(hudDraft)}
                         placeholder="14 октября"
-                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
+                        className="w-full h-[46px] px-3.5 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
                       />
                     </div>
                   </div>
@@ -646,7 +646,7 @@ export function MobileStoryInspectorSheet({
                 {/* Active Cast in Chapter */}
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary">
                       В главе ({activeCastEntries.length})
                     </span>
                     <button
@@ -675,7 +675,7 @@ export function MobileStoryInspectorSheet({
                             value={quickCharName}
                             onChange={(e) => setQuickCharName(e.target.value)}
                             placeholder="Имя персонажа…"
-                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
                           />
                           <input
                             type="text"
@@ -688,7 +688,7 @@ export function MobileStoryInspectorSheet({
                               }
                             }}
                             placeholder="Роль (опционально)…"
-                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
+                            className="w-full h-[46px] px-3.5 rounded-[12px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
                           />
                           <div className="flex items-center gap-2 pt-0.5">
                             <button
@@ -713,11 +713,11 @@ export function MobileStoryInspectorSheet({
                   </AnimatePresence>
 
                   {activeCastEntries.length === 0 ? (
-                    <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-muted">
+                    <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-secondary">
                       Добавьте персонажей или локации в Кодекс, чтобы включить их в главу.
                     </div>
                   ) : (
-                    <div className="rounded-[20px] bg-elevated border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+                    <div className="rounded-[20px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
                       {activeCastEntries.map((entry) => {
                         const typeLabel =
                           ENTRY_TYPE_RU[entry.entryType] ?? entry.entryType;
@@ -734,8 +734,8 @@ export function MobileStoryInspectorSheet({
                               <div className="text-[15.5px] font-medium text-primary truncate">
                                 {entry.name}
                               </div>
-                              <div className="mt-1 flex items-center gap-1.5 text-[12px] text-muted">
-                                <span className="px-2 py-0.5 rounded-[6px] bg-[var(--inspector-divider)] text-secondary text-[11px] font-medium">
+                              <div className="mt-1 flex items-center gap-1.5 text-[12px] text-secondary">
+                                <span className="px-2 py-0.5 rounded-[6px] bg-divider text-secondary text-[11px] font-medium">
                                   {typeLabel}
                                 </span>
                                 {entry.alwaysInclude && (
@@ -760,7 +760,7 @@ export function MobileStoryInspectorSheet({
                     <button
                       type="button"
                       onClick={() => setPickerMode("addChar")}
-                      className="w-full h-[48px] px-4 rounded-[16px] bg-elevated border border-hairline text-[14.5px] font-medium text-accent flex items-center justify-between cursor-pointer active:bg-[var(--inspector-surface-hover)]"
+                      className="w-full h-[48px] px-4 rounded-[16px] bg-elevated border border-hairline text-[14.5px] font-medium text-accent flex items-center justify-between cursor-pointer active:bg-hover"
                     >
                       <span>
                         Ввести персонажа из Кодекса ({inactiveCharacters.length})
@@ -776,7 +776,7 @@ export function MobileStoryInspectorSheet({
             {effectiveTab === "xray" && (
               <>
                 <div className="flex items-center justify-between gap-2 px-1">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted inline-flex items-center gap-1.5">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary inline-flex items-center gap-1.5">
                     <ContextIcon className="w-3.5 h-3.5 text-accent" />
                     <span>Контекст модели</span>
                   </span>
@@ -808,7 +808,7 @@ export function MobileStoryInspectorSheet({
                       {hasContextPreview ? formatCompactTokens(totalTokens) : "—"} /{" "}
                       {formatCompactTokens(contextLimit)}
                       {hasContextPreview && (
-                        <span className="text-muted font-normal">
+                        <span className="text-secondary font-normal">
                           {" "}
                           ({fillPct}%)
                         </span>
@@ -826,7 +826,7 @@ export function MobileStoryInspectorSheet({
                             )
                           : 0;
                       const barColor =
-                        CATEGORY_COLOR[block.category] ?? "bg-muted";
+                        CATEGORY_COLOR[block.category] ?? "bg-secondary";
                       return (
                         <div
                           key={block.id}
@@ -841,14 +841,14 @@ export function MobileStoryInspectorSheet({
                 {/* Token Breakdown Accordions */}
                 <div className="space-y-2">
                   {(contextPreview?.blocks ?? []).length === 0 ? (
-                    <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-muted">
+                    <div className="rounded-[18px] bg-elevated border border-hairline px-4 py-6 text-center text-[14px] text-secondary">
                       Блоки контекста пока пусты.
                     </div>
                   ) : (
                     contextPreview?.blocks.map((block) => {
                       const isExpanded = Boolean(expandedBlocks[block.id]);
                       const dotColor =
-                        CATEGORY_COLOR[block.category] ?? "bg-muted";
+                        CATEGORY_COLOR[block.category] ?? "bg-secondary";
                       return (
                         <div
                           key={block.id}
@@ -862,7 +862,7 @@ export function MobileStoryInspectorSheet({
                                 [block.id]: !prev[block.id],
                               }))
                             }
-                            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-2.5 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-2.5 text-left active:bg-hover cursor-pointer"
                           >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               <span
@@ -873,12 +873,12 @@ export function MobileStoryInspectorSheet({
                               </span>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[12.5px] font-mono text-muted">
+                              <span className="text-[12.5px] font-mono text-secondary">
                                 ~{block.estimatedTokens}
                               </span>
                               <ChevronRightIcon
                                 className={[
-                                  "w-4 h-4 text-muted transition-transform",
+                                  "w-4 h-4 text-secondary transition-transform",
                                   isExpanded ? "rotate-90" : "",
                                 ].join(" ")}
                               />
@@ -894,7 +894,7 @@ export function MobileStoryInspectorSheet({
                                 transition={SPRING_COLLAPSE}
                                 className="overflow-hidden border-t border-hairline"
                               >
-                                <div className="px-4 py-3 bg-[var(--inspector-input-bg)] text-[12.5px] leading-[1.55] font-mono text-secondary whitespace-pre-wrap [overflow-wrap:anywhere] max-h-64 overflow-y-auto">
+                                <div className="px-4 py-3 bg-input text-[12.5px] leading-[1.55] font-mono text-secondary whitespace-pre-wrap [overflow-wrap:anywhere] max-h-64 overflow-y-auto">
                                   {block.content}
                                 </div>
                               </motion.div>
@@ -909,7 +909,7 @@ export function MobileStoryInspectorSheet({
                 {/* Model & Generation Card */}
                 <section className="rounded-[20px] bg-elevated border border-hairline p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted inline-flex items-center gap-1.5">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary inline-flex items-center gap-1.5">
                       <ParametersIcon className="w-3.5 h-3.5 text-accent" />
                       <span>Модель и генерация</span>
                     </span>
@@ -921,7 +921,7 @@ export function MobileStoryInspectorSheet({
                     </span>
                   </div>
 
-                  <div className="w-full min-w-0 px-3.5 py-2.5 rounded-[12px] bg-[var(--inspector-input-bg)] border border-hairline font-mono text-[13.5px] text-primary truncate">
+                  <div className="w-full min-w-0 px-3.5 py-2.5 rounded-[12px] bg-input border border-hairline font-mono text-[13.5px] text-primary truncate">
                     {activeProfile?.modelId || activeProfile?.name || "Не выбрана"}
                   </div>
 
@@ -931,7 +931,7 @@ export function MobileStoryInspectorSheet({
                       onClose();
                       onOpenGenerationSettings();
                     }}
-                    className="w-full h-[46px] rounded-[23px] bg-[var(--inspector-divider)] border border-hairline text-[14.5px] font-medium text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                    className="w-full h-[46px] rounded-[23px] bg-divider border border-hairline text-[14.5px] font-medium text-primary active:bg-hover cursor-pointer"
                   >
                     Параметры генерации…
                   </button>
@@ -1150,7 +1150,7 @@ export function MobileStoryInspectorSheet({
                     setPickerMode(null);
                     void toggleEntryActiveInScene(ch.id, true);
                   }}
-                  className="w-full min-h-[52px] px-4 rounded-[14px] bg-surface border border-hairline flex items-center justify-between gap-2 text-left text-[15px] text-primary active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                  className="w-full min-h-[52px] px-4 rounded-[14px] bg-surface border border-hairline flex items-center justify-between gap-2 text-left text-[15px] text-primary active:bg-hover cursor-pointer"
                 >
                   <span className="truncate">{ch.name}</span>
                   <PlusIcon className="w-4 h-4 text-accent shrink-0" />

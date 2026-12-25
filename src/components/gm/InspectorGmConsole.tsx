@@ -1353,7 +1353,7 @@ export function InspectorGmConsole({
                                                       hiddenRules: next,
                                                     });
                                                   }}
-                                                  className="h-6 px-2 rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/45 text-[11px] font-medium text-danger hover:bg-danger/25 cursor-pointer"
+                                                  className="h-6 px-2 rounded-[var(--radius-sm)] bg-danger hover:bg-danger/90 text-[11px] font-semibold text-on-accent cursor-pointer"
                                                 >
                                                   Удалить
                                                 </button>

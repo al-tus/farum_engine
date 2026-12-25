@@ -211,7 +211,7 @@ export function PersonaGalleryModal({
                 >
                   Все персоны
                 </h3>
-                <p className="text-[11.5px] text-muted">
+                <p className="text-[11.5px] text-secondary">
                   {mode === "chat"
                     ? "Выберите персону для текущего чата"
                     : "Выберите персону для просмотра или редактирования"}
@@ -230,7 +230,7 @@ export function PersonaGalleryModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть галерею"
-                  className="w-8 h-8 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-md flex items-center justify-center text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
                 >
                   <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
                 </button>
@@ -241,7 +241,7 @@ export function PersonaGalleryModal({
             <div className="px-5 py-3 border-b border-hairline/70 shrink-0">
               <div className="relative">
                 <SearchIcon
-                  className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-3.5 h-3.5 text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.6}
                 />
                 <input
@@ -250,7 +250,7 @@ export function PersonaGalleryModal({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Поиск по имени или пометке сеттинга…"
-                  className="w-full h-9 pl-9 pr-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[12.5px] text-primary placeholder:text-muted/60 transition-colors"
+                  className="w-full h-9 pl-9 pr-3 rounded-md bg-recessed border border-hairline focus:border-accent/60 focus:outline-none text-[12.5px] text-primary placeholder:text-secondary transition-colors"
                 />
               </div>
               {error && (
@@ -266,7 +266,7 @@ export function PersonaGalleryModal({
             {/* Scrollable 3:4 card grid */}
             <div className="flex-1 overflow-y-auto p-5">
               {filtered.length === 0 ? (
-                <div className="py-12 text-center text-[13px] text-muted">
+                <div className="py-12 text-center text-[13px] text-secondary">
                   По запросу «{query}» персоны не найдены.
                 </div>
               ) : (
@@ -414,7 +414,7 @@ export function PersonaGalleryModal({
                         {/* Subtle footer meta */}
                         {persona.privateNote && (
                           <div className="px-2.5 py-1.5 border-t border-hairline/70 bg-recessed/80">
-                            <div className="text-[11px] text-muted truncate">
+                            <div className="text-[11px] text-secondary truncate">
                               {persona.privateNote}
                             </div>
                           </div>

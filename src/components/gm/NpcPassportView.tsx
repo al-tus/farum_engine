@@ -231,14 +231,14 @@ export function NpcPassportView({
         <div className="@container rounded-xl border border-hairline bg-surface/80 overflow-hidden">
           {/* 1. Thin document header */}
           <div className="px-4 py-2 border-b border-hairline/70 bg-elevated flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted/70">
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-secondary">
               <span
                 aria-hidden="true"
                 className="w-1.5 h-1.5 rounded-full bg-accent/70 shrink-0"
               />
               <span>FATUM // ID · NPC</span>
             </div>
-            <span className="font-mono text-[10px] tracking-[0.12em] text-muted/60 tabular-nums">
+            <span className="font-mono text-[11px] tracking-[0.12em] text-secondary tabular-nums">
               № {shortDocCode}
             </span>
           </div>
@@ -302,7 +302,7 @@ export function NpcPassportView({
                       }}
                       title="Заменить фото"
                       aria-label="Заменить фото"
-                      className="w-6 h-6 rounded-md bg-canvas/90 border border-hairline text-muted hover:text-primary hover:border-accent/60 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                      className="w-6 h-6 rounded-md bg-canvas/90 border border-hairline text-secondary hover:text-primary hover:border-accent/60 flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
                       <EditIcon className="w-3 h-3" strokeWidth={1.7} />
                     </button>
@@ -315,7 +315,7 @@ export function NpcPassportView({
                       }}
                       title="Убрать фото"
                       aria-label="Убрать фото"
-                      className="w-6 h-6 rounded-md bg-canvas/90 border border-hairline text-muted hover:text-danger hover:border-danger/50 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                      className="w-6 h-6 rounded-md bg-canvas/90 border border-hairline text-secondary hover:text-danger hover:border-danger/50 flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
                       <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
                     </button>
@@ -341,14 +341,14 @@ export function NpcPassportView({
                   ].join(" ")}
                 >
                   <ImagePlusIcon
-                    className="w-6 h-6 text-muted group-hover:text-accent transition-colors duration-150"
+                    className="w-6 h-6 text-secondary group-hover:text-accent transition-colors duration-150"
                     strokeWidth={1.5}
                   />
                   <div className="space-y-0.5 leading-tight">
                     <div className="text-[11.5px] font-medium text-primary">
                       {isUploadingAvatar ? "Загрузка…" : "Загрузить фото"}
                     </div>
-                    <div className="text-[10px] text-muted/80">PNG, JPG, WEBP</div>
+                    <div className="text-[11px] text-secondary">PNG, JPG, WEBP</div>
                   </div>
                 </button>
               )}
@@ -372,7 +372,7 @@ export function NpcPassportView({
 
               {roleText && (
                 <div>
-                  <div className="text-[9.5px] font-mono uppercase tracking-[0.1em] text-muted/60">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.1em] text-secondary">
                     Роль / статус
                   </div>
                   <div className="text-[13px] text-primary/90 leading-snug mt-0.5 [overflow-wrap:anywhere]">
@@ -385,7 +385,7 @@ export function NpcPassportView({
                 <div className="flex flex-wrap gap-x-6 gap-y-2">
                   {passportParams.map((param) => (
                     <div key={param.label} className="min-w-0">
-                      <div className="text-[9.5px] font-mono uppercase tracking-[0.1em] text-muted/60">
+                      <div className="text-[11px] font-mono uppercase tracking-[0.1em] text-secondary">
                         {param.label}
                       </div>
                       <div className="text-[13px] font-medium text-primary/90 tabular-nums mt-0.5 [overflow-wrap:anywhere]">
@@ -398,10 +398,10 @@ export function NpcPassportView({
 
               {aliasesList.length > 0 && (
                 <div>
-                  <div className="text-[9.5px] font-mono uppercase tracking-[0.1em] text-muted/60">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.1em] text-secondary">
                     Известен как
                   </div>
-                  <div className="text-[12px] text-muted/85 italic mt-0.5 [overflow-wrap:anywhere]">
+                  <div className="text-[12px] text-secondary italic mt-0.5 [overflow-wrap:anywhere]">
                     {aliasesList.join(", ")}
                   </div>
                 </div>
@@ -412,7 +412,7 @@ export function NpcPassportView({
           {/* 3. Decorative MRZ strip */}
           <div
             aria-hidden="true"
-            className="px-4 pb-2.5 font-mono text-[9.5px] tracking-[0.22em] text-muted/35 select-none overflow-hidden whitespace-nowrap"
+            className="px-4 pb-2.5 font-mono text-[9.5px] tracking-[0.22em] text-secondary/35 select-none overflow-hidden whitespace-nowrap"
           >
             {mrzLine}
           </div>
@@ -430,7 +430,7 @@ export function NpcPassportView({
                 >
                   {physicalTraits.map((item) => (
                     <div key={item.label} className="min-w-0">
-                      <div className="text-[9.5px] font-mono uppercase tracking-[0.1em] text-muted/60">
+                      <div className="text-[11px] font-mono uppercase tracking-[0.1em] text-secondary">
                         {item.label}
                       </div>
                       <div className="text-[13px] text-primary/90 leading-snug mt-0.5 [overflow-wrap:anywhere]">
@@ -451,7 +451,7 @@ export function NpcPassportView({
                 >
                   {detailTraits.map((item) => (
                     <div key={item.label} className="min-w-0">
-                      <div className="text-[9.5px] font-mono uppercase tracking-[0.1em] text-muted/60">
+                      <div className="text-[11px] font-mono uppercase tracking-[0.1em] text-secondary">
                         {item.label}
                       </div>
                       <div className="text-[13px] text-primary/90 leading-relaxed mt-0.5 [overflow-wrap:anywhere]">
@@ -468,7 +468,7 @@ export function NpcPassportView({
         {/* Almost-empty prompt */}
         {!hasAnyPassportData && (
           <div className="rounded-xl border border-hairline bg-surface/70 px-4 py-5 flex items-center justify-between gap-3">
-            <p className="text-[12.5px] text-muted">
+            <p className="text-[12.5px] text-secondary">
               Паспорт персонажа пока не заполнен.
             </p>
             <button
@@ -492,7 +492,7 @@ export function NpcPassportView({
                   !hasRelationCard ? "md:col-span-2" : "",
                 ].join(" ")}
               >
-                <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-muted/70">
+                <div className="text-[11px] font-medium uppercase tracking-[0.09em] text-secondary">
                   Сейчас в мире
                 </div>
 
@@ -500,11 +500,11 @@ export function NpcPassportView({
                   {locationEntry && (
                     <div className="flex items-start gap-2.5">
                       <MapPinIcon
-                        className="w-3.5 h-3.5 text-muted mt-[3px] shrink-0"
+                        className="w-3.5 h-3.5 text-secondary mt-[3px] shrink-0"
                         strokeWidth={1.6}
                       />
                       <div className="min-w-0">
-                        <span className="text-muted/80 font-medium">
+                        <span className="text-secondary font-medium">
                           Локация:{" "}
                         </span>
                         <button
@@ -539,7 +539,7 @@ export function NpcPassportView({
                           "w-3.5 h-3.5 mt-[3px] shrink-0 inline-flex items-center justify-center transition-all duration-150 active:scale-90 cursor-pointer disabled:opacity-50",
                           isAnchoredStatus
                             ? "text-accent hover:text-accent-hover"
-                            : "text-muted hover:text-accent",
+                            : "text-secondary hover:text-accent",
                         ].join(" ")}
                       >
                         {isAnchoredStatus ? (
@@ -549,7 +549,7 @@ export function NpcPassportView({
                         )}
                       </button>
                       <div className="min-w-0 flex-1">
-                        <span className="text-muted/80 font-medium">
+                        <span className="text-secondary font-medium">
                           Статус:{" "}
                         </span>
                         <span className="text-primary/90 [overflow-wrap:anywhere]">
@@ -566,7 +566,7 @@ export function NpcPassportView({
                         strokeWidth={1.6}
                       />
                       <div className="min-w-0">
-                        <span className="text-muted/80 font-medium">
+                        <span className="text-secondary font-medium">
                           Текущая цель:{" "}
                         </span>
                         <span className="text-primary/90 [overflow-wrap:anywhere]">
@@ -586,7 +586,7 @@ export function NpcPassportView({
                   !hasWorldCard ? "md:col-span-2" : "",
                 ].join(" ")}
               >
-                <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-muted/70">
+                <div className="text-[11px] font-medium uppercase tracking-[0.09em] text-secondary">
                   Отношение и память
                 </div>
 
@@ -601,7 +601,7 @@ export function NpcPassportView({
                         ].join(" ")}
                       />
                       <div className="min-w-0 text-[13px] leading-relaxed">
-                        <span className="text-muted/80 font-medium block text-[11px] mb-0.5">
+                        <span className="text-secondary font-medium block text-[11px] mb-0.5">
                           Примечание об отношении
                         </span>
                         <p className="text-primary/90 [overflow-wrap:anywhere]">
@@ -613,7 +613,7 @@ export function NpcPassportView({
 
                   {lastEncounterText && (
                     <div>
-                      <span className="text-muted/80 font-medium block text-[11px] mb-0.5">
+                      <span className="text-secondary font-medium block text-[11px] mb-0.5">
                         Последняя встреча
                       </span>
                       <p className="text-[13px] leading-relaxed text-primary/85 [overflow-wrap:anywhere]">
@@ -630,7 +630,7 @@ export function NpcPassportView({
         {/* Bottom block: Full-width sections */}
         {nonEmptyFacts.length > 0 && (
           <div className="rounded-xl border border-hairline bg-surface/80 p-4 space-y-2.5">
-            <div className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-muted/70">
+            <div className="text-[11px] font-medium uppercase tracking-[0.09em] text-secondary">
               Ключевые факты
             </div>
             <ul className="space-y-2 text-[13px] leading-relaxed text-primary/90">
@@ -649,7 +649,7 @@ export function NpcPassportView({
 
         {entryLinks.length > 0 && (
           <div className="rounded-xl border border-hairline bg-surface/80 p-4 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-[0.09em] text-muted/70">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-secondary">
               <LinkIcon className="w-3 h-3" strokeWidth={1.7} />
               <span>Связи Кодекса ({entryLinks.length})</span>
             </div>
@@ -670,14 +670,14 @@ export function NpcPassportView({
                     disabled={!other}
                     className="px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:border-accent/50 text-left inline-flex items-center gap-2 text-[12px] transition-colors duration-150 cursor-pointer disabled:opacity-50"
                   >
-                    <span className="text-[10.5px] px-1.5 py-0.5 rounded-[4px] border border-hairline bg-recessed text-muted shrink-0">
+                    <span className="text-[10.5px] px-1.5 py-0.5 rounded-[4px] border border-hairline bg-recessed text-secondary shrink-0">
                       {relLabel}
                     </span>
                     <span className="font-medium text-primary hover:text-accent">
                       {other?.name ?? otherId}
                     </span>
                     {l.note && (
-                      <span className="text-muted [overflow-wrap:anywhere]">
+                      <span className="text-secondary [overflow-wrap:anywhere]">
                         · {resolveMacro(l.note)}
                       </span>
                     )}
@@ -719,7 +719,7 @@ export function NpcPassportView({
               exit={{ opacity: 0 }}
               transition={FADE_CRISP}
               onClick={() => setIsLightboxOpen(false)}
-              className="fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex items-center justify-center p-6"
+              className="fixed inset-0 z-[90] bg-backdrop-strong backdrop-blur-sm flex items-center justify-center p-6"
             >
               <button
                 type="button"
@@ -728,7 +728,7 @@ export function NpcPassportView({
                   setIsLightboxOpen(false);
                 }}
                 aria-label="Закрыть изображение"
-                className="fixed top-4 right-4 w-9 h-9 rounded-md bg-elevated/90 border border-hairline text-muted hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
+                className="fixed top-4 right-4 w-9 h-9 rounded-md bg-elevated/90 border border-hairline text-secondary hover:text-primary hover:border-accent/50 flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
               >
                 <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
               </button>

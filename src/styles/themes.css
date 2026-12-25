@@ -10,10 +10,18 @@
   --bg-recessed: #08090A;
   --bg-surface: #151618;
   --bg-elevated: #1B1C1F;
+  --bg-hover: #1C1D20;
+  --bg-card: #111214;
+  --bg-input: #16171A;
+  --bg-input-focus: #1C1E21;
+  --bg-chip: #191B1E;
+  --bg-track: #1E2023;
   --border-hairline: rgba(255, 255, 255, 0.1);
+  --border-divider: rgba(255, 255, 255, 0.07);
 
   /* Текст и акцент */
   --text-primary: #F1F2F3;
+  --text-soft: #D3D5D9;
   --text-secondary: #94979D;
   --accent: #C9CED6;
   --accent-hover: #DDE1E7;
@@ -34,6 +42,8 @@
   --danger: #D9706A;
   --danger-subtle: rgba(217, 112, 106, 0.14);
   --warning: #D4A65A;
+  --success: #62BD80;
+  --success-subtle: rgba(98, 189, 128, 0.14);
 
   /* Контролы */
   --control-track-off: #282A2E;
@@ -49,16 +59,16 @@
   /* Инспектор */
   --inspector-rail-bg: var(--bg-recessed);
   --inspector-surface: var(--bg-surface);
-  --inspector-surface-hover: #1C1D20;
-  --inspector-card-bg: #111214;
-  --inspector-input-bg: #16171A;
-  --inspector-input-focus-bg: #1C1E21;
-  --inspector-chip-bg: #191B1E;
-  --inspector-track-bg: #1E2023;
-  --inspector-divider: rgba(255, 255, 255, 0.07);
+  --inspector-surface-hover: var(--bg-hover);
+  --inspector-card-bg: var(--bg-card);
+  --inspector-input-bg: var(--bg-input);
+  --inspector-input-focus-bg: var(--bg-input-focus);
+  --inspector-chip-bg: var(--bg-chip);
+  --inspector-track-bg: var(--bg-track);
+  --inspector-divider: var(--border-divider);
   --inspector-border: var(--border-hairline);
   --inspector-ink: var(--text-primary);
-  --inspector-ink-secondary: #D3D5D9;
+  --inspector-ink-secondary: var(--text-soft);
   --inspector-ink-muted: var(--text-secondary);
 
   /* X-Ray */
@@ -81,10 +91,18 @@
   --bg-recessed: #060910;
   --bg-surface: #101624;
   --bg-elevated: #161D2D;
+  --bg-hover: #172033;
+  --bg-card: #0D1320;
+  --bg-input: #111828;
+  --bg-input-focus: #172034;
+  --bg-chip: #151D2E;
+  --bg-track: #1A2336;
   --border-hairline: rgba(190, 210, 255, 0.1);
+  --border-divider: rgba(190, 210, 255, 0.07);
 
   /* Текст и акцент */
   --text-primary: #EAEFF8;
+  --text-soft: #CAD4E6;
   --text-secondary: #8D99B0;
   --accent: #8FB3EA;
   --accent-hover: #A8C5F2;
@@ -105,6 +123,8 @@
   --danger: #E0716E;
   --danger-subtle: rgba(224, 113, 110, 0.14);
   --warning: #DBAA5C;
+  --success: #5EC28A;
+  --success-subtle: rgba(94, 194, 138, 0.14);
 
   /* Контролы */
   --control-track-off: #232C3F;
@@ -120,16 +140,16 @@
   /* Инспектор */
   --inspector-rail-bg: var(--bg-recessed);
   --inspector-surface: var(--bg-surface);
-  --inspector-surface-hover: #172033;
-  --inspector-card-bg: #0D1320;
-  --inspector-input-bg: #111828;
-  --inspector-input-focus-bg: #172034;
-  --inspector-chip-bg: #151D2E;
-  --inspector-track-bg: #1A2336;
-  --inspector-divider: rgba(190, 210, 255, 0.07);
+  --inspector-surface-hover: var(--bg-hover);
+  --inspector-card-bg: var(--bg-card);
+  --inspector-input-bg: var(--bg-input);
+  --inspector-input-focus-bg: var(--bg-input-focus);
+  --inspector-chip-bg: var(--bg-chip);
+  --inspector-track-bg: var(--bg-track);
+  --inspector-divider: var(--border-divider);
   --inspector-border: var(--border-hairline);
   --inspector-ink: var(--text-primary);
-  --inspector-ink-secondary: #CAD4E6;
+  --inspector-ink-secondary: var(--text-soft);
   --inspector-ink-muted: var(--text-secondary);
 
   /* X-Ray */
@@ -152,10 +172,18 @@
   --bg-recessed: #060A08;
   --bg-surface: #101713;
   --bg-elevated: #161F1A;
+  --bg-hover: #19231E;
+  --bg-card: #0D1410;
+  --bg-input: #121A16;
+  --bg-input-focus: #18221D;
+  --bg-chip: #16201A;
+  --bg-track: #1B2620;
   --border-hairline: rgba(205, 235, 214, 0.1);
+  --border-divider: rgba(205, 235, 214, 0.07);
 
   /* Текст и акцент */
   --text-primary: #EBF1ED;
+  --text-soft: #CBD6CF;
   --text-secondary: #8B9A91;
   --accent: #8FC29C;
   --accent-hover: #A6D2B1;
@@ -176,6 +204,8 @@
   --danger: #DB7268;
   --danger-subtle: rgba(219, 114, 104, 0.14);
   --warning: #D8A955;
+  --success: #6BC787;
+  --success-subtle: rgba(107, 199, 135, 0.14);
 
   /* Контролы */
   --control-track-off: #243029;
@@ -191,16 +221,16 @@
   /* Инспектор */
   --inspector-rail-bg: var(--bg-recessed);
   --inspector-surface: var(--bg-surface);
-  --inspector-surface-hover: #19231E;
-  --inspector-card-bg: #0D1410;
-  --inspector-input-bg: #121A16;
-  --inspector-input-focus-bg: #18221D;
-  --inspector-chip-bg: #16201A;
-  --inspector-track-bg: #1B2620;
-  --inspector-divider: rgba(205, 235, 214, 0.07);
+  --inspector-surface-hover: var(--bg-hover);
+  --inspector-card-bg: var(--bg-card);
+  --inspector-input-bg: var(--bg-input);
+  --inspector-input-focus-bg: var(--bg-input-focus);
+  --inspector-chip-bg: var(--bg-chip);
+  --inspector-track-bg: var(--bg-track);
+  --inspector-divider: var(--border-divider);
   --inspector-border: var(--border-hairline);
   --inspector-ink: var(--text-primary);
-  --inspector-ink-secondary: #CBD6CF;
+  --inspector-ink-secondary: var(--text-soft);
   --inspector-ink-muted: var(--text-secondary);
 
   /* X-Ray */
@@ -223,10 +253,18 @@
   --bg-recessed: #09060D;
   --bg-surface: #17121F;
   --bg-elevated: #1E1828;
+  --bg-hover: #211A2C;
+  --bg-card: #130F1A;
+  --bg-input: #191421;
+  --bg-input-focus: #20192B;
+  --bg-chip: #1D1727;
+  --bg-track: #241C30;
   --border-hairline: rgba(230, 212, 255, 0.1);
+  --border-divider: rgba(230, 212, 255, 0.07);
 
   /* Текст и акцент */
   --text-primary: #F0ECF5;
+  --text-soft: #D6CDE1;
   --text-secondary: #9B91A9;
   --accent: #BBA0E2;
   --accent-hover: #CDB6EE;
@@ -247,6 +285,8 @@
   --danger: #E07074;
   --danger-subtle: rgba(224, 112, 116, 0.14);
   --warning: #DBA95B;
+  --success: #69C28A;
+  --success-subtle: rgba(105, 194, 138, 0.14);
 
   /* Контролы */
   --control-track-off: #2E263B;
@@ -262,16 +302,16 @@
   /* Инспектор */
   --inspector-rail-bg: var(--bg-recessed);
   --inspector-surface: var(--bg-surface);
-  --inspector-surface-hover: #211A2C;
-  --inspector-card-bg: #130F1A;
-  --inspector-input-bg: #191421;
-  --inspector-input-focus-bg: #20192B;
-  --inspector-chip-bg: #1D1727;
-  --inspector-track-bg: #241C30;
-  --inspector-divider: rgba(230, 212, 255, 0.07);
+  --inspector-surface-hover: var(--bg-hover);
+  --inspector-card-bg: var(--bg-card);
+  --inspector-input-bg: var(--bg-input);
+  --inspector-input-focus-bg: var(--bg-input-focus);
+  --inspector-chip-bg: var(--bg-chip);
+  --inspector-track-bg: var(--bg-track);
+  --inspector-divider: var(--border-divider);
   --inspector-border: var(--border-hairline);
   --inspector-ink: var(--text-primary);
-  --inspector-ink-secondary: #D6CDE1;
+  --inspector-ink-secondary: var(--text-soft);
   --inspector-ink-muted: var(--text-secondary);
 
   /* X-Ray */
@@ -294,10 +334,18 @@
   --bg-recessed: #0A0706;
   --bg-surface: #1A1411;
   --bg-elevated: #211A16;
+  --bg-hover: #251D18;
+  --bg-card: #15100D;
+  --bg-input: #1B1512;
+  --bg-input-focus: #231B17;
+  --bg-chip: #1F1814;
+  --bg-track: #271E19;
   --border-hairline: rgba(255, 225, 205, 0.1);
+  --border-divider: rgba(255, 225, 205, 0.07);
 
   /* Текст и акцент */
   --text-primary: #F4EEEA;
+  --text-soft: #DDD2CB;
   --text-secondary: #A0948C;
   --accent: #DB9268;
   --accent-hover: #E8A780;
@@ -318,6 +366,8 @@
   --danger: #E5656B;
   --danger-subtle: rgba(229, 101, 107, 0.14);
   --warning: #DDB252;
+  --success: #6DC082;
+  --success-subtle: rgba(109, 192, 130, 0.14);
 
   /* Контролы */
   --control-track-off: #322822;
@@ -333,16 +383,16 @@
   /* Инспектор */
   --inspector-rail-bg: var(--bg-recessed);
   --inspector-surface: var(--bg-surface);
-  --inspector-surface-hover: #251D18;
-  --inspector-card-bg: #15100D;
-  --inspector-input-bg: #1B1512;
-  --inspector-input-focus-bg: #231B17;
-  --inspector-chip-bg: #1F1814;
-  --inspector-track-bg: #271E19;
-  --inspector-divider: rgba(255, 225, 205, 0.07);
+  --inspector-surface-hover: var(--bg-hover);
+  --inspector-card-bg: var(--bg-card);
+  --inspector-input-bg: var(--bg-input);
+  --inspector-input-focus-bg: var(--bg-input-focus);
+  --inspector-chip-bg: var(--bg-chip);
+  --inspector-track-bg: var(--bg-track);
+  --inspector-divider: var(--border-divider);
   --inspector-border: var(--border-hairline);
   --inspector-ink: var(--text-primary);
-  --inspector-ink-secondary: #DDD2CB;
+  --inspector-ink-secondary: var(--text-soft);
   --inspector-ink-muted: var(--text-secondary);
 
   /* X-Ray */
@@ -365,10 +415,18 @@
   --bg-recessed: #ECE5D7;
   --bg-surface: #FCF9F2;
   --bg-elevated: #FFFFFF;
+  --bg-hover: #F3ECDF;
+  --bg-card: #F8F3E9;
+  --bg-input: #FFFFFF;
+  --bg-input-focus: #FFFFFF;
+  --bg-chip: #EEE6D7;
+  --bg-track: #DDD4C3;
   --border-hairline: rgba(60, 40, 20, 0.13);
+  --border-divider: rgba(60, 40, 20, 0.09);
 
   /* Текст и акцент */
   --text-primary: #2A241C;
+  --text-soft: #453C30;
   --text-secondary: #6B6153;
   --accent: #86591B;
   --accent-hover: #6F4813;
@@ -389,6 +447,23 @@
   --danger: #AC3B32;
   --danger-subtle: rgba(172, 59, 50, 0.1);
   --warning: #875500;
+  --success: #246E3D;
+  --success-subtle: rgba(36, 110, 61, 0.11);
+
+  /* Тоны отношений */
+  --tone-hostile: #A6332D;
+  --tone-wary: #8A5A00;
+  --tone-fearful: #4D5868;
+  --tone-indebted: #7A6300;
+  --tone-respectful: #1D648F;
+  --tone-friendly: #226D3D;
+  --tone-ally: #196B59;
+  --tone-affectionate: #A13A55;
+  --tone-romantic: #9B366F;
+
+  /* Подложки */
+  --bg-backdrop: rgba(24, 18, 12, 0.48);
+  --bg-backdrop-strong: rgba(24, 18, 12, 0.72);
 
   /* Контролы */
   --control-track-off: #CFC5B3;
@@ -404,16 +479,16 @@
   /* Инспектор */
   --inspector-rail-bg: var(--bg-recessed);
   --inspector-surface: var(--bg-surface);
-  --inspector-surface-hover: #F3ECDF;
-  --inspector-card-bg: #F8F3E9;
-  --inspector-input-bg: #FFFFFF;
-  --inspector-input-focus-bg: #FFFFFF;
-  --inspector-chip-bg: #EEE6D7;
-  --inspector-track-bg: #DDD4C3;
-  --inspector-divider: rgba(60, 40, 20, 0.09);
+  --inspector-surface-hover: var(--bg-hover);
+  --inspector-card-bg: var(--bg-card);
+  --inspector-input-bg: var(--bg-input);
+  --inspector-input-focus-bg: var(--bg-input-focus);
+  --inspector-chip-bg: var(--bg-chip);
+  --inspector-track-bg: var(--bg-track);
+  --inspector-divider: var(--border-divider);
   --inspector-border: var(--border-hairline);
   --inspector-ink: var(--text-primary);
-  --inspector-ink-secondary: #453C30;
+  --inspector-ink-secondary: var(--text-soft);
   --inspector-ink-muted: var(--text-secondary);
 
   /* X-Ray */
@@ -429,6 +504,8 @@
   /* Тени */
   --shadow-popover: 0 10px 28px rgba(60, 40, 20, 0.12), 0 2px 6px rgba(60, 40, 20, 0.06);
   --shadow-modal: 0 20px 56px rgba(60, 40, 20, 0.16), 0 4px 14px rgba(60, 40, 20, 0.08);
+  --shadow-thumb: 0 1px 3px rgba(60, 40, 20, 0.24), 0 0 0 1px rgba(60, 40, 20, 0.08);
+  --shadow-sheet: 0 -14px 44px rgba(60, 40, 20, 0.16);
 }
 
 /* Туман */
@@ -440,10 +517,18 @@
   --bg-recessed: #E8EBF0;
   --bg-surface: #FBFCFD;
   --bg-elevated: #FFFFFF;
+  --bg-hover: #EFF2F6;
+  --bg-card: #F6F8FA;
+  --bg-input: #FFFFFF;
+  --bg-input-focus: #FFFFFF;
+  --bg-chip: #E8ECF2;
+  --bg-track: #D8DDE5;
   --border-hairline: rgba(20, 35, 65, 0.13);
+  --border-divider: rgba(20, 35, 65, 0.09);
 
   /* Текст и акцент */
   --text-primary: #1A1E26;
+  --text-soft: #343B48;
   --text-secondary: #59616F;
   --accent: #2F5EA8;
   --accent-hover: #244C8C;
@@ -464,6 +549,23 @@
   --danger: #B3363B;
   --danger-subtle: rgba(179, 54, 59, 0.1);
   --warning: #855600;
+  --success: #1F6E43;
+  --success-subtle: rgba(31, 110, 67, 0.11);
+
+  /* Тоны отношений */
+  --tone-hostile: #A6332D;
+  --tone-wary: #8A5A00;
+  --tone-fearful: #4D5868;
+  --tone-indebted: #7A6300;
+  --tone-respectful: #1D648F;
+  --tone-friendly: #226D3D;
+  --tone-ally: #196B59;
+  --tone-affectionate: #A13A55;
+  --tone-romantic: #9B366F;
+
+  /* Подложки */
+  --bg-backdrop: rgba(15, 23, 38, 0.46);
+  --bg-backdrop-strong: rgba(15, 23, 38, 0.72);
 
   /* Контролы */
   --control-track-off: #C5CBD5;
@@ -479,16 +581,16 @@
   /* Инспектор */
   --inspector-rail-bg: var(--bg-recessed);
   --inspector-surface: var(--bg-surface);
-  --inspector-surface-hover: #EFF2F6;
-  --inspector-card-bg: #F6F8FA;
-  --inspector-input-bg: #FFFFFF;
-  --inspector-input-focus-bg: #FFFFFF;
-  --inspector-chip-bg: #E8ECF2;
-  --inspector-track-bg: #D8DDE5;
-  --inspector-divider: rgba(20, 35, 65, 0.09);
+  --inspector-surface-hover: var(--bg-hover);
+  --inspector-card-bg: var(--bg-card);
+  --inspector-input-bg: var(--bg-input);
+  --inspector-input-focus-bg: var(--bg-input-focus);
+  --inspector-chip-bg: var(--bg-chip);
+  --inspector-track-bg: var(--bg-track);
+  --inspector-divider: var(--border-divider);
   --inspector-border: var(--border-hairline);
   --inspector-ink: var(--text-primary);
-  --inspector-ink-secondary: #343B48;
+  --inspector-ink-secondary: var(--text-soft);
   --inspector-ink-muted: var(--text-secondary);
 
   /* X-Ray */
@@ -504,4 +606,6 @@
   /* Тени */
   --shadow-popover: 0 10px 28px rgba(20, 35, 65, 0.12), 0 2px 6px rgba(20, 35, 65, 0.06);
   --shadow-modal: 0 20px 56px rgba(20, 35, 65, 0.16), 0 4px 14px rgba(20, 35, 65, 0.08);
+  --shadow-thumb: 0 1px 3px rgba(20, 35, 65, 0.24), 0 0 0 1px rgba(20, 35, 65, 0.08);
+  --shadow-sheet: 0 -14px 44px rgba(20, 35, 65, 0.16);
 }

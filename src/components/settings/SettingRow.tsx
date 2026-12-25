@@ -37,7 +37,7 @@ export function SettingRow({
             )}
           </div>
           {description && (
-            <p className="text-[12.5px] leading-[1.45] text-muted">
+            <p className="text-[12.5px] leading-[1.45] text-secondary">
               {description}
             </p>
           )}
@@ -66,7 +66,7 @@ export function SettingRow({
           )}
         </div>
         {description && (
-          <p className="text-[12.5px] leading-[1.45] text-muted">
+          <p className="text-[12.5px] leading-[1.45] text-secondary">
             {description}
           </p>
         )}
@@ -101,7 +101,7 @@ export function SettingGroup({
       )}
       <div
         className={[
-          "rounded-[12px] bg-[var(--inspector-card-bg)] border divide-y divide-[var(--inspector-divider)] overflow-hidden",
+          "rounded-[12px] bg-card border divide-y divide-divider overflow-hidden",
           danger ? "border-danger/30" : "border-hairline",
         ].join(" ")}
       >

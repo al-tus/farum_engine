@@ -56,7 +56,7 @@ export function SliderField({
         </div>
         <div
           aria-hidden="true"
-          className="w-[13px] h-[13px] rounded-full bg-primary shadow-[0_1px_4px_rgba(0,0,0,0.6)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
+          className="w-[13px] h-[13px] rounded-full bg-[var(--control-thumb-off)] border border-[var(--control-border-off-hover)] shadow-[var(--shadow-thumb)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
           style={{ left: `${percent}%` }}
         />
         <input
@@ -71,7 +71,7 @@ export function SliderField({
         />
       </div>
 
-      <div className="h-7 min-w-[68px] px-2.5 rounded-[7px] bg-[var(--inspector-input-bg)] border border-hairline focus-within:border-accent flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
+      <div className="h-7 min-w-[68px] px-2.5 rounded-[7px] bg-input border border-hairline focus-within:border-accent flex items-center justify-end gap-1 shrink-0 transition-colors duration-150">
         <input
           type="number"
           min={min}
@@ -100,7 +100,7 @@ export function SliderField({
           className="w-[52px] bg-transparent font-mono text-[12px] text-primary text-right focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
         {unit && (
-          <span className="text-[11px] font-mono text-muted/80 select-none shrink-0">
+          <span className="text-[11px] font-mono text-secondary select-none shrink-0">
             {unit}
           </span>
         )}

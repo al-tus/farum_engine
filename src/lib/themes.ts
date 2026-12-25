@@ -262,8 +262,16 @@ const CUSTOM_THEME_VARS: readonly string[] = [
   "--bg-recessed",
   "--bg-surface",
   "--bg-elevated",
+  "--bg-hover",
+  "--bg-card",
+  "--bg-input",
+  "--bg-input-focus",
+  "--bg-chip",
+  "--bg-track",
   "--border-hairline",
+  "--border-divider",
   "--text-primary",
+  "--text-soft",
   "--text-secondary",
   "--accent",
   "--accent-hover",
@@ -295,8 +303,34 @@ const CUSTOM_THEME_VARS: readonly string[] = [
   "--inspector-track-bg",
   "--inspector-divider",
   "--inspector-ink-secondary",
+  "--danger",
+  "--danger-subtle",
+  "--warning",
+  "--success",
+  "--success-subtle",
+  "--xray-system",
+  "--xray-world-state",
+  "--xray-lore",
+  "--xray-lore-radar",
+  "--xray-scenes",
+  "--xray-pinned",
+  "--xray-history",
+  "--xray-scratchpad",
+  "--tone-hostile",
+  "--tone-wary",
+  "--tone-fearful",
+  "--tone-indebted",
+  "--tone-respectful",
+  "--tone-friendly",
+  "--tone-ally",
+  "--tone-affectionate",
+  "--tone-romantic",
+  "--bg-backdrop",
+  "--bg-backdrop-strong",
   "--shadow-popover",
   "--shadow-modal",
+  "--shadow-thumb",
+  "--shadow-sheet",
 ];
 
 export function applyThemeToDocument(
@@ -351,15 +385,38 @@ export function applyThemeToDocument(
     : mixHex(bg, "#FFFFFF", 0.065);
   const hairline = hexToRgba(fg, isLight ? 0.13 : 0.1);
   const divider = hexToRgba(fg, isLight ? 0.09 : 0.07);
+  const bgHover = isLight
+    ? mixHex(bg, fg, 0.04)
+    : mixHex(bg, "#FFFFFF", 0.065);
+  const bgCard = isLight
+    ? mixHex(bg, "#FFFFFF", 0.28)
+    : mixHex(bg, "#FFFFFF", 0.02);
+  const bgInput = isLight ? "#FFFFFF" : mixHex(bg, "#FFFFFF", 0.045);
+  const bgInputFocus = isLight ? "#FFFFFF" : mixHex(bg, "#FFFFFF", 0.075);
+  const bgChip = isLight
+    ? mixHex(bg, fg, 0.06)
+    : mixHex(bg, "#FFFFFF", 0.06);
+  const bgTrack = isLight
+    ? mixHex(bg, fg, 0.12)
+    : mixHex(bg, "#FFFFFF", 0.09);
+  const textSoft = mixHex(fg, bg, isLight ? 0.14 : 0.12);
 
   const vars: Record<string, string> = {
     "--bg-canvas": bg,
     "--bg-recessed": recessed,
     "--bg-surface": surface,
     "--bg-elevated": elevated,
+    "--bg-hover": bgHover,
+    "--bg-card": bgCard,
+    "--bg-input": bgInput,
+    "--bg-input-focus": bgInputFocus,
+    "--bg-chip": bgChip,
+    "--bg-track": bgTrack,
     "--border-hairline": hairline,
+    "--border-divider": divider,
 
     "--text-primary": fg,
+    "--text-soft": textSoft,
     "--text-secondary": textSecondary,
     "--accent": accent,
     "--accent-hover": accentHover,
@@ -368,16 +425,16 @@ export function applyThemeToDocument(
     "--text-on-accent": textOnAccent,
 
     "--story-desk": isLight
-      ? mixHex(bg, "#000000", 0.035)
+      ? mixHex(bg, "#000000", 0.055)
       : mixHex(bg, "#FFFFFF", 0.015),
     "--story-rail": isLight
-      ? mixHex(bg, "#000000", 0.055)
+      ? mixHex(bg, "#000000", 0.075)
       : mixHex(bg, "#FFFFFF", 0.025),
     "--story-surface": isLight
-      ? mixHex(bg, "#FFFFFF", 0.5)
+      ? mixHex(bg, "#FFFFFF", 0.55)
       : mixHex(bg, "#FFFFFF", 0.05),
     "--story-surface-hover": isLight
-      ? mixHex(bg, "#000000", 0.03)
+      ? mixHex(bg, "#FFFFFF", 0.12)
       : mixHex(bg, "#FFFFFF", 0.085),
     "--story-border": hairline,
     "--story-ink": fg,
@@ -398,30 +455,62 @@ export function applyThemeToDocument(
 
     "--inspector-rail-bg": recessed,
     "--inspector-surface": surface,
-    "--inspector-surface-hover": isLight
-      ? mixHex(bg, fg, 0.04)
-      : mixHex(bg, "#FFFFFF", 0.065),
-    "--inspector-card-bg": isLight
-      ? mixHex(bg, "#FFFFFF", 0.28)
-      : mixHex(bg, "#FFFFFF", 0.02),
-    "--inspector-input-bg": isLight ? "#FFFFFF" : mixHex(bg, "#FFFFFF", 0.045),
-    "--inspector-input-focus-bg": isLight
-      ? "#FFFFFF"
-      : mixHex(bg, "#FFFFFF", 0.075),
-    "--inspector-chip-bg": isLight
-      ? mixHex(bg, fg, 0.06)
-      : mixHex(bg, "#FFFFFF", 0.06),
-    "--inspector-track-bg": isLight
-      ? mixHex(bg, fg, 0.12)
-      : mixHex(bg, "#FFFFFF", 0.09),
+    "--inspector-surface-hover": bgHover,
+    "--inspector-card-bg": bgCard,
+    "--inspector-input-bg": bgInput,
+    "--inspector-input-focus-bg": bgInputFocus,
+    "--inspector-chip-bg": bgChip,
+    "--inspector-track-bg": bgTrack,
     "--inspector-divider": divider,
-    "--inspector-ink-secondary": mixHex(fg, bg, isLight ? 0.14 : 0.12),
+    "--inspector-ink-secondary": textSoft,
+
+    "--danger": isLight ? "#B03835" : "#D96D65",
+    "--danger-subtle": isLight
+      ? "rgba(176, 56, 53, 0.1)"
+      : "rgba(217, 109, 101, 0.14)",
+    "--warning": isLight ? "#875500" : "#D8A550",
+    "--success": isLight ? "#236D40" : "#5FB87C",
+    "--success-subtle": isLight
+      ? "rgba(35, 109, 64, 0.11)"
+      : "rgba(95, 184, 124, 0.14)",
+
+    "--xray-system": isLight ? "#767B84" : "#7A7A82",
+    "--xray-world-state": isLight ? "#356C94" : "#6B8CAE",
+    "--xray-lore": isLight ? "#2E7D63" : "#63A696",
+    "--xray-lore-radar": isLight ? "#A2A6AE" : "#52525B",
+    "--xray-scenes": isLight ? "#856E2C" : "#8B7A5A",
+    "--xray-pinned": isLight ? "#71599E" : "#7D7496",
+    "--xray-history": accent,
+    "--xray-scratchpad": isLight ? "#A64F4E" : "#A6706C",
+
+    "--tone-hostile": isLight ? "#A6332D" : "#E87A72",
+    "--tone-wary": isLight ? "#8A5A00" : "#E5AF55",
+    "--tone-fearful": isLight ? "#4D5868" : "#B4BECE",
+    "--tone-indebted": isLight ? "#7A6300" : "#DFC359",
+    "--tone-respectful": isLight ? "#1D648F" : "#78C2EA",
+    "--tone-friendly": isLight ? "#226D3D" : "#68C884",
+    "--tone-ally": isLight ? "#196B59" : "#5CC8A4",
+    "--tone-affectionate": isLight ? "#A13A55" : "#E896A8",
+    "--tone-romantic": isLight ? "#9B366F" : "#E694C2",
+
+    "--bg-backdrop": isLight
+      ? "rgba(18, 18, 22, 0.46)"
+      : "rgba(4, 4, 6, 0.72)",
+    "--bg-backdrop-strong": isLight
+      ? "rgba(18, 18, 22, 0.72)"
+      : "rgba(4, 4, 6, 0.84)",
     "--shadow-popover": isLight
       ? "0 10px 28px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06)"
       : "0 14px 38px rgba(0, 0, 0, 0.52)",
     "--shadow-modal": isLight
       ? "0 20px 56px rgba(0, 0, 0, 0.16), 0 4px 14px rgba(0, 0, 0, 0.08)"
       : "0 24px 72px rgba(0, 0, 0, 0.72)",
+    "--shadow-thumb": isLight
+      ? "0 1px 3px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(0, 0, 0, 0.08)"
+      : "0 1px 4px rgba(0, 0, 0, 0.55)",
+    "--shadow-sheet": isLight
+      ? "0 -14px 44px rgba(0, 0, 0, 0.16)"
+      : "0 -20px 60px rgba(0, 0, 0, 0.72)",
   };
 
   style.colorScheme = isLight ? "light" : "dark";

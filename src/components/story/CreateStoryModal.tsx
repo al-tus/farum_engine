@@ -278,7 +278,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 </button>
 
                 {pendingAiImportPlan && (
-                  <div className="px-4 py-3 rounded-[16px] border border-emerald-500/30 bg-emerald-500/12 flex items-center justify-between gap-2 text-[13px] text-emerald-600 dark:text-emerald-400 shrink-0">
+                  <div className="px-4 py-3 rounded-[16px] border border-success/35 bg-success-subtle flex items-center justify-between gap-2 text-[13px] text-success shrink-0">
                     <span className="min-w-0">
                       К импорту после создания:{" "}
                       {[
@@ -296,7 +296,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                       type="button"
                       aria-label="Очистить отложенный импорт"
                       onClick={() => setPendingAiImportPlan(null)}
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400 active:bg-[var(--inspector-surface-hover)] cursor-pointer shrink-0"
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-success active:bg-hover cursor-pointer shrink-0"
                     >
                       <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
                     </button>
@@ -306,7 +306,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 {/* Main fields */}
                 <section className="flex flex-col gap-3.5 shrink-0">
                   <label className="flex flex-col gap-1.5">
-                    <span className="px-1 text-[14px] font-medium text-muted">
+                    <span className="px-1 text-[14px] font-medium text-secondary">
                       Название Истории *
                     </span>
                     <input
@@ -317,12 +317,12 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                         setTitle(e.target.value);
                         setErrorMsg(null);
                       }}
-                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
+                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
                     />
                   </label>
 
                   <label className="flex flex-col gap-1.5">
-                    <span className="px-1 text-[14px] font-medium text-muted">
+                    <span className="px-1 text-[14px] font-medium text-secondary">
                       Первая глава
                     </span>
                     <input
@@ -334,7 +334,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                   </label>
 
                   <label className="flex flex-col gap-1.5">
-                    <span className="px-1 text-[14px] font-medium text-muted">
+                    <span className="px-1 text-[14px] font-medium text-secondary">
                       Завязка и синопсис мира
                     </span>
                     <textarea
@@ -347,7 +347,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                           synopsis: e.target.value,
                         })
                       }
-                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-muted resize-none focus:border-accent focus:outline-none"
+                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                     />
                   </label>
                 </section>
@@ -355,10 +355,10 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 {/* Narrative Person & Tense */}
                 <section className="rounded-[20px] bg-surface px-4 py-3.5 flex flex-col gap-3.5 shrink-0">
                   <div className="flex flex-col gap-2">
-                    <span className="text-[14px] font-medium text-muted">
+                    <span className="text-[14px] font-medium text-secondary">
                       Лицо повествования
                     </span>
-                    <div className="p-1 rounded-[12px] bg-[var(--inspector-input-bg)] flex gap-1">
+                    <div className="p-1 rounded-[12px] bg-input flex gap-1">
                       {(
                         [
                           { id: "third", label: "3-е лицо" },
@@ -380,7 +380,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                               "flex-1 h-10 rounded-[9px] text-[14px] cursor-pointer transition-colors",
                               active
                                 ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                                : "bg-transparent text-muted",
+                                : "bg-transparent text-secondary",
                             ].join(" ")}
                           >
                             {opt.label}
@@ -390,13 +390,13 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                     </div>
                   </div>
 
-                  <div className="h-[1px] bg-[var(--inspector-divider)]" />
+                  <div className="h-[1px] bg-divider" />
 
                   <div className="flex flex-col gap-2">
-                    <span className="text-[14px] font-medium text-muted">
+                    <span className="text-[14px] font-medium text-secondary">
                       Время повествования
                     </span>
-                    <div className="p-1 rounded-[12px] bg-[var(--inspector-input-bg)] flex gap-1">
+                    <div className="p-1 rounded-[12px] bg-input flex gap-1">
                       {(
                         [
                           { id: "past", label: "Прошедшее" },
@@ -418,7 +418,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                               "flex-1 h-10 rounded-[9px] text-[14px] cursor-pointer transition-colors",
                               active
                                 ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                                : "bg-transparent text-muted",
+                                : "bg-transparent text-secondary",
                             ].join(" ")}
                           >
                             {opt.label}
@@ -432,10 +432,10 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 {/* Style passport */}
                 <section className="flex flex-col gap-2.5 shrink-0">
                   <div className="px-1 flex items-baseline justify-between gap-2">
-                    <h2 className="text-[14px] font-medium text-muted">
+                    <h2 className="text-[14px] font-medium text-secondary">
                       Стилевой паспорт
                     </h2>
-                    <span className="text-[12px] text-muted/70">
+                    <span className="text-[12px] text-secondary">
                       Можно изменить позже
                     </span>
                   </div>
@@ -454,7 +454,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                             stylePassport: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[15px] leading-[1.5] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                       />
                     </label>
 
@@ -472,7 +472,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                             styleSample: e.target.value,
                           })
                         }
-                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[15px] leading-[1.5] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                       />
                     </label>
                   </div>
@@ -490,7 +490,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                       <span className="text-[16px] font-semibold text-primary">
                         Стартовый фрагмент главы
                       </span>
-                      <span className="text-[13px] text-muted">
+                      <span className="text-[13px] text-secondary">
                         Опционально · первый абзац текста
                       </span>
                     </span>
@@ -506,14 +506,19 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                         placeholder="Начните первую главу вручную или оставьте пустым…"
                         value={openingPassage}
                         onChange={(e) => setOpeningPassage(e.target.value)}
-                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[15px] leading-[1.5] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                       />
                     </div>
                   )}
                 </section>
 
                 {errorMsg && (
-                  <p className="px-1 text-[13px] text-accent">{errorMsg}</p>
+                  <p
+                    role="alert"
+                    className="rounded-[12px] border border-danger/35 bg-danger-subtle px-3.5 py-2.5 text-[13px] text-danger"
+                  >
+                    {errorMsg}
+                  </p>
                 )}
               </main>
 
@@ -526,7 +531,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                     "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
                     canCreate
                       ? "bg-accent active:opacity-90 text-on-accent"
-                      : "bg-elevated text-muted",
+                      : "bg-elevated text-secondary",
                   ].join(" ")}
                 >
                   {isCreating ? "Создание…" : "Создать Историю"}
@@ -581,7 +586,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-50 bg-[rgba(4,4,5,0.74)] backdrop-blur-[2px] flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-backdrop backdrop-blur-[2px] flex items-center justify-center p-4"
           >
             <motion.div
               ref={dialogRef}
@@ -682,7 +687,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                           autoFocus
                           aria-invalid={Boolean(errorMsg && !title.trim())}
                           className={[
-                            "h-9 px-3 rounded-[8px] bg-story-desk border text-[13px] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none transition-colors",
+                            "h-9 px-3 rounded-[8px] bg-story-desk border text-[13px] text-story-ink placeholder:text-story-ink-muted focus:outline-none transition-colors",
                             errorMsg && !title.trim()
                               ? "border-danger focus:border-danger"
                               : "border-accent/40 focus:border-accent",
@@ -699,7 +704,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                           value={firstChapterTitle}
                           onChange={(e) => setFirstChapterTitle(e.target.value)}
                           placeholder="Глава 1"
-                          className="h-9 px-3 rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none transition-colors"
+                          className="h-9 px-3 rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] text-story-ink placeholder:text-story-ink-muted focus:outline-none transition-colors"
                         />
                       </label>
                     </div>
@@ -725,7 +730,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                           })
                         }
                         placeholder="Кратко опишите мир, эпоху, центральный конфликт и исходную точку истории…"
-                        className="w-full min-h-[110px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[110px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted focus:outline-none resize-y transition-colors"
                       />
                     </label>
 
@@ -807,7 +812,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                                 value={openingPassage}
                                 onChange={(e) => setOpeningPassage(e.target.value)}
                                 placeholder="Если у вас уже готов первый абзац книги — вставьте его сюда, иначе начните прямо в редакторе с первого наброска…"
-                                className="w-full min-h-[96px] px-3 py-2.5 rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none resize-y"
+                                className="w-full min-h-[96px] px-3 py-2.5 rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted focus:outline-none resize-y"
                               />
                             </div>
                           </motion.div>
@@ -838,7 +843,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                           })
                         }
                         placeholder="Например: плотная кинематографичная проза, сдержанные диалоги с подтекстом, внимание к запахам и свету; избегать канцелярита и мелодраматических штампов…"
-                        className="w-full min-h-[126px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[126px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted focus:outline-none resize-y transition-colors"
                       />
                     </label>
 
@@ -863,7 +868,7 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                           })
                         }
                         placeholder="Вставьте 1–2 абзаца прозы, на ритм и звучание которых соавтор будет ориентироваться…"
-                        className="w-full min-h-[126px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted/60 focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[126px] px-3 py-[11px] rounded-[8px] bg-story-desk border border-story-border focus:border-accent/60 text-[13px] leading-[1.55] text-story-ink placeholder:text-story-ink-muted focus:outline-none resize-y transition-colors"
                       />
                     </label>
                   </div>
@@ -903,7 +908,10 @@ export function CreateStoryModal({ isOpen, onClose }: CreateStoryModalProps) {
                 )}
 
                 {errorMsg && (
-                  <p role="alert" className="text-[12px] text-danger">
+                  <p
+                    role="alert"
+                    className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 text-[12px] text-danger"
+                  >
                     {errorMsg}
                   </p>
                 )}

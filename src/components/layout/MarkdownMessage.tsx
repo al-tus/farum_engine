@@ -28,12 +28,12 @@ function CodeBlock({
 
   return (
     <div className="my-3 rounded-[var(--radius-sm)] bg-recessed border border-hairline overflow-hidden">
-      <div className="h-8 px-3 border-b border-hairline flex items-center justify-between text-[11px] font-mono text-muted">
+      <div className="h-8 px-3 border-b border-hairline flex items-center justify-between text-[11px] font-mono text-secondary">
         <span>{language || "code"}</span>
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex items-center gap-1 text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+          className="inline-flex items-center gap-1 text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
         >
           {copied ? (
             <>
@@ -68,7 +68,7 @@ export function MarkdownMessage({
             return <p className="my-3 first:mt-0 last:mb-0">{children}</p>;
           },
           em({ children }) {
-            return <em className="italic text-[var(--inspector-ink-secondary)]">{children}</em>;
+            return <em className="italic text-soft">{children}</em>;
           },
           strong({ children }) {
             return (
@@ -77,7 +77,7 @@ export function MarkdownMessage({
           },
           blockquote({ children }) {
             return (
-              <blockquote className="my-3 border-l-2 border-hairline pl-3.5 text-muted">
+              <blockquote className="my-3 border-l-2 border-hairline pl-3.5 text-secondary">
                 {children}
               </blockquote>
             );
@@ -123,7 +123,7 @@ export function MarkdownMessage({
           },
           thead({ children }) {
             return (
-              <thead className="bg-recessed border-b border-hairline text-left text-muted">
+              <thead className="bg-recessed border-b border-hairline text-left text-secondary">
                 {children}
               </thead>
             );

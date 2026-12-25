@@ -39,10 +39,7 @@ export function MobileSlider({
       ].join(" ")}
     >
       {/* Background track */}
-      <div
-        className="relative w-full h-[6px] rounded-full bg-[var(--control-track-off)] overflow-hidden"
-        style={{ boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.18)" }}
-      >
+      <div className="relative w-full h-[6px] rounded-full bg-[var(--control-track-off)] border border-[var(--control-border-off)] overflow-hidden">
         {/* Filled accent bar */}
         <div
           className="absolute left-0 top-0 bottom-0 rounded-full bg-accent"
@@ -72,8 +69,8 @@ export function MobileSlider({
         style={{
           left: `calc(${percent}% - 11px)`,
           boxShadow: active
-            ? "0 0 0 7px var(--accent-subtle), 0 3px 10px rgba(0,0,0,0.22)"
-            : "0 2px 6px rgba(0,0,0,0.2)",
+            ? "0 0 0 7px var(--accent-subtle), var(--shadow-thumb)"
+            : "var(--shadow-thumb)",
           transform: active ? "scale(1.1)" : "scale(1)",
           transition: active
             ? "transform 0.1s ease, box-shadow 0.12s ease"

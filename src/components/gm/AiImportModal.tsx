@@ -106,15 +106,15 @@ type ResponseStep = "input" | "parsing" | "preview";
 function renderEntryIcon(entryType: ImportEntryType) {
   switch (entryType) {
     case "npc":
-      return <CharacterIcon className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />;
+      return <CharacterIcon className="w-3.5 h-3.5 text-secondary shrink-0" strokeWidth={1.6} />;
     case "location":
       return <MapPinIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.6} />;
     case "faction":
-      return <ShieldIcon className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />;
+      return <ShieldIcon className="w-3.5 h-3.5 text-secondary shrink-0" strokeWidth={1.6} />;
     case "item":
-      return <PackageIcon className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />;
+      return <PackageIcon className="w-3.5 h-3.5 text-secondary shrink-0" strokeWidth={1.6} />;
     default:
-      return <CodexIcon className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />;
+      return <CodexIcon className="w-3.5 h-3.5 text-secondary shrink-0" strokeWidth={1.6} />;
   }
 }
 
@@ -647,7 +647,10 @@ export function AiImportModal({
                     </div>
 
                     {submitError && (
-                      <div className="px-4 py-3 rounded-[14px] border border-danger/35 bg-danger-subtle text-[13px] text-danger">
+                      <div
+                        role="alert"
+                        className="px-4 py-3 rounded-[14px] border border-danger/35 bg-danger-subtle text-[13px] text-danger"
+                      >
                         {submitError}
                       </div>
                     )}
@@ -666,7 +669,7 @@ export function AiImportModal({
                                   ? "Параметры Истории"
                                   : "Параметры кампании")}
                             </span>
-                            <span className="text-[13px] text-muted">
+                            <span className="text-[13px] text-secondary">
                               Название, завязка и настройки
                             </span>
                           </div>
@@ -703,7 +706,7 @@ export function AiImportModal({
                           <span className="text-[15px] font-semibold text-primary">
                             Стартовое состояние мира
                           </span>
-                          <span className="text-[13px] text-muted truncate">
+                          <span className="text-[13px] text-secondary truncate">
                             {[
                               plan.worldState.currentLocationName,
                               plan.worldState.timeOfDay,
@@ -724,10 +727,10 @@ export function AiImportModal({
                     {/* Entities */}
                     {plan.entities.length > 0 && (
                       <section className="flex flex-col gap-2">
-                        <h2 className="px-1 text-[14px] font-medium text-muted">
+                        <h2 className="px-1 text-[14px] font-medium text-secondary">
                           Сущности Кодекса ({plan.entities.length})
                         </h2>
-                        <div className="rounded-[20px] bg-surface divide-y divide-[var(--inspector-divider)] overflow-hidden">
+                        <div className="rounded-[20px] bg-surface divide-y divide-divider overflow-hidden">
                           {plan.entities.map((entity) => {
                             const subtitle = getEntitySubtitle(entity);
                             const isConflict = Boolean(entity.existingMatchId);
@@ -745,12 +748,12 @@ export function AiImportModal({
                                       <span className="text-[15px] font-medium text-primary truncate">
                                         {entity.name}
                                       </span>
-                                      <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--inspector-divider)] text-[11px] text-muted shrink-0">
+                                      <span className="px-1.5 py-0.5 rounded-[6px] bg-divider text-[11px] text-secondary shrink-0">
                                         {getCodexEntryTypeLabel(entity.entryType)}
                                       </span>
                                     </div>
                                     {subtitle && (
-                                      <span className="text-[12.5px] text-muted truncate">
+                                      <span className="text-[12.5px] text-secondary truncate">
                                         {subtitle}
                                       </span>
                                     )}
@@ -784,7 +787,7 @@ export function AiImportModal({
                                           "h-8 px-3 rounded-[14px] border text-[12px] cursor-pointer",
                                           entity.conflictAction === "update"
                                             ? "border-accent/35 bg-accent-surface text-accent"
-                                            : "border-hairline bg-[var(--inspector-input-bg)] text-muted",
+                                            : "border-hairline bg-input text-secondary",
                                         ].join(" ")}
                                       >
                                         Обновить
@@ -801,7 +804,7 @@ export function AiImportModal({
                                           "h-8 px-3 rounded-[14px] border text-[12px] cursor-pointer",
                                           entity.conflictAction === "skip"
                                             ? "border-accent/35 bg-accent-surface text-accent"
-                                            : "border-hairline bg-[var(--inspector-input-bg)] text-muted",
+                                            : "border-hairline bg-input text-secondary",
                                         ].join(" ")}
                                       >
                                         Пропустить
@@ -819,10 +822,10 @@ export function AiImportModal({
                     {/* Links */}
                     {validLinks.length > 0 && (
                       <section className="flex flex-col gap-2">
-                        <h2 className="px-1 text-[14px] font-medium text-muted">
+                        <h2 className="px-1 text-[14px] font-medium text-secondary">
                           Связи ({validLinks.length})
                         </h2>
-                        <div className="rounded-[20px] bg-surface divide-y divide-[var(--inspector-divider)] overflow-hidden">
+                        <div className="rounded-[20px] bg-surface divide-y divide-divider overflow-hidden">
                           {validLinks.map((link) => (
                             <div
                               key={link.tempId}
@@ -832,7 +835,7 @@ export function AiImportModal({
                                 <span className="text-[14px] text-primary truncate">
                                   {link.fromName} → {link.toName}
                                 </span>
-                                <span className="text-[12px] text-muted truncate">
+                                <span className="text-[12px] text-secondary truncate">
                                   {getCodexRelationLabel(link.relationType)}
                                   {link.note ? ` · ${link.note}` : ""}
                                 </span>
@@ -867,7 +870,7 @@ export function AiImportModal({
                         "flex-1 h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
                         selectedCountSummary.totalActions > 0 && !isSubmitting
                           ? "bg-accent active:opacity-90 text-on-accent"
-                          : "bg-elevated text-muted",
+                          : "bg-elevated text-secondary",
                       ].join(" ")}
                     >
                       {isSubmitting
@@ -890,7 +893,7 @@ export function AiImportModal({
                         <h2 className="text-[16px] font-semibold text-primary">
                           1. Промпт для нейросети
                         </h2>
-                        <span className="text-[12px] text-muted">
+                        <span className="text-[12px] text-secondary">
                           JSON-схема
                         </span>
                       </div>
@@ -923,7 +926,7 @@ export function AiImportModal({
                           <span className="text-[13px] font-medium text-primary/90">
                             Ваша идея (опционально)
                           </span>
-                          <span className="text-[11px] text-muted/70">
+                          <span className="text-[11px] text-secondary">
                             ИИ задаст 2–3 вопроса
                           </span>
                         </div>
@@ -932,14 +935,14 @@ export function AiImportModal({
                           value={userIdea}
                           onChange={(e) => setUserIdea(e.target.value)}
                           placeholder="Например: нуарный портовый город, где старый маяк скрывает проход в иной мир…"
-                          className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[14px] leading-[1.45] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
+                          className="w-full px-3 py-2.5 rounded-[14px] border border-hairline bg-input text-[14px] leading-[1.45] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                         />
                       </label>
 
                       {/* Prompt preview with expand */}
-                      <div className="rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] overflow-hidden flex flex-col">
+                      <div className="rounded-[14px] border border-hairline bg-input overflow-hidden flex flex-col">
                         <div className="relative px-3.5 pt-3 pb-2.5">
-                          <p className="font-mono text-[12px] leading-[18px] text-muted whitespace-pre-wrap line-clamp-3">
+                          <p className="font-mono text-[12px] leading-[18px] text-secondary whitespace-pre-wrap line-clamp-3">
                             {effectiveMobilePrompt}
                           </p>
                           <div
@@ -950,7 +953,7 @@ export function AiImportModal({
                         <button
                           type="button"
                           onClick={() => setIsFullscreenPrompt(true)}
-                          className="h-10 px-3.5 border-t border-hairline bg-surface active:bg-[var(--inspector-surface-hover)] text-accent text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="h-10 px-3.5 border-t border-hairline bg-surface active:bg-hover text-accent text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <span>Показать целиком</span>
                           <ExpandIcon className="w-3.5 h-3.5" strokeWidth={2} />
@@ -982,7 +985,7 @@ export function AiImportModal({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="h-[34px] px-3 rounded-[17px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-accent text-[13px] font-medium cursor-pointer"
+                          className="h-[34px] px-3 rounded-[17px] border border-hairline bg-elevated active:bg-hover text-accent text-[13px] font-medium cursor-pointer"
                         >
                           Файл .json
                         </button>
@@ -1007,24 +1010,27 @@ export function AiImportModal({
                           setParseError(null);
                         }}
                         placeholder="Вставьте ответ нейросети (можно целиком с пояснениями и блоком ```json)…"
-                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] font-mono text-[13px] leading-[1.5] text-primary placeholder:text-muted/70 resize-none focus:border-accent focus:outline-none"
+                        className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input font-mono text-[13px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                       />
 
                       <div className="flex items-center justify-between gap-2.5">
-                        <span className="text-[12px] leading-[16px] text-muted">
+                        <span className="text-[12px] leading-[16px] text-secondary">
                           Лишний текст и разметка ```json очистятся автоматически
                         </span>
                         <button
                           type="button"
                           onClick={() => void handlePasteResponse()}
-                          className="shrink-0 h-9 px-3.5 rounded-[18px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-accent text-[13px] font-medium cursor-pointer"
+                          className="shrink-0 h-9 px-3.5 rounded-[18px] border border-hairline bg-elevated active:bg-hover text-accent text-[13px] font-medium cursor-pointer"
                         >
                           Вставить
                         </button>
                       </div>
 
                       {parseError && (
-                        <div className="px-3.5 py-2.5 rounded-[12px] border border-danger/35 bg-danger-subtle text-[13px] text-danger [overflow-wrap:anywhere]">
+                        <div
+                          role="alert"
+                          className="px-3.5 py-2.5 rounded-[12px] border border-danger/35 bg-danger-subtle text-[13px] text-danger [overflow-wrap:anywhere]"
+                        >
                           {parseError}
                         </div>
                       )}
@@ -1040,7 +1046,7 @@ export function AiImportModal({
                         "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
                         canParse
                           ? "bg-accent active:opacity-90 text-on-accent"
-                          : "bg-elevated text-muted",
+                          : "bg-elevated text-secondary",
                       ].join(" ")}
                     >
                       Разобрать и заполнить
@@ -1113,7 +1119,7 @@ export function AiImportModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-[80] bg-[rgba(4,4,5,0.72)] flex items-center justify-center p-4"
+            className="fixed inset-0 z-[80] bg-backdrop flex items-center justify-center p-4"
           >
             <motion.div
               ref={dialogRef}
@@ -1126,7 +1132,7 @@ export function AiImportModal({
               className="w-[660px] max-w-[92vw] max-h-[88vh] rounded-[var(--radius-lg)] bg-canvas border border-hairline shadow-[var(--shadow-modal)] overflow-hidden flex flex-col"
             >
               {/* Modal Header */}
-              <header className="px-[22px] py-[18px] border-b border-[var(--inspector-divider)] flex items-center justify-between gap-3 shrink-0">
+              <header className="px-[22px] py-[18px] border-b border-divider flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-[11px] min-w-0">
                   <span className="w-8 h-8 rounded-[var(--radius-md)] border border-accent/35 bg-accent-surface flex items-center justify-center text-accent shrink-0">
                     <AiImportIcon className="w-4 h-4" strokeWidth={1.6} />
@@ -1150,7 +1156,7 @@ export function AiImportModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть импорт"
-                  className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-primary hover:bg-[var(--inspector-chip-bg)] transition-colors cursor-pointer shrink-0"
+                  className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip transition-colors cursor-pointer shrink-0"
                 >
                   <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                 </button>
@@ -1163,7 +1169,7 @@ export function AiImportModal({
                   const isStep1Collapsed =
                     responseStep === "preview" && !isPromptExpandedInPreview;
                   return (
-                    <section className="rounded-[var(--radius-lg)] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden shrink-0">
+                    <section className="rounded-[var(--radius-lg)] bg-card border border-hairline overflow-hidden shrink-0">
                       <div className="px-3.5 py-2.5 bg-surface flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           {responseStep === "preview" && (
@@ -1178,7 +1184,7 @@ export function AiImportModal({
                           <span className="text-[12.5px] font-semibold text-primary truncate">
                             1. Промпт для нейросети
                           </span>
-                          <span className="px-1.5 py-0.5 rounded-[5px] bg-[var(--inspector-chip-bg)] border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
+                          <span className="px-1.5 py-0.5 rounded-[5px] bg-chip border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
                             {isStep1Collapsed ? activeModeLabel : "JSON-схема"}
                           </span>
                         </div>
@@ -1188,7 +1194,7 @@ export function AiImportModal({
                             <button
                               type="button"
                               onClick={() => setIsPromptExpandedInPreview(true)}
-                              className="h-7 px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-[11.5px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                              className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
                             >
                               Показать
                             </button>
@@ -1200,7 +1206,7 @@ export function AiImportModal({
                                   onClick={() =>
                                     setIsPromptExpandedInPreview(false)
                                   }
-                                  className="h-7 px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                  className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
                                 >
                                   Свернуть
                                 </button>
@@ -1210,7 +1216,7 @@ export function AiImportModal({
                                   type="button"
                                   onClick={handlePromptReset}
                                   title="Сбросить правки к исходному шаблону"
-                                  className="h-7 px-2 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                  className="h-7 px-2 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
                                 >
                                   <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
                                   <span>Сброс</span>
@@ -1222,7 +1228,7 @@ export function AiImportModal({
                                 onClick={() => setIsFullscreenPrompt(true)}
                                 title="На весь экран"
                                 aria-label="Развернуть промпт на весь экран"
-                                className="w-7 h-7 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-secondary hover:text-primary inline-flex items-center justify-center cursor-pointer transition-colors"
+                                className="w-7 h-7 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-secondary hover:text-primary inline-flex items-center justify-center cursor-pointer transition-colors"
                               >
                                 <ExpandIcon className="w-[13px] h-[13px]" strokeWidth={1.7} />
                               </button>
@@ -1259,7 +1265,7 @@ export function AiImportModal({
                             transition={SPRING_COLLAPSE}
                             className="overflow-hidden"
                           >
-                            <div className="px-3.5 pt-2.5 pb-3 border-t border-[var(--inspector-divider)] flex flex-col gap-2.5">
+                            <div className="px-3.5 pt-2.5 pb-3 border-t border-divider flex flex-col gap-2.5">
                               <div className="overflow-x-auto pb-0.5">
                                 <SegmentedControl<AiImportMode>
                                   size="sm"
@@ -1278,7 +1284,7 @@ export function AiImportModal({
                                 type="button"
                                 onClick={() => setIsFullscreenPrompt(true)}
                                 title="Нажмите, чтобы просмотреть и отредактировать полный промпт"
-                                className="relative w-full text-left rounded-[var(--radius-md)] bg-recessed border border-hairline hover:border-accent/35 px-3 py-2.5 font-mono text-[11.5px] leading-[1.6] text-[var(--inspector-ink-secondary)] max-h-[84px] overflow-hidden transition-colors cursor-pointer"
+                                className="relative w-full text-left rounded-[var(--radius-md)] bg-recessed border border-hairline hover:border-accent/35 px-3 py-2.5 font-mono text-[11.5px] leading-[1.6] text-soft max-h-[84px] overflow-hidden transition-colors cursor-pointer"
                               >
                                 <div className="whitespace-pre-wrap break-words">
                                   {promptText}
@@ -1321,7 +1327,7 @@ export function AiImportModal({
                         <button
                           type="button"
                           onClick={() => void handlePasteResponse()}
-                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-[11.5px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <PasteIcon className="w-[13px] h-[13px]" strokeWidth={1.6} />
                           <span>Вставить из буфера</span>
@@ -1329,7 +1335,7 @@ export function AiImportModal({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-[11.5px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <ImportIcon className="w-[13px] h-[13px]" strokeWidth={1.6} />
                           <span>Загрузить .json</span>
@@ -1351,7 +1357,7 @@ export function AiImportModal({
                                   totalPlanSelectable
                               )
                             }
-                            className="h-7 px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-[11.5px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                            className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                           >
                             {selectedCountSummary.totalActions <
                             totalPlanSelectable
@@ -1365,7 +1371,7 @@ export function AiImportModal({
                             setResponseStep("input");
                             setSubmitError(null);
                           }}
-                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-[11.5px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-soft hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <ArrowLeftIcon className="w-3 h-3" strokeWidth={1.7} />
                           <span>Назад</span>
@@ -1398,7 +1404,7 @@ export function AiImportModal({
                           "rounded-[10px] border transition-colors",
                           isDraggingFile
                             ? "border-accent bg-accent-surface"
-                            : "border-accent/30 bg-[var(--inspector-input-bg)] focus-within:border-accent/65",
+                            : "border-accent/30 bg-input focus-within:border-accent/65",
                         ].join(" ")}
                       >
                         <textarea
@@ -1409,12 +1415,15 @@ export function AiImportModal({
                           }}
                           placeholder={'```json\n{\n  "title": "Хроники Белого Порта",\n  "entities": []\n}\n```'}
                           spellCheck={false}
-                          className="w-full min-h-[184px] bg-transparent px-3.5 py-3 text-[12px] leading-[1.6] font-mono text-[var(--inspector-ink-secondary)] placeholder:text-muted focus:outline-none resize-y"
+                          className="w-full min-h-[184px] bg-transparent px-3.5 py-3 text-[12px] leading-[1.6] font-mono text-soft placeholder:text-secondary focus:outline-none resize-y"
                         />
                       </div>
 
                       {parseError && (
-                        <div className="px-3 py-2 rounded-[8px] border border-danger/35 bg-danger-subtle text-[12px] text-danger flex items-start gap-2">
+                        <div
+                          role="alert"
+                          className="px-3 py-2 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle text-[12px] text-danger flex items-start gap-2"
+                        >
                           <AlertTriangleIcon
                             className="w-3.5 h-3.5 mt-0.5 shrink-0"
                             strokeWidth={1.7}
@@ -1427,7 +1436,7 @@ export function AiImportModal({
 
                   {/* State B: Pseudo-loading */}
                   {responseStep === "parsing" && (
-                    <div className="min-h-[184px] rounded-[10px] border border-hairline bg-[var(--inspector-card-bg)] flex flex-col items-center justify-center gap-3 px-4">
+                    <div className="min-h-[184px] rounded-[10px] border border-hairline bg-card flex flex-col items-center justify-center gap-3 px-4">
                       <span
                         aria-hidden="true"
                         className="text-accent animate-pulse inline-flex items-center justify-center"
@@ -1444,7 +1453,7 @@ export function AiImportModal({
                   {responseStep === "preview" && plan && (
                     <div className="flex flex-col gap-2.5">
                       {plan.warnings.length > 0 && (
-                        <div className="px-3 py-2 rounded-[8px] border border-hairline bg-[var(--inspector-card-bg)] text-[11.5px] text-secondary space-y-1">
+                        <div className="px-3 py-2 rounded-[8px] border border-hairline bg-card text-[11.5px] text-secondary space-y-1">
                           <div className="flex items-center gap-1.5 text-primary font-medium">
                             <AlertTriangleIcon
                               className="w-3.5 h-3.5 text-accent shrink-0"
@@ -1487,7 +1496,7 @@ export function AiImportModal({
                                 plan.campaign?.openingMessage.trim()
                             );
                             return (
-                              <div className="rounded-[10px] border border-hairline bg-[var(--inspector-card-bg)] p-3 space-y-2">
+                              <div className="rounded-[10px] border border-hairline bg-card p-3 space-y-2">
                                 <label className="flex items-start gap-2.5 cursor-pointer">
                                   <Checkbox
                                     checked={includeCampaign}
@@ -1550,7 +1559,7 @@ export function AiImportModal({
 
                         {/* Campaign block */}
                         {plan.campaign && context === "gm_creation" && (
-                          <div className="rounded-[10px] border border-hairline bg-[var(--inspector-card-bg)] p-3 space-y-2">
+                          <div className="rounded-[10px] border border-hairline bg-card p-3 space-y-2">
                             <label className="flex items-start gap-2.5 cursor-pointer">
                               <Checkbox
                                 checked={includeCampaign}
@@ -1590,14 +1599,14 @@ export function AiImportModal({
                         )}
 
                         {plan.campaign && context === "codex" && (
-                          <div className="px-3 py-1.5 rounded-[8px] border border-hairline bg-[var(--inspector-card-bg)] text-[11px] text-secondary">
+                          <div className="px-3 py-1.5 rounded-[8px] border border-hairline bg-card text-[11px] text-secondary">
                             Поля создания кампании («{plan.campaign.title || "Кампания"}») пропускаются при импорте в существующий Кодекс.
                           </div>
                         )}
 
                         {/* World State (HUD) */}
                         {plan.worldState && (
-                          <label className="rounded-[10px] border border-hairline bg-[var(--inspector-card-bg)] px-3 py-2 flex items-start gap-2.5 cursor-pointer">
+                          <label className="rounded-[10px] border border-hairline bg-card px-3 py-2 flex items-start gap-2.5 cursor-pointer">
                             <Checkbox
                               checked={plan.worldState.included}
                               onChange={toggleWorldStateIncluded}
@@ -1643,7 +1652,7 @@ export function AiImportModal({
                               return (
                                 <div
                                   key={entity.tempId}
-                                  className="rounded-[10px] border border-hairline bg-[var(--inspector-card-bg)] px-3 py-2 flex items-start justify-between gap-2.5"
+                                  className="rounded-[10px] border border-hairline bg-card px-3 py-2 flex items-start justify-between gap-2.5"
                                 >
                                   <label className="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
                                     <Checkbox
@@ -1717,7 +1726,7 @@ export function AiImportModal({
                             {validLinks.map((link) => (
                               <label
                                 key={link.tempId}
-                                className="rounded-[10px] border border-hairline bg-[var(--inspector-card-bg)] px-3 py-1.5 flex items-start gap-2.5 cursor-pointer"
+                                className="rounded-[10px] border border-hairline bg-card px-3 py-1.5 flex items-start gap-2.5 cursor-pointer"
                               >
                                 <Checkbox
                                   checked={link.included}
@@ -1750,7 +1759,12 @@ export function AiImportModal({
                       </div>
 
                       {submitError && (
-                        <p className="text-[12px] text-danger">{submitError}</p>
+                        <p
+                          role="alert"
+                          className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 text-[12px] text-danger"
+                        >
+                          {submitError}
+                        </p>
                       )}
                     </div>
                   )}
@@ -1758,7 +1772,7 @@ export function AiImportModal({
               </div>
 
               {/* Footer */}
-              <footer className="px-[22px] py-3.5 border-t border-[var(--inspector-divider)] bg-recessed flex items-center justify-between gap-3 shrink-0">
+              <footer className="px-[22px] py-3.5 border-t border-divider bg-recessed flex items-center justify-between gap-3 shrink-0">
                 {responseStep === "preview" && plan ? (
                   <>
                     <span className="text-[11.5px] font-mono text-secondary truncate">
@@ -1786,7 +1800,7 @@ export function AiImportModal({
                   </>
                 ) : (
                   <>
-                    <span className="text-[11.5px] text-muted truncate">
+                    <span className="text-[11.5px] text-secondary truncate">
                       Лишний текст вокруг JSON и блоки ```json очистятся автоматически
                     </span>
                     <button
@@ -1813,7 +1827,7 @@ export function AiImportModal({
             role="dialog"
             aria-modal="true"
             aria-label="Промпт для нейросети на весь экран"
-            className="fixed inset-0 z-[85] bg-[rgba(4,4,5,0.82)]"
+            className="fixed inset-0 z-[85] bg-backdrop-strong"
             onClick={() => setIsFullscreenPrompt(false)}
           >
             <div
@@ -1835,7 +1849,7 @@ export function AiImportModal({
                     <button
                       type="button"
                       onClick={handlePromptReset}
-                      className="h-7 px-2.5 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      className="h-7 px-2.5 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
                       <span>Сброс</span>
@@ -1864,7 +1878,7 @@ export function AiImportModal({
                     type="button"
                     onClick={() => setIsFullscreenPrompt(false)}
                     aria-label="Свернуть полноэкранный промпт"
-                    className="w-7 h-7 rounded-[7px] border border-hairline bg-[var(--inspector-chip-bg)] hover:border-accent/40 text-secondary hover:text-primary inline-flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-7 h-7 rounded-[7px] border border-hairline bg-chip hover:border-accent/40 text-secondary hover:text-primary inline-flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <CollapseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                   </button>
@@ -1879,7 +1893,7 @@ export function AiImportModal({
                 }}
                 spellCheck={false}
                 autoFocus
-                className="flex-1 w-full bg-recessed p-5 text-[12.5px] leading-relaxed font-mono text-[var(--inspector-ink-secondary)] focus:outline-none resize-none"
+                className="flex-1 w-full bg-recessed p-5 text-[12.5px] leading-relaxed font-mono text-soft focus:outline-none resize-none"
               />
             </div>
           </div>,

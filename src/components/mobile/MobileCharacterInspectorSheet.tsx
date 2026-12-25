@@ -136,7 +136,7 @@ export function MobileCharacterInspectorSheet({
             {displayName}
           </h1>
           {tagline && (
-            <p className="text-[14px] leading-[20px] text-muted line-clamp-2">
+            <p className="text-[14px] leading-[20px] text-secondary line-clamp-2">
               {tagline}
             </p>
           )}
@@ -176,7 +176,7 @@ export function MobileCharacterInspectorSheet({
             "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
             tab === "persona"
               ? "bg-[var(--seg-pill-bg)] text-primary"
-              : "bg-transparent text-muted",
+              : "bg-transparent text-secondary",
           ].join(" ")}
         >
           Персонаж
@@ -189,7 +189,7 @@ export function MobileCharacterInspectorSheet({
             "flex-1 h-[44px] rounded-[12px] text-[15px] font-medium transition-colors cursor-pointer",
             tab === "model"
               ? "bg-[var(--seg-pill-bg)] text-primary"
-              : "bg-transparent text-muted",
+              : "bg-transparent text-secondary",
           ].join(" ")}
         >
           Модель
@@ -202,7 +202,7 @@ export function MobileCharacterInspectorSheet({
           <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-5 pb-4 flex flex-col gap-5">
             {descriptionText && (
               <section className="flex flex-col gap-2">
-                <h2 className="text-[13px] leading-[16px] font-medium text-muted">
+                <h2 className="text-[13px] leading-[16px] font-medium text-secondary">
                   О персонаже
                 </h2>
                 <p className="text-[16px] leading-[24px] text-primary whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -213,7 +213,7 @@ export function MobileCharacterInspectorSheet({
 
             {scenarioText && (
               <section className="flex flex-col gap-2">
-                <h2 className="text-[13px] leading-[16px] font-medium text-muted">
+                <h2 className="text-[13px] leading-[16px] font-medium text-secondary">
                   Сценарий
                 </h2>
                 <p className="text-[16px] leading-[24px] text-primary whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -223,7 +223,7 @@ export function MobileCharacterInspectorSheet({
             )}
 
             {!descriptionText && !scenarioText && (
-              <p className="text-[15px] leading-[22px] text-muted">
+              <p className="text-[15px] leading-[22px] text-secondary">
                 Описание и сценарий персонажа пока не заполнены.
               </p>
             )}
@@ -280,18 +280,18 @@ export function MobileCharacterInspectorSheet({
                   onOpenGenerationSettings();
                 }
               }}
-              className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[16px] bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary flex items-center justify-between gap-3 text-left cursor-pointer"
+              className="w-full min-w-0 min-h-[72px] px-4 py-3 rounded-[16px] bg-elevated active:bg-hover text-primary flex items-center justify-between gap-3 text-left cursor-pointer"
             >
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className="text-[16px] leading-[22px] font-medium truncate">
                   {modelTitle}
                 </span>
-                <span className="text-[13px] leading-[16px] text-muted truncate">
+                <span className="text-[13px] leading-[16px] text-secondary truncate">
                   {providerTitle}
                 </span>
               </span>
               <ChevronRightIcon
-                className="w-5 h-5 text-muted shrink-0"
+                className="w-5 h-5 text-secondary shrink-0"
                 strokeWidth={1.8}
               />
             </button>
@@ -329,7 +329,7 @@ export function MobileCharacterInspectorSheet({
                   }));
                 }}
               />
-              <div className="flex justify-between text-[12px] text-muted -mt-1">
+              <div className="flex justify-between text-[12px] text-secondary -mt-1">
                 <span>Точнее</span>
                 <span>Смелее</span>
               </div>
@@ -347,7 +347,7 @@ export function MobileCharacterInspectorSheet({
                   <span className="text-[15px] text-primary">
                     Память (контекст)
                   </span>
-                  <span className="text-[14px] text-muted tabular-nums">
+                  <span className="text-[14px] text-secondary tabular-nums">
                     {contextPreview
                       ? `${contextPreview.totalEstimatedTokens.toLocaleString("ru-RU")} / ${contextPreview.contextLimit.toLocaleString("ru-RU")}`
                       : formatRussianTokens(settings.generation.contextLength)}
@@ -375,7 +375,7 @@ export function MobileCharacterInspectorSheet({
                 <span className="text-[15px] text-primary">
                   Карточка персонажа
                 </span>
-                <span className="text-[15px] text-muted">
+                <span className="text-[15px] text-secondary">
                   ~{formatRussianTokens(cardTokens)}
                 </span>
               </div>
@@ -389,7 +389,7 @@ export function MobileCharacterInspectorSheet({
                 onClose();
                 onOpenGenerationSettings();
               }}
-              className="w-full h-[52px] rounded-[26px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-primary text-[16px] font-medium cursor-pointer"
+              className="w-full h-[52px] rounded-[26px] border border-hairline bg-elevated active:bg-hover text-primary text-[16px] font-medium cursor-pointer"
             >
               Все параметры генерации
             </button>

@@ -545,7 +545,7 @@ export function MobileSettingsFlow({
 
   const renderGroupCard = (title: string, rows: RootMenuItem[]) => (
     <section className="flex flex-col gap-2 shrink-0">
-      <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
+      <h2 className="px-1 text-[14px] leading-[20px] font-medium text-secondary">
         {title}
       </h2>
       <div className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden">
@@ -556,7 +556,7 @@ export function MobileSettingsFlow({
               key={row.label}
               type="button"
               onClick={row.onClick}
-              className="w-full min-w-0 h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 text-left active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+              className="w-full min-w-0 h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 text-left active:bg-hover cursor-pointer"
             >
               <Icon
                 className="w-[22px] h-[22px] text-accent shrink-0"
@@ -564,7 +564,7 @@ export function MobileSettingsFlow({
               />
               <span className="flex-1 min-w-0 truncate">{row.label}</span>
               <ChevronRightIcon
-                className="w-[18px] h-[18px] text-muted shrink-0"
+                className="w-[18px] h-[18px] text-secondary shrink-0"
                 strokeWidth={1.8}
               />
             </button>
@@ -601,7 +601,7 @@ export function MobileSettingsFlow({
         {/* Pill search (type="text" avoids duplicate native browser clear button) */}
         <div className="relative flex items-center shrink-0">
           <SearchIcon
-            className="w-[18px] h-[18px] text-muted absolute left-4 pointer-events-none"
+            className="w-[18px] h-[18px] text-secondary absolute left-4 pointer-events-none"
             strokeWidth={1.8}
           />
           <input
@@ -612,14 +612,14 @@ export function MobileSettingsFlow({
             placeholder="Поиск"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-12 pl-11 pr-11 rounded-[24px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
+            className="w-full h-12 pl-11 pr-11 rounded-[24px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Очистить поиск"
-              className="absolute right-2 w-9 h-9 flex items-center justify-center text-muted active:text-primary cursor-pointer"
+              className="absolute right-2 w-9 h-9 flex items-center justify-center text-secondary active:text-primary cursor-pointer"
             >
               <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
             </button>
@@ -630,18 +630,18 @@ export function MobileSettingsFlow({
           matchedEntries.length === 0 ? (
             <div className="py-12 text-center space-y-1">
               <p className="text-[15px] text-primary">Совпадений не найдено</p>
-              <p className="text-[13px] text-muted">
+              <p className="text-[13px] text-secondary">
                 Попробуйте другой запрос, например «температура», «ключ» или
                 «голос».
               </p>
             </div>
           ) : (
             <section className="flex flex-col gap-2 shrink-0">
-              <div className="px-1 flex items-center justify-between text-[13px] text-muted">
+              <div className="px-1 flex items-center justify-between text-[13px] text-secondary">
                 <span>Найдено</span>
                 <span className="tabular-nums">{matchedEntries.length}</span>
               </div>
-              <div className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden divide-y divide-[var(--inspector-divider)]">
+              <div className="w-full min-w-0 rounded-[20px] bg-surface flex flex-col overflow-hidden divide-y divide-divider">
                 {matchedEntries.map((entry) => {
                   const Icon = entry.icon;
                   return (
@@ -652,7 +652,7 @@ export function MobileSettingsFlow({
                         setSearchQuery("");
                         push(entry.route);
                       }}
-                      className="w-full min-w-0 px-4 py-3.5 text-left text-primary flex items-center gap-3.5 active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                      className="w-full min-w-0 px-4 py-3.5 text-left text-primary flex items-center gap-3.5 active:bg-hover cursor-pointer"
                     >
                       <span className="w-10 h-10 rounded-[12px] bg-accent-surface text-accent flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5" strokeWidth={1.8} />
@@ -666,12 +666,12 @@ export function MobileSettingsFlow({
                             {entry.section}
                           </span>
                         </span>
-                        <span className="text-[13px] leading-[18px] text-muted line-clamp-2">
+                        <span className="text-[13px] leading-[18px] text-secondary line-clamp-2">
                           {entry.description}
                         </span>
                       </span>
                       <ChevronRightIcon
-                        className="w-[18px] h-[18px] text-muted shrink-0"
+                        className="w-[18px] h-[18px] text-secondary shrink-0"
                         strokeWidth={1.8}
                       />
                     </button>

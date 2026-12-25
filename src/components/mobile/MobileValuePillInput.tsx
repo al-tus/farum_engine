@@ -41,7 +41,7 @@ export function MobileValuePillInput({
 
   if (disabled) {
     return (
-      <span className="px-2.5 py-1 rounded-[10px] bg-elevated text-muted text-[13px] font-medium whitespace-nowrap shrink-0">
+      <span className="px-2.5 py-1 rounded-[10px] bg-elevated text-secondary text-[13px] font-medium whitespace-nowrap shrink-0">
         {displayValue}
       </span>
     );
@@ -63,7 +63,7 @@ export function MobileValuePillInput({
             setEditing(false);
           }
         }}
-        className="w-[88px] h-[30px] px-2 rounded-[10px] border border-accent bg-[var(--inspector-input-bg)] text-primary text-[14px] text-right tabular-nums focus:outline-none shrink-0"
+        className="w-[88px] h-[30px] px-2 rounded-[10px] border border-accent bg-input text-primary text-[14px] text-right tabular-nums focus:outline-none shrink-0"
       />
     );
   }

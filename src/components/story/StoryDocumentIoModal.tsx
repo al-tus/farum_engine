@@ -402,7 +402,7 @@ export function StoryDocumentIoModal({
                   ? "Импорт Истории из файла"
                   : "Документ Истории"}
               </h2>
-              <p className="text-[13px] text-muted mt-0.5 truncate">
+              <p className="text-[13px] text-secondary mt-0.5 truncate">
                 TXT · Markdown · Word (.docx) · PDF
               </p>
             </div>
@@ -411,7 +411,7 @@ export function StoryDocumentIoModal({
               disabled={isExporting || isImporting}
               onClick={onClose}
               aria-label="Закрыть"
-              className="w-10 h-10 rounded-full bg-elevated text-muted active:text-primary flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
+              className="w-10 h-10 rounded-full bg-elevated text-secondary active:text-primary flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
             >
               <CloseIcon className="w-5 h-5" strokeWidth={1.8} />
             </button>
@@ -439,8 +439,8 @@ export function StoryDocumentIoModal({
                     className={[
                       "h-[38px] rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer",
                       active
-                        ? "bg-[var(--inspector-divider)] text-primary"
-                        : "text-muted",
+                        ? "bg-divider text-primary"
+                        : "text-secondary",
                     ].join(" ")}
                   >
                     {item.label}
@@ -454,7 +454,7 @@ export function StoryDocumentIoModal({
             <>
               {/* 2x2 Format Grid */}
               <div className="space-y-2">
-                <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+                <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary">
                   Формат файла
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -480,18 +480,18 @@ export function StoryDocumentIoModal({
                           <Icon
                             className={[
                               "w-5 h-5",
-                              selected ? "text-accent" : "text-muted",
+                              selected ? "text-accent" : "text-secondary",
                             ].join(" ")}
                             strokeWidth={1.8}
                           />
-                          <span className="text-[12px] font-mono text-muted">
+                          <span className="text-[12px] font-mono text-secondary">
                             {fmt.ext}
                           </span>
                         </div>
                         <div className="text-[15px] font-semibold">
                           {fmt.label}
                         </div>
-                        <div className="text-[12px] leading-[1.3] text-muted">
+                        <div className="text-[12px] leading-[1.3] text-secondary">
                           {fmt.hint}
                         </div>
                       </button>
@@ -502,7 +502,7 @@ export function StoryDocumentIoModal({
 
               {/* Scope */}
               <div className="space-y-2">
-                <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+                <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary">
                   Что экспортировать
                 </div>
                 <div className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-recessed border border-hairline">
@@ -527,8 +527,8 @@ export function StoryDocumentIoModal({
                         className={[
                           "h-[38px] px-2 rounded-[9px] text-[13.5px] font-medium truncate cursor-pointer",
                           active
-                            ? "bg-[var(--inspector-divider)] text-primary"
-                            : "text-muted",
+                            ? "bg-divider text-primary"
+                            : "text-secondary",
                         ].join(" ")}
                       >
                         {opt.label}
@@ -560,7 +560,7 @@ export function StoryDocumentIoModal({
                     <div className="text-[15px] font-medium text-primary">
                       Включить синопсис
                     </div>
-                    <div className="text-[12.5px] text-muted mt-0.5">
+                    <div className="text-[12.5px] text-secondary mt-0.5">
                       Добавит завязку в начало документа
                     </div>
                   </div>
@@ -577,7 +577,7 @@ export function StoryDocumentIoModal({
                   className={[
                     "rounded-[14px] border px-3.5 py-3 text-[13px] flex items-start gap-2.5",
                     exportStatus.kind === "success"
-                      ? "bg-accent-subtle border-accent/35 text-story-ink"
+                      ? "bg-accent-subtle border-accent/35 text-primary"
                       : "bg-danger-subtle border-danger/35 text-danger",
                   ].join(" ")}
                 >
@@ -627,7 +627,7 @@ export function StoryDocumentIoModal({
                   type="button"
                   disabled={isParsing}
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full rounded-[18px] border border-dashed border-hairline bg-surface px-5 py-9 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer active:bg-[var(--inspector-surface-hover)] disabled:opacity-60"
+                  className="w-full rounded-[18px] border border-dashed border-hairline bg-surface px-5 py-9 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer active:bg-hover disabled:opacity-60"
                 >
                   {isParsing ? (
                     <>
@@ -644,7 +644,7 @@ export function StoryDocumentIoModal({
                       <div className="text-[15.5px] font-semibold text-primary">
                         Выбрать файл с устройства
                       </div>
-                      <div className="text-[13px] text-muted">
+                      <div className="text-[13px] text-secondary">
                         Поддерживаются .txt, .md, .docx и текстовый .pdf
                       </div>
                     </>
@@ -663,7 +663,7 @@ export function StoryDocumentIoModal({
                             {parsedDoc.fileName}
                           </span>
                         </div>
-                        <div className="text-[12.5px] text-muted mt-1">
+                        <div className="text-[12.5px] text-secondary mt-1">
                           {effectiveChapters.length} гл. ·{" "}
                           {formatWordCount(parsedDoc.totalWords)}
                         </div>
@@ -672,7 +672,7 @@ export function StoryDocumentIoModal({
                         type="button"
                         disabled={isImporting}
                         onClick={() => fileInputRef.current?.click()}
-                        className="h-8 px-3 rounded-full bg-[var(--inspector-divider)] text-[12.5px] text-primary shrink-0 cursor-pointer"
+                        className="h-8 px-3 rounded-full bg-divider text-[12.5px] text-primary shrink-0 cursor-pointer"
                       >
                         Другой
                       </button>
@@ -694,7 +694,7 @@ export function StoryDocumentIoModal({
 
                   {canUseActiveStory && (
                     <div className="space-y-2">
-                      <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+                      <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-secondary">
                         Куда импортировать
                       </div>
                       {(
@@ -732,7 +732,7 @@ export function StoryDocumentIoModal({
                             <div className="text-[14.5px] font-medium">
                               {opt.title}
                             </div>
-                            <div className="text-[12.5px] text-muted mt-0.5">
+                            <div className="text-[12.5px] text-secondary mt-0.5">
                               {opt.sub}
                             </div>
                           </button>
@@ -743,7 +743,7 @@ export function StoryDocumentIoModal({
 
                   {(destination === "new_story" || !canUseActiveStory) && (
                     <div className="space-y-1.5">
-                      <label className="text-[13px] text-muted block">
+                      <label className="text-[13px] text-secondary block">
                         Название новой Истории
                       </label>
                       <input
@@ -751,7 +751,7 @@ export function StoryDocumentIoModal({
                         value={newStoryTitle}
                         onChange={(e) => setNewStoryTitle(e.target.value)}
                         placeholder="Название рукописи…"
-                        className="w-full h-[48px] px-4 rounded-[14px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
+                        className="w-full h-[48px] px-4 rounded-[14px] bg-input border border-hairline focus:border-accent text-[16px] text-primary focus:outline-none"
                       />
                     </div>
                   )}
@@ -779,7 +779,10 @@ export function StoryDocumentIoModal({
               )}
 
               {importError && (
-                <div className="rounded-[14px] border border-red-500/30 bg-red-500/10 px-3.5 py-3 text-[13px] text-red-300 flex items-start gap-2">
+                <div
+                  role="alert"
+                  className="rounded-[14px] border border-danger/35 bg-danger-subtle px-3.5 py-3 text-[13px] text-danger flex items-start gap-2"
+                >
                   <AlertCircleIcon className="w-4 h-4 shrink-0 mt-0.5" />
                   <span className="[overflow-wrap:anywhere]">{importError}</span>
                 </div>
@@ -803,7 +806,7 @@ export function StoryDocumentIoModal({
           onClick={() => {
             if (!isExporting && !isImporting) onClose();
           }}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-backdrop backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
         >
           <motion.div
             ref={dialogRef}
@@ -1309,7 +1312,7 @@ export function StoryDocumentIoModal({
                   {importError && (
                     <div
                       role="alert"
-                      className="rounded-[var(--radius-md)] border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-[12px] text-red-300 flex items-start gap-2"
+                      className="rounded-[var(--radius-md)] border border-danger/35 bg-danger-subtle px-3 py-2.5 text-[12px] text-danger flex items-start gap-2"
                     >
                       <AlertCircleIcon className="w-4 h-4 shrink-0 mt-0.5" />
                       <span className="[overflow-wrap:anywhere]">

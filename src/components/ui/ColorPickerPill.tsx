@@ -188,7 +188,7 @@ export function ColorPickerPill({
     <>
       <div
         ref={triggerRef}
-        className="h-[32px] pl-1.5 pr-3 rounded-full bg-[var(--inspector-input-bg)] border border-hairline hover:border-[var(--control-border-off-hover)] focus-within:border-accent inline-flex items-center gap-2 transition-colors duration-150"
+        className="h-[32px] pl-1.5 pr-3 rounded-full bg-input border border-hairline hover:border-[var(--control-border-off-hover)] focus-within:border-accent inline-flex items-center gap-2 transition-colors duration-150"
       >
         <button
           type="button"
@@ -200,7 +200,7 @@ export function ColorPickerPill({
           style={{ backgroundColor: normalizedValue }}
         />
         <label className="flex items-center gap-0.5 cursor-text">
-          <span className="text-muted/70 font-mono text-[12.5px] select-none">
+          <span className="text-secondary font-mono text-[12.5px] select-none">
             #
           </span>
           <input
@@ -268,7 +268,7 @@ export function ColorPickerPill({
                   top: `${(1 - hsv.v) * 100}%`,
                   backgroundColor: normalizedValue,
                 }}
-                className="pointer-events-none absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_1px_4px_rgba(0,0,0,0.65)]"
+                className="pointer-events-none absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[var(--shadow-thumb)]"
               />
             </div>
 
@@ -288,7 +288,7 @@ export function ColorPickerPill({
                   left: `${(hsv.h / 360) * 100}%`,
                   backgroundColor: pureHueHex,
                 }}
-                className="pointer-events-none absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_1px_4px_rgba(0,0,0,0.65)]"
+                className="pointer-events-none absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[var(--shadow-thumb)]"
               />
             </div>
           </div>,

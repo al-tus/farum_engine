@@ -150,7 +150,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             <span className="text-[16px] leading-[22px] font-semibold text-primary">
               Кнопка озвучки в чате
             </span>
-            <span className="text-[13px] leading-[18px] text-muted">
+            <span className="text-[13px] leading-[18px] text-secondary">
               Показывать воспроизведение под сообщениями
             </span>
           </div>
@@ -168,7 +168,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
 
         {/* Engine & voice */}
         <section className="flex flex-col gap-2.5 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-secondary">
             Движок и голос
           </h2>
 
@@ -186,7 +186,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 "flex-1 h-[42px] rounded-[12px] text-[14px] font-medium transition-colors cursor-pointer",
                 tts.provider === "system"
                   ? "bg-[var(--seg-pill-bg)] text-primary"
-                  : "bg-transparent text-muted",
+                  : "bg-transparent text-secondary",
               ].join(" ")}
             >
               Системный
@@ -204,7 +204,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 "flex-1 h-[42px] rounded-[12px] text-[14px] font-medium transition-colors cursor-pointer",
                 tts.provider === "openai_compatible"
                   ? "bg-[var(--seg-pill-bg)] text-primary"
-                  : "bg-transparent text-muted",
+                  : "bg-transparent text-secondary",
               ].join(" ")}
             >
               OpenAI API
@@ -236,7 +236,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                   Сменить
                 </span>
               </button>
-              <p className="px-1 text-[13px] leading-[18px] text-muted">
+              <p className="px-1 text-[13px] leading-[18px] text-secondary">
                 {isAndroidPlatform()
                   ? "Используются голоса Android (Google TTS, RHVoice). Работает бесплатно и без API-ключей."
                   : "Используются системные голоса устройства. Работает бесплатно и без API-ключей."}
@@ -244,11 +244,11 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             </div>
           ) : (
             <div className="w-full min-w-0 rounded-[20px] bg-surface p-4 flex flex-col gap-3">
-              <p className="text-[13px] leading-[18px] text-muted">
+              <p className="text-[13px] leading-[18px] text-secondary">
                 Подходит для OpenAI, Kokoro, AllTalk/XTTS, Silero и Piper.
               </p>
 
-              <label className="flex flex-col gap-1.5 text-[13px] text-muted min-w-0">
+              <label className="flex flex-col gap-1.5 text-[13px] text-secondary min-w-0">
                 Base URL (эндпоинт /audio/speech)
                 <input
                   type="url"
@@ -260,7 +260,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                       tts: { ...prev.tts, baseUrl: e.target.value },
                     }))
                   }
-                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] font-mono text-[13px] text-primary focus:border-accent focus:outline-none"
+                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[13px] text-primary focus:border-accent focus:outline-none"
                 />
               </label>
 
@@ -273,7 +273,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               )}
 
               <div className="grid grid-cols-2 gap-2.5">
-                <label className="flex flex-col gap-1.5 text-[13px] text-muted min-w-0">
+                <label className="flex flex-col gap-1.5 text-[13px] text-secondary min-w-0">
                   Модель
                   <input
                     type="text"
@@ -285,11 +285,11 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                         tts: { ...prev.tts, model: e.target.value },
                       }))
                     }
-                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
+                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
                   />
                 </label>
 
-                <label className="flex flex-col gap-1.5 text-[13px] text-muted min-w-0">
+                <label className="flex flex-col gap-1.5 text-[13px] text-secondary min-w-0">
                   Голос (Voice ID)
                   <input
                     type="text"
@@ -301,14 +301,14 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                         tts: { ...prev.tts, voice: e.target.value },
                       }))
                     }
-                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
+                    className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input font-mono text-[14px] text-primary focus:border-accent focus:outline-none"
                   />
                 </label>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="text-[13px] text-muted">Формат аудио</span>
-                <div className="p-1 rounded-[12px] bg-[var(--inspector-input-bg)] flex gap-1">
+                <span className="text-[13px] text-secondary">Формат аудио</span>
+                <div className="p-1 rounded-[12px] bg-input flex gap-1">
                   {(["mp3", "opus", "wav"] as TtsAudioFormat[]).map((fmt) => {
                     const active = tts.format === fmt;
                     return (
@@ -325,7 +325,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                           "flex-1 h-9 rounded-[9px] text-[13px] uppercase cursor-pointer",
                           active
                             ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                            : "bg-transparent text-muted",
+                            : "bg-transparent text-secondary",
                         ].join(" ")}
                       >
                         {fmt}
@@ -335,7 +335,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 </div>
               </div>
 
-              <label className="flex flex-col gap-1.5 text-[13px] text-muted min-w-0">
+              <label className="flex flex-col gap-1.5 text-[13px] text-secondary min-w-0">
                 API-ключ (если требуется)
                 <input
                   type="password"
@@ -347,7 +347,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                       tts: { ...prev.tts, apiKey: e.target.value },
                     }))
                   }
-                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-[var(--inspector-input-bg)] text-[15px] text-primary placeholder:text-muted/70 focus:border-accent focus:outline-none"
+                  className="w-full min-w-0 h-12 px-3.5 rounded-[12px] border border-hairline bg-input text-[15px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
                 />
               </label>
             </div>
@@ -356,7 +356,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
 
         {/* Playback & RP filter */}
         <section className="flex flex-col gap-2.5 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-secondary">
             Воспроизведение и RP-фильтр
           </h2>
 
@@ -413,7 +413,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               <span className="text-[16px] font-medium text-primary">
                 Что озвучивать
               </span>
-              <div className="p-1 rounded-[12px] bg-[var(--inspector-input-bg)] flex gap-1">
+              <div className="p-1 rounded-[12px] bg-input flex gap-1">
                 <button
                   type="button"
                   onClick={() =>
@@ -426,7 +426,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                     "flex-1 h-[38px] rounded-[9px] text-[14px] cursor-pointer",
                     tts.filterMode === "all"
                       ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                      : "bg-transparent text-muted",
+                      : "bg-transparent text-secondary",
                   ].join(" ")}
                 >
                   Всё сообщение
@@ -443,13 +443,13 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                     "flex-1 h-[38px] rounded-[9px] text-[14px] cursor-pointer",
                     tts.filterMode === "dialogue_only"
                       ? "bg-[var(--seg-pill-bg)] text-primary font-medium"
-                      : "bg-transparent text-muted",
+                      : "bg-transparent text-secondary",
                   ].join(" ")}
                 >
                   Только реплики
                 </button>
               </div>
-              <span className="text-[13px] leading-[18px] text-muted">
+              <span className="text-[13px] leading-[18px] text-secondary">
                 {tts.filterMode === "all"
                   ? "Читает нарратив и прямую речь без символов разметки."
                   : "Пропускает описания в *курсиве* и озвучивает только реплики."}
@@ -460,7 +460,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
 
         {/* Preview & HTTP cache */}
         <section className="flex flex-col gap-2.5 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-secondary">
             Проверка и кеш
           </h2>
 
@@ -470,7 +470,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               value={sampleText}
               onChange={(e) => setSampleText(e.target.value)}
               rows={2}
-              className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] text-[15px] leading-[1.45] text-primary resize-none focus:border-accent focus:outline-none"
+              className="w-full px-3.5 py-3 rounded-[14px] border border-hairline bg-input text-[15px] leading-[1.45] text-primary resize-none focus:border-accent focus:outline-none"
             />
 
             <button
@@ -509,7 +509,10 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             </button>
 
             {error && (
-              <div className="rounded-[12px] border border-accent/40 bg-accent-surface px-3 py-2 flex items-start gap-2 text-[13px] text-accent">
+              <div
+                role="alert"
+                className="rounded-[12px] border border-danger/35 bg-danger-subtle px-3 py-2 flex items-start gap-2 text-[13px] text-danger"
+              >
                 <AlertCircleIcon className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.8} />
                 <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
                   {error}
@@ -524,7 +527,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 <span className="text-[15px] font-medium text-primary">
                   Кеш HTTP-озвучки
                 </span>
-                <span className="text-[13px] text-muted tabular-nums">
+                <span className="text-[13px] text-secondary tabular-nums">
                   {cacheStats
                     ? `${formatBytes(cacheStats.totalBytes)} · ${cacheStats.fileCount} ф.`
                     : "0 B · 0 ф."}
@@ -536,7 +539,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                   clearingCache || !cacheStats || cacheStats.fileCount === 0
                 }
                 onClick={() => void handleClearCache()}
-                className="h-10 px-3.5 rounded-[20px] border border-hairline bg-transparent active:bg-[var(--inspector-surface-hover)] text-[14px] font-medium text-accent disabled:text-muted/50 disabled:cursor-default cursor-pointer shrink-0"
+                className="h-10 px-3.5 rounded-[20px] border border-hairline bg-transparent active:bg-hover text-[14px] font-medium text-accent disabled:text-secondary disabled:opacity-50 disabled:cursor-default cursor-pointer shrink-0"
               >
                 {clearingCache ? "Очистка…" : "Очистить"}
               </button>
@@ -563,7 +566,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
               disabled={loadingVoices}
               onClick={() => void refreshVoices()}
               aria-label="Обновить список голосов"
-              className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-[var(--inspector-surface-hover)] text-accent flex items-center justify-center cursor-pointer disabled:opacity-50"
+              className="w-11 h-11 rounded-[12px] border border-hairline bg-elevated active:bg-hover text-accent flex items-center justify-center cursor-pointer disabled:opacity-50"
             >
               <RefreshIcon
                 className={[
@@ -590,14 +593,14 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                 "w-full min-w-0 px-3.5 py-3 rounded-[16px] border text-left flex items-center justify-between gap-3 cursor-pointer",
                 !tts.systemVoiceId
                   ? "border-accent bg-accent-surface"
-                  : "border-hairline bg-surface active:bg-[var(--inspector-surface-hover)]",
+                  : "border-hairline bg-surface active:bg-hover",
               ].join(" ")}
             >
               <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                 <span className="text-[15px] font-semibold text-primary truncate">
                   Авто (голос системы)
                 </span>
-                <span className="text-[13px] text-muted truncate">
+                <span className="text-[13px] text-secondary truncate">
                   Автоматический подбор русского голоса
                 </span>
               </span>
@@ -626,7 +629,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                     "w-full min-w-0 px-3.5 py-3 rounded-[16px] border text-left flex items-center justify-between gap-3 cursor-pointer",
                     active
                       ? "border-accent bg-accent-surface"
-                      : "border-hairline bg-surface active:bg-[var(--inspector-surface-hover)]",
+                      : "border-hairline bg-surface active:bg-hover",
                   ].join(" ")}
                 >
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -634,7 +637,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
                       {v.name}
                     </span>
                     {v.lang && (
-                      <span className="text-[13px] text-muted truncate">
+                      <span className="text-[13px] text-secondary truncate">
                         {v.local === false ? "Онлайн" : "Офлайн"} · {v.lang}
                       </span>
                     )}
@@ -650,7 +653,7 @@ export function MobileVoiceScreen({ onBack }: MobileVoiceScreenProps) {
             })}
 
             {!loadingVoices && voices.length === 0 && (
-              <p className="py-4 text-center text-[13px] text-muted">
+              <p className="py-4 text-center text-[13px] text-secondary">
                 Дополнительные голоса не обнаружены — будет использован голос по
                 умолчанию.
               </p>

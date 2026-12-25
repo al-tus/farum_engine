@@ -181,8 +181,8 @@ function CompactConnectionFields({
     testState.status === "error"
       ? "bg-danger"
       : testState.status === "success" || hasApiKey || isLocal
-        ? "bg-[#4ade80]"
-        : "bg-muted/50";
+        ? "bg-success"
+        : "bg-secondary/50";
 
   const statusText =
     testState.status === "testing"
@@ -205,7 +205,7 @@ function CompactConnectionFields({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Profile Select */}
           <label className="space-y-1.5 min-w-0">
-            <span className="block text-[11.5px] text-muted">
+            <span className="block text-[11.5px] text-secondary">
               Профиль из Подключений
             </span>
             <select
@@ -216,7 +216,7 @@ function CompactConnectionFields({
                 onChangeModelOverride(null);
                 setIsManualModel(false);
               }}
-              className="w-full h-[34px] px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none transition-colors duration-150"
+              className="w-full h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent text-[12.5px] text-primary focus:outline-none transition-colors duration-150"
             >
               <option value="">
                 {allowUseCurrentChat
@@ -234,7 +234,7 @@ function CompactConnectionFields({
           {/* Model Select / Manual + Refresh */}
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center justify-between gap-2 text-[11.5px]">
-              <span className="text-muted truncate">{modelLabel}</span>
+              <span className="text-secondary truncate">{modelLabel}</span>
               <button
                 type="button"
                 onClick={() => setIsManualModel((v) => !v)}
@@ -252,7 +252,7 @@ function CompactConnectionFields({
                     formatModelDisplayName(effectiveProfile.modelId) ||
                     "gemini-3.5-flash-lite"
                   }
-                  className="flex-1 h-[34px] rounded-[8px] bg-[var(--inspector-input-bg)] font-mono text-[12px]"
+                  className="flex-1 h-[34px] rounded-[8px] bg-input font-mono text-[12px]"
                   onChange={(e) => {
                     const val = e.target.value;
                     onChangeModelOverride(val.trim() ? val : null);
@@ -265,7 +265,7 @@ function CompactConnectionFields({
                     const val = e.target.value;
                     onChangeModelOverride(val ? val : null);
                   }}
-                  className="flex-1 min-w-0 h-[34px] px-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
+                  className="flex-1 min-w-0 h-[34px] px-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
                 >
                   <option value="">
                     {effectiveProfile.modelId
@@ -292,7 +292,7 @@ function CompactConnectionFields({
                 disabled={isRefreshing}
                 title="Обновить список моделей"
                 aria-label="Обновить список моделей"
-                className="w-[34px] h-[34px] rounded-[8px] bg-[var(--inspector-input-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                className="w-[34px] h-[34px] rounded-[8px] bg-input hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer shrink-0 disabled:opacity-50"
               >
                 <RefreshIcon
                   className={[
@@ -310,14 +310,14 @@ function CompactConnectionFields({
         {selectedProfile && (isEditingKey || (!hasApiKey && !isLocal)) && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11.5px]">
-              <span className="text-muted">
+              <span className="text-secondary">
                 API Key для «{selectedProfile.name}»
               </span>
               {hasApiKey && (
                 <button
                   type="button"
                   onClick={() => setIsEditingKey(false)}
-                  className="text-muted hover:text-primary cursor-pointer"
+                  className="text-secondary hover:text-primary cursor-pointer"
                 >
                   Скрыть
                 </button>
@@ -348,7 +348,7 @@ function CompactConnectionFields({
           <span
             className={[
               "text-[12px] truncate",
-              testState.status === "error" ? "text-danger" : "text-muted",
+              testState.status === "error" ? "text-danger" : "text-secondary",
             ].join(" ")}
           >
             {statusText}
@@ -357,7 +357,7 @@ function CompactConnectionFields({
             <button
               type="button"
               onClick={() => setIsEditingKey(true)}
-              className="text-[11.5px] text-muted/80 hover:text-primary underline underline-offset-2 cursor-pointer shrink-0"
+              className="text-[11.5px] text-secondary hover:text-primary underline underline-offset-2 cursor-pointer shrink-0"
             >
               ключ
             </button>
@@ -411,7 +411,7 @@ export function AssistantsSettingsSection() {
       {activeTab === "archivist" ? (
         <>
           {/* Card 1: Archivist Master + Compact Connection */}
-          <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+          <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
             <SettingRow
               title="Включить фонового Архивариуса"
               description="Извлекает NPC, локации, связи и изменения мира из GM-кампании."
@@ -456,7 +456,7 @@ export function AssistantsSettingsSection() {
                   <div className="text-[13.5px] font-medium text-primary">
                     Режим запуска
                   </div>
-                  <p className="text-[12px] text-muted">
+                  <p className="text-[12px] text-secondary">
                     Когда запускать фоновый разбор для обновления Кодекса.
                   </p>
                 </div>
@@ -479,7 +479,7 @@ export function AssistantsSettingsSection() {
 
               {archivist.triggerMode === "every_n_turns" && (
                 <div className="flex items-center justify-between gap-3 pt-1">
-                  <span className="text-[12px] text-muted">
+                  <span className="text-[12px] text-secondary">
                     Интервал ходов до запуска разбора
                   </span>
                   <div className="flex items-center gap-2">
@@ -498,9 +498,9 @@ export function AssistantsSettingsSection() {
                           archivist: { ...prev.archivist, everyNTurns: val },
                         }));
                       }}
-                      className="w-16 h-7 px-2 rounded-[7px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right focus:outline-none"
+                      className="w-16 h-7 px-2 rounded-[7px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right focus:outline-none"
                     />
-                    <span className="text-[11.5px] text-muted">ходов</span>
+                    <span className="text-[11.5px] text-secondary">ходов</span>
                   </div>
                 </div>
               )}
@@ -545,7 +545,7 @@ export function AssistantsSettingsSection() {
       ) : (
         <>
           {/* Card 1: Suggestions Model Connection */}
-          <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+          <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
             <CompactConnectionFields
               profileId={suggestions.profileId}
               modelOverride={suggestions.modelOverride}
@@ -573,14 +573,14 @@ export function AssistantsSettingsSection() {
             <h3 className="text-[13px] font-medium text-primary">
               Промпт и стиль подсказок
             </h3>
-            <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+            <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
               <div className="px-4 py-2.5 bg-surface flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2 text-[12.5px] text-muted">
+                <div className="flex items-center gap-2 text-[12.5px] text-secondary">
                   <HintIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
                   <span>Инструкция для 3 быстрых вариантов ответа</span>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="text-[11.5px] font-mono text-muted tabular-nums">
+                  <span className="text-[11.5px] font-mono text-secondary tabular-nums">
                     ~{promptTokens} tok
                   </span>
                   <button
@@ -591,7 +591,7 @@ export function AssistantsSettingsSection() {
                         suggestions: { ...prev.suggestions, customPrompt: null },
                       }))
                     }
-                    className="h-[26px] px-2.5 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-[26px] px-2.5 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
                     <span>Сбросить</span>
@@ -603,7 +603,7 @@ export function AssistantsSettingsSection() {
                 <TextArea
                   rows={8}
                   value={currentSuggestionsPrompt}
-                  className="min-h-[180px] p-3.5 rounded-[8px] font-mono text-[12px] leading-[1.65] bg-[var(--inspector-input-bg)]"
+                  className="min-h-[180px] p-3.5 rounded-[8px] font-mono text-[12px] leading-[1.65] bg-input"
                   onChange={(e) =>
                     updateSettings((prev) => ({
                       ...prev,
@@ -616,7 +616,7 @@ export function AssistantsSettingsSection() {
                 />
               </div>
 
-              <div className="px-4 py-2.5 bg-recessed text-[11.5px] text-muted/75">
+              <div className="px-4 py-2.5 bg-recessed text-[11.5px] text-secondary">
                 Формат JSON для 3 вариантов добавляется приложением автоматически
                 — здесь можно свободно менять длину, тон и стиль.
               </div>

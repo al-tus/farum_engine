@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
 
 const FALLBACK_GRADIENTS: readonly string[] = [
-  "linear-gradient(155deg, #1b1716 0%, #100e0e 52%, #090909 100%)",
-  "linear-gradient(155deg, #16181c 0%, #0e1013 52%, #08090a 100%)",
-  "linear-gradient(155deg, #1a1619 0%, #110e11 52%, #090809 100%)",
-  "linear-gradient(155deg, #151a18 0%, #0d1110 52%, #080a09 100%)",
-  "linear-gradient(155deg, #1c1814 0%, #110f0d 52%, #090807 100%)",
-  "linear-gradient(155deg, #17161c 0%, #0f0e13 52%, #08080a 100%)",
+  "linear-gradient(155deg, color-mix(in srgb, var(--bg-elevated) 92%, var(--accent) 8%) 0%, var(--bg-surface) 52%, var(--bg-recessed) 100%)",
+  "linear-gradient(155deg, color-mix(in srgb, var(--bg-elevated) 94%, var(--text-primary) 6%) 0%, var(--bg-surface) 52%, var(--bg-recessed) 100%)",
+  "linear-gradient(155deg, color-mix(in srgb, var(--bg-elevated) 90%, var(--xray-pinned) 10%) 0%, var(--bg-surface) 52%, var(--bg-recessed) 100%)",
+  "linear-gradient(155deg, color-mix(in srgb, var(--bg-elevated) 90%, var(--xray-lore) 10%) 0%, var(--bg-surface) 52%, var(--bg-recessed) 100%)",
+  "linear-gradient(155deg, color-mix(in srgb, var(--bg-elevated) 88%, var(--xray-scenes) 12%) 0%, var(--bg-surface) 52%, var(--bg-recessed) 100%)",
+  "linear-gradient(155deg, color-mix(in srgb, var(--bg-elevated) 90%, var(--xray-world-state) 10%) 0%, var(--bg-surface) 52%, var(--bg-recessed) 100%)",
 ];
 
 export function getPersonaGradient(seed: string): string {
@@ -79,7 +79,7 @@ export function PersonaAvatarCircle({
           draggable={false}
         />
       ) : (
-        <span className="font-medium tracking-tight text-white/90 leading-none">
+        <span className="font-medium tracking-tight text-primary leading-none">
           {initial}
         </span>
       )}
@@ -137,7 +137,7 @@ export function PersonaPortraitCardVisual({
             <div className="pointer-events-none absolute inset-x-0 bottom-0 px-2 pb-1.5 pt-4">
               <div
                 className={[
-                  "font-medium text-white leading-tight truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]",
+                  "font-medium text-white leading-tight truncate scrim-text-shadow",
                   compactLabel ? "text-[11px]" : "text-[12.5px]",
                 ].join(" ")}
               >
@@ -159,13 +159,13 @@ export function PersonaPortraitCardVisual({
         className="pointer-events-none absolute inset-0 opacity-40"
         style={{
           background:
-            "radial-gradient(circle at 50% 28%, rgba(255,255,255,0.06) 0%, transparent 65%)",
+            "radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--text-primary) 6%, transparent) 0%, transparent 65%)",
         }}
       />
       {showLabel && (
         <span
           className={[
-            "relative z-10 max-w-full font-medium text-white/90 leading-[1.3] line-clamp-3 break-normal [overflow-wrap:normal] text-ellipsis overflow-hidden",
+            "relative z-10 max-w-full font-medium text-primary leading-[1.3] line-clamp-3 break-normal [overflow-wrap:normal] text-ellipsis overflow-hidden",
             hideLabelOnGroupHover
               ? "transition-opacity duration-150 can-hover:group-hover:opacity-0 group-focus-visible:opacity-0"
               : "",

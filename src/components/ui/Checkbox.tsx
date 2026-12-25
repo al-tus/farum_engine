@@ -44,7 +44,7 @@ export function Checkbox({
           "peer-focus-visible:ring-1 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-canvas",
           checked
             ? "bg-accent border-accent text-on-accent"
-            : "bg-[var(--inspector-input-bg)] border-[var(--inspector-border)] hover:border-accent/50",
+            : "bg-input border-hairline hover:border-accent/50",
         ].join(" ")}
       >
         {checked && <CheckIcon className={iconSize} strokeWidth={2.8} />}

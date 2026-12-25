@@ -158,7 +158,7 @@ export function StoryOutlineRail({
                         <span
                           className={[
                             "text-[11px] font-mono tabular-nums mt-0.5 shrink-0 w-4 text-right",
-                            isActive ? "text-accent" : "text-story-ink-muted/70",
+                            isActive ? "text-accent" : "text-story-ink-muted",
                           ].join(" ")}
                         >
                           {idx + 1}
@@ -181,7 +181,7 @@ export function StoryOutlineRail({
                             {mode === "muted" && (
                               <span
                                 title="Глава скрыта от соавтора"
-                                className="inline-flex items-center gap-0.5 text-story-ink-muted/70"
+                                className="inline-flex items-center gap-0.5 text-story-ink-muted"
                               >
                                 · <HideIcon className="w-2.5 h-2.5" strokeWidth={1.8} />
                               </span>
@@ -240,7 +240,7 @@ export function StoryOutlineRail({
                                     setOpenMenuSceneId(null);
                                     void onDeleteScene(scene.id);
                                   }}
-                                  className="h-6 px-2 rounded-[5px] bg-danger text-[11px] font-semibold text-white cursor-pointer"
+                                  className="h-6 px-2 rounded-[5px] bg-danger text-[11px] font-semibold text-on-accent cursor-pointer"
                                 >
                                   Удалить
                                 </button>

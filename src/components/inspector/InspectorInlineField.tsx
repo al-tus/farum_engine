@@ -50,7 +50,7 @@ export function InspectorInlineField({
             }
           }}
           placeholder={placeholder}
-          className="w-full min-w-0 h-7 bg-transparent pl-2 pr-6 text-[12px] text-[var(--inspector-ink)] placeholder:text-[var(--inspector-ink-muted)]/65 focus:outline-none text-ellipsis"
+          className="w-full min-w-0 h-7 bg-transparent pl-2 pr-6 text-[12px] text-[var(--inspector-ink)] placeholder:text-[var(--inspector-ink-muted)] focus:outline-none text-ellipsis"
         />
         <EditIcon
           aria-hidden="true"

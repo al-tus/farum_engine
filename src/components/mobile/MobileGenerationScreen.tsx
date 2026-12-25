@@ -259,13 +259,14 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   "Модель не выбрана"}
               </span>
               <span
+                role={refreshError ? "alert" : undefined}
                 className={[
                   "text-[13px] leading-[18px] truncate",
                   refreshError
-                    ? "text-accent"
+                    ? "text-danger"
                     : refreshStatus
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-muted",
+                      ? "text-success"
+                      : "text-secondary",
                 ].join(" ")}
               >
                 {refreshError
@@ -323,7 +324,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
 
         {/* Sampling presets horizontal chips */}
         <section className="flex flex-col gap-2.5 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-secondary">
             Пресет сэмплирования
           </h2>
           <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -367,7 +368,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
 
         {/* Base parameters */}
         <section className="flex flex-col gap-2 shrink-0">
-          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-muted">
+          <h2 className="px-1 text-[14px] leading-[20px] font-medium text-secondary">
             Базовые параметры
           </h2>
 
@@ -395,7 +396,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   }
                 />
               </div>
-              <span className="text-[13px] leading-[18px] text-muted">
+              <span className="text-[13px] leading-[18px] text-secondary">
                 Локальный лимит истории в токенах
               </span>
               <MobileSlider
@@ -443,7 +444,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   onChange={(enabled) => updateSampler("max_tokens", { enabled })}
                 />
               </div>
-              <span className="text-[13px] leading-[18px] text-muted">
+              <span className="text-[13px] leading-[18px] text-secondary">
                 Максимум токенов в одном ответе
               </span>
               {gen.max_tokens.enabled && (
@@ -490,7 +491,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                   }
                 />
               </div>
-              <span className="text-[13px] leading-[18px] text-muted">
+              <span className="text-[13px] leading-[18px] text-secondary">
                 Случайность и вариативность выбора слов
               </span>
               {gen.temperature.enabled && (
@@ -507,7 +508,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                       })
                     }
                   />
-                  <div className="flex justify-between text-[12px] text-muted -mt-1">
+                  <div className="flex justify-between text-[12px] text-secondary -mt-1">
                     <span>Точнее</span>
                     <span>Смелее</span>
                   </div>
@@ -527,7 +528,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
           >
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="text-[16px] font-semibold">Сэмплеры (RP)</span>
-              <span className="text-[13px] text-muted">
+              <span className="text-[13px] text-secondary">
                 Top P, Min P, Top K · {activeSamplersCount} из 3
               </span>
             </span>
@@ -581,7 +582,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                         }
                       />
                     </div>
-                    <span className="text-[13px] leading-[18px] text-muted">
+                    <span className="text-[13px] leading-[18px] text-secondary">
                       {item.desc}
                     </span>
                     {param.enabled && (
@@ -620,7 +621,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
               <span className="text-[16px] font-semibold">
                 Штрафы за повторы
               </span>
-              <span className="text-[13px] text-muted">
+              <span className="text-[13px] text-secondary">
                 Repetition, Frequency, Presence · {activePenaltiesCount} из 3
               </span>
             </span>
@@ -671,7 +672,7 @@ export function MobileGenerationScreen({ onBack }: MobileGenerationScreenProps) 
                         }
                       />
                     </div>
-                    <span className="text-[13px] leading-[18px] text-muted">
+                    <span className="text-[13px] leading-[18px] text-secondary">
                       {item.desc}
                     </span>
                     {param.enabled && (

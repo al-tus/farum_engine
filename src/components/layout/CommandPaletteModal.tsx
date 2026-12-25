@@ -302,7 +302,7 @@ export function CommandPaletteModal({
             {/* Search input */}
             <div className="h-[52px] px-4 border-b border-hairline flex items-center gap-3 shrink-0">
               <SearchIcon
-                className="w-4 h-4 text-muted shrink-0"
+                className="w-4 h-4 text-secondary shrink-0"
                 strokeWidth={1.7}
               />
               <input
@@ -311,19 +311,19 @@ export function CommandPaletteModal({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Найти персонажа, кампанию, чат или начать сессию…"
-                className="flex-1 min-w-0 bg-transparent text-[14px] text-primary placeholder:text-muted/80 focus:outline-none"
+                className="flex-1 min-w-0 bg-transparent text-[14px] text-primary placeholder:text-secondary focus:outline-none"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Очистить"
-                  className="w-6 h-6 rounded-md flex items-center justify-center text-muted hover:text-primary hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
+                  className="w-6 h-6 rounded-md flex items-center justify-center text-secondary hover:text-primary hover:bg-hover transition-colors cursor-pointer"
                 >
                   <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                 </button>
               )}
-              <span className="px-1.5 py-0.5 rounded-[5px] bg-[var(--inspector-chip-bg)] border border-hairline text-[11px] font-mono text-muted shrink-0">
+              <span className="px-1.5 py-0.5 rounded-[5px] bg-chip border border-hairline text-[11px] font-mono text-secondary shrink-0">
                 Esc
               </span>
             </div>
@@ -334,14 +334,14 @@ export function CommandPaletteModal({
               className="flex-1 min-h-0 overflow-y-auto p-2 space-y-3"
             >
               {allItems.length === 0 ? (
-                <div className="py-10 text-center text-[13px] text-muted">
+                <div className="py-10 text-center text-[13px] text-secondary">
                   Ничего не найдено по запросу «{query}»
                 </div>
               ) : (
                 <>
                   {chatItems.length > 0 && (
                     <section className="space-y-0.5">
-                      <div className="px-2.5 py-1 text-[11px] font-medium text-muted">
+                      <div className="px-2.5 py-1 text-[11px] font-medium text-secondary">
                         Сессии
                       </div>
                       {chatItems.map((item) => {
@@ -373,18 +373,18 @@ export function CommandPaletteModal({
                               "w-full px-2.5 py-2 rounded-[9px] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
                               isSelected
                                 ? "bg-accent-surface border-accent/35 text-primary"
-                                : "border-transparent hover:bg-[var(--inspector-surface-hover)] text-primary/90",
+                                : "border-transparent hover:bg-hover text-primary/90",
                             ].join(" ")}
                           >
                             {isGm ? (
-                              <span className="w-7 h-7 rounded-[7px] bg-[var(--inspector-chip-bg)] border border-hairline flex items-center justify-center text-accent shrink-0">
+                              <span className="w-7 h-7 rounded-[7px] bg-chip border border-hairline flex items-center justify-center text-accent shrink-0">
                                 <AdventureIcon
                                   className="w-3.5 h-3.5"
                                   strokeWidth={1.7}
                                 />
                               </span>
                             ) : isStory ? (
-                              <span className="w-7 h-7 rounded-[7px] bg-[var(--inspector-chip-bg)] border border-hairline flex items-center justify-center text-accent shrink-0">
+                              <span className="w-7 h-7 rounded-[7px] bg-chip border border-hairline flex items-center justify-center text-accent shrink-0">
                                 <StoryIcon
                                   className="w-3.5 h-3.5"
                                   strokeWidth={1.7}
@@ -412,7 +412,7 @@ export function CommandPaletteModal({
                                 )}
                               </div>
                               {chat.lastMessagePreview && (
-                                <div className="text-[11.5px] text-muted truncate mt-0.5">
+                                <div className="text-[11.5px] text-secondary truncate mt-0.5">
                                   {chat.lastMessagePreview}
                                 </div>
                               )}
@@ -423,7 +423,7 @@ export function CommandPaletteModal({
                                 "px-2 py-0.5 rounded-[5px] text-[10.5px] font-medium shrink-0",
                                 isSelected
                                   ? "bg-accent/20 text-accent"
-                                  : "bg-[var(--inspector-chip-bg)] text-muted",
+                                  : "bg-chip text-secondary",
                               ].join(" ")}
                             >
                               {badge}
@@ -436,7 +436,7 @@ export function CommandPaletteModal({
 
                   {characterItems.length > 0 && (
                     <section className="space-y-0.5">
-                      <div className="px-2.5 py-1 text-[11px] font-medium text-muted">
+                      <div className="px-2.5 py-1 text-[11px] font-medium text-secondary">
                         Персонажи — начать новый диалог
                       </div>
                       {characterItems.map((item) => {
@@ -457,7 +457,7 @@ export function CommandPaletteModal({
                               "w-full px-2.5 py-2 rounded-[9px] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
                               isSelected
                                 ? "bg-accent-surface border-accent/35 text-primary"
-                                : "border-transparent hover:bg-[var(--inspector-surface-hover)] text-primary/90",
+                                : "border-transparent hover:bg-hover text-primary/90",
                             ].join(" ")}
                           >
                             <CharacterAvatar
@@ -471,12 +471,12 @@ export function CommandPaletteModal({
                                 {character.name}
                               </div>
                               {character.tagline && (
-                                <div className="text-[11.5px] text-muted truncate mt-0.5">
+                                <div className="text-[11.5px] text-secondary truncate mt-0.5">
                                   {character.tagline}
                                 </div>
                               )}
                             </div>
-                            <span className="text-[11px] text-muted shrink-0">
+                            <span className="text-[11px] text-secondary shrink-0">
                               Новый чат
                             </span>
                           </button>
@@ -487,7 +487,7 @@ export function CommandPaletteModal({
 
                   {actionItems.length > 0 && (
                     <section className="space-y-0.5">
-                      <div className="px-2.5 py-1 text-[11px] font-medium text-muted">
+                      <div className="px-2.5 py-1 text-[11px] font-medium text-secondary">
                         Действия
                       </div>
                       {actionItems.map((item) => {
@@ -507,7 +507,7 @@ export function CommandPaletteModal({
                               "w-full px-2.5 py-2 rounded-[9px] border flex items-center gap-2.5 text-left transition-colors cursor-pointer",
                               isSelected
                                 ? "bg-accent-surface border-accent/35 text-primary"
-                                : "border-transparent hover:bg-[var(--inspector-surface-hover)] text-primary/90",
+                                : "border-transparent hover:bg-hover text-primary/90",
                             ].join(" ")}
                           >
                             <span
@@ -515,7 +515,7 @@ export function CommandPaletteModal({
                                 "w-7 h-7 rounded-[7px] flex items-center justify-center shrink-0",
                                 isSelected
                                   ? "bg-accent/15 text-accent"
-                                  : "bg-[var(--inspector-chip-bg)] text-muted",
+                                  : "bg-chip text-secondary",
                               ].join(" ")}
                             >
                               {renderActionIcon(item.icon)}
@@ -524,7 +524,7 @@ export function CommandPaletteModal({
                               <div className="text-[13px] font-medium truncate">
                                 {item.label}
                               </div>
-                              <div className="text-[11.5px] text-muted truncate">
+                              <div className="text-[11.5px] text-secondary truncate">
                                 {item.description}
                               </div>
                             </div>
@@ -538,7 +538,7 @@ export function CommandPaletteModal({
             </div>
 
             {/* Footer hints */}
-            <div className="h-9 px-4 border-t border-hairline bg-recessed/60 flex items-center justify-between text-[11px] text-muted shrink-0">
+            <div className="h-9 px-4 border-t border-hairline bg-recessed/60 flex items-center justify-between text-[11px] text-secondary shrink-0">
               <div className="flex items-center gap-3">
                 <span>↑↓ навигация</span>
                 <span>Enter — открыть</span>

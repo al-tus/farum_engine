@@ -46,7 +46,7 @@ export function CharacterAvatar({
         "shrink-0 flex items-center justify-center font-medium border transition-colors duration-150 select-none",
         active
           ? "bg-accent-subtle text-accent border-accent/30"
-          : "bg-canvas text-muted border-hairline",
+          : "bg-canvas text-secondary border-hairline",
       ].join(" ")}
     >
       {getInitials(name)}

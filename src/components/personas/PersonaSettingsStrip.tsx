@@ -300,7 +300,7 @@ export function PersonaSettingsStrip() {
           title="Создать новую персону"
           aria-label="Создать новую персону"
           style={{ width: `${ACTION_CARD_WIDTH_PX}px` }}
-          className="h-full shrink-0 rounded-lg border border-dashed border-hairline hover:border-accent/60 bg-recessed/50 hover:bg-accent-subtle/20 flex items-center justify-center text-muted hover:text-accent transition-colors duration-150 cursor-pointer"
+          className="h-full shrink-0 rounded-lg border border-dashed border-hairline hover:border-accent/60 bg-recessed/50 hover:bg-accent-subtle/20 flex items-center justify-center text-secondary hover:text-accent transition-colors duration-150 cursor-pointer"
         >
           <PlusIcon className="w-4 h-4" strokeWidth={1.8} />
         </button>
@@ -326,7 +326,7 @@ export function PersonaSettingsStrip() {
                 )}
               </div>
               {selectedPersona.privateNote && (
-                <div className="mt-0.5 flex items-center gap-1 text-[11.5px] text-muted truncate">
+                <div className="mt-0.5 flex items-center gap-1 text-[11.5px] text-secondary truncate">
                   <LockIcon className="w-3 h-3 shrink-0 opacity-75" strokeWidth={1.6} />
                   <span className="truncate">{selectedPersona.privateNote}</span>
                 </div>
@@ -393,7 +393,7 @@ export function PersonaSettingsStrip() {
                         : "Нельзя удалить единственную персону"
                     }
                     aria-label={`Удалить персону ${selectedPersona.name}`}
-                    className="h-7 w-7 rounded-md border border-hairline hover:border-danger/45 hover:bg-danger-subtle bg-surface/60 text-muted hover:text-danger disabled:opacity-35 disabled:hover:border-hairline disabled:hover:bg-surface/60 disabled:hover:text-muted flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    className="h-7 w-7 rounded-md border border-hairline hover:border-danger/45 hover:bg-danger-subtle bg-surface/60 text-secondary hover:text-danger disabled:opacity-35 disabled:hover:border-hairline disabled:hover:bg-surface/60 disabled:hover:text-secondary flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
                   >
                     <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                   </button>
@@ -407,7 +407,7 @@ export function PersonaSettingsStrip() {
               {selectedPersona.description}
             </p>
           ) : (
-            <p className="text-[11.5px] text-muted/75 italic">
+            <p className="text-[11.5px] text-secondary italic">
               Описание не задано — модель получит только имя персоны.
             </p>
           )}

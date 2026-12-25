@@ -100,14 +100,24 @@ export function StorySelectionBar({
             {generationError && !isGenerating && (
               <div
                 role="alert"
-                className="w-full rounded-[12px] bg-story-surface/95 backdrop-blur-md border border-accent/40 shadow-[var(--shadow-popover)] px-3.5 py-2.5 flex items-center justify-between gap-3"
+                className={[
+                  "w-full rounded-[12px] backdrop-blur-md border border-danger/45 shadow-[var(--shadow-popover)] px-3.5 py-2.5 flex items-center justify-between gap-3",
+                  isCompact
+                    ? "bg-[color-mix(in_srgb,var(--danger)_10%,var(--bg-surface))]"
+                    : "bg-[color-mix(in_srgb,var(--danger)_10%,var(--story-surface))]",
+                ].join(" ")}
               >
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircleIcon
-                    className="w-4 h-4 text-accent shrink-0 mt-0.5"
+                    className="w-4 h-4 text-danger shrink-0 mt-0.5"
                     strokeWidth={1.7}
                   />
-                  <span className="text-[12.5px] leading-[1.45] text-story-ink [overflow-wrap:anywhere]">
+                  <span
+                    className={[
+                      "text-[12.5px] leading-[1.45] [overflow-wrap:anywhere]",
+                      isCompact ? "text-primary" : "text-story-ink",
+                    ].join(" ")}
+                  >
                     {generationError}
                   </span>
                 </div>
@@ -130,7 +140,10 @@ export function StorySelectionBar({
                     aria-label="Скрыть ошибку"
                     className={[
                       iconBtnSize,
-                      "rounded-[var(--radius-sm)] flex items-center justify-center text-story-ink-muted hover:text-story-ink cursor-pointer",
+                      "rounded-[var(--radius-sm)] flex items-center justify-center cursor-pointer",
+                      isCompact
+                        ? "text-secondary hover:text-primary"
+                        : "text-story-ink-muted hover:text-story-ink",
                     ].join(" ")}
                   >
                     <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -150,7 +163,12 @@ export function StorySelectionBar({
             >
               {isGenerating ? (
                 <>
-                  <span className="pl-2 pr-1 text-[12px] text-story-ink-muted inline-flex items-center gap-1.5">
+                  <span
+                    className={[
+                      "pl-2 pr-1 text-[12px] inline-flex items-center gap-1.5",
+                      isCompact ? "text-secondary" : "text-story-ink-muted",
+                    ].join(" ")}
+                  >
                     <LoaderIcon
                       className="w-3.5 h-3.5 animate-spin text-accent"
                       strokeWidth={1.8}
@@ -268,7 +286,10 @@ export function StorySelectionBar({
                     title="Отшлифовать слог выделенного фрагмента без новых событий"
                     className={[
                       pillBtnHeight,
-                      "px-2.5 rounded-full border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12.5px] sm:text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
+                      "px-2.5 rounded-full border text-[12.5px] sm:text-[12px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
+                      isCompact
+                        ? "border-hairline bg-surface hover:bg-elevated text-primary"
+                        : "border-story-border bg-story-desk hover:bg-story-surface-hover text-story-ink",
                     ].join(" ")}
                   >
                     <PolishIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
@@ -285,7 +306,10 @@ export function StorySelectionBar({
                       aria-label="Озвучить выделенный текст"
                       className={[
                         iconBtnSize,
-                        "rounded-full flex items-center justify-center text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover cursor-pointer shrink-0",
+                        "rounded-full flex items-center justify-center cursor-pointer shrink-0",
+                        isCompact
+                          ? "text-secondary hover:text-primary hover:bg-surface"
+                          : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
                       ].join(" ")}
                     >
                       <VoiceIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
@@ -326,7 +350,10 @@ export function StorySelectionBar({
                     title="Отшлифовать текущий абзац"
                     className={[
                       pillBtnHeight,
-                      "px-2.5 rounded-full border border-story-border bg-story-desk hover:bg-story-surface-hover text-[12.5px] sm:text-[12px] text-story-ink inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
+                      "px-2.5 rounded-full border text-[12.5px] sm:text-[12px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0",
+                      isCompact
+                        ? "border-hairline bg-surface hover:bg-elevated text-primary"
+                        : "border-story-border bg-story-desk hover:bg-story-surface-hover text-story-ink",
                     ].join(" ")}
                   >
                     <PolishIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
@@ -359,7 +386,10 @@ export function StorySelectionBar({
                   title="Попросить соавтора продолжить главу"
                   className={[
                     pillBtnHeight,
-                    "px-3.5 rounded-full text-[12.5px] sm:text-[12px] text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover inline-flex items-center gap-1.5 cursor-pointer",
+                    "px-3.5 rounded-full text-[12.5px] sm:text-[12px] inline-flex items-center gap-1.5 cursor-pointer",
+                    isCompact
+                      ? "text-secondary hover:text-primary hover:bg-surface"
+                      : "text-story-ink-muted hover:text-story-ink hover:bg-story-surface-hover",
                   ].join(" ")}
                 >
                   <ContinueIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />

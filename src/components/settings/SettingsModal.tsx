@@ -154,7 +154,7 @@ export function SettingsModal({
                 <div className="p-3.5 pb-2">
                   <label className="relative flex items-center h-[34px] px-2.5 rounded-[8px] bg-surface border border-hairline focus-within:border-accent/50 transition-colors duration-150">
                     <SearchIcon
-                      className="w-[14px] h-[14px] text-muted shrink-0"
+                      className="w-[14px] h-[14px] text-secondary shrink-0"
                       strokeWidth={1.6}
                     />
                     <input
@@ -164,14 +164,14 @@ export function SettingsModal({
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Поиск настроек…"
                       aria-label="Поиск настроек"
-                      className="flex-1 min-w-0 bg-transparent pl-2 pr-1 text-[12.5px] text-primary placeholder:text-muted focus:outline-none"
+                      className="flex-1 min-w-0 bg-transparent pl-2 pr-1 text-[12.5px] text-primary placeholder:text-secondary focus:outline-none"
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery("")}
                         aria-label="Очистить поиск"
-                        className="text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+                        className="text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
                       >
                         <CloseIcon className="w-3 h-3" strokeWidth={1.6} />
                       </button>
@@ -182,7 +182,7 @@ export function SettingsModal({
                 <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-5">
                   {DESKTOP_NAV_GROUPS.map((group) => (
                     <div key={group.label} className="space-y-0.5">
-                      <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted/80">
+                      <div className="px-2.5 pb-1.5 text-[11px] font-medium text-secondary">
                         {group.label}
                       </div>
                       {group.ids.map((id) => {
@@ -203,7 +203,7 @@ export function SettingsModal({
                               "relative w-full h-[32px] px-2.5 rounded-[7px] flex items-center gap-2.5 text-left text-[13px] transition-colors duration-150 cursor-pointer",
                               isActive
                                 ? "text-primary font-medium"
-                                : "text-muted hover:text-primary hover:bg-[var(--inspector-surface-hover)]",
+                                : "text-secondary hover:text-primary hover:bg-hover",
                             ].join(" ")}
                           >
                             {isActive && (
@@ -228,9 +228,9 @@ export function SettingsModal({
                   ))}
                 </nav>
 
-                <div className="px-4 py-2.5 border-t border-hairline flex items-center justify-between text-[11px] text-muted">
+                <div className="px-4 py-2.5 border-t border-hairline flex items-center justify-between text-[11px] text-secondary">
                   <span>Закрыть</span>
-                  <kbd className="px-1.5 py-0.5 rounded-[5px] bg-[var(--inspector-input-bg)] border border-hairline font-mono text-[10.5px] text-primary/80">
+                  <kbd className="px-1.5 py-0.5 rounded-[5px] bg-input border border-hairline font-mono text-[10.5px] text-primary/80">
                     Esc
                   </kbd>
                 </div>
@@ -243,7 +243,7 @@ export function SettingsModal({
                   onClick={onClose}
                   aria-label="Закрыть настройки"
                   title="Закрыть (Esc)"
-                  className="sticky top-4 float-right mr-4 z-20 w-8 h-8 rounded-[8px] bg-surface hover:bg-elevated border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+                  className="sticky top-4 float-right mr-4 z-20 w-8 h-8 rounded-[8px] bg-surface hover:bg-elevated border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
                 >
                   <CloseIcon className="w-4 h-4" strokeWidth={1.7} />
                 </button>
@@ -258,23 +258,23 @@ export function SettingsModal({
                         >
                           Результаты поиска
                         </h2>
-                        <p className="text-[13.5px] text-muted mt-1">
+                        <p className="text-[13.5px] text-secondary mt-1">
                           Найдено пунктов: {matchedItems.length} по запросу «
                           {searchQuery.trim()}»
                         </p>
                       </div>
 
                       {matchedItems.length === 0 ? (
-                        <div className="py-16 text-center space-y-1 rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline">
+                        <div className="py-16 text-center space-y-1 rounded-[12px] bg-card border border-hairline">
                           <p className="text-[13.5px] text-primary">
                             Совпадений не найдено
                           </p>
-                          <p className="text-[12.5px] text-muted">
+                          <p className="text-[12.5px] text-secondary">
                             Попробуйте изменить запрос или выбрать раздел слева.
                           </p>
                         </div>
                       ) : (
-                        <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline divide-y divide-[var(--inspector-divider)] overflow-hidden">
+                        <div className="rounded-[12px] bg-card border border-hairline divide-y divide-divider overflow-hidden">
                           {matchedItems.map((item) => (
                             <div key={item.id}>
                               {item.render(item.sectionLabel)}
@@ -293,7 +293,7 @@ export function SettingsModal({
                           >
                             {activeMeta.subtitle}
                           </h2>
-                          <p className="text-[13.5px] text-muted mt-1">
+                          <p className="text-[13.5px] text-secondary mt-1">
                             {activeMeta.description}
                           </p>
                         </div>

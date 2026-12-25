@@ -46,7 +46,7 @@ export function Toggle({
         }}
         transition={SPRING_TACTILE}
         className={[
-          "block rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.45)]",
+          "block rounded-full shadow-[var(--shadow-thumb)]",
           isSmall ? "h-3" : "h-3.5",
           checked
             ? "bg-[var(--control-thumb-on)]"

@@ -329,7 +329,7 @@ function ChapterHeadingBar({
                 "w-9 h-9 rounded-full border inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45",
                 confirmMergeOpen
                   ? "bg-accent-subtle border-accent text-accent"
-                  : "bg-surface border-hairline text-muted active:text-primary",
+                  : "bg-surface border-hairline text-secondary active:text-primary",
               ].join(" ")}
             >
               {isMerging ? (
@@ -415,7 +415,7 @@ function ChapterHeadingBar({
                           "h-[36px] rounded-[9px] text-[13px] font-medium transition-colors cursor-pointer",
                           active
                             ? "bg-[var(--seg-pill-bg)] text-primary"
-                            : "text-muted",
+                            : "text-secondary",
                         ].join(" ")}
                       >
                         {opt.label}
@@ -425,7 +425,7 @@ function ChapterHeadingBar({
                 </div>
 
                 {isSummaryMode && (
-                  <div className="flex items-center justify-between gap-2 text-[12.5px] text-muted">
+                  <div className="flex items-center justify-between gap-2 text-[12.5px] text-secondary">
                     <span>Глава свёрнута в сводку</span>
                     <button
                       type="button"
@@ -447,7 +447,7 @@ function ChapterHeadingBar({
                       value={summaryDraft}
                       onChange={(e) => setSummaryDraft(e.target.value)}
                       placeholder="Кратко опишите ключевые события и итоги главы…"
-                      className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
+                      className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
                     />
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <button
@@ -485,7 +485,7 @@ function ChapterHeadingBar({
                       {scene.summary}
                     </p>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                      <span className="text-[12px] text-success inline-flex items-center gap-1">
                         <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                         <span>Сохранено</span>
                       </span>
@@ -519,7 +519,7 @@ function ChapterHeadingBar({
               className="overflow-hidden"
             >
               <div className="rounded-[14px] bg-surface border border-hairline px-3.5 py-2.5 flex items-center justify-between gap-2">
-                <span className="text-[12.5px] text-muted">
+                <span className="text-[12.5px] text-secondary">
                   Глава скрыта из контекста
                 </span>
                 <button
@@ -688,7 +688,7 @@ function ChapterHeadingBar({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => void handleDelete()}
-                        className="h-6 px-2.5 rounded-[5px] bg-danger text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                        className="h-6 px-2.5 rounded-[5px] bg-danger text-[11px] font-semibold text-on-accent cursor-pointer disabled:opacity-50"
                       >
                         {isDeleting ? "Удаление…" : "Удалить"}
                       </button>
@@ -1966,7 +1966,7 @@ export function StoryDocumentCanvas({
                   e.stopPropagation();
                   setIsNewChapterOpen(true);
                 }}
-                className="w-full h-[54px] rounded-[18px] border border-dashed border-hairline bg-surface active:bg-[var(--inspector-surface-hover)] text-[15px] font-medium text-secondary inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-[54px] rounded-[18px] border border-dashed border-hairline bg-surface active:bg-hover text-[15px] font-medium text-secondary inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <PlusIcon className="w-4 h-4 text-accent" strokeWidth={2} />
                 <span>Начать новую главу</span>
@@ -1993,13 +1993,13 @@ export function StoryDocumentCanvas({
               <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
                 Новая глава
               </h2>
-              <p className="mt-0.5 text-[13.5px] text-muted">
+              <p className="mt-0.5 text-[13.5px] text-secondary">
                 Глава {sortedScenes.length + 1} · текущая глава будет закрыта
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-muted block">
+              <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-secondary block">
                 Название главы
               </label>
               <input
@@ -2014,7 +2014,7 @@ export function StoryDocumentCanvas({
                   }
                 }}
                 placeholder="Например: Берег соляных туманов"
-                className="w-full h-[52px] px-4 rounded-[16px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
+                className="w-full h-[52px] px-4 rounded-[16px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
               />
             </div>
 

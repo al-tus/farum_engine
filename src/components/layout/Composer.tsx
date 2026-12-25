@@ -303,13 +303,13 @@ export function Composer({
                 <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
                   Новая сцена
                 </h2>
-                <p className="mt-0.5 text-[13.5px] text-muted">
+                <p className="mt-0.5 text-[13.5px] text-secondary">
                   Сцена {nextSceneNumber} · текущая сцена будет закрыта
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-muted block">
+                <label className="text-[12px] font-medium uppercase tracking-[0.04em] text-secondary block">
                   Название сцены
                 </label>
                 <input
@@ -324,7 +324,7 @@ export function Composer({
                     }
                   }}
                   placeholder="Например: Зал соляных зеркал"
-                  className="w-full h-[52px] px-4 rounded-[16px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-muted/70 focus:outline-none"
+                  className="w-full h-[52px] px-4 rounded-[16px] bg-input border border-hairline focus:border-accent text-[16px] text-primary placeholder:text-secondary focus:outline-none"
                 />
               </div>
 
@@ -333,7 +333,7 @@ export function Composer({
                   <div className="text-[15px] font-medium text-primary">
                     Сводка текущей сцены
                   </div>
-                  <div className="text-[13px] leading-[1.35] text-muted mt-0.5">
+                  <div className="text-[13px] leading-[1.35] text-secondary mt-0.5">
                     Сгенерировать краткий итог перед переходом
                   </div>
                 </div>
@@ -386,7 +386,7 @@ export function Composer({
                         onChange(item.text);
                       }
                     }}
-                    className="shrink-0 h-[44px] max-w-[260px] px-4 rounded-[22px] border border-hairline bg-surface text-primary text-[14px] truncate active:bg-[var(--inspector-surface-hover)] cursor-pointer"
+                    className="shrink-0 h-[44px] max-w-[260px] px-4 rounded-[22px] border border-hairline bg-surface text-primary text-[14px] truncate active:bg-hover cursor-pointer"
                   >
                     {item.text}
                   </button>
@@ -397,7 +397,7 @@ export function Composer({
                     disabled={isLoadingSuggestions}
                     onClick={onRefreshSuggestions}
                     aria-label="Обновить подсказки"
-                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-hairline bg-surface text-muted active:text-primary flex items-center justify-center cursor-pointer disabled:opacity-50"
+                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-hairline bg-surface text-secondary active:text-primary flex items-center justify-center cursor-pointer disabled:opacity-50"
                   >
                     <RefreshIcon
                       className={[
@@ -413,7 +413,7 @@ export function Composer({
                     type="button"
                     onClick={onCloseSuggestions}
                     aria-label="Скрыть подсказки"
-                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-hairline bg-surface text-muted active:text-primary flex items-center justify-center cursor-pointer"
+                    className="shrink-0 w-[44px] h-[44px] rounded-[22px] border border-hairline bg-surface text-secondary active:text-primary flex items-center justify-center cursor-pointer"
                   >
                     <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
                   </button>
@@ -430,7 +430,7 @@ export function Composer({
                       ? onRefreshSuggestions()
                       : onToggleSuggestions?.()
                   }
-                  className="shrink-0 h-[44px] px-4 rounded-[22px] border border-hairline bg-surface text-primary text-[14px] inline-flex items-center gap-2 active:bg-[var(--inspector-surface-hover)] cursor-pointer disabled:opacity-60"
+                  className="shrink-0 h-[44px] px-4 rounded-[22px] border border-hairline bg-surface text-primary text-[14px] inline-flex items-center gap-2 active:bg-hover cursor-pointer disabled:opacity-60"
                 >
                   {isLoadingSuggestions ? (
                     <LoaderIcon
@@ -459,7 +459,7 @@ export function Composer({
                   "shrink-0 h-[44px] px-4 rounded-[22px] border text-[14px] font-medium cursor-pointer",
                   isOocActive
                     ? "border-accent bg-accent-surface text-accent"
-                    : "border-hairline bg-surface text-muted",
+                    : "border-hairline bg-surface text-secondary",
                 ].join(" ")}
               >
                 OOC
@@ -475,7 +475,7 @@ export function Composer({
                   );
                   setIsNewSceneOpen(true);
                 }}
-                className="shrink-0 h-[44px] px-4 rounded-[22px] border border-hairline bg-surface text-muted active:text-primary text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
+                className="shrink-0 h-[44px] px-4 rounded-[22px] border border-hairline bg-surface text-secondary active:text-primary text-[14px] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <PlusIcon className="w-4 h-4" strokeWidth={1.8} />
                 <span>Сцена</span>
@@ -514,7 +514,7 @@ export function Composer({
                   : "Сообщение…"
               }
               aria-label="Сообщение"
-              className="w-full bg-transparent text-[16px] leading-[1.45] text-primary placeholder:text-muted focus:outline-none resize-none max-h-[112px]"
+              className="w-full bg-transparent text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-none max-h-[112px]"
             />
           </div>
 
@@ -537,7 +537,7 @@ export function Composer({
                 "w-[52px] h-[52px] rounded-full shrink-0 flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:cursor-default",
                 canSend
                   ? "bg-accent text-on-accent active:scale-95"
-                  : "bg-elevated text-muted",
+                  : "bg-elevated text-secondary",
               ].join(" ")}
             >
               <SendIcon className="w-[22px] h-[22px]" strokeWidth={2.2} />
@@ -588,7 +588,7 @@ export function Composer({
                       ? "Название новой главы (текущая закроется)…"
                       : "Название новой сцены (текущая закроется)…"
                   }
-                  className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-muted focus:outline-none transition-colors duration-150"
+                  className="flex-1 h-7 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent text-[12.5px] text-primary placeholder:text-secondary focus:outline-none transition-colors duration-150"
                 />
                 <button
                   type="button"
@@ -604,7 +604,7 @@ export function Composer({
                     setIsNewSceneOpen(false);
                     setNewSceneError(null);
                   }}
-                  className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[12px] text-muted hover:text-primary cursor-pointer"
+                  className="h-7 px-2 rounded-[var(--radius-sm)] border border-hairline text-[12px] text-secondary hover:text-primary cursor-pointer"
                 >
                   Отмена
                 </button>
@@ -628,7 +628,7 @@ export function Composer({
               ? "bg-surface border-accent"
               : isSuggestionsOpen
                 ? "bg-surface border-accent/45"
-                : "bg-surface border-hairline focus-within:border-accent/40 focus-within:bg-[var(--inspector-input-bg)]",
+                : "bg-surface border-hairline focus-within:border-accent/40 focus-within:bg-input",
           ].join(" ")}
         >
           {!isStoryMode && <ComposerPersonaSwitcher />}
@@ -645,7 +645,7 @@ export function Composer({
                 : placeholder
             }
             aria-label="Поле ввода сообщения"
-            className="flex-1 min-w-0 bg-transparent px-1.5 py-1 text-[16px] sm:text-[15px] leading-[1.5] sm:leading-[1.55] text-primary placeholder:text-muted focus:outline-none resize-none max-h-[112px] md:max-h-[200px]"
+            className="flex-1 min-w-0 bg-transparent px-1.5 py-1 text-[16px] sm:text-[15px] leading-[1.5] sm:leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-none max-h-[112px] md:max-h-[200px]"
           />
 
           {!isGenerating && hasSuggestionsFeature && onToggleSuggestions && (
@@ -662,7 +662,7 @@ export function Composer({
                   ? "text-accent bg-accent-surface border-accent/45 animate-pulse"
                   : isSuggestionsOpen
                     ? "text-accent bg-accent-surface border-accent/45"
-                    : "border-transparent text-muted hover:text-primary hover:bg-[var(--inspector-track-bg)]",
+                    : "border-transparent text-secondary hover:text-primary hover:bg-track",
               ].join(" ")}
             >
               <HintIcon className="w-4 h-4" strokeWidth={1.7} />
@@ -679,7 +679,7 @@ export function Composer({
                 "h-8 px-2.5 rounded-[var(--radius-md)] border font-mono text-[11.5px] font-medium shrink-0 transition-colors duration-150 cursor-pointer",
                 isOocActive
                   ? "bg-accent-subtle border-accent text-accent"
-                  : "bg-recessed border-hairline text-muted hover:text-primary",
+                  : "bg-recessed border-hairline text-secondary hover:text-primary",
               ].join(" ")}
             >
               OOC
@@ -726,7 +726,7 @@ export function Composer({
                     ? "Продолжить главу без наброска"
                     : "Промолчать и продолжить сцену"
                 }
-                className="w-8 h-8 rounded-[8px] bg-elevated hover:bg-[var(--inspector-track-bg)] border border-hairline hover:border-accent/45 text-primary/80 hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                className="w-8 h-8 rounded-[8px] bg-elevated hover:bg-track border border-hairline hover:border-accent/45 text-primary/80 hover:text-accent flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-default"
               >
                 <ContinueIcon className="w-4 h-4" strokeWidth={1.7} />
               </motion.button>
@@ -763,7 +763,7 @@ export function Composer({
         </div>
 
         {showFooterRow && (
-          <div className="mt-1.5 px-1 flex items-center justify-between gap-2 text-[11px] text-muted">
+          <div className="mt-1.5 px-1 flex items-center justify-between gap-2 text-[11px] text-secondary">
             {isTouchKeyboard && !isGenerating && !isOocActive ? (
               <span />
             ) : (
@@ -784,7 +784,7 @@ export function Composer({
               <button
                 type="button"
                 onClick={() => setIsNewSceneOpen((v) => !v)}
-                className="inline-flex items-center gap-1 text-muted hover:text-primary transition-colors duration-150 cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 text-secondary hover:text-primary transition-colors duration-150 cursor-pointer shrink-0"
               >
                 <PlusIcon className="w-3 h-3" strokeWidth={1.6} />
                 <span>{isStoryMode ? "Новая глава" : "Новая сцена"}</span>

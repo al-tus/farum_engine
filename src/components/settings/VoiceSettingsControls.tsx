@@ -217,14 +217,14 @@ export function VoiceProviderPanel() {
             className="h-9 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-50"
           >
             <RefreshIcon
-              className={["w-3.5 h-3.5 text-muted", loadingVoices ? "animate-spin" : ""].join(" ")}
+              className={["w-3.5 h-3.5 text-secondary", loadingVoices ? "animate-spin" : ""].join(" ")}
               strokeWidth={1.6}
             />
             <span className="hidden sm:inline">Обновить</span>
           </button>
         </div>
 
-        <p className="text-[11.5px] leading-[1.45] text-muted">
+        <p className="text-[11.5px] leading-[1.45] text-secondary">
           {isAndroidPlatform()
             ? "Используются голоса Android из раздела «Настройки телефона → Синтез речи» (например, Речевые сервисы Google или RHVoice). Работает офлайн и бесплатно."
             : "Используются установленные системные голоса Windows. Работает без API-ключа."}
@@ -236,7 +236,7 @@ export function VoiceProviderPanel() {
   return (
     <div className="space-y-3 pt-1">
       <div className="space-y-1.5">
-        <label className="block text-[11.5px] font-medium text-muted">
+        <label className="block text-[11.5px] font-medium text-secondary">
           Base URL (эндпоинт `/audio/speech`)
         </label>
         <TextInput
@@ -257,7 +257,7 @@ export function VoiceProviderPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <label className="block text-[11.5px] font-medium text-muted">
+        <label className="block text-[11.5px] font-medium text-secondary">
           API Key (оставьте пустым для локального сервера)
         </label>
         <SecretInput
@@ -274,7 +274,7 @@ export function VoiceProviderPanel() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label className="block text-[11.5px] font-medium text-muted">
+          <label className="block text-[11.5px] font-medium text-secondary">
             Модель
           </label>
           <TextInput
@@ -290,7 +290,7 @@ export function VoiceProviderPanel() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-[11.5px] font-medium text-muted">
+          <label className="block text-[11.5px] font-medium text-secondary">
             Формат аудио
           </label>
           <SegmentedControl<TtsAudioFormat>
@@ -313,14 +313,14 @@ export function VoiceProviderPanel() {
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <label className="text-[11.5px] font-medium text-muted">
+          <label className="text-[11.5px] font-medium text-secondary">
             Голос (имя или ID)
           </label>
           <button
             type="button"
             onClick={() => void refreshVoices()}
             disabled={loadingVoices}
-            className="text-[11px] text-muted hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+            className="text-[11px] text-secondary hover:text-primary inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshIcon
               className={["w-3 h-3", loadingVoices ? "animate-spin" : ""].join(" ")}
@@ -375,7 +375,7 @@ export function VoiceProviderPanel() {
               <div className="text-[12.5px] font-medium text-primary">
                 Автозапуск локального TTS-сервера
               </div>
-              <p className="text-[11px] leading-[1.45] text-muted">
+              <p className="text-[11px] leading-[1.45] text-secondary">
                 Автоматически запускает скрипт сервера (Silero, Kokoro, Piper) в фоне при открытии Fatum и останавливает его при закрытии.
               </p>
             </div>
@@ -393,7 +393,7 @@ export function VoiceProviderPanel() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-medium text-muted">
+            <label className="block text-[11px] font-medium text-secondary">
               Скрипт запуска (`start.bat` или папка сервера)
             </label>
             <div className="flex items-center gap-2">
@@ -415,23 +415,23 @@ export function VoiceProviderPanel() {
                 title="Выбрать файл start.bat"
                 className="h-9 px-2.5 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12px] text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
-                <FolderOpenIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <FolderOpenIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 <span>Обзор</span>
               </button>
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-            <div className="flex items-center gap-2 text-[11.5px] text-muted min-w-0">
+            <div className="flex items-center gap-2 text-[11.5px] text-secondary min-w-0">
               <span
                 aria-hidden="true"
                 className={[
                   "w-2 h-2 rounded-full shrink-0",
                   serverStatus?.reachable
-                    ? "bg-emerald-400"
+                    ? "bg-success"
                     : serverStatus?.running
-                      ? "bg-amber-400 animate-pulse"
-                      : "bg-muted/40",
+                      ? "bg-warning animate-pulse"
+                      : "bg-secondary/40",
                 ].join(" ")}
               />
               <span className="truncate">
@@ -479,9 +479,12 @@ export function VoiceProviderPanel() {
           </div>
 
           {serverError && (
-            <div className="rounded-[var(--radius-sm)] bg-accent-subtle/60 border border-accent/40 px-2.5 py-2 flex items-start gap-2 text-[11.5px] text-primary">
+            <div
+              role="alert"
+              className="rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/35 px-2.5 py-2 flex items-start gap-2 text-[11.5px] text-danger"
+            >
               <AlertCircleIcon
-                className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5"
+                className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5"
                 strokeWidth={1.6}
               />
               <span className="[overflow-wrap:anywhere]">{serverError}</span>
@@ -576,9 +579,12 @@ export function VoiceTestAndCachePanel() {
       </div>
 
       {error && (
-        <div className="rounded-[var(--radius-sm)] bg-accent-subtle/60 border border-accent/40 px-3 py-2 flex items-start gap-2 text-[12px] text-primary">
+        <div
+          role="alert"
+          className="rounded-[var(--radius-sm)] bg-danger-subtle border border-danger/35 px-3 py-2 flex items-start gap-2 text-[12px] text-danger"
+        >
           <AlertCircleIcon
-            className="w-4 h-4 text-accent shrink-0 mt-0.5"
+            className="w-4 h-4 text-danger shrink-0 mt-0.5"
             strokeWidth={1.6}
           />
           <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{error}</span>
@@ -587,7 +593,7 @@ export function VoiceTestAndCachePanel() {
 
       {isTauriRuntime() && (
         <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2.5 flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2 min-w-0 text-[12px] text-muted">
+          <div className="flex items-center gap-2 min-w-0 text-[12px] text-secondary">
             <VoiceIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
             <span>
               Кеш HTTP-озвучки:{" "}
@@ -608,7 +614,7 @@ export function VoiceTestAndCachePanel() {
             {clearingCache ? (
               <LoaderIcon className="w-3 h-3 animate-spin" strokeWidth={1.6} />
             ) : (
-              <DeleteIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
+              <DeleteIcon className="w-3 h-3 text-secondary" strokeWidth={1.6} />
             )}
             <span>Очистить кеш</span>
           </button>

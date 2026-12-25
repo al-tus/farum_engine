@@ -237,7 +237,7 @@ function SceneDivider({
                       setIsRenaming(false);
                     }
                   }}
-                  className="flex-1 min-w-0 h-8 px-2.5 rounded-[10px] bg-[var(--inspector-input-bg)] border border-accent text-[16px] text-primary focus:outline-none"
+                  className="flex-1 min-w-0 h-8 px-2.5 rounded-[10px] bg-input border border-accent text-[16px] text-primary focus:outline-none"
                 />
               ) : (
                 <button
@@ -267,7 +267,7 @@ function SceneDivider({
                     "w-8 h-8 rounded-[10px] border inline-flex items-center justify-center cursor-pointer disabled:opacity-45",
                     confirmMergeOpen
                       ? "bg-accent-surface border-accent text-accent"
-                      : "bg-elevated border-hairline text-muted active:text-primary",
+                      : "bg-elevated border-hairline text-secondary active:text-primary",
                   ].join(" ")}
                 >
                   {isMerging ? (
@@ -384,7 +384,7 @@ function SceneDivider({
                             "h-[36px] rounded-[9px] text-[13px] font-medium transition-colors cursor-pointer",
                             active
                               ? "bg-[var(--seg-pill-bg)] text-primary shadow-sm"
-                              : "text-muted active:text-primary",
+                              : "text-secondary active:text-primary",
                           ].join(" ")}
                         >
                           {opt.label}
@@ -394,7 +394,7 @@ function SceneDivider({
                   </div>
 
                   {isSummaryMode && (
-                    <div className="flex items-center justify-between gap-2 text-[12px] text-muted">
+                    <div className="flex items-center justify-between gap-2 text-[12px] text-secondary">
                       <span>Скрыто сообщений: {hiddenCount}</span>
                       <button
                         type="button"
@@ -416,7 +416,7 @@ function SceneDivider({
                         value={summaryDraft}
                         onChange={(e) => setSummaryDraft(e.target.value)}
                         placeholder="Краткий итог сцены для памяти Мастера…"
-                        className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-muted/70 focus:outline-none resize-y"
+                        className="w-full rounded-[14px] bg-recessed border border-hairline focus:border-accent px-3.5 py-2.5 text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-y"
                       />
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <button
@@ -454,7 +454,7 @@ function SceneDivider({
                         {scene.summary}
                       </p>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[12px] text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                        <span className="text-[12px] text-success inline-flex items-center gap-1">
                           <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.2} />
                           <span>Сохранено</span>
                         </span>
@@ -488,7 +488,7 @@ function SceneDivider({
                 className="overflow-hidden border-t border-hairline"
               >
                 <div className="px-3.5 py-2.5 bg-surface flex items-center justify-between gap-2">
-                  <span className="text-[12px] text-muted">
+                  <span className="text-[12px] text-secondary">
                     Сцена скрыта · сообщений: {hiddenCount}
                   </span>
                   <button
@@ -510,9 +510,9 @@ function SceneDivider({
 
   return (
     <div className="my-5 first:mt-2 space-y-2.5">
-      <div className="pb-3 border-b border-[var(--inspector-divider)] flex items-center justify-between gap-3 flex-wrap">
+      <div className="pb-3 border-b border-divider flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="px-1.5 py-0.5 rounded-[5px] bg-[var(--inspector-chip-bg)] border border-hairline text-[10.5px] font-mono text-secondary shrink-0 leading-none">
+          <span className="px-1.5 py-0.5 rounded-[5px] bg-chip border border-hairline text-[10.5px] font-mono text-secondary shrink-0 leading-none">
             #{scene.orderIndex}
           </span>
           {isRenaming ? (
@@ -531,7 +531,7 @@ function SceneDivider({
                   setIsRenaming(false);
                 }
               }}
-              className="h-7 px-2 rounded-[6px] bg-[var(--inspector-input-bg)] border border-accent text-[13.5px] font-semibold text-primary focus:outline-none"
+              className="h-7 px-2 rounded-[6px] bg-input border border-accent text-[13.5px] font-semibold text-primary focus:outline-none"
             />
           ) : (
             <button
@@ -616,7 +616,7 @@ function SceneDivider({
                 "w-7 h-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:opacity-45",
                 confirmMergeOpen
                   ? "bg-accent-subtle border-accent/50 text-accent"
-                  : "bg-transparent border-transparent hover:border-hairline text-[var(--text-secondary)] hover:text-accent",
+                  : "bg-transparent border-transparent hover:border-hairline text-secondary hover:text-accent",
               ].join(" ")}
             >
               {isMerging ? (
@@ -650,7 +650,7 @@ function SceneDivider({
                   type="button"
                   disabled={isMerging}
                   onClick={() => setConfirmMergeOpen(false)}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-muted hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-[11.5px] text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Отмена
                 </button>
@@ -680,7 +680,7 @@ function SceneDivider({
           >
             <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-3 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[11.5px] font-mono text-muted">
+                <span className="text-[11.5px] font-mono text-secondary">
                   {isSummaryMode
                     ? `Сцена свёрнута в сводку · скрыто сообщений: ${hiddenCount}`
                     : "Сводка сцены"}
@@ -735,7 +735,7 @@ function SceneDivider({
                         "rounded-[var(--radius-sm)] border border-hairline bg-canvas hover:bg-elevated text-primary inline-flex items-center gap-1.5 cursor-pointer",
                       ].join(" ")}
                     >
-                      <EditIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                      <EditIcon className="w-3 h-3 text-secondary" strokeWidth={1.6} />
                       <span>Изменить</span>
                     </button>
                   )}
@@ -749,7 +749,7 @@ function SceneDivider({
                         "rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-primary inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer",
                       ].join(" ")}
                     >
-                      <ShowIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                      <ShowIcon className="w-3 h-3 text-secondary" strokeWidth={1.6} />
                       <span>
                         {isLocallyExpanded
                           ? "Скрыть сообщения"
@@ -801,7 +801,7 @@ function SceneDivider({
             className="overflow-hidden"
           >
             <div className="rounded-[var(--radius-md)] bg-recessed border border-hairline px-3.5 py-2.5 flex items-center justify-between gap-3">
-              <span className="text-[11.5px] font-mono text-muted">
+              <span className="text-[11.5px] font-mono text-secondary">
                 Сцена заглушена (Muted) · скрыто сообщений: {hiddenCount}
               </span>
               <button
@@ -812,7 +812,7 @@ function SceneDivider({
                   "rounded-[var(--radius-sm)] border border-hairline bg-elevated hover:bg-elevated/80 text-primary inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer",
                 ].join(" ")}
               >
-                <ShowIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                <ShowIcon className="w-3 h-3 text-secondary" strokeWidth={1.6} />
                 <span>
                   {isLocallyExpanded ? "Скрыть сообщения" : "Показать сообщения"}
                 </span>
@@ -1252,7 +1252,7 @@ export function ChatFeed() {
               }
               aria-expanded={isBeatExpanded}
               className={[
-                "inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-primary active:text-primary transition-colors duration-150 cursor-pointer select-none",
+                "inline-flex items-center gap-1.5 text-[12px] text-secondary hover:text-primary active:text-primary transition-colors duration-150 cursor-pointer select-none",
                 !canHover ? "min-h-[32px] py-1" : "py-0.5",
               ].join(" ")}
             >
@@ -1260,7 +1260,7 @@ export function ChatFeed() {
               <ChevronDownIcon
                 className={[
                   "w-3.5 h-3.5 transition-transform duration-150",
-                  isBeatExpanded ? "rotate-180 text-primary" : "text-muted",
+                  isBeatExpanded ? "rotate-180 text-primary" : "text-secondary",
                 ].join(" ")}
                 strokeWidth={1.7}
               />
@@ -1306,7 +1306,7 @@ export function ChatFeed() {
                   title="Копировать набросок"
                   className={[
                     !canHover ? "w-8 h-8" : "w-6 h-6",
-                    "rounded-md flex items-center justify-center text-muted hover:text-primary active:text-primary hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
+                    "rounded-md flex items-center justify-center text-secondary hover:text-primary active:text-primary hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
                   ].join(" ")}
                 >
                   {copiedId === message.id ? (
@@ -1329,7 +1329,7 @@ export function ChatFeed() {
                   title="Редактировать набросок"
                   className={[
                     !canHover ? "w-8 h-8" : "w-6 h-6",
-                    "rounded-md flex items-center justify-center text-muted hover:text-primary active:text-primary hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
+                    "rounded-md flex items-center justify-center text-secondary hover:text-primary active:text-primary hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
                   ].join(" ")}
                 >
                   <EditIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -1342,7 +1342,7 @@ export function ChatFeed() {
                   title="Удалить набросок"
                   className={[
                     !canHover ? "w-8 h-8" : "w-6 h-6",
-                    "rounded-md flex items-center justify-center text-muted hover:text-accent active:text-accent hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
+                    "rounded-md flex items-center justify-center text-secondary hover:text-accent active:text-accent hover:bg-elevated active:bg-elevated transition-colors duration-150 cursor-pointer",
                   ].join(" ")}
                 >
                   <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -1373,7 +1373,7 @@ export function ChatFeed() {
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="h-7 px-2.5 rounded-md border border-hairline text-[12px] text-muted hover:text-primary hover:bg-elevated flex items-center gap-1 transition-colors duration-150 cursor-pointer"
+                          className="h-7 px-2.5 rounded-md border border-hairline text-[12px] text-secondary hover:text-primary hover:bg-elevated flex items-center gap-1 transition-colors duration-150 cursor-pointer"
                         >
                           <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                           <span>Отмена</span>
@@ -1414,7 +1414,7 @@ export function ChatFeed() {
                 "rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
                 isPinned
                   ? "text-accent bg-accent-subtle"
-                  : "text-muted hover:text-primary hover:bg-elevated",
+                  : "text-secondary hover:text-primary hover:bg-elevated",
               ].join(" ")}
             >
               <PinIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -1430,7 +1430,7 @@ export function ChatFeed() {
                 "rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
                 isMuted
                   ? "text-primary bg-elevated"
-                  : "text-muted hover:text-primary hover:bg-elevated",
+                  : "text-secondary hover:text-primary hover:bg-elevated",
               ].join(" ")}
             >
               <HideIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -1446,7 +1446,7 @@ export function ChatFeed() {
                 "rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
                 isOoc
                   ? "text-accent bg-accent-subtle"
-                  : "text-muted hover:text-primary hover:bg-elevated",
+                  : "text-secondary hover:text-primary hover:bg-elevated",
               ].join(" ")}
             >
               <ConsoleIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -1629,13 +1629,13 @@ export function ChatFeed() {
                 }))
               }
               aria-expanded={isDraftExpanded}
-              className="inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-primary transition-colors duration-150 cursor-pointer select-none py-0.5"
+              className="inline-flex items-center gap-1.5 text-[12px] text-secondary hover:text-primary transition-colors duration-150 cursor-pointer select-none py-0.5"
             >
               <span>Набросок</span>
               <ChevronDownIcon
                 className={[
                   "w-3.5 h-3.5 transition-transform duration-150",
-                  isDraftExpanded ? "rotate-180 text-primary" : "text-muted",
+                  isDraftExpanded ? "rotate-180 text-primary" : "text-secondary",
                 ].join(" ")}
                 strokeWidth={1.7}
               />
@@ -1688,7 +1688,7 @@ export function ChatFeed() {
             </span>
 
             {!isCompact && showTimestamps && (
-              <span className="text-[11.5px] font-mono text-muted/80 tabular-nums">
+              <span className="text-[11.5px] font-mono text-secondary tabular-nums">
                 {formatShortTime(message.createdAt)}
               </span>
             )}
@@ -1700,13 +1700,13 @@ export function ChatFeed() {
             )}
 
             {isMuted && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-elevated border border-hairline text-muted text-[10.5px] font-mono">
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-elevated border border-hairline text-secondary text-[10.5px] font-mono">
                 Исключено
               </span>
             )}
 
             {isOoc && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-recessed border border-hairline text-muted text-[10.5px] font-mono">
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-recessed border border-hairline text-secondary text-[10.5px] font-mono">
                 {isOocExpired
                   ? "OOC · истёк"
                   : `OOC · ещё ${formatRussianTurns(message.oocTtl ?? 0)}`}
@@ -1784,11 +1784,11 @@ export function ChatFeed() {
                         void switchSwipe(message.id, message.activeSwipe - 1);
                       }}
                       aria-label="Предыдущий вариант"
-                      className="w-7 h-7 flex items-center justify-center text-muted active:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      className="w-7 h-7 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
                     >
                       <ChevronLeftIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
-                    <span className="text-[11px] font-mono text-muted px-0.5">
+                    <span className="text-[11px] font-mono text-secondary px-0.5">
                       {message.activeSwipe + 1}/{swipeCount}
                     </span>
                     <button
@@ -1799,7 +1799,7 @@ export function ChatFeed() {
                         void switchSwipe(message.id, message.activeSwipe + 1);
                       }}
                       aria-label="Следующий вариант"
-                      className="w-7 h-7 flex items-center justify-center text-muted active:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      className="w-7 h-7 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
                     >
                       <ChevronRightIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                     </button>
@@ -1820,7 +1820,7 @@ export function ChatFeed() {
                       "w-8 h-8 rounded-md flex items-center justify-center transition-colors duration-150 cursor-pointer",
                       openActionsId === message.id
                         ? "bg-accent-subtle text-accent"
-                        : "text-muted active:bg-elevated active:text-primary",
+                        : "text-secondary active:bg-elevated active:text-primary",
                     ].join(" ")}
                   >
                     <MoreIcon className="w-4 h-4" strokeWidth={1.6} />
@@ -1896,13 +1896,13 @@ export function ChatFeed() {
               </div>
             )}
             {isStreamingThis && isStreamingGmSecret && (
-              <div className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-mono text-muted">
+              <div className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-mono text-secondary">
                 <LockIcon className="w-3 h-3 text-accent" strokeWidth={1.6} />
                 <span>Мастер делает заметку за ширмой…</span>
               </div>
             )}
             {!isCompact && showTokenCount && !isStreamingThis && hasVisibleContent && (
-              <div className="mt-2 text-[11px] font-mono text-muted">
+              <div className="mt-2 text-[11px] font-mono text-secondary">
                 ~{message.tokenCount ?? estimateTokens(displayContent)} ток.
               </div>
             )}
@@ -1933,7 +1933,7 @@ export function ChatFeed() {
                   "w-12 h-12 flex items-center justify-center transition-colors cursor-pointer",
                   isTtsActiveHere
                     ? "text-accent"
-                    : "text-muted active:text-primary",
+                    : "text-secondary active:text-primary",
                 ].join(" ")}
               >
                 {isTtsLoadingHere ? (
@@ -1958,7 +1958,7 @@ export function ChatFeed() {
                   });
                 }}
                 aria-label="Другой вариант ответа"
-                className="w-12 h-12 flex items-center justify-center text-muted active:text-primary disabled:opacity-40 cursor-pointer"
+                className="w-12 h-12 flex items-center justify-center text-secondary active:text-primary disabled:opacity-40 cursor-pointer"
               >
                 <RegenerateIcon className="w-5 h-5" strokeWidth={1.8} />
               </button>
@@ -1974,11 +1974,11 @@ export function ChatFeed() {
                     void switchSwipe(message.id, message.activeSwipe - 1);
                   }}
                   aria-label="Предыдущий вариант"
-                  className="w-7 h-7 flex items-center justify-center text-muted active:text-primary disabled:opacity-30 cursor-pointer"
+                  className="w-7 h-7 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer"
                 >
                   <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.8} />
                 </button>
-                <span className="text-[12px] font-mono text-muted px-1">
+                <span className="text-[12px] font-mono text-secondary px-1">
                   {message.activeSwipe + 1}/{swipeCount}
                 </span>
                 <button
@@ -1989,7 +1989,7 @@ export function ChatFeed() {
                     void switchSwipe(message.id, message.activeSwipe + 1);
                   }}
                   aria-label="Следующий вариант"
-                  className="w-7 h-7 flex items-center justify-center text-muted active:text-primary disabled:opacity-30 cursor-pointer"
+                  className="w-7 h-7 flex items-center justify-center text-secondary active:text-primary disabled:opacity-30 cursor-pointer"
                 >
                   <ChevronRightIcon className="w-4 h-4" strokeWidth={1.8} />
                 </button>
@@ -2000,12 +2000,12 @@ export function ChatFeed() {
               type="button"
               onClick={() => setSheetMessageId(message.id)}
               aria-label="Действия с сообщением"
-              className="w-12 h-12 flex items-center justify-center text-muted active:text-primary cursor-pointer"
+              className="w-12 h-12 flex items-center justify-center text-secondary active:text-primary cursor-pointer"
             >
               <MoreIcon className="w-5 h-5" strokeWidth={1.8} />
             </button>
 
-            <div className="ml-auto flex items-center gap-2 text-[12px] text-muted shrink-0">
+            <div className="ml-auto flex items-center gap-2 text-[12px] text-secondary shrink-0">
               {showTokenCount && hasVisibleContent && (
                 <span>
                   ~{message.tokenCount ?? estimateTokens(displayContent)} ток.
@@ -2104,7 +2104,7 @@ export function ChatFeed() {
     >
       <div className="max-w-[var(--reading-max-width)] mx-auto min-w-0">
         {isLoading ? (
-          <div className="py-16 text-[13px] text-muted">
+          <div className="py-16 text-[13px] text-secondary">
             Загрузка истории…
           </div>
         ) : hasChapters ? (
@@ -2128,7 +2128,7 @@ export function ChatFeed() {
                     {activeChat?.title}
                   </span>
                 </div>
-                <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-muted whitespace-pre-wrap [overflow-wrap:anywhere] max-w-full">
+                <p className="text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-secondary whitespace-pre-wrap [overflow-wrap:anywhere] max-w-full">
                   {isStoryMode
                     ? activeChat?.storyConfig?.synopsis?.trim() ||
                       "Напишите набросок или бит сцены ниже — соавтор вплетёт его в художественный текст и продолжит главу."
@@ -2224,7 +2224,7 @@ export function ChatFeed() {
                 setSheetMessageId(null);
                 void handleCopy(target);
               }}
-              className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] rounded-[14px] cursor-pointer"
+              className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
             >
               <CopyIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               <span>Копировать</span>
@@ -2237,7 +2237,7 @@ export function ChatFeed() {
                 setSheetMessageId(null);
                 startEditing(target);
               }}
-              className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] rounded-[14px] cursor-pointer"
+              className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
             >
               <EditIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
               <span>Редактировать</span>
@@ -2245,7 +2245,7 @@ export function ChatFeed() {
 
             {isGmMode && (
               <>
-                <div className="h-px mx-4 my-2 bg-[var(--inspector-divider)]" />
+                <div className="h-px mx-4 my-2 bg-divider" />
                 <button
                   type="button"
                   onClick={() => {
@@ -2253,7 +2253,7 @@ export function ChatFeed() {
                     setSheetMessageId(null);
                     void toggleFlag(target, "pinned");
                   }}
-                  className="h-[56px] px-4 text-primary text-[16px] flex items-center justify-between gap-4 active:bg-[var(--inspector-surface-hover)] rounded-[14px] cursor-pointer"
+                  className="h-[56px] px-4 text-primary text-[16px] flex items-center justify-between gap-4 active:bg-hover rounded-[14px] cursor-pointer"
                 >
                   <span className="flex items-center gap-4">
                     <PinIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
@@ -2271,7 +2271,7 @@ export function ChatFeed() {
                     setSheetMessageId(null);
                     void toggleFlag(target, "muted");
                   }}
-                  className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] rounded-[14px] cursor-pointer"
+                  className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
                 >
                   <HideIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                   <span>
@@ -2287,7 +2287,7 @@ export function ChatFeed() {
                     setSheetMessageId(null);
                     void toggleFlag(target, "ooc");
                   }}
-                  className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] rounded-[14px] cursor-pointer"
+                  className="h-[56px] px-4 text-primary text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
                 >
                   <ConsoleIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                   <span>
@@ -2299,7 +2299,7 @@ export function ChatFeed() {
               </>
             )}
 
-            <div className="h-px mx-4 my-2 bg-[var(--inspector-divider)]" />
+            <div className="h-px mx-4 my-2 bg-divider" />
 
             {sheetConfirmDelete ? (
               <div className="px-2 py-2 flex items-center gap-2">
@@ -2333,7 +2333,7 @@ export function ChatFeed() {
               <button
                 type="button"
                 onClick={() => setSheetConfirmDelete(true)}
-                className="h-[56px] px-4 text-danger text-[16px] flex items-center gap-4 active:bg-[var(--inspector-surface-hover)] rounded-[14px] cursor-pointer"
+                className="h-[56px] px-4 text-danger text-[16px] flex items-center gap-4 active:bg-hover rounded-[14px] cursor-pointer"
               >
                 <DeleteIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
                 <span>Удалить</span>

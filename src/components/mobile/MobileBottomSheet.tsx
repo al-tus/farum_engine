@@ -154,7 +154,7 @@ export function MobileBottomSheet({
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
             onClick={onClose}
-            className="absolute inset-0 bg-black/65 cursor-default border-0"
+            className="absolute inset-0 bg-backdrop cursor-default border-0"
           />
 
           <motion.div
@@ -192,7 +192,7 @@ export function MobileBottomSheet({
             >
               <div
                 aria-hidden="true"
-                className="w-10 h-1 rounded-[2px] bg-muted/40"
+                className="w-10 h-1 rounded-[2px] bg-secondary/40"
               />
             </div>
 

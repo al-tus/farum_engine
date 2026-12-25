@@ -81,8 +81,8 @@ export function SegmentedControl<T extends string>({
               isActive
                 ? accentActive
                   ? "text-accent"
-                  : "text-[var(--inspector-ink)]"
-                : "text-[var(--inspector-ink-muted)] hover:text-[var(--inspector-ink)]",
+                  : "text-primary"
+                : "text-secondary hover:text-primary",
             ].join(" ")}
           >
             {isActive && (

@@ -84,13 +84,13 @@ function CharacterPortraitThumb({
         src={url}
         alt={name}
         draggable={false}
-        className="w-[92px] h-[132px] rounded-[8px] object-cover border border-hairline shrink-0 select-none bg-[var(--inspector-chip-bg)]"
+        className="w-[92px] h-[132px] rounded-[8px] object-cover border border-hairline shrink-0 select-none bg-chip"
       />
     );
   }
 
   return (
-    <div className="w-[92px] h-[132px] rounded-[8px] bg-[var(--inspector-chip-bg)] border border-hairline flex items-center justify-center text-[20px] font-semibold text-secondary shrink-0 select-none">
+    <div className="w-[92px] h-[132px] rounded-[8px] bg-chip border border-hairline flex items-center justify-center text-[20px] font-semibold text-secondary shrink-0 select-none">
       {initials}
     </div>
   );
@@ -582,14 +582,14 @@ export function CharacterLibraryModal({
             exit={{ opacity: 0, scale: 0.975, y: 4 }}
             transition={SPRING_POP}
             className={[
-              "rounded-[14px] bg-canvas border border-[var(--inspector-border)] shadow-[var(--shadow-modal)] overflow-hidden flex flex-col focus:outline-none",
+              "rounded-[14px] bg-canvas border border-hairline shadow-[var(--shadow-modal)] overflow-hidden flex flex-col focus:outline-none",
               editingDraft
                 ? "w-[720px] max-w-[92vw] max-h-[88vh]"
                 : "w-[960px] max-w-[94vw] h-[740px] max-h-[88vh]",
             ].join(" ")}
           >
             {/* Header */}
-            <header className="px-[22px] py-[18px] border-b border-[var(--inspector-divider)] flex items-center justify-between gap-3.5 shrink-0">
+            <header className="px-[22px] py-[18px] border-b border-divider flex items-center justify-between gap-3.5 shrink-0">
               <div className="min-w-0">
                 <h2
                   id="library-modal-title"
@@ -615,7 +615,7 @@ export function CharacterLibraryModal({
                       type="button"
                       disabled={isBusy}
                       onClick={() => fileInputRef.current?.click()}
-                      className="h-8 px-3 rounded-[8px] bg-[var(--seg-track-bg)] border border-hairline hover:border-accent/40 text-[12px] text-[var(--inspector-ink-secondary)] hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 whitespace-nowrap"
+                      className="h-8 px-3 rounded-[8px] bg-[var(--seg-track-bg)] border border-hairline hover:border-accent/40 text-[12px] text-soft hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 whitespace-nowrap"
                     >
                       <ImportIcon className="w-[14px] h-[14px]" strokeWidth={1.6} />
                       <span>Импорт (.png / .json)</span>
@@ -644,7 +644,7 @@ export function CharacterLibraryModal({
                   type="button"
                   onClick={() => requestLeaveEditor("modal")}
                   aria-label="Закрыть библиотеку"
-                  className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-primary hover:bg-[var(--inspector-chip-bg)] transition-colors cursor-pointer shrink-0"
+                  className="w-7 h-7 rounded-[7px] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip transition-colors cursor-pointer shrink-0"
                 >
                   <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                 </button>
@@ -663,7 +663,7 @@ export function CharacterLibraryModal({
                   <button
                     type="button"
                     onClick={() => setPendingDiscardAction(null)}
-                    className="h-7 px-2.5 rounded-[6px] border border-hairline bg-[var(--inspector-chip-bg)] text-secondary hover:text-primary text-[11.5px] font-medium transition-colors cursor-pointer"
+                    className="h-7 px-2.5 rounded-[6px] border border-hairline bg-chip text-secondary hover:text-primary text-[11.5px] font-medium transition-colors cursor-pointer"
                   >
                     Продолжить
                   </button>
@@ -709,7 +709,7 @@ export function CharacterLibraryModal({
                     ]}
                     onChange={setEditorTab}
                   />
-                  <span className="px-2 py-0.5 rounded-[5px] bg-[var(--inspector-chip-bg)] border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
+                  <span className="px-2 py-0.5 rounded-[5px] bg-chip border border-hairline font-mono text-[10.5px] text-secondary shrink-0">
                     Формат PNG / JSON
                   </span>
                 </div>
@@ -736,7 +736,7 @@ export function CharacterLibraryModal({
                             onDragLeave={() => setIsDraggingAvatar(false)}
                             onDrop={handleAvatarDrop}
                             className={[
-                              "group relative w-full h-full rounded-[10px] overflow-hidden border bg-[var(--inspector-card-bg)] transition-colors",
+                              "group relative w-full h-full rounded-[10px] overflow-hidden border bg-card transition-colors",
                               isDraggingAvatar
                                 ? "border-accent"
                                 : "border-hairline hover:border-accent/55",
@@ -795,7 +795,7 @@ export function CharacterLibraryModal({
                               "group w-full h-full rounded-[10px] border border-dashed flex flex-col items-center justify-center p-2.5 text-center gap-1.5 transition-colors cursor-pointer focus:outline-none",
                               isDraggingAvatar
                                 ? "border-accent bg-accent-surface"
-                                : "border-[var(--control-border-off-hover)] hover:border-accent/55 bg-[var(--inspector-card-bg)]",
+                                : "border-[var(--control-border-off-hover)] hover:border-accent/55 bg-card",
                             ].join(" ")}
                           >
                             <ImagePlusIcon
@@ -827,7 +827,7 @@ export function CharacterLibraryModal({
                                 name: e.target.value,
                               })
                             }
-                            className="h-[34px] px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-accent/35 focus:border-accent text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-input border border-accent/35 focus:border-accent text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
                           />
                         </label>
 
@@ -845,7 +845,7 @@ export function CharacterLibraryModal({
                                 tagline: e.target.value,
                               })
                             }
-                            className="h-[34px] px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
                           />
                         </label>
 
@@ -858,7 +858,7 @@ export function CharacterLibraryModal({
                             value={tagsText}
                             placeholder="нуар, архив, sci-fi"
                             onChange={(e) => setTagsText(e.target.value)}
-                            className="h-[34px] px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
+                            className="h-[34px] px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
                           />
                         </label>
                       </div>
@@ -876,7 +876,7 @@ export function CharacterLibraryModal({
                             description: e.target.value,
                           })
                         }
-                        className="w-full min-h-[74px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[74px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
                     </label>
 
@@ -893,7 +893,7 @@ export function CharacterLibraryModal({
                               personality: e.target.value,
                             })
                           }
-                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                         />
                       </label>
 
@@ -909,7 +909,7 @@ export function CharacterLibraryModal({
                               scenario: e.target.value,
                             })
                           }
-                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                          className="w-full min-h-[72px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                         />
                       </label>
                     </div>
@@ -928,7 +928,7 @@ export function CharacterLibraryModal({
                             firstMessage: e.target.value,
                           })
                         }
-                        className="w-full min-h-[76px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[76px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
                       <span className="text-[11px] text-secondary">
                         {"{{char}}"} подставится как имя персонажа, {"{{user}}"} — как имя вашей персоны.
@@ -951,7 +951,7 @@ export function CharacterLibraryModal({
                             systemPrompt: e.target.value,
                           })
                         }
-                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
                       <span className="text-[11px] text-secondary">
                         Поддерживаются подстановки {"{{char}}"} (персонаж) и {"{{user}}"} (ваша персона).
@@ -972,7 +972,7 @@ export function CharacterLibraryModal({
                             exampleDialogue: e.target.value,
                           })
                         }
-                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[120px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
                       <span className="text-[11px] text-secondary">
                         Показывают модели тон и стиль речи. Разделяйте примеры строкой <code className="font-mono text-primary">&lt;START&gt;</code>; доступны {"{{char}}"} и {"{{user}}"}.
@@ -993,7 +993,7 @@ export function CharacterLibraryModal({
                             postHistoryInstructions: e.target.value,
                           })
                         }
-                        className="w-full min-h-[84px] px-3 py-2.5 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
+                        className="w-full min-h-[84px] px-3 py-2.5 rounded-[8px] bg-input border border-hairline focus:border-accent/55 font-mono text-[12.5px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                       />
                       <span className="text-[11px] text-secondary">
                         Добавляются прямо перед ответом модели; поддерживаются {"{{char}}"} и {"{{user}}"}.
@@ -1005,8 +1005,8 @@ export function CharacterLibraryModal({
             ) : (
               <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 {/* Search + Tag Filters Bar */}
-                <div className="px-[22px] py-3.5 border-b border-[var(--inspector-divider)] flex items-center gap-3 shrink-0">
-                  <label className="flex-1 min-w-0 h-9 px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus-within:border-accent/55 flex items-center gap-[9px] transition-colors">
+                <div className="px-[22px] py-3.5 border-b border-divider flex items-center gap-3 shrink-0">
+                  <label className="flex-1 min-w-0 h-9 px-3 rounded-[8px] bg-input border border-hairline focus-within:border-accent/55 flex items-center gap-[9px] transition-colors">
                     <SearchIcon
                       className="w-[15px] h-[15px] text-secondary shrink-0"
                       strokeWidth={1.6}
@@ -1060,7 +1060,7 @@ export function CharacterLibraryModal({
                         return (
                           <div
                             key={ch.id}
-                            className="p-3.5 rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline hover:border-[var(--control-border-off-hover)] transition-colors flex gap-3.5 min-w-0"
+                            className="p-3.5 rounded-[12px] bg-card border border-hairline hover:border-[var(--control-border-off-hover)] transition-colors flex gap-3.5 min-w-0"
                           >
                             <CharacterPortraitThumb
                               name={ch.name}
@@ -1078,7 +1078,7 @@ export function CharacterLibraryModal({
                                   </div>
                                 )}
                                 {ch.description && (
-                                  <p className="text-[12px] leading-[1.45] text-[var(--inspector-ink-secondary)] mt-1.5 line-clamp-2 [overflow-wrap:anywhere]">
+                                  <p className="text-[12px] leading-[1.45] text-soft mt-1.5 line-clamp-2 [overflow-wrap:anywhere]">
                                     {applyMessageMacros(
                                       ch.description,
                                       ch.name,
@@ -1127,7 +1127,7 @@ export function CharacterLibraryModal({
                                           type="button"
                                           onClick={cancelDeleteConfirm}
                                           aria-label={`Отменить удаление ${ch.name}`}
-                                          className="h-7 px-2 rounded-[7px] bg-[var(--inspector-chip-bg)] border border-hairline text-secondary hover:text-primary text-[11px] transition-colors cursor-pointer"
+                                          className="h-7 px-2 rounded-[7px] bg-chip border border-hairline text-secondary hover:text-primary text-[11px] transition-colors cursor-pointer"
                                         >
                                           Отмена
                                         </button>
@@ -1152,7 +1152,7 @@ export function CharacterLibraryModal({
                                           onClick={() => openEditor(ch)}
                                           title="Редактировать"
                                           aria-label={`Редактировать ${ch.name}`}
-                                          className="w-7 h-7 rounded-[7px] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-divider)] hover:border-accent/40 text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                                          className="w-7 h-7 rounded-[7px] bg-chip border border-divider hover:border-accent/40 text-secondary hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
                                         >
                                           <EditIcon
                                             className="w-[13px] h-[13px]"
@@ -1165,7 +1165,7 @@ export function CharacterLibraryModal({
                                           onClick={() => void handleDelete(ch.id)}
                                           title="Удалить"
                                           aria-label={`Удалить ${ch.name}`}
-                                          className="w-7 h-7 rounded-[7px] bg-[var(--inspector-chip-bg)] border border-[var(--inspector-divider)] hover:bg-danger-subtle hover:border-danger/35 text-danger flex items-center justify-center transition-colors cursor-pointer"
+                                          className="w-7 h-7 rounded-[7px] bg-chip border border-divider hover:bg-danger-subtle hover:border-danger/35 text-danger flex items-center justify-center transition-colors cursor-pointer"
                                         >
                                           <DeleteIcon
                                             className="w-[13px] h-[13px]"
@@ -1188,8 +1188,8 @@ export function CharacterLibraryModal({
             )}
 
             {editingDraft && (
-              <footer className="px-[22px] py-3.5 border-t border-[var(--inspector-divider)] bg-recessed flex items-center justify-between gap-3 shrink-0">
-                <span className="px-2 py-1 rounded-[6px] bg-[var(--inspector-chip-bg)] border border-hairline font-mono text-[11px] text-secondary tabular-nums">
+              <footer className="px-[22px] py-3.5 border-t border-divider bg-recessed flex items-center justify-between gap-3 shrink-0">
+                <span className="px-2 py-1 rounded-[6px] bg-chip border border-hairline font-mono text-[11px] text-secondary tabular-nums">
                   Вся карточка: ~{totalCardTokens} токенов
                 </span>
                 <div className="flex items-center gap-2.5">
@@ -1198,7 +1198,7 @@ export function CharacterLibraryModal({
                     onClick={() =>
                       requestLeaveEditor(isDirectEdit ? "modal" : "editor")
                     }
-                    className="h-[34px] px-3.5 rounded-[8px] bg-[var(--inspector-chip-bg)] border border-hairline hover:bg-[var(--inspector-surface-hover)] text-[12.5px] text-[var(--inspector-ink-secondary)] hover:text-primary transition-colors cursor-pointer"
+                    className="h-[34px] px-3.5 rounded-[8px] bg-chip border border-hairline hover:bg-hover text-[12.5px] text-soft hover:text-primary transition-colors cursor-pointer"
                   >
                     Отмена
                   </button>

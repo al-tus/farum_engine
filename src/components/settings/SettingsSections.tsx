@@ -887,7 +887,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     </div>
                     <div
                       title={musicFolderDisplay?.fullPath}
-                      className="text-[12px] font-mono text-muted truncate"
+                      className="text-[12px] font-mono text-secondary truncate"
                     >
                       {musicFolderDisplay
                         ? `${musicFolderDisplay.fullPath} · ${
@@ -915,7 +915,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                         }}
                         title="Очистить папку с музыкой"
                         aria-label="Очистить папку с музыкой"
-                        className="w-[30px] h-[30px] rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer"
+                        className="w-[30px] h-[30px] rounded-[7px] bg-chip hover:bg-hover border border-hairline flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer"
                       >
                         <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       </button>
@@ -923,7 +923,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     <button
                       type="button"
                       onClick={() => void handlePickMusicFolder()}
-                      className="h-[30px] px-3 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+                      className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
                     >
                       <span>Выбрать…</span>
                     </button>
@@ -959,7 +959,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               >
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="relative w-[120px] h-5 flex items-center">
-                    <div className="w-full h-1 rounded-full bg-[var(--inspector-track-bg)] overflow-hidden">
+                    <div className="w-full h-1 rounded-full bg-track overflow-hidden">
                       <div
                         className="h-full rounded-full bg-accent"
                         style={{ width: `${settings.general.musicVolume}%` }}
@@ -967,7 +967,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     </div>
                     <div
                       aria-hidden="true"
-                      className="w-3 h-3 rounded-full bg-primary shadow-[0_1px_4px_rgba(0,0,0,0.6)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
+                      className="w-3 h-3 rounded-full bg-[var(--control-thumb-off)] border border-[var(--control-border-off-hover)] shadow-[var(--shadow-thumb)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
                       style={{ left: `${settings.general.musicVolume}%` }}
                     />
                     <input
@@ -992,7 +992,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     />
                   </div>
-                  <span className="min-w-[34px] text-right text-[11.5px] font-mono text-muted tabular-nums">
+                  <span className="min-w-[34px] text-right text-[11.5px] font-mono text-secondary tabular-nums">
                     {settings.general.musicVolume}%
                   </span>
                 </div>
@@ -1323,7 +1323,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                       "inline-flex items-center rounded-[var(--radius-sm)] border transition-colors duration-150",
                       isActive
                         ? "bg-elevated border-accent text-primary"
-                        : "bg-recessed border-hairline text-muted hover:text-primary",
+                        : "bg-recessed border-hairline text-secondary hover:text-primary",
                     ].join(" ")}
                   >
                     <button
@@ -1348,7 +1348,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                         onClick={() => handleDeleteProfile(profile.id)}
                         aria-label={`Удалить профиль ${profile.name}`}
                         title="Удалить профиль"
-                        className="h-7 pr-2 pl-0.5 text-muted hover:text-accent transition-colors duration-150 cursor-pointer"
+                        className="h-7 pr-2 pl-0.5 text-secondary hover:text-accent transition-colors duration-150 cursor-pointer"
                       >
                         <DeleteIcon className="w-3 h-3" strokeWidth={1.6} />
                       </button>
@@ -1360,7 +1360,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <button
                 type="button"
                 onClick={handleAddProfile}
-                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
+                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
               >
                 <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>Добавить</span>
@@ -1399,7 +1399,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
           <div className="space-y-3 pt-1">
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1">
-                <span className="block text-[11.5px] text-muted">Название</span>
+                <span className="block text-[11.5px] text-secondary">Название</span>
                 <TextInput
                   value={activeProfile.name}
                   placeholder="Например, Local Llama"
@@ -1410,7 +1410,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               </label>
 
               <label className="space-y-1">
-                <span className="block text-[11.5px] text-muted">Model ID</span>
+                <span className="block text-[11.5px] text-secondary">Model ID</span>
                 <TextInput
                   list={`models-list-${activeProfile.id}`}
                   value={activeProfile.modelId}
@@ -1430,7 +1430,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
 
             {(activeProfile.cachedModels?.length ?? 0) > 0 && (
               <label className="block space-y-1">
-                <span className="block text-[11.5px] text-muted">
+                <span className="block text-[11.5px] text-secondary">
                   Доступные модели (из проверки соединения)
                 </span>
                 <select
@@ -1462,7 +1462,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             )}
 
             <label className="block space-y-1">
-              <span className="block text-[11.5px] text-muted">Base URL</span>
+              <span className="block text-[11.5px] text-secondary">Base URL</span>
               <TextInput
                 value={activeProfile.baseUrl}
                 placeholder={
@@ -1479,7 +1479,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 /\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(
                   activeProfile.baseUrl.trim()
                 ) && (
-                  <p className="text-[11.5px] leading-[1.45] text-muted pt-1">
+                  <p className="text-[11.5px] leading-[1.45] text-secondary pt-1">
                     На смартфоне{" "}
                     <span className="font-mono text-primary">localhost</span>{" "}
                     указывает на сам телефон. Для подключения к Ollama / LM
@@ -1497,7 +1497,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             </label>
 
             <label className="block space-y-1">
-              <span className="block text-[11.5px] text-muted">API Key</span>
+              <span className="block text-[11.5px] text-secondary">API Key</span>
               <SecretInput
                 value={activeProfile.apiKey}
                 placeholder="sk-... (не требуется для локальных серверов)"
@@ -1520,7 +1520,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     strokeWidth={1.6}
                   />
                 ) : (
-                  <WifiIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                  <WifiIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 )}
                 <span>Проверить соединение</span>
               </button>
@@ -1536,7 +1536,10 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               )}
 
               {testState.status === "error" && (
-                <div className="flex items-center gap-1.5 text-[12px] text-accent">
+                <div
+                  role="alert"
+                  className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 flex items-center gap-1.5 text-[12px] text-danger"
+                >
                   <XCircleIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
                   <span>{testState.message}</span>
                 </div>
@@ -1578,7 +1581,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                       "h-7 px-2.5 rounded-[var(--radius-sm)] border text-[12px] font-medium transition-colors duration-150 cursor-pointer",
                       isActive
                         ? "bg-elevated border-accent text-primary"
-                        : "bg-recessed border-hairline text-muted hover:text-primary",
+                        : "bg-recessed border-hairline text-secondary hover:text-primary",
                     ].join(" ")}
                   >
                     {preset.name}
@@ -1596,7 +1599,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             <button
               type="button"
               onClick={handleResetPreset}
-              className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+              className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
               <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
               <span>Сбросить пресет</span>
@@ -1718,7 +1721,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                   </span>
                 )}
               </div>
-              <p className="text-[12px] leading-[1.45] text-muted">
+              <p className="text-[12px] leading-[1.45] text-secondary">
                 Базовая директива стиля и поведения для обычных чатов 1-на-1.
               </p>
             </div>
@@ -1736,7 +1739,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                   },
                 }))
               }
-              className="inline-flex items-center gap-2 py-0.5 text-[12px] text-muted hover:text-primary transition-colors duration-150 cursor-pointer shrink-0 select-none"
+              className="inline-flex items-center gap-2 py-0.5 text-[12px] text-secondary hover:text-primary transition-colors duration-150 cursor-pointer shrink-0 select-none"
             >
               <span
                 aria-hidden="true"
@@ -1832,7 +1835,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                   </span>
                 )}
               </div>
-              <p className="text-[12px] leading-[1.45] text-[var(--text-secondary)]">
+              <p className="text-[12px] leading-[1.45] text-secondary">
                 Добавляет взрослую стилистическую инструкцию к системному промпту для любой активной модели.
               </p>
             </div>
@@ -1886,7 +1889,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             <button
               type="button"
               onClick={() => setIsMaturePromptExpanded((v) => !v)}
-              className="text-[11.5px] text-[var(--text-secondary)] hover:text-accent transition-colors duration-150 cursor-pointer select-none"
+              className="text-[11.5px] text-secondary hover:text-accent transition-colors duration-150 cursor-pointer select-none"
             >
               {isMaturePromptExpanded ? "Скрыть промпт" : "Показать промпт"}
             </button>
@@ -2001,7 +2004,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             />
 
             {settings.archivist.triggerMode === "every_n_turns" && (
-              <label className="inline-flex items-center gap-2 text-[12px] text-muted">
+              <label className="inline-flex items-center gap-2 text-[12px] text-secondary">
                 <span>N =</span>
                 <input
                   type="number"
@@ -2136,7 +2139,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 <button
                   type="button"
                   onClick={() => setIsSuggestionsPromptExpanded((v) => !v)}
-                  className="text-[12px] text-[var(--text-secondary)] hover:text-primary transition-colors duration-150 cursor-pointer select-none"
+                  className="text-[12px] text-secondary hover:text-primary transition-colors duration-150 cursor-pointer select-none"
                 >
                   {isSuggestionsPromptExpanded
                     ? "Скрыть промпт"
@@ -2178,7 +2181,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     />
 
                     <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <span className="text-[11px] text-muted leading-snug">
+                      <span className="text-[11px] text-secondary leading-snug">
                         Формат JSON для 3 вариантов добавляется приложением автоматически — здесь можно свободно менять длину, тон и стиль.
                       </span>
 
@@ -2194,7 +2197,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                               },
                             }))
                           }
-                          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                         >
                           <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
                           <span>Сбросить по умолчанию</span>
@@ -2439,7 +2442,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       description: "Быстрые команды навигации по интерфейсу fatum.",
       keywords: "keybindings shortcuts горячие клавиши ctrl cmd esc",
       render: () => (
-        <div className="divide-y divide-[var(--inspector-divider)]">
+        <div className="divide-y divide-divider">
           {KEYBINDINGS.map((item) => (
             <div
               key={item.action}
@@ -2449,7 +2452,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 <div className="text-[13.5px] font-medium text-primary">
                   {item.action}
                 </div>
-                <div className="text-[12px] text-muted/80 mt-0.5">
+                <div className="text-[12px] text-secondary mt-0.5">
                   {item.context}
                 </div>
               </div>
@@ -2460,9 +2463,9 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     className="inline-flex items-center gap-1.5"
                   >
                     {idx > 0 && (
-                      <span className="text-[11px] text-muted/70">+</span>
+                      <span className="text-[11px] text-secondary">+</span>
                     )}
-                    <kbd className="px-2 py-1 rounded-[6px] bg-[var(--inspector-chip-bg)] border border-hairline font-mono text-[11px] text-[var(--inspector-ink-secondary)]">
+                    <kbd className="px-2 py-1 rounded-[6px] bg-chip border border-hairline font-mono text-[11px] text-soft">
                       {keyLabel}
                     </kbd>
                   </span>
@@ -2498,7 +2501,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                   </span>
                 )}
               </div>
-              <p className="text-[12.5px] text-muted">
+              <p className="text-[12.5px] text-secondary">
                 Сохраните настройки в JSON или восстановите из файла.
               </p>
             </div>
@@ -2507,18 +2510,18 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="h-[30px] px-3 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
-                <ExportIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <ExportIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 <span>Экспорт</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-[30px] px-3 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
-                <ImportIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <ImportIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 <span>Импорт</span>
               </button>
 
@@ -2568,7 +2571,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                   </span>
                 )}
               </div>
-              <p className="text-[12.5px] text-muted">
+              <p className="text-[12.5px] text-secondary">
                 Восстанавливает диалог или GM-кампанию с Кодексом как новую копию.
               </p>
             </div>
@@ -2577,9 +2580,9 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <button
                 type="button"
                 onClick={() => chatBundleInputRef.current?.click()}
-                className="h-[30px] px-3 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                className="h-[30px] px-3 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[12px] font-medium text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               >
-                <ImportIcon className="w-3.5 h-3.5 text-muted" strokeWidth={1.6} />
+                <ImportIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
                 <span>Выбрать файл…</span>
               </button>
               <input
@@ -2643,7 +2646,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="h-8 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary transition-colors duration-150 cursor-pointer"
+                className="h-8 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-secondary hover:text-primary transition-colors duration-150 cursor-pointer"
               >
                 Отмена
               </button>
@@ -2657,7 +2660,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                     text: "Настройки сброшены к значениям по умолчанию",
                   });
                 }}
-                className="h-8 px-3 rounded-[8px] bg-danger hover:bg-danger/90 text-[12px] font-medium text-white transition-colors duration-150 cursor-pointer"
+                className="h-8 px-3 rounded-[8px] bg-danger hover:bg-danger/90 text-[12px] font-medium text-on-accent transition-colors duration-150 cursor-pointer"
               >
                 Подтвердить сброс
               </button>
@@ -2666,7 +2669,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="h-8 px-3.5 rounded-[8px] bg-danger-subtle hover:bg-danger text-danger hover:text-white border border-danger/35 text-[12px] font-medium transition-colors duration-150 cursor-pointer"
+              className="h-8 px-3.5 rounded-[8px] bg-danger-subtle hover:bg-danger text-danger hover:text-on-accent border border-danger/35 text-[12px] font-medium transition-colors duration-150 cursor-pointer"
             >
               Сбросить настройки
             </button>
@@ -2744,7 +2747,10 @@ function ArchivistTestPanel() {
       )}
 
       {state.status === "error" && (
-        <div className="flex items-start gap-1.5 text-[12px] text-accent max-w-[380px]">
+        <div
+          role="alert"
+          className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 flex items-start gap-1.5 text-[12px] text-danger max-w-[380px]"
+        >
           <XCircleIcon className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.6} />
           <span>{state.message}</span>
         </div>
@@ -2781,12 +2787,12 @@ function DbStatsPanel() {
     return (
       <div className="rounded-[var(--radius-sm)] bg-recessed border border-hairline px-3 py-2.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <DataBackupsIcon className="w-4 h-4 text-muted shrink-0" strokeWidth={1.6} />
-          <span className="text-[12.5px] text-muted truncate">
+          <DataBackupsIcon className="w-4 h-4 text-secondary shrink-0" strokeWidth={1.6} />
+          <span className="text-[12.5px] text-secondary truncate">
             Режим браузера — SQLite активен в десктопном окне Tauri
           </span>
         </div>
-        <span className="px-2 py-0.5 rounded-[4px] bg-elevated border border-hairline text-[11px] text-muted shrink-0">
+        <span className="px-2 py-0.5 rounded-[4px] bg-elevated border border-hairline text-[11px] text-secondary shrink-0">
           Web preview
         </span>
       </div>
@@ -2797,7 +2803,7 @@ function DbStatsPanel() {
     <div>
       <div className="px-[18px] py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <DataBackupsIcon className="w-3.5 h-3.5 text-muted shrink-0" strokeWidth={1.6} />
+          <DataBackupsIcon className="w-3.5 h-3.5 text-secondary shrink-0" strokeWidth={1.6} />
           <span
             title={stats?.dbPath}
             className="text-[12px] font-mono text-primary/90 truncate"
@@ -2811,10 +2817,10 @@ function DbStatsPanel() {
           onClick={() => void loadStats()}
           disabled={loading}
           aria-label="Обновить статистику БД"
-          className="h-7 px-2.5 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[11.5px] text-primary/85 hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+          className="h-7 px-2.5 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-primary/85 hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
         >
           <RefreshIcon
-            className={["w-3 h-3 text-muted", loading ? "animate-spin" : ""].join(" ")}
+            className={["w-3 h-3 text-secondary", loading ? "animate-spin" : ""].join(" ")}
             strokeWidth={1.6}
           />
           <span>Обновить</span>
@@ -2824,27 +2830,27 @@ function DbStatsPanel() {
       {errMsg ? (
         <p className="px-[18px] pb-3 text-[12px] text-danger">{errMsg}</p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[var(--inspector-divider)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--inspector-divider)]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-divider divide-y sm:divide-y-0 sm:divide-x divide-divider">
           <div className="px-[18px] py-3">
-            <div className="text-[11px] text-muted">Размер</div>
+            <div className="text-[11px] text-secondary">Размер</div>
             <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
               {stats ? formatBytes(stats.fileSizeBytes) : "—"}
             </div>
           </div>
           <div className="px-[18px] py-3">
-            <div className="text-[11px] text-muted">Чатов</div>
+            <div className="text-[11px] text-secondary">Чатов</div>
             <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
               {stats ? stats.chatsCount : "—"}
             </div>
           </div>
           <div className="px-[18px] py-3">
-            <div className="text-[11px] text-muted">Сообщений</div>
+            <div className="text-[11px] text-secondary">Сообщений</div>
             <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
               {stats ? stats.messagesCount : "—"}
             </div>
           </div>
           <div className="px-[18px] py-3">
-            <div className="text-[11px] text-muted">Персонажей</div>
+            <div className="text-[11px] text-secondary">Персонажей</div>
             <div className="text-[15px] font-mono font-medium text-primary mt-1 tabular-nums">
               {stats ? stats.charactersCount : "—"}
             </div>
@@ -2905,7 +2911,7 @@ function SamplerRow({
               {title}
             </span>
             {forceDisabled && (
-              <span className="text-[11px] text-muted">Не поддерживается</span>
+              <span className="text-[11px] text-secondary">Не поддерживается</span>
             )}
             {categoryBadge && (
               <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
@@ -2913,7 +2919,7 @@ function SamplerRow({
               </span>
             )}
           </div>
-          <p className="text-[12px] leading-[1.45] text-muted">{description}</p>
+          <p className="text-[12px] leading-[1.45] text-secondary">{description}</p>
         </div>
       </div>
 
@@ -3060,11 +3066,11 @@ function GenerationModelBanner() {
     settings.generation.contextLength === modelContext;
 
   return (
-    <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+    <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
       {/* Row 1: Active Model + Auto Sync Context */}
       <div className="px-[18px] py-3.5 flex items-center justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <div className="text-[11.5px] text-muted">Активная модель</div>
+          <div className="text-[11.5px] text-secondary">Активная модель</div>
           <div className="flex items-center gap-2 mt-0.5">
             <span
               title={activeProfile.modelId || undefined}
@@ -3081,7 +3087,7 @@ function GenerationModelBanner() {
               disabled={refreshing}
               title="Обновить возможности модели"
               aria-label="Обновить возможности модели"
-              className="w-6 h-6 rounded-[6px] hover:bg-[var(--inspector-surface-hover)] flex items-center justify-center text-muted hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+              className="w-6 h-6 rounded-[6px] hover:bg-hover flex items-center justify-center text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshIcon
                 className={["w-3 h-3", refreshing ? "animate-spin" : ""].join(" ")}
@@ -3091,7 +3097,7 @@ function GenerationModelBanner() {
           </div>
         </div>
 
-        <label className="inline-flex items-center gap-2.5 text-[12px] text-muted cursor-pointer shrink-0">
+        <label className="inline-flex items-center gap-2.5 text-[12px] text-secondary cursor-pointer shrink-0">
           <span>Автоподстройка контекста</span>
           <Toggle
             ariaLabel="Автоматически подстраивать контекст под лимит модели"
@@ -3128,7 +3134,7 @@ function GenerationModelBanner() {
                   "h-[26px] px-3 rounded-[6px] text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap",
                   isActive
                     ? "bg-accent-surface border border-accent/35 text-accent"
-                    : "border border-transparent text-muted hover:text-primary",
+                    : "border border-transparent text-secondary hover:text-primary",
                 ].join(" ")}
               >
                 {preset.name}
@@ -3145,7 +3151,7 @@ function GenerationModelBanner() {
         <button
           type="button"
           onClick={handleResetPreset}
-          className="h-7 px-2.5 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
+          className="h-7 px-2.5 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0"
         >
           <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
           <span>Сбросить</span>
@@ -3161,7 +3167,7 @@ function GenerationModelBanner() {
               </span>
             )}
             {typeof modelContext === "number" && (
-              <span className="text-[11.5px] text-muted font-mono">
+              <span className="text-[11.5px] text-secondary font-mono">
                 Лимит модели: {modelContext.toLocaleString("ru-RU")} tok
               </span>
             )}
@@ -3354,8 +3360,8 @@ function ConnectionsSectionView() {
     testState.status === "error"
       ? "bg-danger"
       : testState.status === "success" || cachedCount > 0
-        ? "bg-[#4ade80]"
-        : "bg-muted/50";
+        ? "bg-success"
+        : "bg-secondary/50";
   const statusLine =
     testState.status === "testing"
       ? "Проверка соединения…"
@@ -3395,7 +3401,7 @@ function ConnectionsSectionView() {
                   "h-[34px] px-3 rounded-[8px] border text-[13px] inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer",
                   isActive
                     ? "bg-accent-surface border-accent/45 text-primary font-medium"
-                    : "bg-[var(--inspector-card-bg)] border-hairline hover:border-[var(--control-border-off-hover)] text-muted hover:text-primary",
+                    : "bg-card border-hairline hover:border-[var(--control-border-off-hover)] text-secondary hover:text-primary",
                 ].join(" ")}
               >
                 {isActive && (
@@ -3409,7 +3415,7 @@ function ConnectionsSectionView() {
           <button
             type="button"
             onClick={handleAddProfile}
-            className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-[var(--control-border-off-hover)] hover:border-accent/45 text-[12.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className="h-[34px] px-3 rounded-[8px] bg-transparent border border-dashed border-[var(--control-border-off-hover)] hover:border-accent/45 text-[12.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
           >
             <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
             <span>Добавить</span>
@@ -3433,7 +3439,7 @@ function ConnectionsSectionView() {
         <h3 className="text-[13px] font-medium text-primary">
           Конфигурация профиля
         </h3>
-        <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden">
+        <div className="rounded-[12px] bg-card border border-hairline overflow-hidden">
           {/* Card Header: Status + Check Button */}
           <div className="px-[18px] py-3.5 bg-surface flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -3451,7 +3457,7 @@ function ConnectionsSectionView() {
                     "text-[11.5px] font-mono truncate mt-0.5",
                     testState.status === "error"
                       ? "text-danger"
-                      : "text-muted",
+                      : "text-secondary",
                   ].join(" ")}
                 >
                   {statusLine}
@@ -3475,16 +3481,16 @@ function ConnectionsSectionView() {
           </div>
 
           {/* Unified Form Fields */}
-          <div className="px-[18px] py-4 border-t border-[var(--inspector-divider)] space-y-3.5">
+          <div className="px-[18px] py-4 border-t border-divider space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1.5">
-                <span className="block text-[11.5px] text-muted">
+                <span className="block text-[11.5px] text-secondary">
                   Название профиля
                 </span>
                 <TextInput
                   value={activeProfile.name}
                   placeholder="Например, Local Llama"
-                  className="h-9 rounded-[8px] bg-[var(--inspector-input-bg)]"
+                  className="h-9 rounded-[8px] bg-input"
                   onChange={(e) =>
                     updateActiveProfile({ name: e.target.value })
                   }
@@ -3492,14 +3498,14 @@ function ConnectionsSectionView() {
               </label>
 
               <label className="space-y-1.5">
-                <span className="block text-[11.5px] text-muted">
+                <span className="block text-[11.5px] text-secondary">
                   Модель (выбор или ручной ввод)
                 </span>
                 <TextInput
                   list={`models-list-v2-${activeProfile.id}`}
                   value={activeProfile.modelId}
                   placeholder="gemini-3.5-flash-lite"
-                  className="h-9 rounded-[8px] bg-[var(--inspector-input-bg)] font-mono text-[12.5px]"
+                  className="h-9 rounded-[8px] bg-input font-mono text-[12.5px]"
                   onChange={(e) =>
                     updateActiveProfile({ modelId: e.target.value })
                   }
@@ -3514,7 +3520,7 @@ function ConnectionsSectionView() {
 
             {cachedCount > 0 && (
               <label className="block space-y-1.5">
-                <span className="block text-[11.5px] text-muted">
+                <span className="block text-[11.5px] text-secondary">
                   Быстрый выбор из списка ({cachedCount})
                 </span>
                 <select
@@ -3530,7 +3536,7 @@ function ConnectionsSectionView() {
                       updateActiveProfile({ modelId: e.target.value });
                     }
                   }}
-                  className="w-full h-9 px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
+                  className="w-full h-9 px-3 rounded-[8px] bg-input border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
                 >
                   <option value="">Выбрать модель из списка…</option>
                   {(activeProfile.cachedModels ?? []).map((model) => (
@@ -3546,11 +3552,11 @@ function ConnectionsSectionView() {
             )}
 
             <label className="block space-y-1.5">
-              <span className="block text-[11.5px] text-muted">Base URL</span>
+              <span className="block text-[11.5px] text-secondary">Base URL</span>
               <TextInput
                 value={activeProfile.baseUrl}
                 placeholder="http://localhost:11434/v1"
-                className="h-9 rounded-[8px] bg-[var(--inspector-input-bg)] font-mono text-[12.5px]"
+                className="h-9 rounded-[8px] bg-input font-mono text-[12.5px]"
                 onChange={(e) =>
                   updateActiveProfile({ baseUrl: e.target.value })
                 }
@@ -3558,7 +3564,7 @@ function ConnectionsSectionView() {
             </label>
 
             <label className="block space-y-1.5">
-              <span className="block text-[11.5px] text-muted">API Key</span>
+              <span className="block text-[11.5px] text-secondary">API Key</span>
               <SecretInput
                 value={activeProfile.apiKey}
                 placeholder="sk-... (не требуется для локальных серверов)"
@@ -3570,8 +3576,8 @@ function ConnectionsSectionView() {
           </div>
 
           {/* Quiet Card Footer for Delete */}
-          <div className="px-[18px] py-2.5 border-t border-[var(--inspector-divider)] bg-recessed flex items-center justify-between gap-3">
-            <span className="text-[11.5px] text-muted/75">
+          <div className="px-[18px] py-2.5 border-t border-divider bg-recessed flex items-center justify-between gap-3">
+            <span className="text-[11.5px] text-secondary">
               Ключ хранится только локально на этом устройстве
             </span>
             {settings.connections.profiles.length > 1 && (
@@ -3581,7 +3587,7 @@ function ConnectionsSectionView() {
                 className={[
                   "inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer shrink-0",
                   confirmDelete
-                    ? "px-2.5 py-1 rounded-[6px] bg-danger text-white font-medium"
+                    ? "px-2.5 py-1 rounded-[6px] bg-danger text-on-accent font-medium"
                     : "text-danger hover:text-danger/80",
                 ].join(" ")}
               >
@@ -3608,7 +3614,7 @@ function AppearancePreviewCard() {
   } = settings.appearance;
 
   return (
-    <div className="px-[18px] py-4 rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline space-y-2">
+    <div className="px-[18px] py-4 rounded-[12px] bg-card border border-hairline space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="w-[18px] h-[18px] rounded-[4px] bg-accent-surface border border-accent/35 text-accent text-[8.5px] font-semibold flex items-center justify-center">
@@ -3618,10 +3624,10 @@ function AppearancePreviewCard() {
             Нора Корен
           </span>
           {showTimestamps && (
-            <span className="text-[11px] font-mono text-muted">13:24</span>
+            <span className="text-[11px] font-mono text-secondary">13:24</span>
           )}
         </div>
-        <span className="text-[11px] font-mono text-muted">
+        <span className="text-[11px] font-mono text-secondary">
           Предпросмотр · {readingFontSize}px / {readingLineHeight.toFixed(2)}
         </span>
       </div>
@@ -3646,7 +3652,7 @@ function AppearancePreviewCard() {
         папку с литерой «К»?
       </p>
       {showTokenCount && (
-        <div className="text-[11px] font-mono text-muted/75 pt-0.5">
+        <div className="text-[11px] font-mono text-secondary pt-0.5">
           ~38 tok
         </div>
       )}
@@ -3684,7 +3690,7 @@ function PromptsTabbedView() {
   return (
     <div className="space-y-5">
       {/* Single Tabbed Prompt Card (1-on-1 | GM Mode) */}
-      <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+      <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
         <div className="px-4 py-3 bg-surface flex items-center justify-between gap-3 flex-wrap">
           <SegmentedControl
             ariaLabel="Режим системного промпта"
@@ -3697,13 +3703,13 @@ function PromptsTabbedView() {
             onChange={setPromptTab}
           />
           <div className="flex items-center gap-2.5 shrink-0">
-            <span className="text-[11.5px] font-mono text-muted tabular-nums">
+            <span className="text-[11.5px] font-mono text-secondary tabular-nums">
               ~{currentTokens} tok
             </span>
             <button
               type="button"
               onClick={handleResetPrompt}
-              className="h-7 px-2.5 rounded-[7px] bg-[var(--inspector-chip-bg)] hover:bg-[var(--inspector-surface-hover)] border border-hairline text-[11.5px] text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+              className="h-7 px-2.5 rounded-[7px] bg-chip hover:bg-hover border border-hairline text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
               <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
               <span>По умолчанию</span>
@@ -3720,7 +3726,7 @@ function PromptsTabbedView() {
                 ? "Введите общие инструкции для обычных диалогов 1-на-1…"
                 : "Вставьте общие правила стиля и ведения для всех GM-кампаний (необязательно)…"
             }
-            className="min-h-[210px] p-3.5 rounded-[8px] font-mono text-[12.5px] leading-[1.65] bg-[var(--inspector-input-bg)]"
+            className="min-h-[210px] p-3.5 rounded-[8px] font-mono text-[12.5px] leading-[1.65] bg-input"
             onChange={(e) =>
               updateSettings((prev) => ({
                 ...prev,
@@ -3740,7 +3746,7 @@ function PromptsTabbedView() {
             <div className="text-[13px] font-medium text-primary">
               Наследовать в GM-режиме
             </div>
-            <div className="text-[12px] text-muted mt-0.5">
+            <div className="text-[12px] text-secondary mt-0.5">
               Добавлять базовый промпт 1-на-1 перед системными инструкциями
               GM-кампании.
             </div>
@@ -3762,13 +3768,13 @@ function PromptsTabbedView() {
       </div>
 
       {/* 18+ Mode Card */}
-      <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden divide-y divide-[var(--inspector-divider)]">
+      <div className="rounded-[12px] bg-card border border-hairline overflow-hidden divide-y divide-divider">
         <div className="px-[18px] py-3.5 flex items-center justify-between gap-6">
           <div className="min-w-0 space-y-0.5">
             <div className="text-[13.5px] font-medium text-primary">
               Режим 18+
             </div>
-            <p className="text-[12.5px] text-muted leading-[1.45]">
+            <p className="text-[12.5px] text-secondary leading-[1.45]">
               Добавляет взрослую стилистическую инструкцию к системному промпту
               для активной модели.
             </p>
@@ -3792,7 +3798,7 @@ function PromptsTabbedView() {
           <button
             type="button"
             onClick={() => setShowMatureText((v) => !v)}
-            className="w-full px-[18px] py-2.5 flex items-center justify-between gap-2 text-[12px] text-muted hover:text-primary transition-colors cursor-pointer"
+            className="w-full px-[18px] py-2.5 flex items-center justify-between gap-2 text-[12px] text-secondary hover:text-primary transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5">
               <ChevronRightIcon
@@ -3827,7 +3833,7 @@ function PromptsTabbedView() {
                     rows={4}
                     value={settings.prompts.maturePrompt}
                     placeholder="Вставьте инструкцию для режима 18+…"
-                    className="font-mono text-[12.5px] bg-[var(--inspector-input-bg)]"
+                    className="font-mono text-[12.5px] bg-input"
                     onChange={(e) =>
                       updateSettings((prev) => ({
                         ...prev,
@@ -3964,7 +3970,7 @@ export function SettingsSectionView({
           return (
             <div
               key={groupTitle}
-              className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden"
+              className="rounded-[12px] bg-card border border-hairline overflow-hidden"
             >
               <button
                 type="button"
@@ -3975,12 +3981,12 @@ export function SettingsSectionView({
                   }))
                 }
                 aria-expanded={isOpen}
-                className="w-full px-[18px] py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--inspector-surface-hover)] transition-colors cursor-pointer"
+                className="w-full px-[18px] py-3.5 flex items-center justify-between gap-3 hover:bg-hover transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <ChevronRightIcon
                     className={[
-                      "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
+                      "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
                       isOpen ? "rotate-90 text-accent" : "",
                     ].join(" ")}
                     strokeWidth={1.7}
@@ -3988,7 +3994,7 @@ export function SettingsSectionView({
                   <span className="text-[13.5px] font-medium text-primary truncate">
                     {groupTitle}
                   </span>
-                  <span className="hidden sm:inline text-[12px] text-muted/75 truncate">
+                  <span className="hidden sm:inline text-[12px] text-secondary truncate">
                     {subtitleHints}
                   </span>
                 </div>
@@ -3997,7 +4003,7 @@ export function SettingsSectionView({
                     "px-2 py-0.5 rounded-[5px] text-[11px] font-medium shrink-0",
                     enabledCount > 0
                       ? "bg-accent-surface border border-accent/30 text-accent"
-                      : "bg-[var(--inspector-surface-hover)] text-muted",
+                      : "bg-hover text-secondary",
                   ].join(" ")}
                 >
                   {enabledCount > 0 ? `${enabledCount} вкл` : "Все выкл"}
@@ -4011,7 +4017,7 @@ export function SettingsSectionView({
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={SPRING_COLLAPSE}
-                    className="overflow-hidden border-t border-[var(--inspector-divider)] divide-y divide-[var(--inspector-divider)]"
+                    className="overflow-hidden border-t border-divider divide-y divide-divider"
                   >
                     {groupItems.map((item) => (
                       <div key={item.id}>{item.render()}</div>
@@ -4037,11 +4043,11 @@ export function SettingsSectionView({
       })}
 
       {sectionId === "generation" && unsupportedItems.length > 0 && (
-        <section className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden">
+        <section className="rounded-[12px] bg-card border border-hairline overflow-hidden">
           <button
             type="button"
             onClick={() => setShowUnsupported((v) => !v)}
-            className="w-full px-[18px] py-3 flex items-center gap-2 text-left text-[12.5px] font-medium text-muted hover:text-primary hover:bg-[var(--inspector-surface-hover)] transition-colors duration-150 cursor-pointer"
+            className="w-full px-[18px] py-3 flex items-center gap-2 text-left text-[12.5px] font-medium text-secondary hover:text-primary hover:bg-hover transition-colors duration-150 cursor-pointer"
           >
             {showUnsupported ? (
               <ChevronDownIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
@@ -4054,7 +4060,7 @@ export function SettingsSectionView({
           </button>
 
           {showUnsupported && (
-            <div className="border-t border-[var(--inspector-divider)] divide-y divide-[var(--inspector-divider)]">
+            <div className="border-t border-divider divide-y divide-divider">
               {unsupportedItems.map((item) => {
                 const meta = SAMPLER_CONFIGS.find(
                   (c) => c.key === item.samplerKey

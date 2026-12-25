@@ -62,7 +62,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
           >
             — Вы опоздали на последний паром с материка.
           </p>
-          <div className="mt-auto flex items-center gap-3 text-[12px] text-muted">
+          <div className="mt-auto flex items-center gap-3 text-[12px] text-secondary">
             {showTimestamps && <span>13:24</span>}
             {showTokenCount && <span>~164 токена</span>}
           </div>
@@ -93,7 +93,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
             />
           </div>
 
-          <div className="h-[1px] bg-[var(--inspector-divider)]" />
+          <div className="h-[1px] bg-divider" />
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-[16px]">

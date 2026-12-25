@@ -106,12 +106,12 @@ export function ThemePresetSelect({
         aria-expanded={isOpen}
         aria-label="Пресет темы оформления"
         data-press="none"
-        className="h-[32px] px-3.5 rounded-full bg-[var(--inspector-input-bg)] border border-hairline hover:border-[var(--control-border-off-hover)] inline-flex items-center gap-2 text-[13px] text-primary cursor-pointer transition-colors duration-150"
+        className="h-[32px] px-3.5 rounded-full bg-input border border-hairline hover:border-[var(--control-border-off-hover)] inline-flex items-center gap-2 text-[13px] text-primary cursor-pointer transition-colors duration-150"
       >
         <span>{activeLabel}</span>
         <ChevronDownIcon
           className={[
-            "w-3.5 h-3.5 text-muted transition-transform duration-150",
+            "w-3.5 h-3.5 text-secondary transition-transform duration-150",
             isOpen ? "rotate-180" : "",
           ].join(" ")}
           strokeWidth={1.7}
@@ -147,8 +147,8 @@ export function ThemePresetSelect({
                   className={[
                     "w-full h-[32px] px-2.5 rounded-[7px] flex items-center justify-between gap-2 text-left text-[13px] transition-colors duration-150 cursor-pointer",
                     isActive
-                      ? "bg-[var(--inspector-surface-hover)] text-primary font-medium"
-                      : "text-muted hover:text-primary hover:bg-[var(--inspector-surface-hover)]",
+                      ? "bg-hover text-primary font-medium"
+                      : "text-secondary hover:text-primary hover:bg-hover",
                   ].join(" ")}
                 >
                   <span className="truncate">{preset.name}</span>
@@ -163,8 +163,8 @@ export function ThemePresetSelect({
             })}
 
             {value === "custom" && (
-              <div className="mt-1 pt-1 border-t border-[var(--inspector-divider)]">
-                <div className="w-full h-[30px] px-2.5 rounded-[7px] flex items-center justify-between gap-2 text-[13px] bg-[var(--inspector-surface-hover)] text-primary font-medium">
+              <div className="mt-1 pt-1 border-t border-divider">
+                <div className="w-full h-[30px] px-2.5 rounded-[7px] flex items-center justify-between gap-2 text-[13px] bg-hover text-primary font-medium">
                   <span className="truncate">Своя</span>
                   <CheckIcon
                     className="w-3.5 h-3.5 text-accent shrink-0"

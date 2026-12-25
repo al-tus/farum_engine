@@ -19,9 +19,16 @@
   --color-recessed: var(--bg-recessed);
   --color-surface: var(--bg-surface);
   --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
+  --color-card: var(--bg-card);
+  --color-input: var(--bg-input);
+  --color-input-focus: var(--bg-input-focus);
+  --color-chip: var(--bg-chip);
+  --color-track: var(--bg-track);
   --color-hairline: var(--border-hairline);
+  --color-divider: var(--border-divider);
   --color-primary: var(--text-primary);
-  --color-muted: var(--text-secondary);
+  --color-soft: var(--text-soft);
   --color-secondary: var(--text-secondary);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
@@ -38,16 +45,58 @@
   --color-danger: var(--danger);
   --color-danger-subtle: var(--danger-subtle);
   --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-backdrop: var(--bg-backdrop);
+  --color-backdrop-strong: var(--bg-backdrop-strong);
+  --color-poster: var(--bg-poster);
+  --color-tone-hostile: var(--tone-hostile);
+  --color-tone-wary: var(--tone-wary);
+  --color-tone-fearful: var(--tone-fearful);
+  --color-tone-indebted: var(--tone-indebted);
+  --color-tone-respectful: var(--tone-respectful);
+  --color-tone-friendly: var(--tone-friendly);
+  --color-tone-ally: var(--tone-ally);
+  --color-tone-affectionate: var(--tone-affectionate);
+  --color-tone-romantic: var(--tone-romantic);
+  --color-control-track-off: var(--control-track-off);
+  --color-control-border-off: var(--control-border-off);
+  --color-control-border-off-hover: var(--control-border-off-hover);
+  --color-control-thumb-off: var(--control-thumb-off);
+  --color-control-thumb-on: var(--control-thumb-on);
+  --color-seg-track-bg: var(--seg-track-bg);
+  --color-seg-pill-bg: var(--seg-pill-bg);
+  --color-inspector-rail-bg: var(--inspector-rail-bg);
+  --color-inspector-surface: var(--inspector-surface);
+  --color-inspector-surface-hover: var(--inspector-surface-hover);
+  --color-inspector-card-bg: var(--inspector-card-bg);
+  --color-inspector-input-bg: var(--inspector-input-bg);
+  --color-inspector-input-focus-bg: var(--inspector-input-focus-bg);
+  --color-inspector-chip-bg: var(--inspector-chip-bg);
+  --color-inspector-track-bg: var(--inspector-track-bg);
+  --color-inspector-divider: var(--inspector-divider);
+  --color-xray-system: var(--xray-system);
+  --color-xray-world-state: var(--xray-world-state);
+  --color-xray-lore: var(--xray-lore);
+  --color-xray-lore-radar: var(--xray-lore-radar);
+  --color-xray-scenes: var(--xray-scenes);
+  --color-xray-pinned: var(--xray-pinned);
+  --color-xray-history: var(--xray-history);
+  --color-xray-scratchpad: var(--xray-scratchpad);
+  --radius-token-xs: var(--radius-xs);
+  --radius-token-sm: var(--radius-sm);
+  --radius-token-md: var(--radius-md);
+  --radius-token-lg: var(--radius-lg);
+  --shadow-token-popover: var(--shadow-popover);
+  --shadow-token-modal: var(--shadow-modal);
+  --shadow-token-thumb: var(--shadow-thumb);
+  --shadow-token-sheet: var(--shadow-sheet);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
 }
 
 @layer base {
-  html {
-    color-scheme: dark;
-  }
-
   html,
   body,
   #root {
@@ -96,7 +145,7 @@
   button:not(:disabled):not([role="switch"]):not([data-press="card"]):not([data-press="none"]) {
     transition-property: transform, background-color, border-color, color, opacity;
     transition-duration: 140ms;
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-timing-function: var(--ease-crisp);
   }
 
   button:not(:disabled):not([role="switch"]):not([data-press="card"]):not([data-press="none"]):active {
@@ -106,7 +155,7 @@
   [data-press="card"]:not(:disabled) {
     transition-property: transform, background-color, border-color, color;
     transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-timing-function: var(--ease-crisp);
   }
 
   [data-press="card"]:not(:disabled):active {
@@ -154,7 +203,7 @@
 }
 
 .animate-chat-slide-in {
-  animation: chatSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: chatSlideIn 240ms var(--ease-crisp) forwards;
 }
 
 @keyframes fatumIndeterminateBar {
@@ -306,8 +355,30 @@
 }
 
 .animate-suggestion-glide {
-  animation: suggestion-glide-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: suggestion-glide-in 420ms var(--ease-crisp) both;
   will-change: transform, opacity;
+}
+
+.home-cover-vignette {
+  background: linear-gradient(
+    to top,
+    rgba(8, 8, 9, 0.94) 0%,
+    rgba(8, 8, 9, 0.58) 38%,
+    rgba(8, 8, 9, 0.08) 72%,
+    rgba(8, 8, 9, 0.25) 100%
+  );
+}
+
+.home-cover-mobile-scrim {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.92) 55%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.scrim-text-shadow {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -318,38 +389,39 @@
     animation: none;
   }
   .portrait-arrow-tr,
-  .portrait-arrow-bl {
+  .portrait-arrow-bl,
+  .story-ai-span {
     transition: none;
   }
 }
 
 /* Story v2 Continuous Document Editor (TipTap / ProseMirror) */
 .story-studio {
+  --bg-hover: var(--story-surface-hover);
+  --bg-card: var(--story-desk);
+  --bg-input: var(--story-surface);
+  --bg-input-focus: var(--story-surface);
+  --bg-chip: var(--story-surface);
+  --bg-track: color-mix(in srgb, var(--story-desk) 88%, var(--story-ink) 12%);
+  --border-divider: var(--story-border);
+  --text-soft: var(--story-ink);
   --seg-track-bg: var(--story-desk);
   --seg-track-border: var(--story-border);
-  --seg-pill-bg: var(--story-surface-hover);
+  --seg-pill-bg: var(--story-surface);
   --seg-pill-border: var(--story-border);
   --inspector-rail-bg: var(--story-rail);
   --inspector-surface: var(--story-surface);
   --inspector-surface-hover: var(--story-surface-hover);
   --inspector-card-bg: var(--story-desk);
-  --inspector-input-bg: var(--story-desk);
+  --inspector-input-bg: var(--story-surface);
   --inspector-input-focus-bg: var(--story-surface);
   --inspector-chip-bg: var(--story-surface);
-  --inspector-track-bg: var(--story-surface);
+  --inspector-track-bg: color-mix(in srgb, var(--story-desk) 88%, var(--story-ink) 12%);
   --inspector-divider: var(--story-border);
   --inspector-border: var(--story-border);
   --inspector-ink: var(--story-ink);
   --inspector-ink-secondary: var(--story-ink);
   --inspector-ink-muted: var(--story-ink-muted);
-  --xray-system: #8A857E;
-  --xray-world-state: #6B8CAE;
-  --xray-lore: #63A696;
-  --xray-lore-radar: #6E6A64;
-  --xray-scenes: #9C8459;
-  --xray-pinned: #8B7F9E;
-  --xray-history: var(--accent);
-  --xray-scratchpad: #A6706C;
 }
 
 .story-editor-prose {
@@ -409,7 +481,6 @@
   top: 0;
   right: 0;
   color: var(--story-ink-muted);
-  opacity: 0.65;
   pointer-events: none;
   white-space: normal;
 }
@@ -417,7 +488,7 @@
 /* Invisible by default while reading; highlights smoothly when cursor lands inside */
 .story-ai-span {
   border-radius: 3px;
-  transition: background-color 150ms ease, box-shadow 150ms ease;
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .story-ai-span-active {
@@ -435,12 +506,12 @@
 .story-streaming-replaced {
   opacity: 0.25;
   text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--text-secondary) 55%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--story-ink-muted) 55%, transparent);
 }
 
 .story-streaming-ghost {
   display: inline;
-  color: var(--text-primary);
+  color: var(--story-ink);
   background-color: color-mix(in srgb, var(--accent) 12%, transparent);
   border-radius: 3px;
   padding: 0 2px;

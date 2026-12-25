@@ -33,7 +33,7 @@ export function AiImportTriggerButton({
           : compact
             ? "h-[30px] px-2.5 text-[11.5px] rounded-[var(--radius-sm)] bg-elevated/60"
             : "h-8 px-3 text-[12px] rounded-[var(--radius-sm)] bg-elevated/60",
-        "border border-hairline text-muted font-medium",
+        "border border-hairline text-secondary font-medium",
         "hover:border-accent/50 hover:text-primary active:scale-[0.97] transition-all duration-150",
         "inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer",
         "disabled:opacity-50 disabled:pointer-events-none shrink-0",

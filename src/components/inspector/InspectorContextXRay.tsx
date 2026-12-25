@@ -325,7 +325,7 @@ export function InspectorContextXRay({
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={FADE_CRISP}
-                  className="fixed inset-0 z-[85] bg-black/75 flex items-center justify-center p-4"
+                  className="fixed inset-0 z-[85] bg-backdrop flex items-center justify-center p-4"
                   onMouseDown={(e) => {
                     e.stopPropagation();
                     if (e.target === e.currentTarget) {
@@ -355,7 +355,7 @@ export function InspectorContextXRay({
                         <h3 className="text-[14px] font-medium text-primary leading-snug">
                           Показать скрытые секреты в X-Ray?
                         </h3>
-                        <p className="text-[12.5px] text-muted leading-relaxed">
+                        <p className="text-[12.5px] text-secondary leading-relaxed">
                           В блоках контекста станут видны [GM SECRET] и
                           содержимое «За ширмой Мастера». Это может раскрыть
                           интригу кампании.

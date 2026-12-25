@@ -271,7 +271,7 @@ function CodexSidebarItem({
         "w-full text-left px-2.5 py-2 rounded-[var(--radius-sm)] border transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2",
         isSelected
           ? "bg-elevated border-hairline text-primary"
-          : "bg-transparent border-transparent text-muted hover:bg-canvas hover:text-primary",
+          : "bg-transparent border-transparent text-secondary hover:bg-canvas hover:text-primary",
       ].join(" ")}
     >
       <div className="min-w-0 flex items-center gap-2">
@@ -287,13 +287,13 @@ function CodexSidebarItem({
             />
           ) : (
             <CharacterIcon
-              className="w-3.5 h-3.5 shrink-0 text-muted"
+              className="w-3.5 h-3.5 shrink-0 text-secondary"
               strokeWidth={1.6}
             />
           )
         ) : (
           <CodexIcon
-            className="w-3.5 h-3.5 shrink-0 text-muted"
+            className="w-3.5 h-3.5 shrink-0 text-secondary"
             strokeWidth={1.6}
           />
         )}
@@ -308,12 +308,12 @@ function CodexSidebarItem({
           />
         )}
         {entry.alwaysInclude && (
-          <PinIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
+          <PinIcon className="w-3 h-3 text-secondary" strokeWidth={1.6} />
         )}
         {entry.isActiveInScene && (
           <span
             title="Активен в сцене"
-            className="w-1.5 h-1.5 rounded-full border border-emerald-400 bg-emerald-400/70"
+            className="w-1.5 h-1.5 rounded-full border border-success bg-success/70"
           />
         )}
       </div>
@@ -1109,7 +1109,7 @@ export function CodexModal({
                   <span>Живой Кодекс</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono text-muted">
+                  <span className="text-[11px] font-mono text-secondary">
                     {codexEntries.length}
                   </span>
                   {isCompact && (
@@ -1117,7 +1117,7 @@ export function CodexModal({
                       type="button"
                       onClick={onClose}
                       aria-label="Закрыть Кодекс"
-                      className="w-8 h-8 -mr-1.5 rounded-md flex items-center justify-center text-muted active:text-primary active:bg-elevated cursor-pointer"
+                      className="w-8 h-8 -mr-1.5 rounded-md flex items-center justify-center text-secondary active:text-primary active:bg-elevated cursor-pointer"
                     >
                       <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
                     </button>
@@ -1128,7 +1128,7 @@ export function CodexModal({
               <div className="p-2.5 border-b border-hairline space-y-2 shrink-0">
                 <div className="relative">
                   <SearchIcon
-                    className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-3.5 h-3.5 text-secondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={1.6}
                   />
                   <input
@@ -1136,7 +1136,7 @@ export function CodexModal({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Имя или альяс…"
-                    className="w-full h-7 pl-8 pr-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary placeholder:text-muted focus:outline-none"
+                    className="w-full h-7 pl-8 pr-2.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline focus:border-accent text-[12px] text-primary placeholder:text-secondary focus:outline-none"
                   />
                 </div>
 
@@ -1153,7 +1153,7 @@ export function CodexModal({
                           "relative px-2 py-0.5 rounded-[4px] text-[11px] transition-colors duration-150 cursor-pointer",
                           isActive
                             ? "text-accent font-medium"
-                            : "bg-canvas border border-hairline text-muted hover:text-primary",
+                            : "bg-canvas border border-hairline text-secondary hover:text-primary",
                         ].join(" ")}
                       >
                         {isActive && (
@@ -1173,7 +1173,7 @@ export function CodexModal({
 
           <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
             {filteredEntries.length === 0 ? (
-              <div className="px-2.5 py-6 text-center text-[12px] text-muted">
+              <div className="px-2.5 py-6 text-center text-[12px] text-secondary">
                 Записей пока нет
               </div>
             ) : (
@@ -1231,7 +1231,7 @@ export function CodexModal({
                   type="button"
                   onClick={() => setMobileShowDetail(false)}
                   aria-label="Назад к списку Кодекса"
-                  className="w-8 h-8 -ml-1.5 rounded-md flex items-center justify-center text-muted active:text-primary active:bg-elevated cursor-pointer shrink-0"
+                  className="w-8 h-8 -ml-1.5 rounded-md flex items-center justify-center text-secondary active:text-primary active:bg-elevated cursor-pointer shrink-0"
                 >
                   <ArrowLeftIcon className="w-4 h-4" strokeWidth={1.6} />
                 </button>
@@ -1240,7 +1240,7 @@ export function CodexModal({
                 {draft?.name.trim() || "Новая запись Кодекса"}
               </span>
               {saveFeedback ? (
-                <span className="text-[11px] font-mono text-emerald-400 inline-flex items-center gap-1 shrink-0">
+                <span className="text-[11px] font-mono text-success inline-flex items-center gap-1 shrink-0">
                   <CheckIcon className="w-3 h-3" strokeWidth={1.8} />
                   {saveFeedback}
                 </span>
@@ -1272,13 +1272,13 @@ export function CodexModal({
                         "h-7 px-2 rounded-[var(--radius-sm)] border text-[11.5px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
                         draft.isActiveInScene
                           ? "border-accent/50 bg-accent/10 text-primary"
-                          : "bg-recessed border-hairline text-muted hover:text-primary",
+                          : "bg-recessed border-hairline text-secondary hover:text-primary",
                       ].join(" ")}
                     >
                       <ShowIcon
                         className={[
                           "w-3.5 h-3.5 shrink-0",
-                          draft.isActiveInScene ? "text-accent" : "text-muted",
+                          draft.isActiveInScene ? "text-accent" : "text-secondary",
                         ].join(" ")}
                         strokeWidth={1.6}
                       />
@@ -1295,7 +1295,7 @@ export function CodexModal({
                         "h-7 w-7 rounded-[var(--radius-sm)] border inline-flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0",
                         draft.alwaysInclude
                           ? "border-accent/50 bg-accent/10 text-accent"
-                          : "bg-recessed border-hairline text-muted hover:text-primary",
+                          : "bg-recessed border-hairline text-secondary hover:text-primary",
                       ].join(" ")}
                     >
                       <PinIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
@@ -1307,7 +1307,7 @@ export function CodexModal({
                       title="Редактировать паспорт NPC"
                       className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated hover:border-accent/50 text-[12px] font-medium text-primary inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
-                      <EditIcon className="w-3 h-3 text-muted" strokeWidth={1.6} />
+                      <EditIcon className="w-3 h-3 text-secondary" strokeWidth={1.6} />
                       <span>Редактировать</span>
                     </button>
                   </>
@@ -1336,7 +1336,7 @@ export function CodexModal({
                 <button
                   type="button"
                   onClick={handleCancelNpcEdit}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-muted hover:text-primary cursor-pointer"
+                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-secondary hover:text-primary cursor-pointer"
                 >
                   Отмена
                 </button>
@@ -1385,7 +1385,7 @@ export function CodexModal({
                     onClick={() => setConfirmDeleteEntry(true)}
                     aria-label="Удалить запись"
                     title="Удалить запись"
-                    className="w-7 h-7 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:border-danger/50 text-muted hover:text-danger inline-flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-7 h-7 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:border-danger/50 text-secondary hover:text-danger inline-flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                   </button>
@@ -1398,7 +1398,7 @@ export function CodexModal({
                 type="button"
                 onClick={() => requestDiscard(onClose)}
                 aria-label="Закрыть Кодекс"
-                className="w-7 h-7 rounded-[var(--radius-sm)] text-muted hover:text-primary hover:bg-elevated inline-flex items-center justify-center cursor-pointer"
+                className="w-7 h-7 rounded-[var(--radius-sm)] text-secondary hover:text-primary hover:bg-elevated inline-flex items-center justify-center cursor-pointer"
               >
                 <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
               </button>
@@ -1458,12 +1458,12 @@ export function CodexModal({
                           {dossier.location.name}
                         </h3>
                         {locStatic?.region && (
-                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-muted">
+                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-secondary">
                             {resolveDisplayMacro(locStatic.region, dossier.location.name)}
                           </span>
                         )}
                         {locStatic?.atmosphere && (
-                          <span className="text-[11px] px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-muted">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-[4px] border border-hairline bg-canvas text-secondary">
                             {resolveDisplayMacro(locStatic.atmosphere, dossier.location.name)}
                           </span>
                         )}
@@ -1501,7 +1501,7 @@ export function CodexModal({
                     <div className="pt-2 border-t border-hairline grid grid-cols-1 md:grid-cols-2 gap-3 text-[12px]">
                       {locDynamic.currentCondition && (
                         <div>
-                          <span className="text-[10.5px] uppercase tracking-wider text-muted block">
+                          <span className="text-[10.5px] uppercase tracking-wider text-secondary block">
                             Текущая обстановка
                           </span>
                           <span className="text-primary">
@@ -1511,7 +1511,7 @@ export function CodexModal({
                       )}
                       {locDynamic.latestEvents && (
                         <div>
-                          <span className="text-[10.5px] uppercase tracking-wider text-muted block">
+                          <span className="text-[10.5px] uppercase tracking-wider text-secondary block">
                             Последние события
                           </span>
                           <span className="text-primary">
@@ -1526,7 +1526,7 @@ export function CodexModal({
                 {/* Linked NPCs Grid */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
                       Связанные NPC ({dossier.linkedNpcs.length})
                     </div>
 
@@ -1561,7 +1561,7 @@ export function CodexModal({
                   </div>
 
                   {dossier.linkedNpcs.length === 0 ? (
-                    <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed px-4 py-6 text-center text-[12.5px] text-muted">
+                    <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed px-4 py-6 text-center text-[12.5px] text-secondary">
                       К этой локации пока не привязано ни одного NPC.
                     </div>
                   ) : (
@@ -1624,19 +1624,19 @@ export function CodexModal({
                                 </div>
                               </div>
 
-                              <div className="text-[11.5px] text-muted truncate">
+                              <div className="text-[11.5px] text-secondary truncate">
                                 {resolveDisplayMacro(buildAppearanceLine(item.entry), item.entry.name)}
                               </div>
 
                               {dyn.relationshipNote && (
                                 <div className="text-[12px] text-primary/90">
-                                  <span className="text-muted">Отношение: </span>
+                                  <span className="text-secondary">Отношение: </span>
                                   {resolveDisplayMacro(dyn.relationshipNote, item.entry.name)}
                                 </div>
                               )}
 
                               {encounterText && (
-                                <div className="text-[11.5px] text-muted bg-canvas border border-hairline rounded-[var(--radius-sm)] px-2.5 py-1.5">
+                                <div className="text-[11.5px] text-secondary bg-canvas border border-hairline rounded-[var(--radius-sm)] px-2.5 py-1.5">
                                   <span className="text-primary/80">
                                     Последняя встреча:{" "}
                                   </span>
@@ -1661,7 +1661,7 @@ export function CodexModal({
                                   onClick={() =>
                                     void handleUnlink(matchingLink.id)
                                   }
-                                  className="text-muted hover:text-accent cursor-pointer"
+                                  className="text-secondary hover:text-accent cursor-pointer"
                                 >
                                   Отвязать
                                 </button>
@@ -1677,7 +1677,7 @@ export function CodexModal({
                 {/* Other Linked Entities */}
                 {dossier.otherLinkedEntries.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
                       Связанные фракции, предметы и лор
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -1692,14 +1692,14 @@ export function CodexModal({
                             <div className="text-[12.5px] font-medium text-primary truncate">
                               {item.entry.name}
                             </div>
-                            <div className="text-[11px] text-muted truncate">
+                            <div className="text-[11px] text-secondary truncate">
                               {getCodexEntryTypeLabel(item.entry.entryType)}
                               {item.linkNote
                                 ? ` · ${resolveDisplayMacro(item.linkNote, item.entry.name)}`
                                 : ""}
                             </div>
                           </div>
-                          <span className="text-[11px] text-muted shrink-0">
+                          <span className="text-[11px] text-secondary shrink-0">
                             →
                           </span>
                         </button>
@@ -1789,7 +1789,7 @@ export function CodexModal({
                             }}
                             title="Убрать фото"
                             aria-label="Убрать фото"
-                            className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-muted hover:text-danger hover:border-danger/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
+                            className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-md bg-canvas/85 border border-hairline text-secondary hover:text-danger hover:border-danger/50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch-ui:opacity-100 transition-all duration-150 flex items-center justify-center cursor-pointer z-10"
                           >
                             <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                           </button>
@@ -1813,14 +1813,14 @@ export function CodexModal({
                           ].join(" ")}
                         >
                           <ImagePlusIcon
-                            className="w-6 h-6 text-muted group-hover:text-accent transition-colors duration-150"
+                            className="w-6 h-6 text-secondary group-hover:text-accent transition-colors duration-150"
                             strokeWidth={1.5}
                           />
                           <div className="space-y-0.5 leading-tight">
                             <div className="text-[11.5px] font-medium text-primary">
                               Загрузить фото
                             </div>
-                            <div className="text-[10px] text-muted">
+                            <div className="text-[10px] text-secondary">
                               PNG, JPG, WEBP
                             </div>
                           </div>
@@ -1832,7 +1832,7 @@ export function CodexModal({
                     <div className="flex-1 min-w-0 w-full space-y-3">
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <label className="block space-y-1 md:col-span-2">
-                          <span className="block text-[11px] text-muted">
+                          <span className="block text-[11px] text-secondary">
                             Имя NPC
                           </span>
                           <TextInput
@@ -1845,7 +1845,7 @@ export function CodexModal({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] text-muted">
+                          <span className="block text-[11px] text-secondary">
                             Категория
                           </span>
                           <select
@@ -1866,7 +1866,7 @@ export function CodexModal({
 
                       <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
                         <label className="block space-y-1 min-w-0">
-                          <span className="block text-[11px] text-muted">
+                          <span className="block text-[11px] text-secondary">
                             Альясы / прозвища (через запятую)
                           </span>
                           <TextInput
@@ -1890,7 +1890,7 @@ export function CodexModal({
                               "h-8 px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
                               draft.isActiveInScene
                                 ? "border-accent/50 bg-accent/10 text-primary"
-                                : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
+                                : "bg-recessed border-hairline text-secondary hover:text-primary",
                             ].join(" ")}
                           >
                             <ShowIcon
@@ -1898,7 +1898,7 @@ export function CodexModal({
                                 "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
                                 draft.isActiveInScene
                                   ? "text-accent"
-                                  : "text-[var(--text-secondary)]",
+                                  : "text-secondary",
                               ].join(" ")}
                               strokeWidth={1.6}
                             />
@@ -1920,7 +1920,7 @@ export function CodexModal({
                               "h-8 w-8 sm:w-auto sm:px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
                               draft.alwaysInclude
                                 ? "border-accent/50 bg-accent/10 text-primary"
-                                : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
+                                : "bg-recessed border-hairline text-secondary hover:text-primary",
                             ].join(" ")}
                           >
                             <PinIcon
@@ -1928,7 +1928,7 @@ export function CodexModal({
                                 "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
                                 draft.alwaysInclude
                                   ? "text-accent"
-                                  : "text-[var(--text-secondary)]",
+                                  : "text-secondary",
                               ].join(" ")}
                               strokeWidth={1.6}
                             />
@@ -1942,7 +1942,7 @@ export function CodexModal({
                   <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <label className="block space-y-1 md:col-span-2">
-                    <span className="block text-[11px] text-muted">
+                    <span className="block text-[11px] text-secondary">
                       Название
                     </span>
                     <TextInput
@@ -1955,7 +1955,7 @@ export function CodexModal({
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="block text-[11px] text-muted">
+                    <span className="block text-[11px] text-secondary">
                       Категория
                     </span>
                     <select
@@ -1976,7 +1976,7 @@ export function CodexModal({
 
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
                   <label className="block space-y-1 min-w-0">
-                    <span className="block text-[11px] text-muted">
+                    <span className="block text-[11px] text-secondary">
                       Альясы / прозвища (через запятую)
                     </span>
                     <TextInput
@@ -2000,7 +2000,7 @@ export function CodexModal({
                         "h-8 px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
                         draft.isActiveInScene
                           ? "border-accent/50 bg-accent/10 text-primary"
-                          : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
+                          : "bg-recessed border-hairline text-secondary hover:text-primary",
                       ].join(" ")}
                     >
                       <ShowIcon
@@ -2008,7 +2008,7 @@ export function CodexModal({
                           "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
                           draft.isActiveInScene
                             ? "text-accent"
-                            : "text-[var(--text-secondary)]",
+                            : "text-secondary",
                         ].join(" ")}
                         strokeWidth={1.6}
                       />
@@ -2030,7 +2030,7 @@ export function CodexModal({
                         "h-8 w-8 sm:w-auto sm:px-2.5 rounded-md border text-[12px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer shrink-0",
                         draft.alwaysInclude
                           ? "border-accent/50 bg-accent/10 text-primary"
-                          : "bg-recessed border-hairline text-[var(--text-secondary)] hover:text-primary",
+                          : "bg-recessed border-hairline text-secondary hover:text-primary",
                       ].join(" ")}
                     >
                       <PinIcon
@@ -2038,7 +2038,7 @@ export function CodexModal({
                           "w-3.5 h-3.5 shrink-0 transition-colors duration-150",
                           draft.alwaysInclude
                             ? "text-accent"
-                            : "text-[var(--text-secondary)]",
+                            : "text-secondary",
                         ].join(" ")}
                         strokeWidth={1.6}
                       />
@@ -2053,7 +2053,7 @@ export function CodexModal({
                 {draft.entryType === "npc" && npcStatic && npcDynamic && (
                   <>
                     <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
                         Статика · Паспорт NPC
                       </div>
                       {(() => {
@@ -2082,7 +2082,7 @@ export function CodexModal({
                               <span className="flex items-center gap-1.5 min-w-0 text-[12px] font-medium text-primary">
                                 <ChevronRightIcon
                                   className={[
-                                    "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-150",
+                                    "w-3.5 h-3.5 text-secondary shrink-0 transition-transform duration-150",
                                     isNpcAppearanceOpen ? "rotate-90" : "",
                                   ].join(" ")}
                                   strokeWidth={1.7}
@@ -2091,7 +2091,7 @@ export function CodexModal({
                                   Внешность и паспортные данные
                                 </span>
                               </span>
-                              <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline font-mono text-[10.5px] text-muted tabular-nums shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-recessed border border-hairline font-mono text-[10.5px] text-secondary tabular-nums shrink-0">
                                 {filledAppearanceCount}/9
                               </span>
                             </button>
@@ -2107,7 +2107,7 @@ export function CodexModal({
                                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 px-3 pb-3 pt-2 border-t border-hairline">
                                     {appearanceFields.map(([field, label]) => (
                                       <label key={field} className="block space-y-1">
-                                        <span className="block text-[11px] text-muted">
+                                        <span className="block text-[11px] text-secondary">
                                           {label}
                                         </span>
                                         <TextInput
@@ -2133,7 +2133,7 @@ export function CodexModal({
                       })()}
 
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Ключевые факты (по одному на строку)
                         </span>
                         <TextArea
@@ -2154,12 +2154,12 @@ export function CodexModal({
                     </div>
 
                     <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
                         Динамика · Текущее состояние
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                         <label className="block space-y-1">
-                          <span className="block text-[11px] text-muted">
+                          <span className="block text-[11px] text-secondary">
                             Текущая локация
                           </span>
                           <select
@@ -2185,7 +2185,7 @@ export function CodexModal({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] text-muted">
+                          <span className="block text-[11px] text-secondary">
                             Отношение к игроку
                           </span>
                           <select
@@ -2211,7 +2211,7 @@ export function CodexModal({
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] text-muted">
+                          <span className="block text-[11px] text-secondary">
                             Нюанс отношения (подпись бейджа)
                           </span>
                           <TextInput
@@ -2233,7 +2233,7 @@ export function CodexModal({
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-[11px] text-muted">
+                            <span className="text-[11px] text-secondary">
                               Статус (здоровье / состояние)
                             </span>
                             <SegmentedControl<NpcStatusPersistence>
@@ -2272,7 +2272,7 @@ export function CodexModal({
                             }
                             placeholder="В строю / ранен / скрывается…"
                           />
-                          <p className="text-[11px] text-muted leading-snug">
+                          <p className="text-[11px] text-secondary leading-snug">
                             {(npcDynamic.statusPersistence ?? "transient") ===
                             "anchored"
                               ? "Закреплённый — сохраняется между сценами, пока вы не измените его вручную."
@@ -2282,7 +2282,7 @@ export function CodexModal({
                             "transient" &&
                             npcDynamic.statusStale &&
                             (npcDynamic.status ?? "").trim() && (
-                              <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)]">
+                              <div className="flex items-center justify-between gap-2 text-[11.5px] text-secondary">
                                 <span className="min-w-0 truncate">
                                   В контекст идёт:{" "}
                                   {formatEffectiveNpcStatus(npcDynamic)}
@@ -2311,7 +2311,7 @@ export function CodexModal({
                         </div>
 
                         <label className="block space-y-1">
-                          <span className="block text-[11px] text-muted">
+                          <span className="block text-[11px] text-secondary">
                             Примечание об отношении
                           </span>
                           <TextInput
@@ -2330,7 +2330,7 @@ export function CodexModal({
                       </div>
 
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Текущая цель NPC
                         </span>
                         <TextInput
@@ -2348,7 +2348,7 @@ export function CodexModal({
                       </label>
 
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Итог последней встречи
                         </span>
                         <TextArea
@@ -2370,7 +2370,7 @@ export function CodexModal({
                     {/* Encounter Logs (only for persisted NPCs) */}
                     {draft.id && (
                       <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                        <div className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                        <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
                           Журнал встреч ({encounterLogs.length})
                         </div>
 
@@ -2444,7 +2444,7 @@ export function CodexModal({
                                         {toneMeta.label}
                                       </span>
                                       {locName && (
-                                        <span className="text-[11px] font-mono text-muted">
+                                        <span className="text-[11px] font-mono text-secondary">
                                           @ {locName}
                                         </span>
                                       )}
@@ -2482,7 +2482,7 @@ export function CodexModal({
                                       onClick={() =>
                                         setConfirmDeleteEncounterId(log.id)
                                       }
-                                      className="text-muted hover:text-danger transition-colors cursor-pointer shrink-0"
+                                      className="text-secondary hover:text-danger transition-colors cursor-pointer shrink-0"
                                     >
                                       <DeleteIcon className="w-3.5 h-3.5" />
                                     </button>
@@ -2500,12 +2500,12 @@ export function CodexModal({
                 {/* Location Fields */}
                 {draft.entryType === "location" && locStatic && locDynamic && (
                   <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                    <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
                       Паспорт локации
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Регион / район
                         </span>
                         <TextInput
@@ -2522,7 +2522,7 @@ export function CodexModal({
                         />
                       </label>
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Атмосфера
                         </span>
                         <TextInput
@@ -2540,7 +2540,7 @@ export function CodexModal({
                       </label>
                     </div>
                     <label className="block space-y-1">
-                      <span className="block text-[11px] text-muted">
+                      <span className="block text-[11px] text-secondary">
                         Описание локации
                       </span>
                       <TextArea
@@ -2560,7 +2560,7 @@ export function CodexModal({
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="block text-[11px] text-muted">
+                      <span className="block text-[11px] text-secondary">
                         Ориентиры (по одному на строку)
                       </span>
                       <TextArea
@@ -2581,7 +2581,7 @@ export function CodexModal({
                     </label>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Текущая обстановка (динамика)
                         </span>
                         <TextInput
@@ -2598,7 +2598,7 @@ export function CodexModal({
                         />
                       </label>
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Последние события (динамика)
                         </span>
                         <TextInput
@@ -2623,11 +2623,11 @@ export function CodexModal({
                   draft.entryType !== "location" &&
                   genStatic && (
                     <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                      <div className="text-[11.5px] font-medium uppercase tracking-wider text-secondary">
                         Описание и факты
                       </div>
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Сводка
                         </span>
                         <TextArea
@@ -2647,7 +2647,7 @@ export function CodexModal({
                         />
                       </label>
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Факты (по одному на строку)
                         </span>
                         <TextArea
@@ -2667,7 +2667,7 @@ export function CodexModal({
                         />
                       </label>
                       <label className="block space-y-1">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-secondary">
                           Текущее состояние (динамика)
                         </span>
                         <TextInput
@@ -2697,7 +2697,7 @@ export function CodexModal({
                 {/* Links section for persisted entry */}
                 {draft.id && (
                   <div className="rounded-[var(--radius-md)] border border-hairline bg-recessed p-4 space-y-3">
-                    <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-muted">
+                    <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-wider text-secondary">
                       <LinkIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
                       <span>Связи Кодекса ({entryLinks.length})</span>
                     </div>
@@ -2718,7 +2718,7 @@ export function CodexModal({
                               className="px-3 py-1.5 rounded-[var(--radius-sm)] bg-canvas border border-hairline flex items-center justify-between gap-2 text-[12px]"
                             >
                               <div className="min-w-0 flex items-center gap-2">
-                                <span className="text-muted text-[11px]">
+                                <span className="text-secondary text-[11px]">
                                   {relLabel}
                                 </span>
                                 <button
@@ -2731,7 +2731,7 @@ export function CodexModal({
                                   {other?.name ?? otherId}
                                 </button>
                                 {l.note && (
-                                  <span className="text-muted truncate">
+                                  <span className="text-secondary truncate">
                                     · {resolveDisplayMacro(l.note, other?.name ?? draft?.name)}
                                   </span>
                                 )}
@@ -2759,7 +2759,7 @@ export function CodexModal({
                                   aria-label="Удалить связь"
                                   title="Удалить связь"
                                   onClick={() => setConfirmDeleteLinkId(l.id)}
-                                  className="text-muted hover:text-danger transition-colors cursor-pointer shrink-0"
+                                  className="text-secondary hover:text-danger transition-colors cursor-pointer shrink-0"
                                 >
                                   <DeleteIcon className="w-3.5 h-3.5" />
                                 </button>
@@ -2890,7 +2890,7 @@ export function CodexModal({
                       <h3 className="text-[14px] font-medium text-primary leading-snug">
                         Несохранённые изменения
                       </h3>
-                      <p className="text-[12.5px] text-muted leading-relaxed">
+                      <p className="text-[12.5px] text-secondary leading-relaxed">
                         В записи есть несохранённые правки. Если продолжить, они
                         будут потеряны.
                       </p>

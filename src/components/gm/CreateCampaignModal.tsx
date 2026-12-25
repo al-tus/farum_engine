@@ -241,7 +241,7 @@ export function CreateCampaignModal({
                 </button>
 
                 {pendingAiImportPlan && (
-                  <div className="px-4 py-3 rounded-[16px] border border-emerald-500/30 bg-emerald-500/12 flex items-center justify-between gap-2 text-[13px] text-emerald-600 dark:text-emerald-400 shrink-0">
+                  <div className="px-4 py-3 rounded-[16px] border border-success/35 bg-success-subtle flex items-center justify-between gap-2 text-[13px] text-success shrink-0">
                     <span className="min-w-0">
                       К импорту после создания:{" "}
                       {[
@@ -260,7 +260,7 @@ export function CreateCampaignModal({
                       type="button"
                       aria-label="Очистить отложенный импорт"
                       onClick={() => setPendingAiImportPlan(null)}
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400 active:bg-[var(--inspector-surface-hover)] cursor-pointer shrink-0"
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-success active:bg-hover cursor-pointer shrink-0"
                     >
                       <CloseIcon className="w-4 h-4" strokeWidth={1.8} />
                     </button>
@@ -270,7 +270,7 @@ export function CreateCampaignModal({
                 {/* Main fields */}
                 <section className="flex flex-col gap-3.5 shrink-0">
                   <label className="flex flex-col gap-1.5">
-                    <span className="px-1 text-[14px] font-medium text-muted">
+                    <span className="px-1 text-[14px] font-medium text-secondary">
                       Название кампании *
                     </span>
                     <input
@@ -281,12 +281,12 @@ export function CreateCampaignModal({
                         setTitle(e.target.value);
                         setErrorMsg(null);
                       }}
-                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-muted focus:border-accent focus:outline-none"
+                      className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-elevated text-[16px] text-primary placeholder:text-secondary focus:border-accent focus:outline-none"
                     />
                   </label>
 
                   <label className="flex flex-col gap-1.5">
-                    <span className="px-1 text-[14px] font-medium text-muted">
+                    <span className="px-1 text-[14px] font-medium text-secondary">
                       Первая сцена
                     </span>
                     <input
@@ -300,7 +300,7 @@ export function CreateCampaignModal({
                   <div className="flex flex-col gap-1.5">
                     <label
                       htmlFor="mobile-gm-prompt"
-                      className="px-1 text-[14px] font-medium text-muted"
+                      className="px-1 text-[14px] font-medium text-secondary"
                     >
                       Промпт Мастера (сеттинг, правила, тон)
                     </label>
@@ -313,19 +313,19 @@ export function CreateCampaignModal({
                       onChange={(e) =>
                         setGmConfig({ ...gmConfig, systemPrompt: e.target.value })
                       }
-                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-muted resize-none focus:border-accent focus:outline-none"
+                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={insertUserMacroIntoPrompt}
-                      className="self-start h-[34px] px-3 rounded-[17px] border border-hairline bg-surface active:bg-[var(--inspector-surface-hover)] text-primary/90 text-[13px] cursor-pointer"
+                      className="self-start h-[34px] px-3 rounded-[17px] border border-hairline bg-surface active:bg-hover text-primary/90 text-[13px] cursor-pointer"
                     >
                       + {"{{user}}"}
                     </button>
                   </div>
 
                   <label className="flex flex-col gap-1.5">
-                    <span className="px-1 text-[14px] font-medium text-muted">
+                    <span className="px-1 text-[14px] font-medium text-secondary">
                       Вводная сцена / завязка (опционально)
                     </span>
                     <textarea
@@ -333,7 +333,7 @@ export function CreateCampaignModal({
                       placeholder="Стартовый пост Мастера, с которого начинается кампания…"
                       value={openingMessage}
                       onChange={(e) => setOpeningMessage(e.target.value)}
-                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-muted resize-none focus:border-accent focus:outline-none"
+                      className="w-full px-3.5 py-3 rounded-[16px] border border-hairline bg-elevated text-[15px] leading-[1.5] text-primary placeholder:text-secondary resize-none focus:border-accent focus:outline-none"
                     />
                   </label>
                 </section>
@@ -350,7 +350,7 @@ export function CreateCampaignModal({
                       <span className="text-[16px] font-semibold text-primary">
                         Режиссёрские правила
                       </span>
-                      <span className="text-[13px] text-muted">
+                      <span className="text-[13px] text-secondary">
                         Скрытые директивы · {enabledRulesCount} из{" "}
                         {gmConfig.hiddenRules.length} вкл.
                       </span>
@@ -365,7 +365,7 @@ export function CreateCampaignModal({
                       {gmConfig.hiddenRules.map((rule, idx) => (
                         <div
                           key={rule.id}
-                          className="p-3 rounded-[14px] border border-hairline bg-[var(--inspector-input-bg)] flex flex-col gap-2"
+                          className="p-3 rounded-[14px] border border-hairline bg-input flex flex-col gap-2"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[14px] font-medium text-primary">
@@ -411,7 +411,7 @@ export function CreateCampaignModal({
                     "w-full h-[52px] rounded-[26px] text-[16px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
                     canCreate
                       ? "bg-accent active:opacity-90 text-on-accent"
-                      : "bg-elevated text-muted",
+                      : "bg-elevated text-secondary",
                   ].join(" ")}
                 >
                   {isCreating ? "Создание…" : "Создать кампанию"}
@@ -456,7 +456,7 @@ export function CreateCampaignModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={FADE_CRISP}
-            className="fixed inset-0 z-50 bg-[rgba(4,4,5,0.72)] flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-backdrop flex items-center justify-center p-4"
           >
             <motion.div
               ref={dialogRef}
@@ -497,7 +497,7 @@ export function CreateCampaignModal({
                     type="button"
                     onClick={onClose}
                     aria-label="Закрыть"
-                    className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-secondary hover:text-primary hover:bg-[var(--inspector-chip-bg)] transition-colors cursor-pointer"
+                    className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip transition-colors cursor-pointer"
                   >
                     <CloseIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
                   </button>
@@ -524,7 +524,7 @@ export function CreateCampaignModal({
                       placeholder="Например, Хроники Белого Порта"
                       autoFocus
                       className={[
-                        "h-9 px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border text-[13px] text-primary placeholder:text-muted focus:outline-none transition-colors",
+                        "h-9 px-3 rounded-[8px] bg-input border text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors",
                         titleError
                           ? "border-danger focus:border-danger"
                           : "border-accent/35 focus:border-accent",
@@ -546,7 +546,7 @@ export function CreateCampaignModal({
                       value={firstSceneTitle}
                       onChange={(e) => setFirstSceneTitle(e.target.value)}
                       placeholder="Сцена 1"
-                      className="h-9 px-3 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-muted focus:outline-none transition-colors"
+                      className="h-9 px-3 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] text-primary placeholder:text-secondary focus:outline-none transition-colors"
                     />
                   </label>
                 </div>
@@ -557,7 +557,7 @@ export function CreateCampaignModal({
                       Системный промпт Мастера (сеттинг, правила, тон)
                     </span>
                     {promptTokenEstimate > 0 && (
-                      <span className="text-[11px] font-mono text-muted">
+                      <span className="text-[11px] font-mono text-secondary">
                         ~{promptTokenEstimate} ток.
                       </span>
                     )}
@@ -569,7 +569,7 @@ export function CreateCampaignModal({
                       setGmConfig({ ...gmConfig, systemPrompt: e.target.value })
                     }
                     placeholder="Опишите мир, атмосферу, стиль повествования Мастера и роль {{user}}…"
-                    className="w-full min-h-[92px] px-3 py-[11px] rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-muted focus:outline-none resize-y transition-colors"
+                    className="w-full min-h-[92px] px-3 py-[11px] rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                   />
                 </label>
 
@@ -582,12 +582,12 @@ export function CreateCampaignModal({
                     value={openingMessage}
                     onChange={(e) => setOpeningMessage(e.target.value)}
                     placeholder="Стартовый пост Мастера, с которого начинается кампания…"
-                    className="w-full min-h-[74px] px-3 py-[11px] rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-muted focus:outline-none resize-y transition-colors"
+                    className="w-full min-h-[74px] px-3 py-[11px] rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[13px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y transition-colors"
                   />
                 </label>
 
                 {/* Compact Director Rules Card */}
-                <div className="rounded-[12px] bg-[var(--inspector-card-bg)] border border-hairline overflow-hidden shrink-0">
+                <div className="rounded-[12px] bg-card border border-hairline overflow-hidden shrink-0">
                   <button
                     type="button"
                     aria-expanded={isDesktopRulesOpen}
@@ -642,7 +642,7 @@ export function CreateCampaignModal({
                                       "text-[11.5px] transition-colors cursor-pointer whitespace-nowrap",
                                       isExpanded
                                         ? "text-accent"
-                                        : "text-muted hover:text-primary",
+                                        : "text-secondary hover:text-primary",
                                     ].join(" ")}
                                   >
                                     {isExpanded ? "Текст ▾" : "Текст ▸"}
@@ -678,7 +678,7 @@ export function CreateCampaignModal({
                                           setGmConfig({ ...gmConfig, hiddenRules: next });
                                         }}
                                         placeholder="Текст директивы для Мастера…"
-                                        className="w-full px-3 py-2 rounded-[8px] bg-[var(--inspector-input-bg)] border border-hairline focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-muted focus:outline-none resize-y"
+                                        className="w-full px-3 py-2 rounded-[8px] bg-input border border-hairline focus:border-accent/55 text-[12px] leading-[1.5] text-primary placeholder:text-secondary focus:outline-none resize-y"
                                       />
                                     </div>
                                   </motion.div>
@@ -714,7 +714,7 @@ export function CreateCampaignModal({
                       type="button"
                       onClick={() => setPendingAiImportPlan(null)}
                       aria-label="Очистить отложенный импорт"
-                      className="w-5 h-5 rounded-[5px] flex items-center justify-center text-secondary hover:text-primary hover:bg-[var(--inspector-chip-bg)] cursor-pointer shrink-0"
+                      className="w-5 h-5 rounded-[5px] flex items-center justify-center text-secondary hover:text-primary hover:bg-chip cursor-pointer shrink-0"
                     >
                       <CloseIcon className="w-3 h-3" strokeWidth={1.7} />
                     </button>
@@ -732,11 +732,11 @@ export function CreateCampaignModal({
               </div>
 
               {/* Footer */}
-              <footer className="px-[22px] py-3.5 border-t border-[var(--inspector-divider)] bg-recessed flex items-center justify-end gap-2.5 shrink-0">
+              <footer className="px-[22px] py-3.5 border-t border-divider bg-recessed flex items-center justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-[34px] px-3.5 rounded-[var(--radius-md)] bg-[var(--inspector-chip-bg)] border border-hairline hover:bg-elevated text-[12.5px] text-[var(--inspector-ink-secondary)] hover:text-primary transition-colors cursor-pointer"
+                  className="h-[34px] px-3.5 rounded-[var(--radius-md)] bg-chip border border-hairline hover:bg-elevated text-[12.5px] text-soft hover:text-primary transition-colors cursor-pointer"
                 >
                   Отмена
                 </button>
