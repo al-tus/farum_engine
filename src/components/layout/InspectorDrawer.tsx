@@ -591,6 +591,8 @@ export function InspectorDrawer({
                               </span>
                               <TextArea
                                 rows={3}
+                                autoGrow
+                                maxAutoHeight={180}
                                 value={descriptionDraft}
                                 onChange={(e) =>
                                   setDescriptionDraft(e.target.value)
@@ -605,6 +607,8 @@ export function InspectorDrawer({
                               </span>
                               <TextArea
                                 rows={2}
+                                autoGrow
+                                maxAutoHeight={148}
                                 value={scenarioDraft}
                                 onChange={(e) => setScenarioDraft(e.target.value)}
                                 className="text-[12px]"
@@ -617,6 +621,8 @@ export function InspectorDrawer({
                               </span>
                               <TextArea
                                 rows={3}
+                                autoGrow
+                                maxAutoHeight={180}
                                 value={systemPromptDraft}
                                 onChange={(e) =>
                                   setSystemPromptDraft(e.target.value)
@@ -634,7 +640,7 @@ export function InspectorDrawer({
                               </div>
                             )}
 
-                            <div className="flex items-center justify-end gap-1.5 pt-1">
+                            <div className="sticky bottom-0 z-10 -mx-3.5 -mb-3 px-3.5 py-2.5 bg-[var(--inspector-rail-bg)] border-t border-[var(--inspector-border)] flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -650,7 +656,7 @@ export function InspectorDrawer({
                                 type="button"
                                 disabled={isSaving}
                                 onClick={() => void handleSaveCharacter()}
-                                className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                                className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent inline-flex items-center gap-1 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                               >
                                 <CheckIcon className="w-3 h-3" strokeWidth={1.8} />
                                 <span>Сохранить</span>

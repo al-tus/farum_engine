@@ -12,6 +12,7 @@ import {
 import { Select } from "../ui";
 import { useChat } from "../../context/ChatContext";
 import { useAutoDismiss } from "../../hooks/useAutoDismiss";
+import { formatNumberedTitle } from "../../lib/format";
 import { SPRING_COLLAPSE } from "../../lib/motion";
 import {
   createDefaultStoryConfig,
@@ -459,7 +460,7 @@ export function MobileStoryInspectorSheet({
                     </div>
                     <div className="text-[16px] font-semibold text-primary truncate mt-0.5">
                       {activeChapter
-                        ? `Глава ${activeChapter.orderIndex} · ${activeChapter.title}`
+                        ? formatNumberedTitle("Глава", activeChapter.orderIndex, activeChapter.title)
                         : "Нет активной главы"}
                     </div>
                   </div>

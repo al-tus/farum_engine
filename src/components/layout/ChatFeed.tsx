@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
@@ -541,7 +541,7 @@ function SceneDivider({
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
           <button
             type="button"
             onClick={handleToggleSummaryButton}
@@ -953,7 +953,12 @@ function EmptyCharacterStartCard({
   );
 }
 
-export function ChatFeed() {
+interface ChatFeedProps {
+  /** Height covered by an overlay at the bottom of the feed (reply suggestions). */
+  bottomInset?: number;
+}
+
+export function ChatFeed({ bottomInset = 0 }: ChatFeedProps) {
   const { settings, updateSettingsImmediate } = useSettings();
   const { showTimestamps, showTokenCount } = settings.appearance;
   const { autoScroll } = settings.general;
@@ -992,6 +997,8 @@ export function ChatFeed() {
   const isTouchUi = !canHover || isAndroidPlatform();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const insetRef = useRef(0);
+  const insetScrollAtRef = useRef(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openActionsId, setOpenActionsId] = useState<string | null>(null);
@@ -1079,6 +1086,31 @@ export function ChatFeed() {
     activeStreamingText.length,
     isStreamingReasoning,
   ]);
+
+  // Keep the last lines above the overlay when the reader is at the end of the feed.
+  useLayoutEffect(() => {
+    const container = scrollContainerRef.current;
+    const grownBy = bottomInset - insetRef.current;
+    insetRef.current = bottomInset;
+    if (!container || grownBy <= 0) return;
+
+    const distBefore =
+      container.scrollHeight -
+      container.scrollTop -
+      container.clientHeight -
+      grownBy;
+    const isStillScrolling = Date.now() - insetScrollAtRef.current < 600;
+    if (distBefore > 140 && !isStillScrolling) return;
+
+    insetScrollAtRef.current = Date.now();
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  }, [bottomInset]);
 
   const getMessageText = (msg: Message): string => {
     return msg.swipes[msg.activeSwipe] ?? msg.swipes[0] ?? "";
@@ -2095,7 +2127,9 @@ export function ChatFeed() {
       ref={scrollContainerRef}
       className={[
         "flex-1 overflow-y-auto overflow-x-hidden",
-        isCompact ? "px-5 pt-4 pb-2 bg-canvas" : "px-3.5 sm:px-6 py-4 sm:py-6",
+        isCompact
+          ? "px-5 pt-4 pb-2 bg-canvas"
+          : "px-6 py-6 [scrollbar-gutter:stable_both-edges]",
       ].join(" ")}
     >
       <div className="max-w-[var(--reading-max-width)] mx-auto min-w-0">
@@ -2202,6 +2236,15 @@ export function ChatFeed() {
         )}
 
         <div ref={bottomRef} />
+        <div
+          aria-hidden="true"
+          style={{ height: bottomInset }}
+          className={
+            bottomInset > 0
+              ? undefined
+              : "transition-[height] duration-200 motion-reduce:transition-none"
+          }
+        />
       </div>
 
       {/* Screen 3: Mobile Message Actions Bottom Sheet */}

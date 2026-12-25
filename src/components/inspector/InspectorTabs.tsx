@@ -47,11 +47,11 @@ export function InspectorTabs<T extends string>({
   };
 
   return (
-    <div className="h-12 px-3.5 border-b border-[var(--inspector-border)] shrink-0 flex items-center">
+    <div className="h-[var(--header-height)] px-3.5 border-b border-[var(--inspector-border)] shrink-0 flex items-center">
       <div
         role="tablist"
         aria-label={ariaLabel}
-        className="w-full flex items-center p-[3px] rounded-[var(--radius-md)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] gap-0.5"
+        className="w-full flex items-center h-8 p-0.5 rounded-[var(--radius-md)] bg-[var(--seg-track-bg)] border border-[var(--inspector-border)] gap-0.5"
       >
         {tabs.map((tab, index) => {
           const isActive = activeTab === tab.id;
@@ -64,13 +64,14 @@ export function InspectorTabs<T extends string>({
               id={`${idPrefix}-tab-${tab.id}`}
               type="button"
               role="tab"
+              data-press="none"
               aria-selected={isActive}
               aria-controls={`${idPrefix}-panel-${tab.id}`}
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChangeTab(tab.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={[
-                "relative flex-1 h-[26px] px-1.5 rounded-[var(--radius-sm)] text-[12px] font-medium transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap min-w-0",
+                "relative flex-1 h-full px-1.5 rounded-[var(--radius-sm)] text-[12px] font-medium transition-colors duration-150 cursor-pointer flex items-center justify-center whitespace-nowrap min-w-0",
                 isActive
                   ? "text-accent"
                   : "text-[var(--inspector-ink-muted)] hover:text-[var(--inspector-ink)]",

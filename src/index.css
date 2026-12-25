@@ -232,8 +232,20 @@
   border-radius: 6px;
 }
 
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* `display: none` falls back to the bright native grip in Chromium: draw a quiet one. */
 ::-webkit-resizer {
-  display: none;
+  background: linear-gradient(
+    135deg,
+    transparent 58%,
+    color-mix(in srgb, var(--text-primary) 32%, transparent) 58% 66%,
+    transparent 66% 76%,
+    color-mix(in srgb, var(--text-primary) 32%, transparent) 76% 84%,
+    transparent 84%
+  );
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -499,14 +511,6 @@
   outline: none;
   min-height: 16rem;
   cursor: text;
-}
-
-@media (hover: none), (pointer: coarse) {
-  .story-editor-prose {
-    font-family: var(--font-sans);
-    font-size: max(16px, var(--text-body-size));
-    line-height: var(--text-body-leading);
-  }
 }
 
 .story-editor-prose p {

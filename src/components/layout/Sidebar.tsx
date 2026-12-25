@@ -152,12 +152,6 @@ export function Sidebar({
     setConfirmDeleteId(null);
   };
 
-  const closeIfCompact = () => {
-    if (isCompact && isOpen) {
-      onToggleCollapse();
-    }
-  };
-
   useBackHandler(Boolean(menuAnchor), closeMenu, LAYERS.sheet.backPriority);
 
   useEffect(() => {
@@ -336,7 +330,6 @@ export function Sidebar({
               type="button"
               data-press="card"
               onClick={() => {
-                closeIfCompact();
                 void selectChat(chat.id);
               }}
               className="relative z-10 flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
@@ -447,22 +440,17 @@ export function Sidebar({
     <div
       aria-hidden={!isOpen}
       className={[
-        isCompact
-          ? "w-full h-full flex flex-col"
-          : [
-              "w-[248px] shrink-0 h-full flex flex-col transition-opacity duration-[120ms]",
-              isOpen
-                ? "opacity-100 pointer-events-auto"
-                : "opacity-0 pointer-events-none",
-            ].join(" "),
+        "w-[calc(var(--sidebar-width)-1px)] shrink-0 h-full flex flex-col transition-opacity duration-[120ms]",
+        isOpen
+          ? "opacity-100 pointer-events-auto"
+          : "opacity-0 pointer-events-none",
       ].join(" ")}
     >
       {/* Header */}
-      <div className="h-12 px-3.5 flex items-center justify-between shrink-0">
+      <div className="h-[var(--header-height)] px-3.5 flex items-center justify-between shrink-0">
         <button
           type="button"
           onClick={() => {
-            closeIfCompact();
             clearActiveChat();
           }}
           title="На главную"
@@ -476,15 +464,11 @@ export function Sidebar({
         <button
           type="button"
           onClick={onToggleCollapse}
-          aria-label={isCompact ? "Закрыть меню" : "Свернуть сайдбар"}
-          title={isCompact ? "Закрыть меню" : "Свернуть сайдбар (Ctrl+B)"}
+          aria-label="Свернуть сайдбар"
+          title="Свернуть сайдбар (Ctrl+B)"
           className="w-7 h-7 rounded-[var(--radius-sm)] flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated transition-colors duration-150 cursor-pointer"
         >
-          {isCompact ? (
-            <CloseIcon className="w-4 h-4" strokeWidth={1.6} />
-          ) : (
-            <SidebarIcon className="w-4 h-4" strokeWidth={1.6} />
-          )}
+          <SidebarIcon className="w-4 h-4" strokeWidth={1.6} />
         </button>
       </div>
 
@@ -493,7 +477,6 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => {
-            closeIfCompact();
             clearActiveChat();
           }}
           className="w-full h-[34px] px-2.5 rounded-[8px] bg-surface hover:bg-hover border border-hairline text-[13px] font-medium text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
@@ -556,7 +539,6 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => {
-            closeIfCompact();
             onOpenLibrary();
           }}
           className="w-full h-8 px-2.5 rounded-[8px] border border-transparent hover:bg-hover text-[13px] text-secondary hover:text-primary flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
@@ -582,7 +564,6 @@ export function Sidebar({
             const file = e.target.files?.[0];
             e.target.value = "";
             if (file) {
-              closeIfCompact();
               void importChatFromFile(file);
             }
           }}
@@ -631,7 +612,6 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => {
-            closeIfCompact();
             if (onOpenPersonaSettings) {
               onOpenPersonaSettings();
             } else {
@@ -660,7 +640,6 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => {
-            closeIfCompact();
             onOpenSettings("general");
           }}
           aria-label="Настройки"
@@ -707,7 +686,6 @@ export function Sidebar({
             onClick={() => {
               const target = activeMenuChat;
               closeMenu();
-              closeIfCompact();
               onOpenChatSettings(target.id, target.mode, target.characterId);
             }}
             className="w-full h-[30px] px-2.5 rounded-[6px] text-left text-[12.5px] text-primary hover:bg-elevated flex items-center gap-2.5 transition-colors duration-150 cursor-pointer"
@@ -805,36 +783,15 @@ export function Sidebar({
     document.body
   );
 
-  if (isCompact) {
-    return (
-      <>
-        <AnimatePresence>
-          {isOpen && (
-            <motion.aside
-              key="mobile-sidebar-fullscreen"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Боковая панель"
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.985 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-0 z-40 w-full h-full bg-recessed overflow-hidden flex flex-col"
-            >
-              {expandedSidebarContent}
-            </motion.aside>
-          )}
-        </AnimatePresence>
-        {contextMenuPortal}
-      </>
-    );
-  }
-
   return (
     <motion.aside
       aria-label="Боковая панель"
       initial={false}
-      animate={{ width: isOpen ? 248 : 56 }}
+      animate={{
+        width: isOpen
+          ? "var(--sidebar-width)"
+          : "var(--sidebar-rail-width)",
+      }}
       transition={SPRING_PANEL}
       className="relative shrink-0 bg-recessed border-r border-hairline overflow-hidden"
     >
@@ -845,13 +802,13 @@ export function Sidebar({
       <div
         aria-hidden={isOpen}
         className={[
-          "absolute inset-y-0 left-0 w-[56px] shrink-0 h-full flex flex-col items-center transition-opacity duration-[120ms]",
+          "absolute inset-y-0 left-0 w-[var(--sidebar-rail-width)] shrink-0 h-full flex flex-col items-center transition-opacity duration-[120ms]",
           isOpen
             ? "opacity-0 pointer-events-none"
             : "opacity-100 pointer-events-auto",
         ].join(" ")}
       >
-        <div className="h-12 w-full flex items-center justify-center shrink-0">
+        <div className="h-[var(--header-height)] w-full flex items-center justify-center shrink-0">
           <button
             type="button"
             onClick={onToggleCollapse}

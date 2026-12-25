@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   AdventureIcon,
   AlertCircleIcon,
@@ -7,38 +7,50 @@ import {
   CharacterSettingsIcon,
   CheckIcon,
   CodexIcon,
-  CollapseIcon,
   ContextIcon,
-  DeleteIcon,
   ExpandIcon,
   ExportIcon,
-  HelpIcon,
   JournalCountIcon,
   JournalIcon,
   LoaderIcon,
   MenuIcon,
-  MoreIcon,
   MoreVerticalIcon,
   OutlineIcon,
   ParametersIcon,
   PlusIcon,
-  RenameIcon,
   SettingsIcon,
   ShowIcon,
-  SidebarIcon,
   StoryIcon,
   SyncMemoryIcon,
   TypeIcon,
 } from "../ui/Icons";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useChat } from "../../context/ChatContext";
 import { useSettings } from "../../context/SettingsContext";
 import { useAvatarUrl } from "../../hooks/useAvatarUrl";
-import { getInitials, formatCompactTokens } from "../../lib/format";
+import {
+  formatCompactTokens,
+  formatNumberedTitle,
+  getInitials,
+} from "../../lib/format";
 import { formatModelDisplayName } from "../../lib/modelBrand";
 import { SPRING_POP } from "../../lib/motion";
-import { MobileBottomSheet, MobileHeader, MobileSwitch } from "../mobile";
+import { MobileHeader, MobileSwitch } from "../mobile";
+import { HeaderHelpPopover, HeaderKbd } from "./header/HeaderHelpPopover";
+import { HeaderMenuRow, HeaderOverflowMenu } from "./header/HeaderOverflowMenu";
+import { HeaderPopover } from "./header/HeaderPopover";
+import {
+  MobileChatMenuSheet,
+  MobileMenuAction,
+  MobileMenuRow,
+} from "./header/MobileChatMenuSheet";
 import { TtsMiniPlayer } from "./TtsMiniPlayer";
+
+// Labels collapse by the width of the header itself: side panels squeeze it on wide windows too.
+const HEADER_CLASS =
+  "@container/header relative z-30 h-[var(--header-height)] shrink-0 border-b px-3 sm:px-4 flex items-center justify-between gap-3";
+const MOBILE_ICON_BUTTON_CLASS =
+  "w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer";
 
 interface ChatHeaderProps {
   isCompact?: boolean;
@@ -67,7 +79,6 @@ interface ChatHeaderProps {
   onChangeStoryPageWidth?: (next: "narrow" | "normal" | "wide") => void;
   isStoryOutlineOpen?: boolean;
   onToggleStoryOutline?: () => void;
-  isStoryZenMode?: boolean;
   onToggleStoryZenMode?: () => void;
 }
 
@@ -98,7 +109,6 @@ export function ChatHeader({
   onChangeStoryPageWidth,
   isStoryOutlineOpen = false,
   onToggleStoryOutline,
-  isStoryZenMode = false,
   onToggleStoryZenMode,
 }: ChatHeaderProps) {
   const {
@@ -114,8 +124,6 @@ export function ChatHeader({
     archivistError,
     clearArchivistError,
     runArchivist,
-    renameChat,
-    deleteChat,
     exportChat,
     setChatPersona,
   } = useChat();
@@ -128,1093 +136,307 @@ export function ChatHeader({
     return open[open.length - 1] ?? sorted[sorted.length - 1] ?? null;
   }, [scenes]);
 
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isRenamingInSheet, setIsRenamingInSheet] = useState(false);
-  const [renameDraft, setRenameDraft] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isPersonaPickerOpen, setIsPersonaPickerOpen] = useState(false);
-  const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
-  const [isStoryHelpOpen, setIsStoryHelpOpen] = useState(false);
-  const [isStoryMoreOpen, setIsStoryMoreOpen] = useState(false);
-  const [isGmHelpOpen, setIsGmHelpOpen] = useState(false);
-  const [isGmMoreOpen, setIsGmMoreOpen] = useState(false);
-  const [isDialogHelpOpen, setIsDialogHelpOpen] = useState(false);
-  const [isDialogMoreOpen, setIsDialogMoreOpen] = useState(false);
-  const viewMenuRef = useRef<HTMLDivElement>(null);
-  const storyHelpRef = useRef<HTMLDivElement>(null);
-  const storyMoreRef = useRef<HTMLDivElement>(null);
-  const gmHelpRef = useRef<HTMLDivElement>(null);
-  const gmMoreRef = useRef<HTMLDivElement>(null);
-  const dialogHelpRef = useRef<HTMLDivElement>(null);
-  const dialogMoreRef = useRef<HTMLDivElement>(null);
+  const characterAvatarUrl = useAvatarUrl(activeCharacter?.avatarPath);
 
-  useEffect(() => {
-    if (
-      !isViewMenuOpen &&
-      !isStoryHelpOpen &&
-      !isStoryMoreOpen &&
-      !isGmHelpOpen &&
-      !isGmMoreOpen &&
-      !isDialogHelpOpen &&
-      !isDialogMoreOpen
-    ) {
-      return;
-    }
-    const handlePointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        isViewMenuOpen &&
-        viewMenuRef.current &&
-        !viewMenuRef.current.contains(target)
-      ) {
-        setIsViewMenuOpen(false);
-      }
-      if (
-        isStoryHelpOpen &&
-        storyHelpRef.current &&
-        !storyHelpRef.current.contains(target)
-      ) {
-        setIsStoryHelpOpen(false);
-      }
-      if (
-        isStoryMoreOpen &&
-        storyMoreRef.current &&
-        !storyMoreRef.current.contains(target)
-      ) {
-        setIsStoryMoreOpen(false);
-        setIsRenamingInSheet(false);
-        setConfirmDelete(false);
-      }
-      if (
-        isGmHelpOpen &&
-        gmHelpRef.current &&
-        !gmHelpRef.current.contains(target)
-      ) {
-        setIsGmHelpOpen(false);
-      }
-      if (
-        isGmMoreOpen &&
-        gmMoreRef.current &&
-        !gmMoreRef.current.contains(target)
-      ) {
-        setIsGmMoreOpen(false);
-        setIsRenamingInSheet(false);
-        setConfirmDelete(false);
-      }
-      if (
-        isDialogHelpOpen &&
-        dialogHelpRef.current &&
-        !dialogHelpRef.current.contains(target)
-      ) {
-        setIsDialogHelpOpen(false);
-      }
-      if (
-        isDialogMoreOpen &&
-        dialogMoreRef.current &&
-        !dialogMoreRef.current.contains(target)
-      ) {
-        setIsDialogMoreOpen(false);
-        setIsRenamingInSheet(false);
-        setConfirmDelete(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsViewMenuOpen(false);
-        setIsStoryHelpOpen(false);
-        setIsStoryMoreOpen(false);
-        setIsGmHelpOpen(false);
-        setIsGmMoreOpen(false);
-        setIsDialogHelpOpen(false);
-        setIsDialogMoreOpen(false);
-        setIsRenamingInSheet(false);
-        setConfirmDelete(false);
-      }
-    };
-    window.addEventListener("mousedown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("mousedown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [
-    isViewMenuOpen,
-    isStoryHelpOpen,
-    isStoryMoreOpen,
-    isGmHelpOpen,
-    isGmMoreOpen,
-    isDialogHelpOpen,
-    isDialogMoreOpen,
-  ]);
+  if (!activeChat) return null;
 
   const activeProfile =
     settings.connections.profiles.find(
       (p) => p.id === settings.connections.activeProfileId
     ) ?? settings.connections.profiles[0];
 
-  const title = activeChat?.title || activeCharacter?.name || "fatum";
+  const title = activeChat.title || activeCharacter?.name || "fatum";
   const rawModelName =
     activeProfile?.modelId.trim() || activeProfile?.name || "Локальная модель";
   const modelName = formatModelDisplayName(
     activeProfile?.modelId,
     activeProfile?.name || "Локальная модель"
   );
-  const isGmMode = activeChat?.mode === "gm";
-  const isStoryMode = activeChat?.mode === "story";
-  const hasContextPreview = contextPreview !== null;
-  const usedTokens = contextPreview?.totalEstimatedTokens ?? 0;
-  const maxTokens =
-    contextPreview?.contextLimit ?? settings.generation.contextLength;
+  const isGmMode = activeChat.mode === "gm";
+  const isStoryMode = activeChat.mode === "story";
+  const usedTokens = contextPreview
+    ? formatCompactTokens(contextPreview.totalEstimatedTokens)
+    : null;
+  const maxTokens = formatCompactTokens(
+    contextPreview?.contextLimit ?? settings.generation.contextLength
+  );
+  const contextUsage = `${usedTokens ?? "—"} / ${maxTokens}`;
 
-  const characterAvatarUrl = useAvatarUrl(activeCharacter?.avatarPath);
-
-  const closeMenu = () => {
-    setIsMenuOpen(false);
-    setIsRenamingInSheet(false);
-    setConfirmDelete(false);
-    setIsPersonaPickerOpen(false);
-  };
-
-  // Native mobile 1-on-1 Chat Header (Screen 2 in fatum-mobile-design.html)
-  if (isCompact && !isGmMode && !isStoryMode && activeChat) {
-    const displayName = activeCharacter?.name || title;
-    const subtitle = activeCharacter?.tagline?.trim() || modelName;
+  if (isCompact) {
+    const closeSheet = () => {
+      setIsSheetOpen(false);
+      setIsPersonaPickerOpen(false);
+    };
+    const fromSheet = (action: () => void) => () => {
+      closeSheet();
+      action();
+    };
     const tempDisplay = settings.generation.temperature.enabled
       ? settings.generation.temperature.value.toFixed(2).replace(/\.?0+$/, "")
       : "—";
 
-    return (
+    const menuButton = (
+      <button
+        type="button"
+        onClick={onOpenSidebar}
+        aria-label="Список чатов"
+        className={MOBILE_ICON_BUTTON_CLASS}
+      >
+        <MenuIcon className="w-6 h-6" strokeWidth={1.8} />
+      </button>
+    );
+    const renderMoreButton = (label: string) => (
+      <button
+        type="button"
+        onClick={() => setIsSheetOpen(true)}
+        aria-label={label}
+        className={MOBILE_ICON_BUTTON_CLASS}
+      >
+        <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
+      </button>
+    );
+    const renderTitle = (
+      label: string,
+      onClick: () => void,
+      badge: ReactNode,
+      heading: string,
+      subtitle: string
+    ) => (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-primary active:opacity-80 transition-opacity cursor-pointer"
+      >
+        {badge}
+        <span className="min-w-0 flex flex-col gap-0.5">
+          <span className="text-[17px] leading-[22px] font-semibold text-primary truncate">
+            {heading}
+          </span>
+          <span className="text-[13px] leading-[16px] text-secondary truncate">
+            {subtitle}
+          </span>
+        </span>
+      </button>
+    );
+    const renderModeBadge = (icon: ReactNode) => (
+      <span className="w-10 h-10 rounded-[12px] bg-accent-surface border border-accent/35 text-accent flex items-center justify-center shrink-0">
+        {icon}
+      </span>
+    );
+    const contextRow = onOpenXRay && (
+      <MobileMenuRow
+        icon={<ContextIcon strokeWidth={1.8} />}
+        label="Контекст и память"
+        description={
+          usedTokens ? `${contextUsage} токенов` : "Состав собранного контекста"
+        }
+        mono={usedTokens !== null}
+        onClick={fromSheet(onOpenXRay)}
+      />
+    );
+    const generationRow = onOpenGenerationSettings && (
+      <MobileMenuRow
+        icon={<ParametersIcon strokeWidth={1.8} />}
+        label="Модель и генерация"
+        description={`${modelName} · T = ${tempDisplay}`}
+        onClick={fromSheet(onOpenGenerationSettings)}
+      />
+    );
+    const renderExportAndSettings = (exportLabel: string) => (
       <>
-        <MobileHeader
-          left={
-            onOpenSidebar ? (
-              <button
-                type="button"
-                onClick={onOpenSidebar}
-                aria-label="Список чатов"
-                className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
-              >
-                <MenuIcon className="w-6 h-6" strokeWidth={1.8} />
-              </button>
-            ) : null
-          }
-          center={
-            <button
-              type="button"
-              onClick={onToggleInspector}
-              aria-label={`О персонаже: ${displayName}`}
-              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-primary active:opacity-80 transition-opacity cursor-pointer"
-            >
-              {characterAvatarUrl ? (
-                <img
-                  src={characterAvatarUrl}
-                  alt={displayName}
-                  draggable={false}
-                  className="w-10 h-10 rounded-[12px] object-cover shrink-0 bg-accent-surface select-none"
-                />
-              ) : (
-                <span className="w-10 h-10 rounded-[12px] bg-accent-surface text-accent text-[14px] font-semibold flex items-center justify-center shrink-0">
-                  {getInitials(displayName)}
-                </span>
-              )}
-              <span className="min-w-0 flex flex-col gap-0.5">
-                <span className="text-[17px] leading-[22px] font-semibold text-primary truncate">
-                  {displayName}
-                </span>
-                <span className="text-[13px] leading-[16px] text-secondary truncate">
-                  {subtitle}
-                </span>
-              </span>
-            </button>
-          }
-          right={
-            <button
-              type="button"
-              onClick={() => setIsMenuOpen(true)}
-              aria-label="Меню чата"
-              className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
-            >
-              <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
-            </button>
-          }
+        <MobileMenuAction
+          icon={<ExportIcon strokeWidth={1.8} />}
+          label={exportLabel}
+          onClick={fromSheet(() => void exportChat(activeChat.id))}
         />
-
-        <MobileBottomSheet
-          isOpen={isMenuOpen}
-          onClose={closeMenu}
-          ariaLabel="Меню чата"
-        >
-          {isRenamingInSheet ? (
-            <div className="px-5 pt-2 pb-4 space-y-3">
-              <h2 className="text-[18px] font-semibold text-primary">
-                Переименовать чат
-              </h2>
-              <input
-                type="text"
-                autoFocus
-                value={renameDraft}
-                onChange={(e) => setRenameDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && renameDraft.trim()) {
-                    e.preventDefault();
-                    void renameChat(activeChat.id, renameDraft.trim());
-                    closeMenu();
-                  }
-                }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
-              />
-              <div className="flex gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsRenamingInSheet(false)}
-                  className="flex-1 h-[50px] rounded-[25px] border border-hairline bg-transparent active:bg-hover text-primary text-[15px] cursor-pointer"
-                >
-                  Отмена
-                </button>
-                <button
-                  type="button"
-                  disabled={!renameDraft.trim()}
-                  onClick={() => {
-                    if (renameDraft.trim()) {
-                      void renameChat(activeChat.id, renameDraft.trim());
-                    }
-                    closeMenu();
-                  }}
-                  className="flex-1 h-[50px] rounded-[25px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
-                >
-                  Сохранить
-                </button>
-              </div>
-            </div>
-          ) : isPersonaPickerOpen ? (
-            <div className="px-4 pt-1 pb-2 flex flex-col gap-2 overflow-y-auto">
-              <div className="px-1 text-[18px] font-semibold text-primary">
-                Персона в этом чате
-              </div>
-              {personas.map((p) => {
-                const isSelected = activePersona?.id === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      void setChatPersona(activeChat.id, p.id);
-                      closeMenu();
-                    }}
-                    className={[
-                      "min-h-[60px] px-3.5 py-2.5 rounded-[16px] border flex items-center gap-3 text-left cursor-pointer",
-                      isSelected
-                        ? "bg-accent-surface border-accent text-primary"
-                        : "bg-surface border-hairline text-primary active:bg-hover",
-                    ].join(" ")}
-                  >
-                    <span className="w-10 h-10 rounded-full bg-accent-surface text-accent text-[15px] font-semibold flex items-center justify-center shrink-0">
-                      {p.name.slice(0, 1).toUpperCase()}
-                    </span>
-                    <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                      <span className="text-[16px] font-semibold truncate">
-                        {p.name}
-                      </span>
-                      <span className="text-[13px] text-secondary truncate">
-                        {p.description.trim() ||
-                          (p.isDefault ? "Персона по умолчанию" : "Без описания")}
-                      </span>
-                    </span>
-                    {isSelected && (
-                      <span className="text-[13px] font-medium text-accent shrink-0">
-                        Выбрано
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-
-              {onOpenPersonaSettings && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMenu();
-                    onOpenPersonaSettings();
-                  }}
-                  className="mt-1 h-12 rounded-[24px] border border-hairline bg-transparent active:bg-hover text-accent text-[15px] font-medium cursor-pointer shrink-0"
-                >
-                  Управлять персонами
-                </button>
-              )}
-            </div>
-          ) : confirmDelete ? (
-            <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-              <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
-                Удалить чат?
-              </h2>
-              <p className="text-[15px] leading-[22px] text-secondary">
-                Диалог «{displayName}» и все его сообщения будут удалены без возможности восстановления.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  const id = activeChat.id;
-                  closeMenu();
-                  void deleteChat(id);
-                }}
-                className="h-[52px] rounded-[26px] bg-danger text-on-accent text-[16px] font-semibold active:opacity-90 cursor-pointer"
-              >
-                Удалить чат
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="h-[52px] text-primary text-[16px] cursor-pointer"
-              >
-                Отмена
-              </button>
-            </div>
-          ) : (
-            <div className="px-4 pt-1 pb-3 space-y-2.5 overflow-y-auto">
-              <div className="px-1 pb-1">
-                <div className="text-[18px] font-semibold text-primary truncate">
-                  {displayName}
-                </div>
-                <div className="text-[13px] text-secondary mt-0.5 truncate">
-                  Диалог · {subtitle}
-                </div>
-              </div>
-
-              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMenu();
-                    onToggleInspector();
-                  }}
-                  className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                >
-                  <CharacterSettingsIcon
-                    className="w-[21px] h-[21px] text-accent shrink-0"
-                    strokeWidth={1.8}
-                  />
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[15.5px] font-medium text-primary">
-                      О персонаже и модели
-                    </span>
-                    <span className="block text-[12.5px] text-secondary truncate">
-                      Карточка, описание и контекст
-                    </span>
-                  </span>
-                </button>
-
-                {personas.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setIsPersonaPickerOpen(true)}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center justify-between gap-3 text-left active:bg-hover cursor-pointer"
-                  >
-                    <span className="flex items-center gap-3.5 min-w-0">
-                      <CharacterIcon
-                        className="w-[21px] h-[21px] text-accent shrink-0"
-                        strokeWidth={1.8}
-                      />
-                      <span className="min-w-0">
-                        <span className="block text-[15.5px] font-medium text-primary">
-                          Персона в чате
-                        </span>
-                        <span className="block text-[12.5px] text-secondary truncate">
-                          Ваша роль в этом диалоге
-                        </span>
-                      </span>
-                    </span>
-                    <span className="text-[13.5px] text-secondary truncate max-w-[116px] shrink-0">
-                      {activePersona?.name ?? "Вы"}
-                    </span>
-                  </button>
-                )}
-
-                {onOpenXRay && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenXRay();
-                    }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <ContextIcon
-                      className="w-[21px] h-[21px] text-accent shrink-0"
-                      strokeWidth={1.8}
-                    />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Контекст и память
-                      </span>
-                      <span className="block text-[12.5px] text-secondary font-mono tabular-nums">
-                        {hasContextPreview
-                          ? `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} токенов`
-                          : "Состав собранного контекста"}
-                      </span>
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
-                {onOpenGenerationSettings && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenGenerationSettings();
-                    }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <ParametersIcon
-                      className="w-[21px] h-[21px] text-accent shrink-0"
-                      strokeWidth={1.8}
-                    />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Модель и генерация
-                      </span>
-                      <span className="block text-[12.5px] text-secondary truncate">
-                        {modelName} · T = {tempDisplay}
-                      </span>
-                    </span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRenameDraft(activeChat.title);
-                    setIsRenamingInSheet(true);
-                  }}
-                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
-                >
-                  <RenameIcon
-                    className="w-[20px] h-[20px] text-secondary shrink-0"
-                    strokeWidth={1.8}
-                  />
-                  <span>Переименовать чат</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    void exportChat(activeChat.id);
-                    closeMenu();
-                  }}
-                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
-                >
-                  <ExportIcon
-                    className="w-[20px] h-[20px] text-secondary shrink-0"
-                    strokeWidth={1.8}
-                  />
-                  <span>Экспорт чата</span>
-                </button>
-
-                {onOpenSettings && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenSettings();
-                    }}
-                    className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
-                  >
-                    <SettingsIcon
-                      className="w-[20px] h-[20px] text-secondary shrink-0"
-                      strokeWidth={1.8}
-                    />
-                    <span>Настройки приложения</span>
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!settings.general.confirmDeleteChat) {
-                    const id = activeChat.id;
-                    closeMenu();
-                    void deleteChat(id);
-                  } else {
-                    setConfirmDelete(true);
-                  }
-                }}
-                className="w-full h-[54px] px-4 rounded-[18px] bg-elevated border border-hairline text-danger text-[15.5px] font-medium flex items-center gap-3.5 active:bg-hover cursor-pointer"
-              >
-                <DeleteIcon className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
-                <span>Удалить чат</span>
-              </button>
-            </div>
-          )}
-        </MobileBottomSheet>
+        {onOpenSettings && (
+          <MobileMenuAction
+            icon={<SettingsIcon strokeWidth={1.8} />}
+            label="Настройки приложения"
+            onClick={fromSheet(onOpenSettings)}
+          />
+        )}
       </>
     );
-  }
 
-  // Native mobile GM Campaign Header & Menu (Screens 11 & 14 in fatum-ui-new-14.html)
-  if (isCompact && isGmMode && activeChat) {
-    const gmSubtitle = activeScene
-      ? `Сцена ${activeScene.orderIndex} · ${activeScene.title}`
-      : worldState.currentLocationName?.trim() || "GM-кампания";
-    const tempDisplay = settings.generation.temperature.enabled
-      ? settings.generation.temperature.value.toFixed(2).replace(/\.?0+$/, "")
-      : "—";
-
-    return (
-      <>
-        <MobileHeader
-          left={
-            onOpenSidebar ? (
-              <button
-                type="button"
-                onClick={onOpenSidebar}
-                aria-label="Список чатов"
-                className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
-              >
-                <MenuIcon className="w-6 h-6" strokeWidth={1.8} />
-              </button>
-            ) : null
-          }
-          center={
-            <button
-              type="button"
-              onClick={onToggleInspector}
-              aria-label={`Консоль Мастера: ${title}`}
-              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-primary active:opacity-80 transition-opacity cursor-pointer"
-            >
-              <span className="w-10 h-10 rounded-[12px] bg-accent-surface border border-accent/35 text-accent flex items-center justify-center shrink-0">
-                <AdventureIcon className="w-5 h-5" strokeWidth={1.8} />
-              </span>
-              <span className="min-w-0 flex flex-col gap-0.5">
-                <span className="text-[16.5px] leading-[21px] font-semibold text-primary truncate">
-                  {title}
-                </span>
-                <span className="text-[12.5px] leading-[16px] text-secondary truncate">
-                  {gmSubtitle}
-                </span>
-              </span>
-            </button>
-          }
-          right={
-            <div className="flex items-center gap-1 shrink-0">
-              {isArchivingActiveChat && (
-                <span
-                  aria-label="Архивариус обновляет память"
-                  className="w-8 h-9 flex items-center justify-center text-accent"
-                >
-                  <LoaderIcon className="w-4 h-4 animate-spin" strokeWidth={2} />
-                </span>
-              )}
-
-              {onOpenCodex && (
-                <button
-                  type="button"
-                  onClick={onOpenCodex}
-                  aria-label={
-                    pendingPatchesCount > 0
-                      ? `Живой Кодекс (патчей Архивариуса: ${pendingPatchesCount})`
-                      : "Живой Кодекс"
-                  }
-                  className="relative w-11 h-11 rounded-[12px] bg-surface border border-hairline flex items-center justify-center text-primary active:bg-hover transition-colors cursor-pointer shrink-0"
-                >
-                  <CodexIcon className="w-[18px] h-[18px]" strokeWidth={1.9} />
-                  {pendingPatchesCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-accent border-2 border-canvas text-on-accent text-[10px] font-bold flex items-center justify-center leading-none tabular-nums">
-                      {pendingPatchesCount}
-                    </span>
-                  )}
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setIsMenuOpen(true)}
-                aria-label="Меню кампании"
-                className="w-11 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
-              >
-                <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
-              </button>
-            </div>
-          }
-        />
-
-        <MobileBottomSheet
-          isOpen={isMenuOpen}
-          onClose={closeMenu}
-          ariaLabel="Меню кампании"
-        >
-          {isRenamingInSheet ? (
-            <div className="px-5 pt-2 pb-4 space-y-3">
-              <h2 className="text-[18px] font-semibold text-primary">
-                Переименовать кампанию
-              </h2>
-              <input
-                type="text"
-                autoFocus
-                value={renameDraft}
-                onChange={(e) => setRenameDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && renameDraft.trim()) {
-                    e.preventDefault();
-                    void renameChat(activeChat.id, renameDraft.trim());
-                    closeMenu();
-                  }
-                }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
-              />
-              <div className="flex gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsRenamingInSheet(false)}
-                  className="flex-1 h-[50px] rounded-[25px] border border-hairline bg-transparent active:bg-hover text-primary text-[15px] cursor-pointer"
-                >
-                  Отмена
-                </button>
-                <button
-                  type="button"
-                  disabled={!renameDraft.trim()}
-                  onClick={() => {
-                    if (renameDraft.trim()) {
-                      void renameChat(activeChat.id, renameDraft.trim());
-                    }
-                    closeMenu();
-                  }}
-                  className="flex-1 h-[50px] rounded-[25px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
-                >
-                  Сохранить
-                </button>
-              </div>
-            </div>
-          ) : confirmDelete ? (
-            <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-              <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
-                Удалить кампанию?
-              </h2>
-              <p className="text-[15px] leading-[22px] text-secondary">
-                Кампания «{title}», все её сцены и записи Живого Кодекса будут удалены без возможности восстановления.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  const id = activeChat.id;
-                  closeMenu();
-                  void deleteChat(id);
-                }}
-                className="h-[52px] rounded-[26px] bg-danger text-on-accent text-[16px] font-semibold cursor-pointer"
-              >
-                Удалить кампанию
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="h-[52px] text-primary text-[16px] cursor-pointer"
-              >
-                Отмена
-              </button>
-            </div>
-          ) : (
-            <div className="px-4 pt-1 pb-3 space-y-2.5 overflow-y-auto">
-              <div className="px-1 pb-1">
-                <div className="text-[18px] font-semibold text-primary truncate">
-                  {title}
-                </div>
-                <div className="text-[13px] text-secondary mt-0.5 truncate">
-                  GM-кампания · {activeScene ? `Сцена ${activeScene.orderIndex}` : "Активна"}
-                </div>
-              </div>
-
-              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMenu();
-                    onToggleInspector();
-                  }}
-                  className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                >
-                  <AdventureIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[15.5px] font-medium text-primary">
-                      Консоль Мастера
-                    </span>
-                    <span className="block text-[12.5px] text-secondary truncate">
-                      Сцена, ширма, скрытые правила
-                    </span>
+    if (isGmMode) {
+      const subtitle = activeScene
+        ? formatNumberedTitle("Сцена", activeScene.orderIndex, activeScene.title)
+        : worldState.currentLocationName?.trim() || "GM-кампания";
+      return (
+        <>
+          <MobileHeader
+            left={onOpenSidebar && menuButton}
+            center={renderTitle(
+              `Консоль Мастера: ${title}`,
+              onToggleInspector,
+              renderModeBadge(<AdventureIcon className="w-5 h-5" strokeWidth={1.8} />),
+              title,
+              subtitle
+            )}
+            right={
+              <div className="flex items-center shrink-0">
+                {isArchivingActiveChat && (
+                  <span
+                    aria-label="Архивариус обновляет память"
+                    className="w-8 h-9 flex items-center justify-center text-accent"
+                  >
+                    <LoaderIcon className="w-4 h-4 animate-spin" strokeWidth={2} />
                   </span>
-                </button>
+                )}
 
                 {onOpenCodex && (
                   <button
                     type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenCodex();
-                    }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <CodexIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Живой Кодекс
-                      </span>
-                      <span className="block text-[12.5px] text-secondary truncate">
-                        Персонажи, локации, лор и связи
-                      </span>
-                    </span>
-                  </button>
-                )}
-
-                {pendingPatchesCount > 0 && onOpenArchivistReview && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenArchivistReview();
-                    }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left bg-accent-surface active:opacity-85 cursor-pointer"
-                  >
-                    <JournalIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-accent">
-                        Очередь Архивариуса
-                      </span>
-                      <span className="block text-[12.5px] text-secondary">
-                        Новых обновлений памяти: +{pendingPatchesCount}
-                      </span>
-                    </span>
-                  </button>
-                )}
-
-                {onOpenXRay && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenXRay();
-                    }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <ContextIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Контекст и память
-                      </span>
-                      <span className="block text-[12.5px] text-secondary font-mono">
-                        {hasContextPreview
-                          ? `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} токенов`
-                          : "Состав собранного контекста"}
-                      </span>
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
-                {onOpenGenerationSettings && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenGenerationSettings();
-                    }}
-                    className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <ParametersIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Модель и генерация
-                      </span>
-                      <span className="block text-[12.5px] text-secondary truncate">
-                        {modelName} · T = {tempDisplay}
-                      </span>
-                    </span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRenameDraft(activeChat.title);
-                    setIsRenamingInSheet(true);
-                  }}
-                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
-                >
-                  <RenameIcon className="w-[20px] h-[20px] text-secondary shrink-0" strokeWidth={1.8} />
-                  <span>Переименовать кампанию</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    void exportChat(activeChat.id);
-                    closeMenu();
-                  }}
-                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
-                >
-                  <ExportIcon className="w-[20px] h-[20px] text-secondary shrink-0" strokeWidth={1.8} />
-                  <span>Экспорт кампании</span>
-                </button>
-
-                {onOpenSettings && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenSettings();
-                    }}
-                    className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
-                  >
-                    <SettingsIcon className="w-[20px] h-[20px] text-secondary shrink-0" strokeWidth={1.8} />
-                    <span>Настройки приложения</span>
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!settings.general.confirmDeleteChat) {
-                    const id = activeChat.id;
-                    closeMenu();
-                    void deleteChat(id);
-                  } else {
-                    setConfirmDelete(true);
-                  }
-                }}
-                className="w-full h-[54px] px-4 rounded-[18px] bg-elevated border border-hairline text-danger text-[15.5px] font-medium flex items-center gap-3.5 active:bg-hover cursor-pointer"
-              >
-                <DeleteIcon className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
-                <span>Удалить кампанию</span>
-              </button>
-            </div>
-          )}
-        </MobileBottomSheet>
-      </>
-    );
-  }
-
-  // Native mobile Story Header & Menu (Screens 7 & 10 in fatum-ui-new-14.html)
-  if (isCompact && isStoryMode && activeChat) {
-    const locationPart = worldState.currentLocationName?.trim();
-    const storySubtitle = activeScene
-      ? `Глава ${activeScene.orderIndex} · ${locationPart || activeScene.title}`
-      : locationPart || "История";
-    const tempDisplay = settings.generation.temperature.enabled
-      ? settings.generation.temperature.value.toFixed(2).replace(/\.?0+$/, "")
-      : "—";
-
-    return (
-      <>
-        <MobileHeader
-          left={
-            onOpenSidebar ? (
-              <button
-                type="button"
-                onClick={onOpenSidebar}
-                aria-label="Список чатов"
-                className="w-12 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
-              >
-                <MenuIcon className="w-6 h-6" strokeWidth={1.8} />
-              </button>
-            ) : null
-          }
-          center={
-            <button
-              type="button"
-              onClick={onOpenStylePassport ?? onToggleInspector}
-              aria-label={`Паспорт и главы: ${title}`}
-              className="flex-1 min-w-0 h-12 flex items-center gap-3 text-left text-primary active:opacity-80 transition-opacity cursor-pointer"
-            >
-              <span className="w-10 h-10 rounded-[12px] bg-accent-surface border border-accent/35 text-accent flex items-center justify-center shrink-0">
-                <StoryIcon className="w-5 h-5" strokeWidth={1.8} />
-              </span>
-              <span className="min-w-0 flex flex-col gap-0.5">
-                <span className="text-[16.5px] leading-[21px] font-semibold text-primary truncate">
-                  {title}
-                </span>
-                <span className="text-[12.5px] leading-[16px] text-secondary truncate">
-                  {storySubtitle}
-                </span>
-              </span>
-            </button>
-          }
-          right={
-            <div className="flex items-center shrink-0">
-              {onOpenCodex && (
-                <button
-                  type="button"
-                  onClick={onOpenCodex}
-                  aria-label="Живой Кодекс"
-                  className="w-11 h-12 shrink-0 flex items-center justify-center text-accent active:opacity-70 transition-opacity cursor-pointer"
-                >
-                  <CodexIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setIsMenuOpen(true)}
-                aria-label="Меню Истории"
-                className="w-11 h-12 shrink-0 flex items-center justify-center text-primary active:opacity-70 transition-opacity cursor-pointer"
-              >
-                <MoreVerticalIcon className="w-6 h-6" strokeWidth={1.8} />
-              </button>
-            </div>
-          }
-        />
-
-        <MobileBottomSheet
-          isOpen={isMenuOpen}
-          onClose={closeMenu}
-          ariaLabel="Меню Истории"
-        >
-          {isRenamingInSheet ? (
-            <div className="px-5 pt-2 pb-4 space-y-3">
-              <h2 className="text-[18px] font-semibold text-primary">
-                Переименовать Историю
-              </h2>
-              <input
-                type="text"
-                autoFocus
-                value={renameDraft}
-                onChange={(e) => setRenameDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && renameDraft.trim()) {
-                    e.preventDefault();
-                    void renameChat(activeChat.id, renameDraft.trim());
-                    closeMenu();
-                  }
-                }}
-                className="w-full h-[52px] px-4 rounded-[16px] border border-hairline bg-input text-[16px] text-primary focus:border-accent"
-              />
-              <div className="flex gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsRenamingInSheet(false)}
-                  className="flex-1 h-[50px] rounded-[25px] border border-hairline bg-transparent active:bg-hover text-primary text-[15px] cursor-pointer"
-                >
-                  Отмена
-                </button>
-                <button
-                  type="button"
-                  disabled={!renameDraft.trim()}
-                  onClick={() => {
-                    if (renameDraft.trim()) {
-                      void renameChat(activeChat.id, renameDraft.trim());
+                    onClick={onOpenCodex}
+                    aria-label={
+                      pendingPatchesCount > 0
+                        ? `Живой Кодекс (патчей Архивариуса: ${pendingPatchesCount})`
+                        : "Живой Кодекс"
                     }
-                    closeMenu();
-                  }}
-                  className="flex-1 h-[50px] rounded-[25px] bg-accent disabled:opacity-45 text-on-accent text-[16px] font-semibold cursor-pointer"
-                >
-                  Сохранить
-                </button>
-              </div>
-            </div>
-          ) : confirmDelete ? (
-            <div className="px-5 pt-2 pb-3 flex flex-col gap-3">
-              <h2 className="text-[20px] leading-[26px] font-semibold text-primary">
-                Удалить Историю?
-              </h2>
-              <p className="text-[15px] leading-[22px] text-secondary">
-                История «{title}», все её главы, биты и записи Кодекса будут удалены без возможности восстановления.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  const id = activeChat.id;
-                  closeMenu();
-                  void deleteChat(id);
-                }}
-                className="h-[52px] rounded-[26px] bg-danger text-on-accent text-[16px] font-semibold cursor-pointer"
-              >
-                Удалить Историю
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="h-[52px] text-primary text-[16px] cursor-pointer"
-              >
-                Отмена
-              </button>
-            </div>
-          ) : (
-            <div className="px-4 pt-1 pb-3 space-y-2.5 overflow-y-auto">
-              <div className="px-1 pb-1">
-                <div className="text-[18px] font-semibold text-primary truncate">
-                  {title}
-                </div>
-                <div className="text-[13px] text-secondary mt-0.5 truncate">
-                  История · {activeScene ? `Глава ${activeScene.orderIndex}` : "Документ"}
-                </div>
-              </div>
+                    className="relative w-11 h-11 rounded-[12px] bg-surface border border-hairline flex items-center justify-center text-primary active:bg-hover transition-colors cursor-pointer shrink-0"
+                  >
+                    <CodexIcon className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                    {pendingPatchesCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-accent border-2 border-canvas text-on-accent text-[10px] font-bold flex items-center justify-center leading-none tabular-nums">
+                        {pendingPatchesCount}
+                      </span>
+                    )}
+                  </button>
+                )}
 
-              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMenu();
-                    (onOpenStylePassport ?? onToggleInspector)();
-                  }}
-                  className="w-full min-h-[58px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                >
-                  <StoryIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[15.5px] font-medium text-primary">
-                      Паспорт и главы
-                    </span>
-                    <span className="block text-[12.5px] text-secondary truncate">
-                      Стиль, POV, место и участники
-                    </span>
-                  </span>
-                </button>
+                {renderMoreButton("Меню кампании")}
+              </div>
+            }
+          />
 
+          <MobileChatMenuSheet
+            isOpen={isSheetOpen}
+            onClose={closeSheet}
+            ariaLabel="Меню кампании"
+            title={title}
+            subtitle={`GM-кампания · ${activeScene ? `Сцена ${activeScene.orderIndex}` : "Активна"}`}
+            renameLabel="Переименовать кампанию"
+            deleteLabel="Удалить кампанию"
+            deleteHeading="Удалить кампанию?"
+            deletePrompt={`Кампания «${title}», все её сцены и записи Живого Кодекса будут удалены без возможности восстановления.`}
+            primaryItems={
+              <>
+                <MobileMenuRow
+                  icon={<AdventureIcon strokeWidth={1.8} />}
+                  label="Консоль Мастера"
+                  description="Сцена, ширма, скрытые правила"
+                  onClick={fromSheet(onToggleInspector)}
+                />
+                {onOpenCodex && (
+                  <MobileMenuRow
+                    icon={<CodexIcon strokeWidth={1.8} />}
+                    label="Живой Кодекс"
+                    description="Персонажи, локации, лор и связи"
+                    onClick={fromSheet(onOpenCodex)}
+                  />
+                )}
+                {pendingPatchesCount > 0 && onOpenArchivistReview && (
+                  <MobileMenuRow
+                    highlighted
+                    icon={<JournalIcon strokeWidth={1.8} />}
+                    label="Очередь Архивариуса"
+                    description={`Новых обновлений памяти: +${pendingPatchesCount}`}
+                    onClick={fromSheet(onOpenArchivistReview)}
+                  />
+                )}
+                {contextRow}
+              </>
+            }
+            secondaryItemsBefore={generationRow}
+            secondaryItemsAfter={renderExportAndSettings("Экспорт кампании")}
+          />
+        </>
+      );
+    }
+
+    if (isStoryMode) {
+      const location = worldState.currentLocationName?.trim();
+      const subtitle = activeScene
+        ? formatNumberedTitle(
+            "Глава",
+            activeScene.orderIndex,
+            location || activeScene.title
+          )
+        : location || "История";
+      const openPassport = onOpenStylePassport ?? onToggleInspector;
+      return (
+        <>
+          <MobileHeader
+            left={onOpenSidebar && menuButton}
+            center={renderTitle(
+              `Паспорт и главы: ${title}`,
+              openPassport,
+              renderModeBadge(<StoryIcon className="w-5 h-5" strokeWidth={1.8} />),
+              title,
+              subtitle
+            )}
+            right={
+              <div className="flex items-center shrink-0">
+                {onOpenCodex && (
+                  <button
+                    type="button"
+                    onClick={onOpenCodex}
+                    aria-label="Живой Кодекс"
+                    className="w-11 h-12 shrink-0 flex items-center justify-center text-accent active:opacity-70 transition-opacity cursor-pointer"
+                  >
+                    <CodexIcon className="w-[22px] h-[22px]" strokeWidth={1.8} />
+                  </button>
+                )}
+                {renderMoreButton("Меню Истории")}
+              </div>
+            }
+          />
+
+          <MobileChatMenuSheet
+            isOpen={isSheetOpen}
+            onClose={closeSheet}
+            ariaLabel="Меню Истории"
+            title={title}
+            subtitle={`История · ${activeScene ? `Глава ${activeScene.orderIndex}` : "Документ"}`}
+            renameLabel="Переименовать Историю"
+            deleteLabel="Удалить Историю"
+            deleteHeading="Удалить Историю?"
+            deletePrompt={`История «${title}», все её главы, биты и записи Кодекса будут удалены без возможности восстановления.`}
+            primaryItems={
+              <>
+                <MobileMenuRow
+                  icon={<StoryIcon strokeWidth={1.8} />}
+                  label="Паспорт и главы"
+                  description="Стиль, POV, место и участники"
+                  onClick={fromSheet(openPassport)}
+                />
                 {onOpenStoryNewChapter && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenStoryNewChapter();
-                    }}
-                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <PlusIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.9} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Новая глава
-                      </span>
-                      <span className="block text-[12.5px] text-secondary truncate">
-                        Закрыть текущую и начать следующую
-                      </span>
-                    </span>
-                  </button>
+                  <MobileMenuRow
+                    icon={<PlusIcon strokeWidth={1.8} />}
+                    label="Новая глава"
+                    description="Закрыть текущую и начать следующую"
+                    onClick={fromSheet(onOpenStoryNewChapter)}
+                  />
                 )}
-
                 {onOpenStoryDocumentIo && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenStoryDocumentIo();
-                    }}
-                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <ExportIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Документ Истории
-                      </span>
-                      <span className="block text-[12.5px] text-secondary truncate">
-                        Экспорт и импорт DOCX, PDF, MD, TXT
-                      </span>
-                    </span>
-                  </button>
+                  <MobileMenuRow
+                    icon={<ExportIcon strokeWidth={1.8} />}
+                    label="Документ Истории"
+                    description="Экспорт и импорт DOCX, PDF, MD, TXT"
+                    onClick={fromSheet(onOpenStoryDocumentIo)}
+                  />
                 )}
-
                 {onToggleStoryAiHints && (
                   <div className="w-full min-h-[58px] px-4 py-2.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <ShowIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
+                      <ShowIcon
+                        className="w-[21px] h-[21px] text-accent shrink-0"
+                        strokeWidth={1.8}
+                      />
                       <div className="min-w-0">
                         <div className="text-[15.5px] font-medium text-primary">
                           Показывать ИИ-границы
@@ -1231,422 +453,388 @@ export function ChatHeader({
                     />
                   </div>
                 )}
-              </div>
+              </>
+            }
+            secondaryItemsBefore={
+              <>
+                {contextRow}
+                {generationRow}
+              </>
+            }
+          />
+        </>
+      );
+    }
 
-              <div className="rounded-[18px] bg-elevated border border-hairline overflow-hidden divide-y divide-divider">
-                {onOpenXRay && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenXRay();
-                    }}
-                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <ContextIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Контекст и память
-                      </span>
-                      <span className="block text-[12.5px] text-secondary font-mono">
-                        {hasContextPreview
-                          ? `${formatCompactTokens(usedTokens)} / ${formatCompactTokens(maxTokens)} токенов`
-                          : "Состав контекста модели"}
-                      </span>
-                    </span>
-                  </button>
-                )}
-
-                {onOpenGenerationSettings && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenu();
-                      onOpenGenerationSettings();
-                    }}
-                    className="w-full min-h-[56px] px-4 py-2.5 flex items-center gap-3.5 text-left active:bg-hover cursor-pointer"
-                  >
-                    <ParametersIcon className="w-[21px] h-[21px] text-accent shrink-0" strokeWidth={1.8} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[15.5px] font-medium text-primary">
-                        Модель и генерация
-                      </span>
-                      <span className="block text-[12.5px] text-secondary truncate">
-                        {modelName} · T = {tempDisplay}
-                      </span>
-                    </span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRenameDraft(activeChat.title);
-                    setIsRenamingInSheet(true);
-                  }}
-                  className="w-full h-[54px] px-4 flex items-center gap-3.5 text-left text-[15.5px] text-primary active:bg-hover cursor-pointer"
-                >
-                  <RenameIcon className="w-[20px] h-[20px] text-secondary shrink-0" strokeWidth={1.8} />
-                  <span>Переименовать Историю</span>
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!settings.general.confirmDeleteChat) {
-                    const id = activeChat.id;
-                    closeMenu();
-                    void deleteChat(id);
-                  } else {
-                    setConfirmDelete(true);
-                  }
-                }}
-                className="w-full h-[54px] px-4 rounded-[18px] bg-elevated border border-hairline text-danger text-[15.5px] font-medium flex items-center gap-3.5 active:bg-hover cursor-pointer"
-              >
-                <DeleteIcon className="w-[20px] h-[20px] shrink-0" strokeWidth={1.8} />
-                <span>Удалить Историю</span>
-              </button>
-            </div>
+    const displayName = activeCharacter?.name || title;
+    const subtitle = activeCharacter?.tagline?.trim() || modelName;
+    return (
+      <>
+        <MobileHeader
+          left={onOpenSidebar && menuButton}
+          center={renderTitle(
+            `О персонаже: ${displayName}`,
+            onToggleInspector,
+            characterAvatarUrl ? (
+              <img
+                src={characterAvatarUrl}
+                alt={displayName}
+                draggable={false}
+                className="w-10 h-10 rounded-[12px] object-cover shrink-0 bg-accent-surface select-none"
+              />
+            ) : (
+              <span className="w-10 h-10 rounded-[12px] bg-accent-surface text-accent text-[14px] font-semibold flex items-center justify-center shrink-0">
+                {getInitials(displayName)}
+              </span>
+            ),
+            displayName,
+            subtitle
           )}
-        </MobileBottomSheet>
+          right={renderMoreButton("Меню чата")}
+        />
+
+        <MobileChatMenuSheet
+          isOpen={isSheetOpen}
+          onClose={closeSheet}
+          ariaLabel="Меню чата"
+          title={displayName}
+          subtitle={`Диалог · ${subtitle}`}
+          renameLabel="Переименовать чат"
+          deleteLabel="Удалить чат"
+          deleteHeading="Удалить чат?"
+          deletePrompt={`Диалог «${displayName}» и все его сообщения будут удалены без возможности восстановления.`}
+          subview={
+            isPersonaPickerOpen ? (
+              <div className="px-4 pt-1 pb-2 flex flex-col gap-2 overflow-y-auto">
+                <div className="px-1 text-[18px] font-semibold text-primary">
+                  Персона в этом чате
+                </div>
+                {personas.map((p) => {
+                  const isSelected = activePersona?.id === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        void setChatPersona(activeChat.id, p.id);
+                        closeSheet();
+                      }}
+                      className={[
+                        "min-h-[60px] px-3.5 py-2.5 rounded-[16px] border flex items-center gap-3 text-left cursor-pointer",
+                        isSelected
+                          ? "bg-accent-surface border-accent text-primary"
+                          : "bg-surface border-hairline text-primary active:bg-hover",
+                      ].join(" ")}
+                    >
+                      <span className="w-10 h-10 rounded-full bg-accent-surface text-accent text-[15px] font-semibold flex items-center justify-center shrink-0">
+                        {p.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                        <span className="text-[16px] font-semibold truncate">
+                          {p.name}
+                        </span>
+                        <span className="text-[13px] text-secondary truncate">
+                          {p.description.trim() ||
+                            (p.isDefault ? "Персона по умолчанию" : "Без описания")}
+                        </span>
+                      </span>
+                      {isSelected && (
+                        <span className="text-[13px] font-medium text-accent shrink-0">
+                          Выбрано
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {onOpenPersonaSettings && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeSheet();
+                      onOpenPersonaSettings();
+                    }}
+                    className="mt-1 h-12 rounded-[24px] border border-hairline bg-transparent active:bg-hover text-accent text-[15px] font-medium cursor-pointer shrink-0"
+                  >
+                    Управлять персонами
+                  </button>
+                )}
+              </div>
+            ) : undefined
+          }
+          primaryItems={
+            <>
+              <MobileMenuRow
+                icon={<CharacterSettingsIcon strokeWidth={1.8} />}
+                label="О персонаже и модели"
+                description="Карточка, описание и контекст"
+                onClick={fromSheet(onToggleInspector)}
+              />
+              {personas.length > 0 && (
+                <MobileMenuRow
+                  icon={<CharacterIcon strokeWidth={1.8} />}
+                  label="Персона в чате"
+                  description="Ваша роль в этом диалоге"
+                  trailing={
+                    <span className="text-[13.5px] text-secondary truncate max-w-[116px] shrink-0">
+                      {activePersona?.name ?? "Вы"}
+                    </span>
+                  }
+                  onClick={() => setIsPersonaPickerOpen(true)}
+                />
+              )}
+              {contextRow}
+            </>
+          }
+          secondaryItemsBefore={generationRow}
+          secondaryItemsAfter={renderExportAndSettings("Экспорт чата")}
+        />
       </>
     );
   }
 
-  // Dedicated Desktop Manuscript Studio Header (Story Mode)
-  if (!isCompact && isStoryMode) {
+  const ttsPill = onOpenVoiceSettings && (
+    <TtsMiniPlayer variant="header" onOpenVoiceSettings={onOpenVoiceSettings} />
+  );
+
+  // Desktop Manuscript Studio header
+  if (isStoryMode) {
     return (
-      <header className="story-studio relative z-20 h-12 shrink-0 border-b border-story-border bg-story-desk px-3 sm:px-4 flex items-center justify-between gap-3">
+      <header
+        className={`story-studio ${HEADER_CLASS} border-story-border bg-story-desk`}
+      >
         <div className="flex items-center gap-2 min-w-0">
-          {isStoryZenMode && onToggleStoryZenMode ? (
+          {onToggleStoryOutline && (
             <button
               type="button"
-              onClick={onToggleStoryZenMode}
-              title="Выйти из режима фокуса (Esc)"
-              className="h-8 px-2.5 rounded-[7px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              onClick={onToggleStoryOutline}
+              aria-pressed={isStoryOutlineOpen}
+              aria-label={
+                isStoryOutlineOpen ? "Скрыть оглавление" : "Открыть оглавление"
+              }
+              title={
+                isStoryOutlineOpen ? "Скрыть оглавление" : "Открыть оглавление"
+              }
+              className={[
+                "h-8 px-2.5 rounded-[7px] border inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer shrink-0",
+                isStoryOutlineOpen
+                  ? "bg-accent-surface border-accent/40 text-accent"
+                  : "border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
+              ].join(" ")}
             >
-              <CollapseIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.7} />
-              <span>Выйти из фокуса</span>
+              <OutlineIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
+              <span className="hidden @[46rem]/header:inline">Оглавление</span>
             </button>
-          ) : (
-            onToggleStoryOutline && (
-              <button
-                type="button"
-                onClick={onToggleStoryOutline}
-                aria-pressed={isStoryOutlineOpen}
-                aria-label={
-                  isStoryOutlineOpen ? "Скрыть оглавление" : "Открыть оглавление"
-                }
-                title={
-                  isStoryOutlineOpen ? "Скрыть оглавление" : "Открыть оглавление"
-                }
-                className={[
-                  "h-8 px-2.5 rounded-[7px] border inline-flex items-center gap-1.5 text-[12px] transition-colors cursor-pointer shrink-0",
-                  isStoryOutlineOpen
-                    ? "bg-accent-surface border-accent/40 text-accent"
-                    : "border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
-                ].join(" ")}
-              >
-                <OutlineIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-                <span className="hidden lg:inline">Оглавление</span>
-              </button>
-            )
           )}
 
           <h1
             title={title}
-            className="font-serif text-[15.5px] font-semibold tracking-[-0.01em] text-story-ink truncate min-w-[72px]"
+            className="font-serif text-[15.5px] font-semibold tracking-[-0.01em] text-story-ink truncate min-w-0"
           >
             {title}
           </h1>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {onOpenVoiceSettings && (
-            <TtsMiniPlayer
-              variant="story-header"
-              onOpenVoiceSettings={onOpenVoiceSettings}
-            />
-          )}
+          {ttsPill}
 
-          {/* How Story works (?) popover */}
-          <div ref={storyHelpRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsStoryHelpOpen((v) => !v);
-                setIsViewMenuOpen(false);
-                setIsStoryMoreOpen(false);
-              }}
-              aria-expanded={isStoryHelpOpen}
-              aria-label="Как работает История"
-              title="Как работает История"
-              className={[
-                "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
-                isStoryHelpOpen
-                  ? "bg-accent-surface border-accent/40 text-accent"
-                  : "border-transparent hover:border-story-border text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
-              ].join(" ")}
-            >
-              <HelpIcon className="w-4 h-4" strokeWidth={1.7} />
-            </button>
-
-            <AnimatePresence>
-              {isStoryHelpOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                  transition={SPRING_POP}
-                  className="absolute right-0 top-[calc(100%+6px)] w-[308px] rounded-[12px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-3.5 space-y-3 z-50"
-                >
-                  <div className="text-[12.5px] font-semibold text-story-ink">
-                    Как работает «История»
-                  </div>
-                  <ol className="space-y-2.5 text-[12px] leading-[1.5] text-story-ink-muted">
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                        1
-                      </span>
-                      <span>
-                        <strong className="text-story-ink font-medium">
-                          Напишите бит или черновик
-                        </strong>{" "}
-                        прямо на листе — коротко опишите, что должно произойти в сцене.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                        2
-                      </span>
-                      <span>
-                        <strong className="text-story-ink font-medium">
-                          Нажмите{" "}
-                          <kbd className="px-1 py-0.5 rounded bg-story-desk border border-story-border text-[10.5px] font-mono text-story-ink">
-                            Ctrl+↵
-                          </kbd>
-                        </strong>{" "}
-                        — соавтор развернёт абзац или выделение в прозу, либо отшлифует слог.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                        3
-                      </span>
-                      <span>
-                        <strong className="text-story-ink font-medium">
-                          Кликните по фрагменту соавтора
-                        </strong>{" "}
-                        — откроется панель бита: листайте варианты (
-                        <kbd className="px-1 py-0.5 rounded bg-story-desk border border-story-border text-[10.5px] font-mono text-story-ink">
-                          Alt+←/→
-                        </kbd>
-                        ), правьте бит или переписывайте.
-                      </span>
-                    </li>
-                  </ol>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <HeaderHelpPopover
+            tone="story"
+            label="Как работает История"
+            heading="Как работает «История»"
+            steps={[
+              {
+                title: "Напишите бит или черновик",
+                body: "прямо на листе — коротко опишите, что должно произойти в сцене.",
+              },
+              {
+                title: (
+                  <>
+                    Нажмите <HeaderKbd tone="story">Ctrl+↵</HeaderKbd>
+                  </>
+                ),
+                body: "— соавтор развернёт абзац или выделение в прозу, либо отшлифует слог.",
+              },
+              {
+                title: "Кликните по фрагменту соавтора",
+                body: (
+                  <>
+                    — откроется панель бита: листайте варианты (
+                    <HeaderKbd tone="story">Alt+←/→</HeaderKbd>), правьте бит или
+                    переписывайте.
+                  </>
+                ),
+              },
+            ]}
+          />
 
           {/* View / Typography popover */}
-          <div ref={viewMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsViewMenuOpen((v) => !v);
-                setIsStoryHelpOpen(false);
-                setIsStoryMoreOpen(false);
-              }}
-              aria-expanded={isViewMenuOpen}
-              title="Типографика, ширина листа и режим фокуса"
-              className={[
-                "h-8 px-2.5 rounded-[7px] border text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer",
-                isViewMenuOpen
-                  ? "bg-accent-surface border-accent/40 text-accent"
-                  : "border-transparent hover:border-story-border text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
-              ].join(" ")}
-            >
-              <TypeIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-              <span className="hidden sm:inline">Вид</span>
-            </button>
-
-            <AnimatePresence>
-              {isViewMenuOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                  transition={SPRING_POP}
-                  className="absolute right-0 top-[calc(100%+6px)] w-[256px] rounded-[12px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-3 space-y-3 z-50"
-                >
-                  {onChangeStoryFontFamily && (
-                    <div className="space-y-1.5">
-                      <span className="text-[11px] font-medium text-story-ink-muted block">
-                        Шрифт листа
-                      </span>
-                      <div className="grid grid-cols-2 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
-                        <button
-                          type="button"
-                          onClick={() => onChangeStoryFontFamily("serif")}
-                          className={[
-                            "h-7 rounded-[6px] text-[12px] font-serif transition-colors cursor-pointer",
-                            storyFontFamily === "serif"
-                              ? "bg-accent text-on-accent font-semibold"
-                              : "text-story-ink-muted hover:text-story-ink",
-                          ].join(" ")}
-                        >
-                          Антиква
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onChangeStoryFontFamily("sans")}
-                          className={[
-                            "h-7 rounded-[6px] text-[12px] font-sans transition-colors cursor-pointer",
-                            storyFontFamily === "sans"
-                              ? "bg-accent text-on-accent font-semibold"
-                              : "text-story-ink-muted hover:text-story-ink",
-                          ].join(" ")}
-                        >
-                          Гротеск
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {onChangeStoryFontSize && (
-                    <div className="space-y-1.5">
-                      <span className="text-[11px] font-medium text-story-ink-muted block">
-                        Размер текста
-                      </span>
-                      <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
-                        {([16, 18, 20] as const).map((sz) => (
-                          <button
-                            key={sz}
-                            type="button"
-                            onClick={() => onChangeStoryFontSize(sz)}
-                            className={[
-                              "h-7 rounded-[6px] text-[12px] tabular-nums transition-colors cursor-pointer",
-                              storyFontSize === sz
-                                ? "bg-story-surface-hover text-story-ink font-medium border border-story-border"
-                                : "text-story-ink-muted hover:text-story-ink",
-                            ].join(" ")}
-                          >
-                            {sz}px
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {onChangeStoryPageWidth && (
-                    <div className="space-y-1.5">
-                      <span className="text-[11px] font-medium text-story-ink-muted block">
-                        Ширина листа
-                      </span>
-                      <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
-                        {(
-                          [
-                            { id: "narrow", label: "Узкая" },
-                            { id: "normal", label: "Обычная" },
-                            { id: "wide", label: "Широкая" },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => onChangeStoryPageWidth(opt.id)}
-                            className={[
-                              "h-7 rounded-[6px] text-[11.5px] transition-colors cursor-pointer",
-                              storyPageWidth === opt.id
-                                ? "bg-story-surface-hover text-story-ink font-medium border border-story-border"
-                                : "text-story-ink-muted hover:text-story-ink",
-                            ].join(" ")}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="pt-1 border-t border-story-border space-y-1">
-                    {onToggleStoryAiHints && (
+          <HeaderPopover
+            tone="story"
+            label="Вид"
+            title="Типографика, ширина листа и режим фокуса"
+            icon={<TypeIcon className="w-3.5 h-3.5" strokeWidth={1.7} />}
+            text="Вид"
+            panelClassName="w-[264px] p-3 space-y-3"
+          >
+            {(close) => (
+              <>
+                {onChangeStoryFontFamily && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-medium text-story-ink-muted block">
+                      Шрифт листа
+                    </span>
+                    <div className="grid grid-cols-2 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
                       <button
                         type="button"
-                        onClick={() => onToggleStoryAiHints(!storyShowAiHints)}
-                        className="w-full h-8 px-2 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center justify-between cursor-pointer"
+                        onClick={() => onChangeStoryFontFamily("serif")}
+                        className={[
+                          "h-7 rounded-[6px] text-[12px] font-serif transition-colors cursor-pointer",
+                          storyFontFamily === "serif"
+                            ? "bg-accent text-on-accent font-semibold"
+                            : "text-story-ink-muted hover:text-story-ink",
+                        ].join(" ")}
                       >
-                        <span className="inline-flex items-center gap-2">
-                          <ShowIcon
-                            className="w-3.5 h-3.5 text-story-ink-muted"
-                            strokeWidth={1.6}
-                          />
-                          <span>Подсветка текста ИИ</span>
-                        </span>
-                        <span
-                          className={[
-                            "w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center",
-                            storyShowAiHints
-                              ? "bg-accent border-accent text-on-accent"
-                              : "border-story-border",
-                          ].join(" ")}
-                        >
-                          {storyShowAiHints && (
-                            <CheckIcon className="w-2.5 h-2.5" strokeWidth={2.5} />
-                          )}
-                        </span>
+                        Антиква
                       </button>
-                    )}
-
-                    {onToggleStoryZenMode && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setIsViewMenuOpen(false);
-                          onToggleStoryZenMode();
-                        }}
-                        className="w-full h-8 px-2 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center justify-between cursor-pointer"
+                        onClick={() => onChangeStoryFontFamily("sans")}
+                        className={[
+                          "h-7 rounded-[6px] text-[12px] font-sans transition-colors cursor-pointer",
+                          storyFontFamily === "sans"
+                            ? "bg-accent text-on-accent font-semibold"
+                            : "text-story-ink-muted hover:text-story-ink",
+                        ].join(" ")}
                       >
-                        <span className="inline-flex items-center gap-2">
-                          {isStoryZenMode ? (
-                            <CollapseIcon
-                              className="w-3.5 h-3.5 text-accent"
-                              strokeWidth={1.6}
-                            />
-                          ) : (
-                            <ExpandIcon
-                              className="w-3.5 h-3.5 text-story-ink-muted"
-                              strokeWidth={1.6}
-                            />
-                          )}
-                          <span>
-                            {isStoryZenMode ? "Выйти из фокуса" : "Режим фокуса"}
-                          </span>
-                        </span>
-                        <span className="text-[11px] text-story-ink-muted">
-                          Esc
-                        </span>
+                        Гротеск
                       </button>
-                    )}
+                    </div>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                )}
+
+                {onChangeStoryFontSize && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-medium text-story-ink-muted block">
+                      Размер текста
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
+                      {([16, 18, 20] as const).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => onChangeStoryFontSize(sz)}
+                          className={[
+                            "h-7 rounded-[6px] text-[12px] tabular-nums transition-colors cursor-pointer",
+                            storyFontSize === sz
+                              ? "bg-story-surface-hover text-story-ink font-medium border border-story-border"
+                              : "text-story-ink-muted hover:text-story-ink",
+                          ].join(" ")}
+                        >
+                          {sz}px
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {onChangeStoryPageWidth && (
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-medium text-story-ink-muted block">
+                      Ширина листа
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 p-0.5 rounded-[8px] bg-story-desk border border-story-border">
+                      {(
+                        [
+                          { id: "narrow", label: "Узкая" },
+                          { id: "normal", label: "Обычная" },
+                          { id: "wide", label: "Широкая" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => onChangeStoryPageWidth(opt.id)}
+                          className={[
+                            "h-7 rounded-[6px] text-[11.5px] transition-colors cursor-pointer",
+                            storyPageWidth === opt.id
+                              ? "bg-story-surface-hover text-story-ink font-medium border border-story-border"
+                              : "text-story-ink-muted hover:text-story-ink",
+                          ].join(" ")}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-1 border-t border-story-border space-y-1">
+                  {onToggleStoryAiHints && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleStoryAiHints(!storyShowAiHints)}
+                      className="w-full h-8 px-2 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <ShowIcon
+                          className="w-3.5 h-3.5 text-story-ink-muted"
+                          strokeWidth={1.6}
+                        />
+                        <span>Подсветка текста ИИ</span>
+                      </span>
+                      <span
+                        className={[
+                          "w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center",
+                          storyShowAiHints
+                            ? "bg-accent border-accent text-on-accent"
+                            : "border-story-border",
+                        ].join(" ")}
+                      >
+                        {storyShowAiHints && (
+                          <CheckIcon className="w-2.5 h-2.5" strokeWidth={2.5} />
+                        )}
+                      </span>
+                    </button>
+                  )}
+
+                  {onToggleStoryZenMode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        onToggleStoryZenMode();
+                      }}
+                      className="w-full h-8 px-2 rounded-[7px] hover:bg-story-surface-hover text-[12px] text-story-ink flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <ExpandIcon
+                          className="w-3.5 h-3.5 text-story-ink-muted"
+                          strokeWidth={1.6}
+                        />
+                        <span>Режим фокуса</span>
+                      </span>
+                      <span className="text-[11px] text-story-ink-muted">
+                        Esc
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </HeaderPopover>
 
           {/* Document I/O */}
           {onOpenStoryDocumentIo && (
             <button
               type="button"
               onClick={onOpenStoryDocumentIo}
+              aria-label="Экспорт и импорт документа"
               title="Экспорт и импорт документа (TXT, Markdown, Word, PDF)"
               className="h-8 px-2.5 rounded-[7px] border border-transparent hover:border-story-border hover:bg-story-surface text-[12px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <ExportIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-              <span className="hidden sm:inline">Файл</span>
+              <span className="hidden @[38rem]/header:inline">Файл</span>
             </button>
           )}
 
@@ -1671,225 +859,62 @@ export function ChatHeader({
             ].join(" ")}
           >
             <CharacterPanelIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-            <span className="hidden md:inline">Инспектор</span>
+            <span className="hidden @[30rem]/header:inline">Инспектор</span>
           </button>
 
-          {/* Story overflow menu (Rename, Style, Codex, Context, Delete) */}
-          <div ref={storyMoreRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsStoryMoreOpen((v) => !v);
-                setIsViewMenuOpen(false);
-                setIsStoryHelpOpen(false);
-                setIsRenamingInSheet(false);
-                setConfirmDelete(false);
-              }}
-              aria-expanded={isStoryMoreOpen}
-              aria-label="Меню Истории"
-              title="Меню Истории"
-              className={[
-                "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
-                isStoryMoreOpen
-                  ? "bg-accent-surface border-accent/40 text-accent"
-                  : "border-transparent text-story-ink-muted hover:text-story-ink hover:bg-story-surface",
-              ].join(" ")}
-            >
-              <MoreIcon className="w-4 h-4" strokeWidth={1.7} />
-            </button>
-
-            <AnimatePresence>
-              {isStoryMoreOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                  transition={SPRING_POP}
-                  className="absolute right-0 top-[calc(100%+6px)] w-[256px] rounded-[12px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-50"
-                >
-                  {isRenamingInSheet && activeChat ? (
-                    <div className="p-2 space-y-2">
-                      <span className="text-[11px] font-medium text-story-ink-muted block">
-                        Новое название Истории
-                      </span>
-                      <input
-                        type="text"
-                        autoFocus
-                        value={renameDraft}
-                        onChange={(e) => setRenameDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && renameDraft.trim()) {
-                            e.preventDefault();
-                            void renameChat(activeChat.id, renameDraft.trim());
-                            setIsRenamingInSheet(false);
-                            setIsStoryMoreOpen(false);
-                          } else if (e.key === "Escape") {
-                            setIsRenamingInSheet(false);
-                          }
-                        }}
-                        className="w-full h-8 px-2.5 rounded-[7px] bg-story-desk border border-story-border focus:border-accent text-[12.5px] text-story-ink"
-                      />
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setIsRenamingInSheet(false)}
-                          className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-story-ink-muted hover:text-story-ink cursor-pointer"
-                        >
-                          Отмена
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!renameDraft.trim()}
-                          onClick={() => {
-                            if (!renameDraft.trim()) return;
-                            void renameChat(activeChat.id, renameDraft.trim());
-                            setIsRenamingInSheet(false);
-                            setIsStoryMoreOpen(false);
-                          }}
-                          className="h-7 px-2.5 rounded-[6px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent disabled:opacity-40 cursor-pointer"
-                        >
-                          Сохранить
-                        </button>
-                      </div>
-                    </div>
-                  ) : confirmDelete && activeChat ? (
-                    <div className="p-2 space-y-2">
-                      <p className="text-[12px] leading-[1.45] text-story-ink">
-                        Удалить «{title}» со всеми главами и вариантами?
-                      </p>
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(false)}
-                          className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-story-ink-muted hover:text-story-ink cursor-pointer"
-                        >
-                          Отмена
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setConfirmDelete(false);
-                            setIsStoryMoreOpen(false);
-                            void deleteChat(activeChat.id);
-                          }}
-                          className="h-7 px-2.5 rounded-[6px] bg-danger text-[11.5px] font-semibold text-on-accent hover:opacity-90 cursor-pointer"
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="px-2.5 py-1.5 text-[11px] font-mono text-story-ink-muted truncate border-b border-story-border mb-1">
-                        Модель: {modelName}
-                      </div>
-
-                      {onOpenStylePassport && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsStoryMoreOpen(false);
-                            onOpenStylePassport();
-                          }}
-                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
-                        >
-                          <StoryIcon
-                            className="w-3.5 h-3.5 text-accent"
-                            strokeWidth={1.6}
-                          />
-                          <span>Стилевой паспорт</span>
-                        </button>
-                      )}
-
-                      {onOpenCodex && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsStoryMoreOpen(false);
-                            onOpenCodex();
-                          }}
-                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
-                        >
-                          <CodexIcon
-                            className="w-3.5 h-3.5 text-story-ink-muted"
-                            strokeWidth={1.6}
-                          />
-                          <span>Живой Кодекс</span>
-                        </button>
-                      )}
-
-                      {onOpenXRay && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsStoryMoreOpen(false);
-                            onOpenXRay();
-                          }}
-                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center justify-between gap-2 cursor-pointer text-left"
-                        >
-                          <span className="inline-flex items-center gap-2.5">
-                            <ContextIcon
-                              className="w-3.5 h-3.5 text-story-ink-muted"
-                              strokeWidth={1.6}
-                            />
-                            <span>Контекст модели</span>
-                          </span>
-                          <span className="text-[11px] font-mono text-story-ink-muted tabular-nums">
-                            {hasContextPreview ? formatCompactTokens(usedTokens) : "—"} /{" "}
-                            {formatCompactTokens(maxTokens)}
-                          </span>
-                        </button>
-                      )}
-
-                      <div className="my-1 border-t border-story-border" />
-
-                      {activeChat && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRenameDraft(title);
-                            setIsRenamingInSheet(true);
-                          }}
-                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-story-surface-hover text-[12.5px] text-story-ink flex items-center gap-2.5 cursor-pointer text-left"
-                        >
-                          <RenameIcon
-                            className="w-3.5 h-3.5 text-story-ink-muted"
-                            strokeWidth={1.6}
-                          />
-                          <span>Переименовать Историю</span>
-                        </button>
-                      )}
-
-                      {activeChat && (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(true)}
-                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-danger-subtle text-[12.5px] text-danger flex items-center gap-2.5 cursor-pointer text-left"
-                        >
-                          <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                          <span>Удалить Историю</span>
-                        </button>
-                      )}
-                    </>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <HeaderOverflowMenu
+            tone="story"
+            label="Меню Истории"
+            title={title}
+            modelName={modelName}
+            rawModelName={rawModelName}
+            contextUsage={contextUsage}
+            onOpenXRay={onOpenXRay}
+            renameHeading="Новое название Истории"
+            renameLabel="Переименовать Историю"
+            deleteLabel="Удалить Историю"
+            deletePrompt={`Удалить «${title}» со всеми главами и вариантами?`}
+            itemsBefore={(close) => (
+              <>
+                {onOpenStylePassport && (
+                  <HeaderMenuRow
+                    tone="story"
+                    icon={<StoryIcon className="text-accent" strokeWidth={1.6} />}
+                    label="Стилевой паспорт"
+                    onClick={() => {
+                      close();
+                      onOpenStylePassport();
+                    }}
+                  />
+                )}
+                {onOpenCodex && (
+                  <HeaderMenuRow
+                    tone="story"
+                    icon={<CodexIcon strokeWidth={1.6} />}
+                    label="Живой Кодекс"
+                    onClick={() => {
+                      close();
+                      onOpenCodex();
+                    }}
+                  />
+                )}
+              </>
+            )}
+          />
         </div>
       </header>
     );
   }
 
-  // Dedicated Desktop GM Campaign Header
-  if (!isCompact && isGmMode) {
+  // Desktop GM campaign header
+  if (isGmMode) {
     return (
       <>
-        <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-3 sm:px-4 flex items-center justify-between gap-3">
+        <header className={`${HEADER_CLASS} border-hairline bg-canvas`}>
           <div className="flex items-center gap-2 min-w-0">
             <h1
               title={title}
-              className="text-[14.5px] font-semibold tracking-[-0.01em] text-primary truncate min-w-[72px]"
+              className="text-[14.5px] font-semibold tracking-[-0.01em] text-primary truncate min-w-0"
             >
               {title}
             </h1>
@@ -1900,91 +925,34 @@ export function ChatHeader({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {onOpenVoiceSettings && (
-              <TtsMiniPlayer
-                variant="story-header"
-                onOpenVoiceSettings={onOpenVoiceSettings}
-              />
-            )}
+            {ttsPill}
 
-            {/* How GM mode works (?) popover */}
-            <div ref={gmHelpRef} className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsGmHelpOpen((v) => !v);
-                  setIsGmMoreOpen(false);
-                }}
-                aria-expanded={isGmHelpOpen}
-                aria-label="Как работает режим Ведущего"
-                title="Как работает режим Ведущего"
-                className={[
-                  "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
-                  isGmHelpOpen
-                    ? "bg-accent-surface border-accent/40 text-accent"
-                    : "border-transparent hover:border-hairline text-secondary hover:text-primary hover:bg-surface",
-                ].join(" ")}
-              >
-                <HelpIcon className="w-4 h-4" strokeWidth={1.7} />
-              </button>
-
-              <AnimatePresence>
-                {isGmHelpOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                    transition={SPRING_POP}
-                    className="absolute right-0 top-[calc(100%+6px)] w-[312px] rounded-[12px] bg-surface border border-hairline shadow-[var(--shadow-popover)] p-3.5 space-y-3 z-50"
-                  >
-                    <div className="text-[12.5px] font-semibold text-primary">
-                      Как работает режим Ведущего
-                    </div>
-                    <ol className="space-y-2.5 text-[12px] leading-[1.5] text-secondary">
-                      <li className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                          1
-                        </span>
-                        <span>
-                          <strong className="text-primary font-medium">
-                            Консоль Ведущего{" "}
-                            <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
-                              Ctrl+.
-                            </kbd>
-                          </strong>{" "}
-                          — открывает сцену, Ширму и рентген контекста модели.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                          2
-                        </span>
-                        <span>
-                          <strong className="text-primary font-medium">
-                            Живой Кодекс
-                          </strong>{" "}
-                          — карточки персонажей, локаций и фактов мира, которые подаются в контекст сцены.
-                        </span>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                          3
-                        </span>
-                        <span>
-                          <strong className="text-primary font-medium">
-                            Архивариус и{" "}
-                            <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
-                              OOC
-                            </kbd>
-                          </strong>{" "}
-                          — Архивариус собирает правки хроники для проверки вслепую, а переключатель OOC в поле ввода передаёт указания вне роли.
-                        </span>
-                      </li>
-                    </ol>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <HeaderHelpPopover
+              label="Как работает режим Ведущего"
+              heading="Как работает режим Ведущего"
+              steps={[
+                {
+                  title: (
+                    <>
+                      Консоль Ведущего <HeaderKbd>Ctrl+.</HeaderKbd>
+                    </>
+                  ),
+                  body: "— открывает сцену, Ширму и рентген контекста модели.",
+                },
+                {
+                  title: "Живой Кодекс",
+                  body: "— карточки персонажей, локаций и фактов мира, которые подаются в контекст сцены.",
+                },
+                {
+                  title: (
+                    <>
+                      Архивариус и <HeaderKbd>OOC</HeaderKbd>
+                    </>
+                  ),
+                  body: "— Архивариус собирает правки хроники для проверки вслепую, а переключатель OOC в поле ввода передаёт указания вне роли.",
+                },
+              ]}
+            />
 
             {/* Unified Archivist control */}
             {pendingPatchesCount > 0 && onOpenArchivistReview ? (
@@ -2041,7 +1009,7 @@ export function ChatHeader({
                 className="h-8 px-2.5 rounded-[7px] border border-transparent hover:border-hairline hover:bg-surface text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <CodexIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                <span className="hidden sm:inline">Кодекс</span>
+                <span className="hidden @[38rem]/header:inline">Кодекс</span>
               </button>
             )}
 
@@ -2068,225 +1036,46 @@ export function ChatHeader({
               ].join(" ")}
             >
               <CharacterPanelIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-              <span className="hidden md:inline">Консоль</span>
+              <span className="hidden @[30rem]/header:inline">Консоль</span>
             </button>
 
-            {/* GM overflow menu */}
-            <div ref={gmMoreRef} className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsGmMoreOpen((v) => !v);
-                  setIsGmHelpOpen(false);
-                  setIsRenamingInSheet(false);
-                  setConfirmDelete(false);
-                }}
-                aria-expanded={isGmMoreOpen}
-                aria-label="Меню кампании"
-                title="Меню кампании"
-                className={[
-                  "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
-                  isGmMoreOpen
-                    ? "bg-accent-surface border-accent/40 text-accent"
-                    : "border-transparent text-secondary hover:text-primary hover:bg-surface",
-                ].join(" ")}
-              >
-                <MoreIcon className="w-4 h-4" strokeWidth={1.7} />
-              </button>
-
-              <AnimatePresence>
-                {isGmMoreOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                    transition={SPRING_POP}
-                    className="absolute right-0 top-[calc(100%+6px)] w-[264px] rounded-[12px] bg-surface border border-hairline shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-50"
-                  >
-                    {isRenamingInSheet && activeChat ? (
-                      <div className="p-2 space-y-2">
-                        <span className="text-[11px] font-medium text-secondary block">
-                          Новое название кампании
-                        </span>
-                        <input
-                          type="text"
-                          autoFocus
-                          value={renameDraft}
-                          onChange={(e) => setRenameDraft(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && renameDraft.trim()) {
-                              e.preventDefault();
-                              void renameChat(activeChat.id, renameDraft.trim());
-                              setIsRenamingInSheet(false);
-                              setIsGmMoreOpen(false);
-                            } else if (e.key === "Escape") {
-                              setIsRenamingInSheet(false);
-                            }
-                          }}
-                          className="w-full h-8 px-2.5 rounded-[7px] bg-canvas border border-hairline focus:border-accent text-[12.5px] text-primary"
-                        />
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setIsRenamingInSheet(false)}
-                            className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-secondary hover:text-primary cursor-pointer"
-                          >
-                            Отмена
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!renameDraft.trim()}
-                            onClick={() => {
-                              if (!renameDraft.trim()) return;
-                              void renameChat(activeChat.id, renameDraft.trim());
-                              setIsRenamingInSheet(false);
-                              setIsGmMoreOpen(false);
-                            }}
-                            className="h-7 px-2.5 rounded-[6px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent disabled:opacity-40 cursor-pointer"
-                          >
-                            Сохранить
-                          </button>
-                        </div>
-                      </div>
-                    ) : confirmDelete && activeChat ? (
-                      <div className="p-2 space-y-2">
-                        <p className="text-[12px] leading-[1.45] text-primary">
-                          Удалить «{title}» со всеми сообщениями и Кодексом?
-                        </p>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(false)}
-                            className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-secondary hover:text-primary cursor-pointer"
-                          >
-                            Отмена
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setConfirmDelete(false);
-                              setIsGmMoreOpen(false);
-                              void deleteChat(activeChat.id);
-                            }}
-                            className="h-7 px-2.5 rounded-[6px] bg-danger text-[11.5px] font-semibold text-on-accent hover:opacity-90 cursor-pointer"
-                          >
-                            Удалить
-                          </button>
-                        </div>
-                      </div>
+            <HeaderOverflowMenu
+              label="Меню кампании"
+              title={title}
+              modelName={modelName}
+              rawModelName={rawModelName}
+              contextUsage={contextUsage}
+              onOpenXRay={onOpenXRay}
+              renameHeading="Новое название кампании"
+              renameLabel="Переименовать кампанию"
+              exportLabel="Экспорт кампании"
+              deleteLabel="Удалить кампанию"
+              deletePrompt={`Удалить «${title}» со всеми сообщениями и Кодексом?`}
+              itemsAfter={(close) => (
+                <HeaderMenuRow
+                  icon={
+                    isArchivingActiveChat ? (
+                      <LoaderIcon
+                        className="animate-spin motion-reduce:animate-none text-accent"
+                        strokeWidth={1.6}
+                      />
                     ) : (
-                      <>
-                        <div
-                          title={rawModelName}
-                          className="px-2.5 py-1.5 text-[11px] font-mono text-secondary truncate border-b border-hairline mb-1"
-                        >
-                          Модель: {modelName}
-                        </div>
-
-                        {onOpenXRay && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsGmMoreOpen(false);
-                              onOpenXRay();
-                            }}
-                            className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center justify-between gap-2 cursor-pointer text-left"
-                          >
-                            <span className="inline-flex items-center gap-2.5">
-                              <ContextIcon
-                                className="w-3.5 h-3.5 text-secondary"
-                                strokeWidth={1.6}
-                              />
-                              <span>Контекст модели</span>
-                            </span>
-                            <span className="text-[11px] font-mono text-secondary tabular-nums">
-                              {hasContextPreview
-                                ? formatCompactTokens(usedTokens)
-                                : "—"}{" "}
-                              / {formatCompactTokens(maxTokens)}
-                            </span>
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          disabled={isArchivingActiveChat}
-                          onClick={() => {
-                            setIsGmMoreOpen(false);
-                            void runArchivist({ type: "sinceLastSync" });
-                          }}
-                          className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left disabled:opacity-55"
-                        >
-                          {isArchivingActiveChat ? (
-                            <LoaderIcon
-                              className="w-3.5 h-3.5 animate-spin text-accent shrink-0"
-                              strokeWidth={1.6}
-                            />
-                          ) : (
-                            <SyncMemoryIcon
-                              className="w-3.5 h-3.5 text-secondary shrink-0"
-                              strokeWidth={1.6}
-                            />
-                          )}
-                          <span>
-                            {isArchivingActiveChat
-                              ? "Синхронизация…"
-                              : "Синхронизировать память"}
-                          </span>
-                        </button>
-
-                        <div className="my-1 border-t border-hairline" />
-
-                        {activeChat && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRenameDraft(title);
-                              setIsRenamingInSheet(true);
-                            }}
-                            className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
-                          >
-                            <RenameIcon
-                              className="w-3.5 h-3.5 text-secondary"
-                              strokeWidth={1.6}
-                            />
-                            <span>Переименовать кампанию</span>
-                          </button>
-                        )}
-
-                        {activeChat && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsGmMoreOpen(false);
-                              void exportChat(activeChat.id);
-                            }}
-                            className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
-                          >
-                            <ExportIcon
-                              className="w-3.5 h-3.5 text-secondary"
-                              strokeWidth={1.6}
-                            />
-                            <span>Экспорт кампании</span>
-                          </button>
-                        )}
-
-                        {activeChat && (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDelete(true)}
-                            className="w-full h-8 px-2.5 rounded-[7px] hover:bg-danger-subtle text-[12.5px] text-danger flex items-center gap-2.5 cursor-pointer text-left"
-                          >
-                            <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                            <span>Удалить кампанию</span>
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                      <SyncMemoryIcon strokeWidth={1.6} />
+                    )
+                  }
+                  label={
+                    isArchivingActiveChat
+                      ? "Синхронизация…"
+                      : "Синхронизировать память"
+                  }
+                  disabled={isArchivingActiveChat}
+                  onClick={() => {
+                    close();
+                    void runArchivist({ type: "sinceLastSync" });
+                  }}
+                />
+              )}
+            />
           </div>
         </header>
 
@@ -2326,118 +1115,46 @@ export function ChatHeader({
     );
   }
 
+  // Desktop 1-on-1 dialog header
   return (
-    <header className="relative z-20 h-12 shrink-0 border-b border-hairline bg-canvas px-3 sm:px-4 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2 min-w-0">
-        {isCompact && onOpenSidebar && (
-          <button
-            type="button"
-            onClick={onOpenSidebar}
-            aria-label="Открыть меню чатов"
-            className="w-10 h-10 -ml-1 rounded-md flex items-center justify-center text-secondary active:text-primary active:bg-elevated transition-colors duration-150 cursor-pointer shrink-0"
-          >
-            <SidebarIcon className="w-4 h-4" strokeWidth={1.6} />
-          </button>
-        )}
-
-        <h1
-          title={title}
-          className="text-[14.5px] font-semibold tracking-[-0.01em] text-primary truncate min-w-[72px]"
-        >
-          {title}
-        </h1>
-      </div>
+    <header className={`${HEADER_CLASS} border-hairline bg-canvas`}>
+      <h1
+        title={title}
+        className="text-[14.5px] font-semibold tracking-[-0.01em] text-primary truncate min-w-0"
+      >
+        {title}
+      </h1>
 
       <div className="flex items-center gap-1.5 shrink-0">
-        {!isCompact && onOpenVoiceSettings && (
-          <TtsMiniPlayer
-            variant="story-header"
-            onOpenVoiceSettings={onOpenVoiceSettings}
-          />
-        )}
+        {ttsPill}
 
-        {/* How 1-on-1 dialog works (?) popover */}
-        <div ref={dialogHelpRef} className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              setIsDialogHelpOpen((v) => !v);
-              setIsDialogMoreOpen(false);
-            }}
-            aria-expanded={isDialogHelpOpen}
-            aria-label="Как устроен диалог"
-            title="Как устроен диалог"
-            className={[
-              "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
-              isDialogHelpOpen
-                ? "bg-accent-surface border-accent/40 text-accent"
-                : "border-transparent hover:border-hairline text-secondary hover:text-primary hover:bg-surface",
-            ].join(" ")}
-          >
-            <HelpIcon className="w-4 h-4" strokeWidth={1.7} />
-          </button>
-
-          <AnimatePresence>
-            {isDialogHelpOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                transition={SPRING_POP}
-                className="absolute right-0 top-[calc(100%+6px)] w-[312px] rounded-[12px] bg-surface border border-hairline shadow-[var(--shadow-popover)] p-3.5 space-y-3 z-50"
-              >
-                <div className="text-[12.5px] font-semibold text-primary">
-                  Как устроен диалог
-                </div>
-                <ol className="space-y-2.5 text-[12px] leading-[1.5] text-secondary">
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                      1
-                    </span>
-                    <span>
-                      <strong className="text-primary font-medium">
-                        Панель персонажа{" "}
-                        <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
-                          Ctrl+.
-                        </kbd>
-                      </strong>{" "}
-                      — открывает карточку, быстрое редактирование, смену персоны и рентген контекста модели.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                      2
-                    </span>
-                    <span>
-                      <strong className="text-primary font-medium">
-                        Свайпы и подсказки
-                      </strong>{" "}
-                      — перелистывайте альтернативные ответы персонажа и открывайте подсказки реплик в поле ввода.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-accent-subtle text-accent text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                      3
-                    </span>
-                    <span>
-                      <strong className="text-primary font-medium">
-                        Макросы{" "}
-                        <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
-                          {"{{char}}"}
-                        </kbd>{" "}
-                        и{" "}
-                        <kbd className="px-1 py-0.5 rounded bg-canvas border border-hairline text-[10.5px] font-mono text-primary">
-                          {"{{user}}"}
-                        </kbd>
-                      </strong>{" "}
-                      — автоматически подставляют имя персонажа и вашей активной персоны в промпте и сценарии.
-                    </span>
-                  </li>
-                </ol>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <HeaderHelpPopover
+          label="Как устроен диалог"
+          heading="Как устроен диалог"
+          steps={[
+            {
+              title: (
+                <>
+                  Панель персонажа <HeaderKbd>Ctrl+.</HeaderKbd>
+                </>
+              ),
+              body: "— открывает карточку, быстрое редактирование, смену персоны и рентген контекста модели.",
+            },
+            {
+              title: "Свайпы и подсказки",
+              body: "— перелистывайте альтернативные ответы персонажа и открывайте подсказки реплик в поле ввода.",
+            },
+            {
+              title: (
+                <>
+                  Макросы <HeaderKbd>{"{{char}}"}</HeaderKbd> и{" "}
+                  <HeaderKbd>{"{{user}}"}</HeaderKbd>
+                </>
+              ),
+              body: "— автоматически подставляют имя персонажа и вашей активной персоны в промпте и сценарии.",
+            },
+          ]}
+        />
 
         {/* Character Inspector toggle */}
         <button
@@ -2462,215 +1179,35 @@ export function ChatHeader({
           ].join(" ")}
         >
           <CharacterPanelIcon className="w-3.5 h-3.5" strokeWidth={1.7} />
-          <span className="hidden md:inline">Персонаж</span>
+          <span className="hidden @[30rem]/header:inline">Персонаж</span>
         </button>
 
-        {/* Dialog overflow menu */}
-        <div ref={dialogMoreRef} className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              setIsDialogMoreOpen((v) => !v);
-              setIsDialogHelpOpen(false);
-              setIsRenamingInSheet(false);
-              setConfirmDelete(false);
-            }}
-            aria-expanded={isDialogMoreOpen}
-            aria-label="Меню диалога"
-            title="Меню диалога"
-            className={[
-              "w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0",
-              isDialogMoreOpen
-                ? "bg-accent-surface border-accent/40 text-accent"
-                : "border-transparent text-secondary hover:text-primary hover:bg-surface",
-            ].join(" ")}
-          >
-            <MoreIcon className="w-4 h-4" strokeWidth={1.7} />
-          </button>
-
-          <AnimatePresence>
-            {isDialogMoreOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                transition={SPRING_POP}
-                className="absolute right-0 top-[calc(100%+6px)] w-[264px] rounded-[12px] bg-surface border border-hairline shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-50"
-              >
-                {isRenamingInSheet && activeChat ? (
-                  <div className="p-2 space-y-2">
-                    <span className="text-[11px] font-medium text-secondary block">
-                      Новое название чата
-                    </span>
-                    <input
-                      type="text"
-                      autoFocus
-                      value={renameDraft}
-                      onChange={(e) => setRenameDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && renameDraft.trim()) {
-                          e.preventDefault();
-                          void renameChat(activeChat.id, renameDraft.trim());
-                          setIsRenamingInSheet(false);
-                          setIsDialogMoreOpen(false);
-                        } else if (e.key === "Escape") {
-                          setIsRenamingInSheet(false);
-                        }
-                      }}
-                      className="w-full h-8 px-2.5 rounded-[7px] bg-canvas border border-hairline focus:border-accent text-[12.5px] text-primary"
-                    />
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setIsRenamingInSheet(false)}
-                        className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-secondary hover:text-primary cursor-pointer"
-                      >
-                        Отмена
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!renameDraft.trim()}
-                        onClick={() => {
-                          if (!renameDraft.trim()) return;
-                          void renameChat(activeChat.id, renameDraft.trim());
-                          setIsRenamingInSheet(false);
-                          setIsDialogMoreOpen(false);
-                        }}
-                        className="h-7 px-2.5 rounded-[6px] bg-accent hover:bg-accent-hover text-[11.5px] font-semibold text-on-accent disabled:opacity-40 cursor-pointer"
-                      >
-                        Сохранить
-                      </button>
-                    </div>
-                  </div>
-                ) : confirmDelete && activeChat ? (
-                  <div className="p-2 space-y-2">
-                    <p className="text-[12px] leading-[1.45] text-primary">
-                      Удалить «{title}» и все сообщения этого диалога?
-                    </p>
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(false)}
-                        className="h-7 px-2.5 rounded-[6px] text-[11.5px] text-secondary hover:text-primary cursor-pointer"
-                      >
-                        Отмена
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmDelete(false);
-                          setIsDialogMoreOpen(false);
-                          void deleteChat(activeChat.id);
-                        }}
-                        className="h-7 px-2.5 rounded-[6px] bg-danger text-[11.5px] font-semibold text-on-accent hover:opacity-90 cursor-pointer"
-                      >
-                        Удалить
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div
-                      title={rawModelName}
-                      className="px-2.5 py-1.5 text-[11px] font-mono text-secondary truncate border-b border-hairline mb-1"
-                    >
-                      Модель: {modelName}
-                    </div>
-
-                    {onOpenXRay && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsDialogMoreOpen(false);
-                          onOpenXRay();
-                        }}
-                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center justify-between gap-2 cursor-pointer text-left"
-                      >
-                        <span className="inline-flex items-center gap-2.5">
-                          <ContextIcon
-                            className="w-3.5 h-3.5 text-secondary"
-                            strokeWidth={1.6}
-                          />
-                          <span>Контекст модели</span>
-                        </span>
-                        <span className="text-[11px] font-mono text-secondary tabular-nums">
-                          {hasContextPreview
-                            ? formatCompactTokens(usedTokens)
-                            : "—"}{" "}
-                          / {formatCompactTokens(maxTokens)}
-                        </span>
-                      </button>
-                    )}
-
-                    {onEditCharacter && activeCharacter && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsDialogMoreOpen(false);
-                          onEditCharacter(activeCharacter.id);
-                        }}
-                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
-                      >
-                        <CharacterIcon
-                          className="w-3.5 h-3.5 text-secondary"
-                          strokeWidth={1.6}
-                        />
-                        <span>Полная карточка персонажа</span>
-                      </button>
-                    )}
-
-                    <div className="my-1 border-t border-hairline" />
-
-                    {activeChat && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRenameDraft(title);
-                          setIsRenamingInSheet(true);
-                        }}
-                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
-                      >
-                        <RenameIcon
-                          className="w-3.5 h-3.5 text-secondary"
-                          strokeWidth={1.6}
-                        />
-                        <span>Переименовать чат</span>
-                      </button>
-                    )}
-
-                    {activeChat && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsDialogMoreOpen(false);
-                          void exportChat(activeChat.id);
-                        }}
-                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-elevated text-[12.5px] text-primary flex items-center gap-2.5 cursor-pointer text-left"
-                      >
-                        <ExportIcon
-                          className="w-3.5 h-3.5 text-secondary"
-                          strokeWidth={1.6}
-                        />
-                        <span>Экспорт чата</span>
-                      </button>
-                    )}
-
-                    {activeChat && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(true)}
-                        className="w-full h-8 px-2.5 rounded-[7px] hover:bg-danger-subtle text-[12.5px] text-danger flex items-center gap-2.5 cursor-pointer text-left"
-                      >
-                        <DeleteIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                        <span>Удалить чат</span>
-                      </button>
-                    )}
-                  </>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <HeaderOverflowMenu
+          label="Меню диалога"
+          title={title}
+          modelName={modelName}
+          rawModelName={rawModelName}
+          contextUsage={contextUsage}
+          onOpenXRay={onOpenXRay}
+          renameHeading="Новое название чата"
+          renameLabel="Переименовать чат"
+          exportLabel="Экспорт чата"
+          deleteLabel="Удалить чат"
+          deletePrompt={`Удалить «${title}» и все сообщения этого диалога?`}
+          itemsAfter={(close) =>
+            onEditCharacter &&
+            activeCharacter && (
+              <HeaderMenuRow
+                icon={<CharacterIcon strokeWidth={1.6} />}
+                label="Полная карточка персонажа"
+                onClick={() => {
+                  close();
+                  onEditCharacter(activeCharacter.id);
+                }}
+              />
+            )
+          }
+        />
       </div>
     </header>
   );

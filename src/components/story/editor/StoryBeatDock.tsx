@@ -19,12 +19,16 @@ import {
   VoiceIcon,
 } from "../../ui/Icons";
 import { SPRING_POP } from "../../../lib/motion";
+import {
+  STORY_PAGE_WIDTH_CLASS,
+  type StoryPageWidth,
+} from "../../../lib/storyLayout";
 import type { StoryAiSpan, StoryTurnMode } from "../../../types";
 import { MobileBottomSheet } from "../../mobile";
 
 interface StoryBeatDockProps {
   span: StoryAiSpan | null;
-  isWidePage?: boolean;
+  pageWidth?: StoryPageWidth;
   isCompact?: boolean;
   isTouchUi?: boolean;
   isGenerating: boolean;
@@ -57,7 +61,7 @@ function formatVariantCount(count: number): string {
 
 export function StoryBeatDock({
   span,
-  isWidePage = false,
+  pageWidth = "normal",
   isCompact = false,
   isTouchUi = false,
   isGenerating,
@@ -467,10 +471,12 @@ export function StoryBeatDock({
           exit={{ opacity: 0, y: 10 }}
           transition={SPRING_POP}
           onClick={(e) => e.stopPropagation()}
-          className="absolute left-0 right-0 bottom-4 z-30 pointer-events-none px-4 sm:px-6"
+          className="absolute left-0 right-0 bottom-4 z-30 pointer-events-none px-12"
         >
           {!isDesktopExpanded ? (
-            <div className="pointer-events-auto max-w-[68ch] mx-auto flex justify-center">
+            <div
+              className={`pointer-events-auto mx-auto flex justify-center ${STORY_PAGE_WIDTH_CLASS[pageWidth]}`}
+            >
               <div className="rounded-full bg-story-surface/95 backdrop-blur-md border border-story-border shadow-[var(--shadow-popover)] px-2 py-1.5 flex items-center gap-1.5 max-w-full">
                 <button
                   type="button"
@@ -567,7 +573,7 @@ export function StoryBeatDock({
           <div
             className={[
               "pointer-events-auto mx-auto bg-story-surface/95 backdrop-blur-md border border-story-border shadow-[var(--shadow-popover)] rounded-[14px] p-3.5 space-y-2.5",
-              isWidePage ? "max-w-[920px]" : "max-w-[68ch]",
+              STORY_PAGE_WIDTH_CLASS[pageWidth],
             ].join(" ")}
           >
             {/* Header row: label, swipe switcher, TTS, collapse, close */}

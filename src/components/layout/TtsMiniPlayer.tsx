@@ -14,16 +14,13 @@ import { useTts } from "../../context/TtsContext";
 import { SPRING_COLLAPSE, SPRING_POP } from "../../lib/motion";
 
 interface TtsMiniPlayerProps {
-  isCompact?: boolean;
-  bottomOffset?: number;
-  variant?: "floating" | "story-header";
+  /** `header` — pill in the desktop top bar, `inline` — bar above the mobile composer. */
+  variant?: "header" | "inline";
   onOpenVoiceSettings: () => void;
 }
 
 export function TtsMiniPlayer({
-  isCompact = false,
-  bottomOffset = 96,
-  variant = "floating",
+  variant = "inline",
   onOpenVoiceSettings,
 }: TtsMiniPlayerProps) {
   const { settings } = useSettings();
@@ -54,13 +51,13 @@ export function TtsMiniPlayer({
           ? `${chunkIndex + 1} / ${totalChunks}`
           : "1 / 1";
 
-  // Desktop Story Mode: Quietly docked in the Manuscript Studio top bar
-  if (variant === "story-header") {
+  // Desktop: docked in the chat header of every mode
+  if (variant === "header") {
     return (
       <AnimatePresence>
         {showBar && (
           <motion.div
-            key="tts-story-header-pill"
+            key="tts-header-pill"
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.94 }}
@@ -176,137 +173,6 @@ export function TtsMiniPlayer({
     );
   }
 
-  // Desktop: Floating Brass Matte Pill aligned to right edge just above Composer
-  if (!isCompact) {
-    return (
-      <AnimatePresence>
-        {showBar && (
-          <motion.div
-            key="tts-floating-pill"
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.96 }}
-            transition={SPRING_POP}
-            style={{ bottom: `${Math.max(16, bottomOffset + 4)}px` }}
-            className="absolute inset-x-0 z-20 px-3 sm:px-6 pointer-events-none"
-          >
-            <div className="max-w-[var(--reading-max-width)] mx-auto flex justify-end">
-              <div className="pointer-events-auto">
-                {isActive ? (
-                  <div
-                    role="region"
-                    aria-label="Управление озвучкой"
-                    className="group h-9 pl-3 pr-1.5 rounded-full bg-surface border border-accent/40 shadow-[var(--shadow-popover)] flex items-center gap-2"
-                  >
-                    {status === "loading" ? (
-                      <LoaderIcon
-                        className="w-3.5 h-3.5 text-accent animate-spin shrink-0"
-                        strokeWidth={1.8}
-                      />
-                    ) : (
-                      <VoiceIcon
-                        className={[
-                          "w-3.5 h-3.5 shrink-0",
-                          status === "paused" ? "text-secondary" : "text-accent",
-                        ].join(" ")}
-                        strokeWidth={1.8}
-                      />
-                    )}
-
-                    {speakerName && (
-                      <span className="max-w-0 group-hover:max-w-[140px] opacity-0 group-hover:opacity-100 overflow-hidden whitespace-nowrap text-[12px] font-medium text-primary transition-all duration-200 ease-out">
-                        {speakerName}
-                      </span>
-                    )}
-
-                    <span className="text-[11.5px] font-mono text-primary/85 tabular-nums shrink-0">
-                      {statusLabel}
-                    </span>
-
-                    <span
-                      aria-hidden="true"
-                      className="w-px h-3.5 bg-divider shrink-0"
-                    />
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      {canPauseResume &&
-                        (status === "playing" || status === "paused") && (
-                          <button
-                            type="button"
-                            onClick={status === "paused" ? resume : pause}
-                            aria-label={
-                              status === "paused" ? "Продолжить озвучку" : "Пауза"
-                            }
-                            title={status === "paused" ? "Продолжить" : "Пауза"}
-                            className="w-6 h-6 rounded-full flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated transition-colors cursor-pointer"
-                          >
-                            {status === "paused" ? (
-                              <PlayIcon
-                                className="w-3 h-3 fill-current"
-                                strokeWidth={1.7}
-                              />
-                            ) : (
-                              <PauseIcon className="w-3 h-3" strokeWidth={1.8} />
-                            )}
-                          </button>
-                        )}
-
-                      <button
-                        type="button"
-                        onClick={stop}
-                        aria-label="Остановить озвучку"
-                        title="Остановить"
-                        className="w-6 h-6 rounded-full bg-accent-surface border border-accent/30 hover:border-accent/60 flex items-center justify-center text-accent transition-colors cursor-pointer"
-                      >
-                        <StopIcon
-                          className="w-2.5 h-2.5 fill-current"
-                          strokeWidth={1.8}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                ) : error ? (
-                  <div
-                    role="alert"
-                    className="max-w-[360px] px-3.5 py-1.5 rounded-full bg-surface border border-danger/45 shadow-[var(--shadow-popover)] flex items-center gap-2.5"
-                  >
-                    <AlertCircleIcon
-                      className="w-3.5 h-3.5 text-danger shrink-0"
-                      strokeWidth={1.8}
-                    />
-                    <span className="text-[12px] text-primary/90 truncate">
-                      {error}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearError();
-                        onOpenVoiceSettings();
-                      }}
-                      title="Открыть настройки озвучки"
-                      className="h-6 px-2 rounded-full bg-elevated hover:bg-primary/[0.08] border border-hairline text-[11px] text-primary inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-                    >
-                      <ParametersIcon className="w-3 h-3 text-secondary" />
-                      <span>Настройки</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={clearError}
-                      aria-label="Скрыть ошибку озвучки"
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-secondary hover:text-primary hover:bg-elevated transition-colors cursor-pointer shrink-0"
-                    >
-                      <CloseIcon className="w-3 h-3" strokeWidth={1.8} />
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    );
-  }
-
   // Mobile / Compact: inline bar
   return (
     <AnimatePresence initial={false}>
@@ -318,7 +184,7 @@ export function TtsMiniPlayer({
           transition={SPRING_COLLAPSE}
           className="overflow-hidden shrink-0"
         >
-          <div className="max-w-[740px] mx-auto px-3 md:px-6 pb-2">
+          <div className="max-w-[var(--reading-max-width)] mx-auto px-3 md:px-6 pb-2">
             {isActive ? (
               <div
                 role="region"

@@ -34,3 +34,21 @@ export function formatCompactTokens(n: number): string {
     ? `${Math.round(k)}k`
     : `${k.toFixed(1).replace(/\.0$/, "")}k`;
 }
+
+/** `Глава 2 · Прилив`; default titles that repeat the number collapse to `Глава 2`. */
+export function formatNumberedTitle(
+  label: string,
+  index: number,
+  title: string
+): string {
+  const base = `${label} ${index}`;
+  const trimmed = title.trim();
+  if (!trimmed) return base;
+  const rest = trimmed.toLowerCase().startsWith(base.toLowerCase())
+    ? trimmed.slice(base.length)
+    : null;
+  if (rest !== null && !/^\d/.test(rest)) {
+    return /[\p{L}\p{N}]/u.test(rest) ? trimmed : base;
+  }
+  return `${base} · ${trimmed}`;
+}

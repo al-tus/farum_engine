@@ -36,6 +36,7 @@ import {
   UserPlusIcon,
 } from "../ui";
 import { ENTRY_TYPE_LABELS_RU } from "../../lib/codexLabels";
+import { formatNumberedTitle } from "../../lib/format";
 
 export type StoryInspectorTab = "style" | "chapter" | "codex" | "xray";
 
@@ -471,7 +472,7 @@ export function InspectorStoryConsole({
               <InspectorSectionHeader
                 title={
                   activeChapter
-                    ? `Глава ${activeChapter.orderIndex} · ${activeChapter.title}`
+                    ? formatNumberedTitle("Глава", activeChapter.orderIndex, activeChapter.title)
                     : "Текущая глава"
                 }
               />
@@ -996,13 +997,14 @@ export function InspectorStoryConsole({
                   <button
                     key={id}
                     type="button"
+                    data-press="none"
                     aria-pressed={isActive}
                     onClick={() => setCodexFilter(id)}
                     className={[
-                      "relative px-2 py-0.5 rounded-[var(--radius-sm)] text-[11px] transition-colors duration-150 cursor-pointer",
+                      "relative h-7 px-2 rounded-[var(--radius-sm)] border text-[11px] transition-colors duration-150 cursor-pointer",
                       isActive
-                        ? "text-accent font-medium"
-                        : "bg-story-desk border border-story-border text-story-ink-muted hover:text-story-ink",
+                        ? "border-transparent text-accent font-medium"
+                        : "bg-story-desk border-story-border text-story-ink-muted hover:text-story-ink",
                     ].join(" ")}
                   >
                     {isActive && (
@@ -1010,7 +1012,7 @@ export function InspectorStoryConsole({
                         layoutId="story-codex-filter-pill"
                         transition={SPRING_TAB}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-[var(--radius-sm)] bg-accent-subtle border border-accent/40 pointer-events-none"
+                        className="absolute -inset-px rounded-[var(--radius-sm)] bg-accent-subtle border border-accent/40 pointer-events-none"
                       />
                     )}
                     <span className="relative z-10">{label}</span>

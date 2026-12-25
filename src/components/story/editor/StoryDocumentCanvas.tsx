@@ -25,6 +25,10 @@ import { useCompactLayout } from "../../../hooks/useCompactLayout";
 import { useBackHandler } from "../../../lib/backHandler";
 import { LAYERS } from "../../../lib/layers";
 import { SPRING_COLLAPSE, SPRING_POP } from "../../../lib/motion";
+import {
+  STORY_PAGE_WIDTH_CLASS,
+  type StoryPageWidth,
+} from "../../../lib/storyLayout";
 import { isAndroidPlatform } from "../../../lib/platform";
 import type {
   Scene,
@@ -1038,7 +1042,7 @@ interface StoryDocumentCanvasProps {
   openNewChapterSignal?: number;
   fontFamily?: "serif" | "sans";
   fontSize?: 16 | 18 | 20;
-  pageWidth?: "narrow" | "normal" | "wide";
+  pageWidth?: StoryPageWidth;
   isOutlineOpen?: boolean;
   isZenMode?: boolean;
   onActiveSceneChange?: (sceneId: string | null) => void;
@@ -1694,7 +1698,7 @@ export function StoryDocumentCanvas({
     [selection?.sceneId]
   );
 
-  const storyStyleVars: CSSProperties | undefined = !isCompact
+  const storyStyleVars: CSSProperties = !isCompact
     ? ({
         "--story-font-family":
           fontFamily === "sans" ? "var(--font-sans)" : "var(--font-serif)",
@@ -1702,7 +1706,12 @@ export function StoryDocumentCanvas({
         "--story-line-height": fontFamily === "sans" ? "1.68" : "1.78",
         "--story-letter-spacing": fontFamily === "sans" ? "0em" : "-0.004em",
       } as CSSProperties)
-    : undefined;
+    : ({
+        // Phones ignore the desktop «Вид» settings and read like the chat feed.
+        "--story-font-family": "var(--font-sans)",
+        "--story-font-size": "max(16px, var(--text-body-size))",
+        "--story-line-height": "var(--text-body-leading)",
+      } as CSSProperties);
 
   return (
     <div
@@ -1769,14 +1778,10 @@ export function StoryDocumentCanvas({
       >
       <div
         className={[
-          "mx-auto min-w-0 transition-[max-width] duration-200",
+          "mx-auto min-w-0 transition-[max-width] duration-200 motion-reduce:transition-none",
           isCompact
             ? "max-w-[var(--reading-max-width)]"
-            : pageWidth === "narrow"
-              ? "max-w-[64ch]"
-              : pageWidth === "wide"
-                ? "max-w-[92ch]"
-                : "max-w-[74ch]",
+            : STORY_PAGE_WIDTH_CLASS[pageWidth],
         ].join(" ")}
       >
         {/* Chapters Document Flow */}
@@ -2034,7 +2039,7 @@ export function StoryDocumentCanvas({
       {/* Contextual Bottom Beat Dock (floating on desktop, Bottom Sheet on mobile) */}
       <StoryBeatDock
         span={activeSpan}
-        isWidePage={false}
+        pageWidth={pageWidth}
         isCompact={isCompact}
         isTouchUi={isTouchUi}
         isGenerating={isGenerating}
@@ -2058,6 +2063,7 @@ export function StoryDocumentCanvas({
       {/* Contextual Selection / Transform Bar (shown when no AI Beat Dock is open) */}
       <StorySelectionBar
         visible={!activeSpan}
+        pageWidth={pageWidth}
         isCompact={isCompact}
         isTouchUi={isTouchUi}
         selection={selection}

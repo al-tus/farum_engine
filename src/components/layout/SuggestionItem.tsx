@@ -7,7 +7,6 @@ interface SuggestionItemProps {
   index: number;
   onSelect: (text: string) => void;
   buttonRef?: (el: HTMLButtonElement | null) => void;
-  disableClamp?: boolean;
 }
 
 export function SuggestionItem({
@@ -15,7 +14,6 @@ export function SuggestionItem({
   index,
   onSelect,
   buttonRef,
-  disableClamp = false,
 }: SuggestionItemProps) {
   const textRef = useRef<HTMLParagraphElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -26,10 +24,6 @@ export function SuggestionItem({
   }, [suggestion.text]);
 
   useLayoutEffect(() => {
-    if (disableClamp) {
-      setIsOverflowing(false);
-      return;
-    }
     const el = textRef.current;
     if (!el || isExpanded) return;
 
@@ -42,14 +36,14 @@ export function SuggestionItem({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [suggestion.text, disableClamp, isExpanded]);
+  }, [suggestion.text, isExpanded]);
 
-  const showToggle = !disableClamp && (isOverflowing || isExpanded);
+  const showToggle = isOverflowing || isExpanded;
 
   return (
     <div
       style={{ animationDelay: `${index * 90}ms` }}
-      className="animate-suggestion-glide group w-full rounded-[10px] border bg-surface/[0.97] hover:bg-accent-surface/90 border-hairline hover:border-accent/45 focus-within:border-accent/50 transition-colors duration-150"
+      className="animate-suggestion-glide group w-full rounded-[10px] border bg-surface hover:bg-accent-surface border-hairline hover:border-accent/45 focus-within:border-accent/50 transition-colors duration-150"
     >
       <button
         ref={buttonRef}
@@ -72,7 +66,7 @@ export function SuggestionItem({
           ref={textRef}
           className={[
             "text-[13.5px] leading-[20px] text-primary/90 [overflow-wrap:anywhere]",
-            !disableClamp && !isExpanded ? "line-clamp-3" : "",
+            !isExpanded ? "line-clamp-3" : "",
           ].join(" ")}
         >
           {suggestion.text}

@@ -54,6 +54,7 @@ export function App() {
   const [draft, setDraft] = useState("");
   const [composerFocusSignal, setComposerFocusSignal] = useState(0);
   const [composerHeight, setComposerHeight] = useState(96);
+  const [suggestionsHeight, setSuggestionsHeight] = useState(0);
   const composerWrapperRef = useRef<HTMLDivElement>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => !isCompact);
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
@@ -503,7 +504,7 @@ export function App() {
                     type="button"
                     onClick={() => exitStoryZenMode(true)}
                     title="Выйти из режима фокуса (Esc)"
-                    className="h-7 px-3 rounded-full border border-story-border/80 bg-story-surface/95 hover:bg-story-surface-hover text-[11.5px] text-story-ink-muted hover:text-story-ink inline-flex items-center gap-1.5 shadow-[var(--shadow-popover)] opacity-75 hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 cursor-pointer"
+                    className="h-7 px-3 rounded-full border border-story-border bg-story-surface hover:bg-story-surface-hover text-[12px] text-story-ink inline-flex items-center gap-1.5 shadow-[var(--shadow-popover)] transition-colors duration-150 cursor-pointer"
                   >
                     <CollapseIcon
                       className="w-3 h-3 text-accent"
@@ -549,7 +550,6 @@ export function App() {
                 onChangeStoryPageWidth={handleChangeStoryPageWidth}
                 isStoryOutlineOpen={isStoryOutlineOpen}
                 onToggleStoryOutline={toggleStoryOutline}
-                isStoryZenMode={isStoryZenMode}
                 onToggleStoryZenMode={toggleStoryZenMode}
               />
             )}
@@ -578,7 +578,11 @@ export function App() {
               />
             ) : (
               <>
-                <ChatFeed />
+                <ChatFeed
+                  bottomInset={
+                    !isCompact && replySuggestions.isOpen ? suggestionsHeight : 0
+                  }
+                />
 
                 {!isCompact && (
                   <ReplySuggestionsOverlay
@@ -588,6 +592,7 @@ export function App() {
                     error={replySuggestions.error}
                     generationId={replySuggestions.generationId}
                     bottomOffset={composerHeight}
+                    onHeightChange={setSuggestionsHeight}
                     onRefresh={() => void replySuggestions.refresh(draft)}
                     onSelect={handleSelectSuggestion}
                     onClose={replySuggestions.close}
@@ -598,8 +603,6 @@ export function App() {
 
             {isCompact && (
               <TtsMiniPlayer
-                isCompact={isCompact}
-                bottomOffset={composerHeight}
                 onOpenVoiceSettings={() => openSettings("voice")}
               />
             )}

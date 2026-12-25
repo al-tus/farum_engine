@@ -13,6 +13,10 @@ import {
   VoiceIcon,
 } from "../../ui/Icons";
 import { SPRING_POP } from "../../../lib/motion";
+import {
+  STORY_PAGE_WIDTH_CLASS,
+  type StoryPageWidth,
+} from "../../../lib/storyLayout";
 import type { StoryTurnMode } from "../../../types";
 import type { ChapterSelectionState } from "./StoryChapterEditor";
 
@@ -20,6 +24,7 @@ interface StorySelectionBarProps {
   visible: boolean;
   isCompact?: boolean;
   isTouchUi?: boolean;
+  pageWidth?: StoryPageWidth;
   selection: ChapterSelectionState | null;
   isGenerating: boolean;
   generationError: string | null;
@@ -42,6 +47,7 @@ export function StorySelectionBar({
   visible,
   isCompact = false,
   isTouchUi = false,
+  pageWidth = "normal",
   selection,
   isGenerating,
   generationError,
@@ -76,6 +82,9 @@ export function StorySelectionBar({
   };
 
   const pillBtnHeight = isCompact ? "h-[42px]" : isTouchUi ? "h-9" : "h-7";
+  // With Sidebar, outline and inspector open the canvas is narrow: secondary labels collapse to icons.
+  const secondaryLabelClass = isCompact ? "" : "sr-only @[27rem]:not-sr-only";
+  const primaryLabelClass = isCompact ? "" : "sr-only @[20rem]:not-sr-only";
   const iconBtnSize = isCompact ? "w-[42px] h-[42px]" : isTouchUi ? "w-9 h-9" : "w-7 h-7";
 
   return (
@@ -89,13 +98,20 @@ export function StorySelectionBar({
           transition={SPRING_POP}
           onClick={(e) => e.stopPropagation()}
           className={[
-            "absolute left-0 right-0 z-30 pointer-events-none px-3 sm:px-6",
+            "absolute left-0 right-0 z-30 pointer-events-none",
             isCompact
-              ? "bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
-              : "bottom-4",
+              ? "px-3.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
+              : "px-12 bottom-4",
           ].join(" ")}
         >
-          <div className="pointer-events-auto max-w-[var(--reading-max-width)] mx-auto flex flex-col items-center gap-2">
+          <div
+            className={[
+              "@container pointer-events-auto mx-auto flex flex-col items-center gap-2",
+              isCompact
+                ? "max-w-[var(--reading-max-width)]"
+                : STORY_PAGE_WIDTH_CLASS[pageWidth],
+            ].join(" ")}
+          >
             {/* Inline error toast (never erases author text on the canvas) */}
             {generationError && !isGenerating && (
               <div
@@ -155,10 +171,10 @@ export function StorySelectionBar({
             {/* Compact floating action pill */}
             <div
               className={[
-                "rounded-full backdrop-blur-md flex items-center justify-center max-w-full",
+                "rounded-[26px] backdrop-blur-md flex flex-wrap items-center justify-center max-w-full",
                 isCompact
-                  ? "bg-elevated/95 border border-hairline shadow-[var(--shadow-popover)] p-1.5 gap-1.5 flex-wrap"
-                  : "bg-story-surface/95 border border-story-border shadow-[var(--shadow-popover)] px-1.5 py-1.5 gap-1 flex-nowrap",
+                  ? "bg-elevated/95 border border-hairline shadow-[var(--shadow-popover)] p-1.5 gap-1.5"
+                  : "bg-story-surface/95 border border-story-border shadow-[var(--shadow-popover)] px-1.5 py-1.5 gap-1",
               ].join(" ")}
             >
               {isGenerating ? (
@@ -270,9 +286,9 @@ export function StorySelectionBar({
                     ].join(" ")}
                   >
                     <StoryIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
-                    <span>Преобразовать</span>
+                    <span className={primaryLabelClass}>Преобразовать</span>
                     {!isCompact && !isTouchUi && (
-                      <kbd className="hidden xl:inline text-[10px] font-mono font-medium opacity-75">
+                      <kbd className="hidden @[34rem]:inline text-[10px] font-mono font-medium opacity-75">
                         Ctrl+↵
                       </kbd>
                     )}
@@ -293,7 +309,7 @@ export function StorySelectionBar({
                     ].join(" ")}
                   >
                     <PolishIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
-                    <span>Шлифовать</span>
+                    <span className={secondaryLabelClass}>Шлифовать</span>
                   </button>
 
                   {ttsEnabled && selection && (
@@ -334,9 +350,11 @@ export function StorySelectionBar({
                     ].join(" ")}
                   >
                     <StoryIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
-                    <span>{isCompact ? "Преобразовать" : "Преобразовать абзац"}</span>
+                    <span className={primaryLabelClass}>
+                      {isCompact ? "Преобразовать" : "Преобразовать абзац"}
+                    </span>
                     {!isCompact && !isTouchUi && (
-                      <kbd className="hidden lg:inline text-[10px] font-mono font-medium opacity-75">
+                      <kbd className="hidden @[34rem]:inline text-[10px] font-mono font-medium opacity-75">
                         Ctrl+↵
                       </kbd>
                     )}
@@ -357,7 +375,7 @@ export function StorySelectionBar({
                     ].join(" ")}
                   >
                     <PolishIcon className="w-3.5 h-3.5 text-accent shrink-0" strokeWidth={1.7} />
-                    <span>Шлифовать</span>
+                    <span className={secondaryLabelClass}>Шлифовать</span>
                   </button>
 
                   <button
@@ -374,7 +392,9 @@ export function StorySelectionBar({
                     ].join(" ")}
                   >
                     <ContinueIcon className="w-4 h-4 shrink-0" strokeWidth={1.8} />
-                    {!isCompact && <span>Продолжить</span>}
+                    {!isCompact && (
+                      <span className={secondaryLabelClass}>Продолжить</span>
+                    )}
                   </button>
                 </>
               ) : (

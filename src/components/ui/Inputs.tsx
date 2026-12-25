@@ -105,7 +105,13 @@ export function TextArea({
     const prev = lastHeightRef.current ?? el.offsetHeight;
     el.style.transition = "none";
     el.style.height = "auto";
-    const target = Math.min(el.scrollHeight, maxAutoHeight);
+    // scrollHeight leaves out the border that border-box height includes;
+    // rounding up keeps fractional borders (125% scaling) from adding a scrollbar.
+    const { borderTopWidth, borderBottomWidth } = getComputedStyle(el);
+    const borderY =
+      Math.ceil(parseFloat(borderTopWidth)) +
+      Math.ceil(parseFloat(borderBottomWidth));
+    const target = Math.min(el.scrollHeight + borderY, maxAutoHeight);
     if (prev > 0 && prev !== target) {
       el.style.height = `${prev}px`;
       void el.offsetHeight;

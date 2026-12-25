@@ -108,7 +108,8 @@ export function Composer({
   const prevHeightRef = useRef<number>(0);
 
   const supportsScenes = isGmMode || isStoryMode;
-  const maxTextareaHeight = isCompact ? 112 : 200;
+  // Whole lines only (5 × 23.2px, 8 × 23.25px + padding), so the last visible line is never cut.
+  const maxTextareaHeight = isCompact ? 116 : 194;
 
   useBackHandler(isNewSceneOpen, () => setIsNewSceneOpen(false), LAYERS.sheet.backPriority);
 
@@ -358,7 +359,7 @@ export function Composer({
 
         {/* Quick actions & reply suggestions horizontal chip strip */}
         {!isGenerating && (
-          <div className="flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-2 overflow-x-auto px-3 scroll-px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {onContinueScene && !isOocActive && (
               <button
                 type="button"
@@ -430,7 +431,12 @@ export function Composer({
                       ? onRefreshSuggestions()
                       : onToggleSuggestions?.()
                   }
-                  className="shrink-0 h-[44px] px-4 rounded-[22px] border border-hairline bg-surface text-primary text-[14px] inline-flex items-center gap-2 active:bg-hover cursor-pointer disabled:opacity-60"
+                  aria-label={supportsScenes ? "Подсказать ответ" : undefined}
+                  className={[
+                    "shrink-0 h-[44px] rounded-[22px] border border-hairline bg-surface text-primary text-[14px] inline-flex items-center justify-center gap-2 active:bg-hover cursor-pointer disabled:opacity-60",
+                    // Icon-only beside OOC and «Сцена»: the whole strip fits a 360px screen.
+                    supportsScenes ? "w-[44px]" : "px-4",
+                  ].join(" ")}
                 >
                   {isLoadingSuggestions ? (
                     <LoaderIcon
@@ -443,9 +449,11 @@ export function Composer({
                       strokeWidth={1.8}
                     />
                   )}
-                  <span>
-                    {isLoadingSuggestions ? "Подсказки…" : "Подсказать ответ"}
-                  </span>
+                  {!supportsScenes && (
+                    <span>
+                      {isLoadingSuggestions ? "Подсказки…" : "Подсказать ответ"}
+                    </span>
+                  )}
                 </button>
               )
             )}
@@ -485,7 +493,7 @@ export function Composer({
         )}
 
         {suggestionsError && !isGenerating && (
-          <div role="alert" className="mx-4 text-[12px] text-danger truncate">
+          <div role="alert" className="mx-3 text-[12px] text-danger truncate">
             {suggestionsError}
           </div>
         )}
@@ -514,7 +522,7 @@ export function Composer({
                   : "Сообщение…"
               }
               aria-label="Сообщение"
-              className="w-full bg-transparent text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-none max-h-[112px]"
+              className="w-full bg-transparent text-[16px] leading-[1.45] text-primary placeholder:text-secondary focus:outline-none resize-none max-h-[116px]"
             />
           </div>
 
@@ -551,7 +559,7 @@ export function Composer({
   return (
     <div
       ref={containerRef}
-      className="relative z-20 shrink-0 bg-transparent px-3 sm:px-6 pb-2.5 sm:pb-4 pt-2"
+      className="relative z-20 shrink-0 bg-transparent px-6 pb-4 pt-2"
     >
       <div className="relative max-w-[var(--reading-max-width)] mx-auto">
         {/* Inline new scene / chapter popover */}
@@ -645,7 +653,7 @@ export function Composer({
                 : placeholder
             }
             aria-label="Поле ввода сообщения"
-            className="flex-1 min-w-0 bg-transparent px-1.5 py-1 text-[16px] sm:text-[15px] leading-[1.5] sm:leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-none max-h-[112px] md:max-h-[200px]"
+            className="flex-1 min-w-0 bg-transparent px-1.5 py-1 text-[15px] leading-[1.55] text-primary placeholder:text-secondary focus:outline-none resize-none max-h-[194px]"
           />
 
           {!isGenerating && hasSuggestionsFeature && onToggleSuggestions && (
@@ -678,7 +686,7 @@ export function Composer({
               className={[
                 "h-8 px-2.5 rounded-[var(--radius-md)] border font-mono text-[11.5px] font-medium shrink-0 transition-colors duration-150 cursor-pointer",
                 isOocActive
-                  ? "bg-accent-subtle border-accent text-accent"
+                  ? "bg-accent-surface border-accent text-accent"
                   : "bg-recessed border-hairline text-secondary hover:text-primary",
               ].join(" ")}
             >

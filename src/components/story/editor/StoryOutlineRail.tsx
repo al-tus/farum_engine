@@ -104,15 +104,15 @@ export function StoryOutlineRail({
         <motion.aside
           key="story-outline-rail"
           aria-label="Оглавление рукописи"
-          initial={{ width: 0, opacity: 0 }}
-          animate={{ width: 228, opacity: 1 }}
-          exit={{ width: 0, opacity: 0 }}
+          initial={{ width: "0px", opacity: 0 }}
+          animate={{ width: "var(--story-outline-width)", opacity: 1 }}
+          exit={{ width: "0px", opacity: 0 }}
           transition={SPRING_PANEL}
           className="shrink-0 bg-story-rail border-r border-story-border flex flex-col overflow-hidden"
         >
-          <div className="w-[228px] shrink-0 h-full flex flex-col">
+          <div className="w-[calc(var(--story-outline-width)-1px)] shrink-0 h-full flex flex-col">
             {/* Rail Header */}
-            <div className="px-3.5 py-3 border-b border-story-border flex items-center justify-between gap-2 shrink-0">
+            <div className="h-[var(--header-height)] px-3.5 border-b border-story-border flex items-center justify-between gap-2 shrink-0">
               <span className="text-[12px] font-medium text-story-ink-muted">
                 Оглавление
               </span>
@@ -120,7 +120,7 @@ export function StoryOutlineRail({
                 type="button"
                 onClick={onCreateChapterClick}
                 title="Добавить новую главу"
-                className="h-6 px-2 rounded-[6px] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
+                className="h-7 px-2 rounded-[var(--radius-sm)] border border-story-border bg-story-surface hover:bg-story-surface-hover text-[11.5px] text-story-ink inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
                 <PlusIcon className="w-3 h-3 text-accent" strokeWidth={2} />
                 <span>Глава</span>
@@ -175,7 +175,7 @@ export function StoryOutlineRail({
                                 title="Глава свёрнута в сводку"
                                 className="inline-flex items-center gap-0.5 text-accent/90"
                               >
-                                · <FileTextIcon className="w-2.5 h-2.5" strokeWidth={1.8} />
+                                · <FileTextIcon className="w-3 h-3" strokeWidth={1.8} />
                               </span>
                             )}
                             {mode === "muted" && (
@@ -183,7 +183,7 @@ export function StoryOutlineRail({
                                 title="Глава скрыта от соавтора"
                                 className="inline-flex items-center gap-0.5 text-story-ink-muted"
                               >
-                                · <HideIcon className="w-2.5 h-2.5" strokeWidth={1.8} />
+                                · <HideIcon className="w-3 h-3" strokeWidth={1.8} />
                               </span>
                             )}
                           </span>
@@ -222,7 +222,7 @@ export function StoryOutlineRail({
                           exit={{ opacity: 0, y: 3, scale: 0.97 }}
                           transition={SPRING_POP}
                           onClick={(e) => e.stopPropagation()}
-                          className="mt-1 rounded-[10px] bg-story-surface border border-story-border shadow-[var(--shadow-popover)] p-1.5 space-y-0.5 z-30"
+                          className="mt-1 rounded-[10px] bg-story-surface border border-story-border p-1.5 space-y-0.5"
                         >
                           {confirmDeleteId === scene.id ? (
                             <div className="p-1.5 space-y-2">
@@ -346,7 +346,7 @@ export function StoryOutlineRail({
             </nav>
 
             {/* Quiet Manuscript Status Footer */}
-            <div className="px-3.5 py-2.5 border-t border-story-border text-[11px] text-story-ink-muted flex items-center justify-between gap-2 shrink-0 tabular-nums">
+            <div className="px-3.5 py-2.5 border-t border-story-border text-[11px] text-story-ink-muted flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0 tabular-nums whitespace-nowrap">
               <span>
                 {formatWordCount(totalWords)}
                 {totalWords > 0 ? ` · ~${readingMinutes} мин` : ""}

@@ -101,6 +101,8 @@
 
   /* Spacing & Layout */
   --sidebar-width: 250px;
+  --sidebar-rail-width: 56px;
+  --story-outline-width: 228px;
   --inspector-width: 320px;
   --header-height: 48px;
   --reading-max-width: 720px;
