@@ -9,8 +9,6 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import {
   AiGenerateIcon,
-  CheckCircleIcon,
-  CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CloseIcon,
@@ -18,13 +16,11 @@ import {
   DeleteIcon,
   ExportIcon,
   ImportIcon,
-  JournalIcon,
   LoaderIcon,
   PlusIcon,
   RefreshIcon,
   ResetIcon,
   WifiIcon,
-  XCircleIcon,
 } from "../ui/Icons";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useChat } from "../../context/ChatContext";
@@ -36,33 +32,27 @@ import { isAndroidPlatform } from "../../lib/platform";
 import { formatBytes, estimateTokens } from "../../lib/format";
 import { formatModelDisplayName } from "../../lib/modelBrand";
 import { SPRING_COLLAPSE } from "../../lib/motion";
-import { PersonaSettingsStrip } from "../personas/PersonaSettingsStrip";
 import { AssistantsSettingsSection } from "./AssistantsSettingsSection";
 import { PersonasSettingsSection } from "./PersonasSettingsSection";
 import { VoiceSettingsSection } from "./VoiceSettingsSection";
 import {
   DEFAULT_SETTINGS,
-  DEFAULT_SUGGESTIONS_PROMPT,
   GENERATION_PRESETS,
   GOOGLE_AI_STUDIO_PROFILE_TEMPLATE,
 } from "../../lib/settingsStorage";
 import {
   getDbStats,
   isTauriRuntime,
-  testArchivistConnection,
   testConnection,
 } from "../../lib/tauriApi";
 import type {
   ApiProfile,
-  ArchivistTriggerMode,
   DbStats,
   GenerationPresetId,
   ModelCapabilities,
   SamplerKey,
   SamplerParam,
   SendShortcut,
-  TtsFilterMode,
-  TtsProvider,
 } from "../../types";
 import { getThemePreset } from "../../lib/themes";
 import {
@@ -75,12 +65,7 @@ import {
   Toggle,
 } from "../ui";
 import { SettingGroup, SettingRow } from "./SettingRow";
-import { AssistantConnectionPicker } from "./AssistantConnectionPicker";
 import { ThemePresetSelect } from "./ThemePresetSelect";
-import {
-  VoiceProviderPanel,
-  VoiceTestAndCachePanel,
-} from "./VoiceSettingsControls";
 
 export type SettingsSectionId =
   | "general"
@@ -312,7 +297,57 @@ type ConnectionTestState =
   | { status: "success"; message: string }
   | { status: "error"; message: string };
 
-export function useSearchableSettingsItems(): SearchableSettingItem[] {
+function SearchJumpRow({
+  title,
+  description,
+  categoryBadge,
+  onClick,
+}: {
+  title: string;
+  description?: string;
+  categoryBadge?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-press="none"
+      onClick={onClick}
+      className="w-full px-[18px] py-3.5 flex items-center justify-between gap-4 text-left hover:bg-hover transition-colors duration-150 cursor-pointer"
+    >
+      <div className="min-w-0 space-y-0.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[13.5px] font-medium text-primary">
+            {title}
+          </span>
+          {categoryBadge && (
+            <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-surface border border-accent/30 text-accent text-[10.5px] font-medium">
+              {categoryBadge}
+            </span>
+          )}
+        </div>
+        {description && (
+          <p className="text-[12.5px] leading-[1.45] text-secondary">
+            {description}
+          </p>
+        )}
+      </div>
+      <span className="inline-flex items-center gap-1 text-[12px] text-secondary shrink-0">
+        <span>Перейти</span>
+        <ChevronRightIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.7} />
+      </span>
+    </button>
+  );
+}
+
+export interface UseSearchableSettingsItemsOptions {
+  onNavigate?: (section: SettingsSectionId, subTab?: string) => void;
+}
+
+export function useSearchableSettingsItems(
+  options?: UseSearchableSettingsItemsOptions
+): SearchableSettingItem[] {
+  const onNavigate = options?.onNavigate;
   const {
     settings,
     updateSettings,
@@ -327,13 +362,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     scanError: musicScanError,
   } = useBackgroundMusic();
 
-  const [testState, setTestState] = useState<ConnectionTestState>({
-    status: "idle",
-  });
   const [musicFolderError, setMusicFolderError] = useState<string | null>(null);
-  const [isMaturePromptExpanded, setIsMaturePromptExpanded] = useState(false);
-  const [isSuggestionsPromptExpanded, setIsSuggestionsPromptExpanded] =
-    useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [dataFeedback, setDataFeedback] = useState<{
     type: "success" | "error";
@@ -365,246 +394,6 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       : contextSliderMax >= 200_000
         ? 4096
         : 1024;
-
-  const updateActiveProfile = (patch: Partial<ApiProfile>) => {
-    setTestState({ status: "idle" });
-    updateSettings((prev) => {
-      const nextProfiles = prev.connections.profiles.map((p) =>
-        p.id === activeProfile.id ? { ...p, ...patch } : p
-      );
-      const updatedProfile = nextProfiles.find(
-        (p) => p.id === activeProfile.id
-      );
-      const nextModelCaps = updatedProfile?.cachedModels?.find(
-        (m) => m.id === updatedProfile.modelId
-      );
-      const nextContextLength =
-        prev.generation.autoSyncContext && nextModelCaps?.contextLength
-          ? nextModelCaps.contextLength
-          : prev.generation.contextLength;
-
-      return {
-        ...prev,
-        connections: {
-          ...prev.connections,
-          profiles: nextProfiles,
-        },
-        generation:
-          nextContextLength !== prev.generation.contextLength
-            ? { ...prev.generation, contextLength: nextContextLength }
-            : prev.generation,
-      };
-    });
-  };
-
-  const handleAddProfile = () => {
-    const newId = `profile-${Date.now()}`;
-    const nextProfile: ApiProfile = {
-      id: newId,
-      name: "Новый профиль",
-      baseUrl: "http://localhost:1234/v1",
-      apiKey: "",
-      modelId: "",
-    };
-    setTestState({ status: "idle" });
-    updateSettings((prev) => ({
-      ...prev,
-      connections: {
-        activeProfileId: newId,
-        profiles: [...prev.connections.profiles, nextProfile],
-      },
-    }));
-  };
-
-  const handleAddGoogleAiProfile = (assignToArchivist = false) => {
-    const existing = settings.connections.profiles.find((p) =>
-      p.baseUrl.toLowerCase().includes("generativelanguage.googleapis.com")
-    );
-    if (existing) {
-      if (assignToArchivist) {
-        updateSettings((prev) => ({
-          ...prev,
-          archivist: { ...prev.archivist, profileId: existing.id },
-        }));
-      }
-      return;
-    }
-
-    const newId = `google-ai-studio-${Date.now()}`;
-    const nextProfile: ApiProfile = {
-      id: newId,
-      ...GOOGLE_AI_STUDIO_PROFILE_TEMPLATE,
-    };
-    setTestState({ status: "idle" });
-    updateSettings((prev) => ({
-      ...prev,
-      connections: {
-        activeProfileId: assignToArchivist
-          ? prev.connections.activeProfileId
-          : newId,
-        profiles: [...prev.connections.profiles, nextProfile],
-      },
-      archivist: assignToArchivist
-        ? { ...prev.archivist, profileId: newId }
-        : prev.archivist,
-    }));
-  };
-
-  const hasGoogleAiProfile = settings.connections.profiles.some((p) =>
-    p.baseUrl.toLowerCase().includes("generativelanguage.googleapis.com")
-  );
-
-  const handleDeleteProfile = (id: string) => {
-    if (settings.connections.profiles.length <= 1) return;
-    setTestState({ status: "idle" });
-    updateSettings((prev) => {
-      const remaining = prev.connections.profiles.filter((p) => p.id !== id);
-      const nextActive =
-        prev.connections.activeProfileId === id
-          ? remaining[0].id
-          : prev.connections.activeProfileId;
-      return {
-        ...prev,
-        connections: {
-          activeProfileId: nextActive,
-          profiles: remaining,
-        },
-      };
-    });
-  };
-
-  const handleTestConnection = async () => {
-    const trimmedUrl = activeProfile.baseUrl.trim().replace(/\/+$/, "");
-    if (!trimmedUrl) {
-      setTestState({ status: "error", message: "Укажите Base URL" });
-      return;
-    }
-
-    setTestState({ status: "testing" });
-
-    if (isTauriRuntime()) {
-      try {
-        const models = await testConnection(trimmedUrl, activeProfile.apiKey);
-        updateActiveProfile({
-          cachedModels: models,
-          modelId:
-            models.length > 0 && !activeProfile.modelId.trim()
-              ? models[0].id
-              : activeProfile.modelId,
-        });
-        setTestState({
-          status: "success",
-          message:
-            models.length > 0
-              ? `Соединение установлено · моделей: ${models.length}`
-              : "Соединение установлено (список моделей пуст)",
-        });
-      } catch (err) {
-        setTestState({
-          status: "error",
-          message: err instanceof Error ? err.message : String(err),
-        });
-      }
-      return;
-    }
-
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
-
-    try {
-      const headers: Record<string, string> = {};
-      if (activeProfile.apiKey.trim()) {
-        headers.Authorization = `Bearer ${activeProfile.apiKey.trim()}`;
-      }
-      const res = await fetch(`${trimmedUrl}/models`, {
-        method: "GET",
-        headers,
-        signal: controller.signal,
-      });
-      window.clearTimeout(timeoutId);
-
-      if (!res.ok) {
-        setTestState({
-          status: "error",
-          message: `HTTP ${res.status} (${res.statusText || "ошибка сервера"})`,
-        });
-        return;
-      }
-
-      const data = (await res.json()) as {
-        data?: Array<{
-          id?: string;
-          name?: string;
-          context_length?: number;
-          max_context_length?: number;
-          max_completion_tokens?: number;
-          top_provider?: { max_completion_tokens?: number };
-          supported_parameters?: string[];
-        }>;
-      };
-      const models: ModelCapabilities[] = Array.isArray(data?.data)
-        ? data.data
-            .filter((m): m is typeof m & { id: string } => Boolean(m.id))
-            .map((m) => ({
-              id: m.id,
-              name: m.name,
-              contextLength: m.context_length ?? m.max_context_length,
-              maxCompletionTokens:
-                m.top_provider?.max_completion_tokens ??
-                m.max_completion_tokens,
-              supportedParameters: Array.isArray(m.supported_parameters)
-                ? m.supported_parameters
-                : undefined,
-            }))
-        : [];
-      updateActiveProfile({ cachedModels: models });
-      setTestState({
-        status: "success",
-        message:
-          models.length > 0
-            ? `Соединение установлено · моделей: ${models.length}`
-            : `Соединение установлено (HTTP ${res.status})`,
-      });
-    } catch (err) {
-      window.clearTimeout(timeoutId);
-      const isAbort = err instanceof DOMException && err.name === "AbortError";
-      setTestState({
-        status: "error",
-        message: isAbort
-          ? "Таймаут соединения (6 сек)"
-          : "Сервер недоступен или заблокирован CORS",
-      });
-    }
-  };
-
-  const applyPreset = (presetId: Exclude<GenerationPresetId, "custom">) => {
-    const preset = GENERATION_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    updateSettings((prev) => ({
-      ...prev,
-      generation: {
-        ...prev.generation,
-        activePresetId: preset.id,
-        contextLength: preset.contextLength,
-        max_tokens: { ...preset.max_tokens },
-        temperature: { ...preset.temperature },
-        top_p: { ...preset.top_p },
-        min_p: { ...preset.min_p },
-        top_k: { ...preset.top_k },
-        repetition_penalty: { ...preset.repetition_penalty },
-        frequency_penalty: { ...preset.frequency_penalty },
-        presence_penalty: { ...preset.presence_penalty },
-      },
-    }));
-  };
-
-  const handleResetPreset = () => {
-    const target =
-      settings.generation.activePresetId === "custom"
-        ? "balanced"
-        : settings.generation.activePresetId;
-    applyPreset(target);
-  };
 
   const updateSampler = (key: SamplerKey, patch: Partial<SamplerParam>) => {
     updateSettings((prev) => ({
@@ -717,7 +506,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "general-send-shortcut",
       section: "general",
-      sectionLabel: "General",
+      sectionLabel: "Основные",
       groupTitle: "Ввод и сообщения",
       title: "Отправка сообщения",
       description: "Сочетание клавиш для отправки из нижнего композера.",
@@ -748,7 +537,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "general-auto-scroll",
       section: "general",
-      sectionLabel: "General",
+      sectionLabel: "Основные",
       groupTitle: "Ввод и сообщения",
       title: "Автопрокрутка к новым сообщениям",
       description: "Прокручивать ленту вниз при появлении новой реплики.",
@@ -775,7 +564,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "general-streaming",
       section: "general",
-      sectionLabel: "General",
+      sectionLabel: "Основные",
       groupTitle: "Поведение",
       title: "Стриминг ответов",
       description: "Отображать текст по мере генерации токенов моделью.",
@@ -802,7 +591,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "general-confirm-delete",
       section: "general",
-      sectionLabel: "General",
+      sectionLabel: "Основные",
       groupTitle: "Поведение",
       title: "Подтверждение перед удалением чата",
       description: "Запрашивать подтверждение перед удалением диалога.",
@@ -832,7 +621,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
           {
             id: "general-music-enabled",
             section: "general" as const,
-            sectionLabel: "General",
+            sectionLabel: "Основные",
             groupTitle: "Фоновая музыка",
             title: "Включить фоновую музыку",
             description:
@@ -860,7 +649,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
           {
             id: "general-music-folder",
             section: "general" as const,
-            sectionLabel: "General",
+            sectionLabel: "Основные",
             groupTitle: "Фоновая музыка",
             title: "Папка с музыкой",
             description:
@@ -941,7 +730,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
           {
             id: "general-music-volume",
             section: "general" as const,
-            sectionLabel: "General",
+            sectionLabel: "Основные",
             groupTitle: "Фоновая музыка",
             title: "Громкость",
             description: "Уровень громкости фоновой музыки.",
@@ -957,45 +746,27 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
                 categoryBadge={badge}
                 dimmed={isVolumeDimmed}
               >
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="relative w-[120px] h-5 flex items-center">
-                    <div className="w-full h-1 rounded-full bg-track overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-accent"
-                        style={{ width: `${settings.general.musicVolume}%` }}
-                      />
-                    </div>
-                    <div
-                      aria-hidden="true"
-                      className="w-3 h-3 rounded-full bg-[var(--control-thumb-off)] border border-[var(--control-border-off-hover)] shadow-[var(--shadow-thumb)] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none"
-                      style={{ left: `${settings.general.musicVolume}%` }}
-                    />
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={settings.general.musicVolume}
-                      aria-label="Громкость фоновой музыки"
-                      onChange={(e) =>
-                        updateSettings((prev) => ({
-                          ...prev,
-                          general: {
-                            ...prev.general,
-                            musicVolume: Math.max(
-                              0,
-                              Math.min(100, Math.round(Number(e.target.value)))
-                            ),
-                          },
-                        }))
-                      }
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    />
-                  </div>
-                  <span className="min-w-[34px] text-right text-[11.5px] font-mono text-secondary tabular-nums">
-                    {settings.general.musicVolume}%
-                  </span>
-                </div>
+                <SliderField
+                  ariaLabel="Громкость фоновой музыки"
+                  value={settings.general.musicVolume}
+                  min={0}
+                  max={100}
+                  step={1}
+                  precision={0}
+                  unit="%"
+                  onChange={(volume) =>
+                    updateSettings((prev) => ({
+                      ...prev,
+                      general: {
+                        ...prev.general,
+                        musicVolume: Math.max(
+                          0,
+                          Math.min(100, Math.round(volume))
+                        ),
+                      },
+                    }))
+                  }
+                />
               </SettingRow>
             ),
           },
@@ -1005,39 +776,32 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "appearance-theme-preset",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Тема оформления",
       title: "Пресет",
       keywords: "theme preset тема палитра пресет оформление латунь полночь пергамент",
-      render: (badge) => {
-        const displayedColors =
-          settings.appearance.themePreset === "custom"
-            ? settings.appearance.customTheme
-            : getThemePreset(settings.appearance.themePreset).colors;
-        return (
-          <SettingRow title="Пресет" categoryBadge={badge}>
-            <ThemePresetSelect
-              value={settings.appearance.themePreset}
-              customColors={displayedColors}
-              onSelect={(preset) =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  appearance: {
-                    ...prev.appearance,
-                    themePreset: preset.id,
-                    customTheme: { ...preset.colors },
-                  },
-                }))
-              }
-            />
-          </SettingRow>
-        );
-      },
+      render: (badge) => (
+        <SettingRow title="Пресет" categoryBadge={badge}>
+          <ThemePresetSelect
+            value={settings.appearance.themePreset}
+            onSelect={(preset) =>
+              updateSettings((prev) => ({
+                ...prev,
+                appearance: {
+                  ...prev.appearance,
+                  themePreset: preset.id,
+                  customTheme: { ...preset.colors },
+                },
+              }))
+            }
+          />
+        </SettingRow>
+      ),
     },
     {
       id: "appearance-theme-bg",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Тема оформления",
       title: "Фон",
       keywords: "background цвет фон тема оформление hex",
@@ -1075,7 +839,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "appearance-theme-fg",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Тема оформления",
       title: "Текст",
       keywords: "foreground text цвет текст тема оформление hex",
@@ -1113,7 +877,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "appearance-theme-accent",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Тема оформления",
       title: "Акцент",
       keywords: "accent цвет акцент латунь тема оформление hex",
@@ -1151,7 +915,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "appearance-font-size",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Типографика чтения",
       title: "Размер шрифта в чате",
       description: "Базовый кегль текста сообщений (13px–19px).",
@@ -1182,7 +946,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "appearance-line-height",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Типографика чтения",
       title: "Межстрочный интервал",
       description: "Интерлиньяж длинных абзацев (1.4–1.9).",
@@ -1213,7 +977,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "appearance-max-width",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Типографика чтения",
       title: "Максимальная ширина колонки",
       description: "Ограничение ширины ленты сообщений и композера (580px–960px).",
@@ -1244,7 +1008,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "appearance-timestamps",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Метаданные сообщений",
       title: "Показывать метки времени",
       description: "Отображать время отправки рядом с именем автора.",
@@ -1271,7 +1035,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "appearance-token-count",
       section: "appearance",
-      sectionLabel: "Appearance",
+      sectionLabel: "Внешний вид",
       groupTitle: "Метаданные сообщений",
       title: "Показывать счётчик токенов",
       description: "Тихий подсчёт ориентировочного числа токенов под репликой.",
@@ -1296,257 +1060,41 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       ),
     },
 
-    // 3. Connections
+    // 3. Connections (studio-rendered — search jump rows only)
     {
       id: "connections-profiles",
       section: "connections",
-      sectionLabel: "Connections",
+      sectionLabel: "Подключения",
       groupTitle: "Профили подключений",
       title: "Активный профиль API",
       description: "Выберите конфигурацию сервера или создайте новый профиль.",
-      keywords: "api profile openrouter ollama llama.cpp endpoint подключение",
+      keywords:
+        "api profile openrouter ollama llama.cpp endpoint подключение google gemini",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Активный профиль API"
           description="Выберите конфигурацию сервера или создайте новый профиль."
           categoryBadge={badge}
-          stacked
-        >
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {settings.connections.profiles.map((profile) => {
-                const isActive = profile.id === activeProfile.id;
-                return (
-                  <div
-                    key={profile.id}
-                    className={[
-                      "inline-flex items-center rounded-[var(--radius-sm)] border transition-colors duration-150",
-                      isActive
-                        ? "bg-elevated border-accent text-primary"
-                        : "bg-recessed border-hairline text-secondary hover:text-primary",
-                    ].join(" ")}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTestState({ status: "idle" });
-                        updateSettings((prev) => ({
-                          ...prev,
-                          connections: {
-                            ...prev.connections,
-                            activeProfileId: profile.id,
-                          },
-                        }));
-                      }}
-                      className="h-7 px-2.5 text-[12px] font-medium cursor-pointer"
-                    >
-                      {profile.name || "Без названия"}
-                    </button>
-                    {settings.connections.profiles.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteProfile(profile.id)}
-                        aria-label={`Удалить профиль ${profile.name}`}
-                        title="Удалить профиль"
-                        className="h-7 pr-2 pl-0.5 text-secondary hover:text-accent transition-colors duration-150 cursor-pointer"
-                      >
-                        <DeleteIcon className="w-3 h-3" strokeWidth={1.6} />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={handleAddProfile}
-                className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
-              >
-                <PlusIcon className="w-3.5 h-3.5" strokeWidth={1.6} />
-                <span>Добавить</span>
-              </button>
-
-              {!hasGoogleAiProfile && (
-                <button
-                  type="button"
-                  onClick={() => handleAddGoogleAiProfile(false)}
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-accent hover:text-accent-hover inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
-                >
-                  <AiGenerateIcon className="w-3 h-3" strokeWidth={1.6} />
-                  <span>+ Google AI Studio (Gemini)</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </SettingRow>
+          onClick={() => onNavigate?.("connections")}
+        />
       ),
     },
     {
       id: "connections-fields",
       section: "connections",
-      sectionLabel: "Connections",
+      sectionLabel: "Подключения",
       groupTitle: "Параметры выбранного профиля",
       title: "Конфигурация endpoint и модели",
       description: "Название, Base URL, API-ключ и идентификатор модели.",
-      keywords: "base url api key model id ключ модель openrouter localhost",
+      keywords:
+        "base url api key model id ключ модель openrouter localhost проверить соединение",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Конфигурация endpoint и модели"
           description="Название, Base URL, API-ключ и идентификатор модели."
           categoryBadge={badge}
-          stacked
-        >
-          <div className="space-y-3 pt-1">
-            <div className="grid grid-cols-2 gap-3">
-              <label className="space-y-1">
-                <span className="block text-[11.5px] text-secondary">Название</span>
-                <TextInput
-                  value={activeProfile.name}
-                  placeholder="Например, Local Llama"
-                  onChange={(e) =>
-                    updateActiveProfile({ name: e.target.value })
-                  }
-                />
-              </label>
-
-              <label className="space-y-1">
-                <span className="block text-[11.5px] text-secondary">Model ID</span>
-                <TextInput
-                  list={`models-list-${activeProfile.id}`}
-                  value={activeProfile.modelId}
-                  placeholder="llama-3.3-70b-instruct"
-                  className="font-mono text-[12.5px]"
-                  onChange={(e) =>
-                    updateActiveProfile({ modelId: e.target.value })
-                  }
-                />
-                <datalist id={`models-list-${activeProfile.id}`}>
-                  {(activeProfile.cachedModels ?? []).map((model) => (
-                    <option key={model.id} value={model.id} />
-                  ))}
-                </datalist>
-              </label>
-            </div>
-
-            {(activeProfile.cachedModels?.length ?? 0) > 0 && (
-              <label className="block space-y-1">
-                <span className="block text-[11.5px] text-secondary">
-                  Доступные модели (из проверки соединения)
-                </span>
-                <select
-                  value={
-                    (activeProfile.cachedModels ?? []).some(
-                      (m) => m.id === activeProfile.modelId
-                    )
-                      ? activeProfile.modelId
-                      : ""
-                  }
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      updateActiveProfile({ modelId: e.target.value });
-                    }
-                  }}
-                  className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent font-mono text-[12px] text-primary focus:outline-none transition-colors duration-150"
-                >
-                  <option value="">Выбрать из списка…</option>
-                  {(activeProfile.cachedModels ?? []).map((model) => (
-                    <option key={model.id} value={model.id}>
-                      {model.id}
-                      {model.contextLength
-                        ? ` (${Math.round(model.contextLength / 1024)}k)`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            <label className="block space-y-1">
-              <span className="block text-[11.5px] text-secondary">Base URL</span>
-              <TextInput
-                value={activeProfile.baseUrl}
-                placeholder={
-                  isAndroidPlatform()
-                    ? "http://192.168.1.10:11434/v1"
-                    : "http://localhost:11434/v1"
-                }
-                className="font-mono text-[12.5px]"
-                onChange={(e) =>
-                  updateActiveProfile({ baseUrl: e.target.value })
-                }
-              />
-              {isAndroidPlatform() &&
-                /\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(
-                  activeProfile.baseUrl.trim()
-                ) && (
-                  <p className="text-[11.5px] leading-[1.45] text-secondary pt-1">
-                    На смартфоне{" "}
-                    <span className="font-mono text-primary">localhost</span>{" "}
-                    указывает на сам телефон. Для подключения к Ollama / LM
-                    Studio на ПК в домашней Wi-Fi сети укажите локальный IP ПК
-                    (например,{" "}
-                    <span className="font-mono text-primary">
-                      http://192.168.1.10:11434/v1
-                    </span>
-                    ) и разрешите внешние подключения (
-                    <span className="font-mono">OLLAMA_HOST=0.0.0.0</span> /
-                    «Serve on Local Network»), либо пробросьте порт через{" "}
-                    <span className="font-mono">adb reverse</span>.
-                  </p>
-                )}
-            </label>
-
-            <label className="block space-y-1">
-              <span className="block text-[11.5px] text-secondary">API Key</span>
-              <SecretInput
-                value={activeProfile.apiKey}
-                placeholder="sk-... (не требуется для локальных серверов)"
-                onChange={(e) =>
-                  updateActiveProfile({ apiKey: e.target.value })
-                }
-              />
-            </label>
-
-            <div className="pt-1 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleTestConnection}
-                disabled={testState.status === "testing"}
-                className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-60"
-              >
-                {testState.status === "testing" ? (
-                  <LoaderIcon
-                    className="w-3.5 h-3.5 animate-spin text-accent"
-                    strokeWidth={1.6}
-                  />
-                ) : (
-                  <WifiIcon className="w-3.5 h-3.5 text-secondary" strokeWidth={1.6} />
-                )}
-                <span>Проверить соединение</span>
-              </button>
-
-              {testState.status === "success" && (
-                <div className="flex items-center gap-1.5 text-[12px] text-primary">
-                  <CheckCircleIcon
-                    className="w-3.5 h-3.5 text-accent shrink-0"
-                    strokeWidth={1.6}
-                  />
-                  <span>{testState.message}</span>
-                </div>
-              )}
-
-              {testState.status === "error" && (
-                <div
-                  role="alert"
-                  className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 flex items-center gap-1.5 text-[12px] text-danger"
-                >
-                  <XCircleIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
-                  <span>{testState.message}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </SettingRow>
+          onClick={() => onNavigate?.("connections")}
+        />
       ),
     },
 
@@ -1554,64 +1102,26 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "generation-presets",
       section: "generation",
-      sectionLabel: "Generation",
+      sectionLabel: "Генерация",
       groupTitle: "Пресеты",
       title: "Пресет сэмплирования",
       description:
         "Готовые наборы параметров под разные сценарии диалога и ролевой игры.",
-      keywords: "preset balanced creative rp deterministic сброс",
+      keywords:
+        "preset balanced creative rp deterministic сброс автоподстройка контекста модель",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Пресет сэмплирования"
           description="Готовые наборы параметров под разные сценарии диалога и ролевой игры."
           categoryBadge={badge}
-          stacked
-        >
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {GENERATION_PRESETS.map((preset) => {
-                const isActive = settings.generation.activePresetId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    title={preset.description}
-                    onClick={() => applyPreset(preset.id)}
-                    className={[
-                      "h-7 px-2.5 rounded-[var(--radius-sm)] border text-[12px] font-medium transition-colors duration-150 cursor-pointer",
-                      isActive
-                        ? "bg-elevated border-accent text-primary"
-                        : "bg-recessed border-hairline text-secondary hover:text-primary",
-                    ].join(" ")}
-                  >
-                    {preset.name}
-                  </button>
-                );
-              })}
-
-              {settings.generation.activePresetId === "custom" && (
-                <span className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-accent-subtle text-accent text-[12px] font-medium inline-flex items-center">
-                  Custom
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleResetPreset}
-              className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[12px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
-            >
-              <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
-              <span>Сбросить пресет</span>
-            </button>
-          </div>
-        </SettingRow>
+          onClick={() => onNavigate?.("generation")}
+        />
       ),
     },
     {
       id: "generation-context-length",
       section: "generation",
-      sectionLabel: "Generation",
+      sectionLabel: "Генерация",
       groupTitle: "Базовые параметры",
       title: "Context Length",
       description:
@@ -1648,7 +1158,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       (meta): SearchableSettingItem => ({
         id: `generation-${meta.key}`,
         section: "generation",
-        sectionLabel: "Generation",
+        sectionLabel: "Генерация",
         groupTitle: meta.groupTitle,
         title: meta.title,
         description: meta.description,
@@ -1675,7 +1185,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       })
     ),
 
-    // 5. Prompts & Persona
+    // 5. Personas & Prompts (studio-rendered — search jump rows only)
     {
       id: "prompts-user-persona",
       section: "personas",
@@ -1686,566 +1196,204 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
         "Переключайтесь между несколькими персонами. Имя и описание активной персоны подставляются в контекст модели и макрос {{user}}.",
       keywords: "persona user name персона имя описание профиль аватар",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Персоны игрока"
           description="Выберите персону для просмотра или создайте новую. Каждый чат запоминает свою активную персону."
           categoryBadge={badge}
-          stacked
-        >
-          <div className="pt-1">
-            <PersonaSettingsStrip />
-          </div>
-        </SettingRow>
+          onClick={() => onNavigate?.("personas")}
+        />
       ),
     },
     {
       id: "prompts-global-system",
       section: "prompts",
-      sectionLabel: "Prompts & Persona",
+      sectionLabel: "Системные промпты",
       groupTitle: "Системные инструкции",
       title: "Базовый системный промпт",
       description:
         "Базовая директива стиля и поведения для обычных чатов 1-на-1.",
       keywords: "system prompt системный промпт инструкция базовый gm",
       render: (badge) => (
-        <div className="py-3.5 first:pt-0 last:pb-0 space-y-2.5">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex items-center gap-2">
-                <span className="text-[13px] font-medium text-primary">
-                  Базовый системный промпт
-                </span>
-                {badge && (
-                  <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-medium">
-                    {badge}
-                  </span>
-                )}
-              </div>
-              <p className="text-[12px] leading-[1.45] text-secondary">
-                Базовая директива стиля и поведения для обычных чатов 1-на-1.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={settings.prompts.useBasePromptInGm}
-              onClick={() =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  prompts: {
-                    ...prev.prompts,
-                    useBasePromptInGm: !prev.prompts.useBasePromptInGm,
-                  },
-                }))
-              }
-              className="inline-flex items-center gap-2 py-0.5 text-[12px] text-secondary hover:text-primary transition-colors duration-150 cursor-pointer shrink-0 select-none"
-            >
-              <span
-                aria-hidden="true"
-                className={[
-                  "w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors duration-150",
-                  settings.prompts.useBasePromptInGm
-                    ? "bg-accent border-accent text-on-accent"
-                    : "bg-elevated border-hairline",
-                ].join(" ")}
-              >
-                {settings.prompts.useBasePromptInGm && (
-                  <CheckIcon className="w-3 h-3" strokeWidth={2.2} />
-                )}
-              </span>
-              <span>Использовать в GM-режиме</span>
-            </button>
-          </div>
-
-          <TextArea
-            rows={4}
-            showTokenHint
-            value={settings.prompts.globalSystemPrompt}
-            placeholder="Введите общие инструкции для обычных диалогов…"
-            className="font-mono text-[12.5px]"
-            onChange={(e) =>
-              updateSettings((prev) => ({
-                ...prev,
-                prompts: {
-                  ...prev.prompts,
-                  globalSystemPrompt: e.target.value,
-                },
-              }))
-            }
-          />
-        </div>
+        <SearchJumpRow
+          title="Базовый системный промпт"
+          description="Базовая директива стиля и поведения для обычных чатов 1-на-1."
+          categoryBadge={badge}
+          onClick={() => onNavigate?.("prompts", "standard")}
+        />
       ),
     },
     {
       id: "prompts-gm-global",
       section: "prompts",
-      sectionLabel: "Prompts & Persona",
+      sectionLabel: "Системные промпты",
       groupTitle: "Системные инструкции",
       title: "Базовый промпт для GM-режима",
       description:
         "Применяется ко всем приключениям и кампаниям перед системным промптом кампании.",
       keywords: "gm global system prompt приключение кампания системный промпт",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Базовый промпт для GM-режима"
           description="Применяется ко всем приключениям и кампаниям перед системным промптом кампании."
           categoryBadge={badge}
-          stacked
-        >
-          <TextArea
-            rows={4}
-            showTokenHint
-            value={settings.prompts.gmGlobalSystemPrompt}
-            placeholder="Вставьте общие правила стиля и ведения для всех GM-кампаний (необязательно)..."
-            className="font-mono text-[12.5px]"
-            onChange={(e) =>
-              updateSettings((prev) => ({
-                ...prev,
-                prompts: {
-                  ...prev.prompts,
-                  gmGlobalSystemPrompt: e.target.value,
-                },
-              }))
-            }
-          />
-        </SettingRow>
+          onClick={() => onNavigate?.("prompts", "gm")}
+        />
       ),
     },
     {
       id: "prompts-mature-mode",
       section: "prompts",
-      sectionLabel: "Prompts & Persona",
+      sectionLabel: "Системные промпты",
       groupTitle: "Системные инструкции",
       title: "Режим 18+",
       description:
         "Добавляет взрослую стилистическую инструкцию к системному промпту для любой активной модели.",
       keywords: "18+ mature nsfw взрослый режим промпт инструкция",
       render: (badge) => (
-        <div className="py-3.5 first:pt-0 last:pb-0">
-          <div className="flex items-center justify-between gap-6">
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex items-center gap-2">
-                <span className="text-[13px] font-medium text-primary">
-                  Режим 18+
-                </span>
-                {badge && (
-                  <span className="px-1.5 py-0.5 rounded-[4px] bg-accent-subtle text-accent text-[10.5px] font-medium">
-                    {badge}
-                  </span>
-                )}
-              </div>
-              <p className="text-[12px] leading-[1.45] text-secondary">
-                Добавляет взрослую стилистическую инструкцию к системному промпту для любой активной модели.
-              </p>
-            </div>
-            <div className="shrink-0">
-              <Toggle
-                ariaLabel="Режим 18+"
-                checked={settings.prompts.matureModeEnabled}
-                onChange={(checked) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    prompts: {
-                      ...prev.prompts,
-                      matureModeEnabled: checked,
-                    },
-                  }))
-                }
-              />
-            </div>
-          </div>
-
-          <AnimatePresence initial={false}>
-            {isMaturePromptExpanded && (
-              <motion.div
-                initial={{ height: 0, opacity: 0, marginTop: 0 }}
-                animate={{ height: "auto", opacity: 1, marginTop: 12 }}
-                exit={{ height: 0, opacity: 0, marginTop: 0 }}
-                transition={SPRING_COLLAPSE}
-                className="overflow-hidden"
-              >
-                <TextArea
-                  rows={4}
-                  showTokenHint
-                  value={settings.prompts.maturePrompt}
-                  placeholder="Вставьте инструкцию для режима 18+..."
-                  className="font-mono text-[12.5px]"
-                  onChange={(e) =>
-                    updateSettings((prev) => ({
-                      ...prev,
-                      prompts: {
-                        ...prev.prompts,
-                        maturePrompt: e.target.value,
-                      },
-                    }))
-                  }
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <div className="flex justify-end mt-2">
-            <button
-              type="button"
-              onClick={() => setIsMaturePromptExpanded((v) => !v)}
-              className="text-[11.5px] text-secondary hover:text-accent transition-colors duration-150 cursor-pointer select-none"
-            >
-              {isMaturePromptExpanded ? "Скрыть промпт" : "Показать промпт"}
-            </button>
-          </div>
-        </div>
+        <SearchJumpRow
+          title="Режим 18+"
+          description="Добавляет взрослую стилистическую инструкцию к системному промпту для любой активной модели."
+          categoryBadge={badge}
+          onClick={() => onNavigate?.("prompts", "standard")}
+        />
       ),
     },
 
-    // 5.5 Assistants (Archivist & Reply Suggestions)
+    // 5.5 Assistants (studio-rendered — search jump rows only)
     {
       id: "archivist-enabled",
       section: "assistants",
-      sectionLabel: "Assistants",
+      sectionLabel: "Ассистенты",
       groupTitle: "Архивариус (ИИ-память)",
       title: "Включить фонового Архивариуса",
       description:
         "Автоматически или по запросу извлекает NPC, локации, связи, итоги встреч и изменения состояния мира из GM-кампании.",
       keywords: "assistants archivist архивариус память кодекс gm ии",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Включить фонового Архивариуса"
           description="Автоматически или по запросу извлекает NPC, локации, связи, итоги встреч и изменения состояния мира из GM-кампании."
           categoryBadge={badge}
-        >
-          <Toggle
-            ariaLabel="Включить фонового Архивариуса"
-            checked={settings.archivist.enabled}
-            onChange={(checked) =>
-              updateSettings((prev) => ({
-                ...prev,
-                archivist: { ...prev.archivist, enabled: checked },
-              }))
-            }
-          />
-        </SettingRow>
+          onClick={() => onNavigate?.("assistants", "archivist")}
+        />
       ),
     },
     {
       id: "archivist-connection",
       section: "assistants",
-      sectionLabel: "Assistants",
+      sectionLabel: "Ассистенты",
       groupTitle: "Архивариус (ИИ-память)",
       title: "Профиль API и модель Архивариуса",
       description:
         "Можно выделить отдельный быстрый и недорогой профиль, не меняя основную модель чата.",
-      keywords: "assistants archivist архивариус api key model profile модель быстрая",
+      keywords:
+        "assistants archivist архивариус api key model profile модель быстрая",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Профиль API и модель Архивариуса"
           description="Можно выделить отдельный быстрый и недорогой профиль, не меняя основную модель чата."
           categoryBadge={badge}
-          stacked
-        >
-          <div className="space-y-3">
-            <AssistantConnectionPicker
-              allowUseCurrentChat={false}
-              profileId={settings.archivist.profileId}
-              modelOverride={settings.archivist.modelOverride || null}
-              onChangeProfileId={(nextId) =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  archivist: { ...prev.archivist, profileId: nextId },
-                }))
-              }
-              onChangeModelOverride={(nextModel) =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  archivist: {
-                    ...prev.archivist,
-                    modelOverride: nextModel ?? "",
-                  },
-                }))
-              }
-            />
-
-            <ArchivistTestPanel />
-          </div>
-        </SettingRow>
+          onClick={() => onNavigate?.("assistants", "archivist")}
+        />
       ),
     },
     {
       id: "archivist-triggers",
       section: "assistants",
-      sectionLabel: "Assistants",
+      sectionLabel: "Ассистенты",
       groupTitle: "Архивариус · Триггеры и патчи",
       title: "Режим запуска",
       description:
         "Когда запускать фоновый разбор ходов для обновления Кодекса и World State HUD.",
       keywords: "assistants trigger режим запуска сцена ходы архивариус archivist",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Режим запуска"
           description="Когда запускать фоновый разбор ходов для обновления Кодекса и World State HUD."
           categoryBadge={badge}
-          stacked
-        >
-          <div className="flex items-center gap-3 flex-wrap pt-0.5">
-            <SegmentedControl<ArchivistTriggerMode>
-              ariaLabel="Режим запуска Архивариуса"
-              value={settings.archivist.triggerMode}
-              options={[
-                { value: "manual", label: "Вручную" },
-                { value: "on_scene_close", label: "При закрытии сцены" },
-                { value: "every_n_turns", label: "Каждые N ходов" },
-              ]}
-              onChange={(mode) =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  archivist: { ...prev.archivist, triggerMode: mode },
-                }))
-              }
-            />
-
-            {settings.archivist.triggerMode === "every_n_turns" && (
-              <label className="inline-flex items-center gap-2 text-[12px] text-secondary">
-                <span>N =</span>
-                <input
-                  type="number"
-                  min={2}
-                  max={20}
-                  value={settings.archivist.everyNTurns}
-                  onChange={(e) => {
-                    const n = Math.max(
-                      2,
-                      Math.min(20, Number(e.target.value) || 6)
-                    );
-                    updateSettings((prev) => ({
-                      ...prev,
-                      archivist: { ...prev.archivist, everyNTurns: n },
-                    }));
-                  }}
-                  className="w-16 h-7 px-2 rounded-[var(--radius-sm)] bg-elevated border border-hairline focus:border-accent font-mono text-[12px] text-primary text-right focus:outline-none"
-                />
-                <span>ходов</span>
-              </label>
-            )}
-          </div>
-        </SettingRow>
+          onClick={() => onNavigate?.("assistants", "archivist")}
+        />
       ),
     },
     {
       id: "archivist-auto-apply",
       section: "assistants",
-      sectionLabel: "Assistants",
+      sectionLabel: "Ассистенты",
       groupTitle: "Архивариус · Триггеры и патчи",
       title: "Применять патчи автоматически (без подтверждения)",
       description:
         "Если выключено, патч сохраняется в очередь на проверку («Память: +N»). Если включено — применяется сразу с пометкой updated_by_ai.",
       keywords: "assistants auto apply патч подтверждение дифф архивариус archivist",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Применять патчи автоматически (без подтверждения)"
           description="Если выключено, патч сохраняется в очередь на проверку («Память: +N»). Если включено — применяется сразу с пометкой updated_by_ai."
           categoryBadge={badge}
-        >
-          <Toggle
-            ariaLabel="Применять патчи автоматически"
-            checked={settings.archivist.autoApply}
-            onChange={(checked) =>
-              updateSettings((prev) => ({
-                ...prev,
-                archivist: { ...prev.archivist, autoApply: checked },
-              }))
-            }
-          />
-        </SettingRow>
+          onClick={() => onNavigate?.("assistants", "archivist")}
+        />
       ),
     },
     {
       id: "archivist-auto-summarize",
       section: "assistants",
-      sectionLabel: "Assistants",
+      sectionLabel: "Ассистенты",
       groupTitle: "Архивариус · Триггеры и патчи",
       title: "Генерировать сводку при закрытии сцены",
       description:
         "Автоматически заполнять summary закрытой сцены при переходе к новой сцене.",
       keywords: "assistants summary сводка закрытие сцены архивариус archivist",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Генерировать сводку при закрытии сцены"
           description="Автоматически заполнять summary закрытой сцены при переходе к новой сцене."
           categoryBadge={badge}
-        >
-          <Toggle
-            ariaLabel="Генерировать сводку при закрытии сцены"
-            checked={settings.archivist.autoSummarizeOnSceneClose}
-            onChange={(checked) =>
-              updateSettings((prev) => ({
-                ...prev,
-                archivist: {
-                  ...prev.archivist,
-                  autoSummarizeOnSceneClose: checked,
-                },
-              }))
-            }
-          />
-        </SettingRow>
+          onClick={() => onNavigate?.("assistants", "archivist")}
+        />
       ),
     },
     {
       id: "suggestions-settings",
       section: "assistants",
-      sectionLabel: "Assistants",
-      groupTitle: "ПОДСКАЗКИ ОТВЕТОВ (SUGGESTIONS)",
+      sectionLabel: "Ассистенты",
+      groupTitle: "Подсказки ответов",
       title: "Модель и стиль подсказок («Лампочка»)",
       description:
         "Настройка модели и стиля для 3 быстрых вариантов ответа по кнопке «Лампочка».",
       keywords:
         "assistants подсказки suggestions лампочка lightbulb варианты ответа стиль промпт архивариус archivist",
-      render: (badge) => {
-        const isPromptCustomized =
-          settings.suggestions.customPrompt !== null &&
-          settings.suggestions.customPrompt.trim().length > 0 &&
-          settings.suggestions.customPrompt.trim() !==
-            DEFAULT_SUGGESTIONS_PROMPT.trim();
-
-        return (
-          <SettingRow
-            title="Модель и стиль подсказок («Лампочка»)"
-            description="Настройка модели и стиля для 3 быстрых вариантов ответа по кнопке «Лампочка»."
-            categoryBadge={badge}
-            stacked
-          >
-            <div>
-              <AssistantConnectionPicker
-                allowUseCurrentChat
-                profileId={settings.suggestions.profileId}
-                modelOverride={settings.suggestions.modelOverride}
-                onChangeProfileId={(nextId) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    suggestions: { ...prev.suggestions, profileId: nextId },
-                  }))
-                }
-                onChangeModelOverride={(nextModel) =>
-                  updateSettings((prev) => ({
-                    ...prev,
-                    suggestions: {
-                      ...prev.suggestions,
-                      modelOverride: nextModel,
-                    },
-                  }))
-                }
-              />
-
-              <div className="flex justify-end mt-2.5">
-                <button
-                  type="button"
-                  onClick={() => setIsSuggestionsPromptExpanded((v) => !v)}
-                  className="text-[12px] text-secondary hover:text-primary transition-colors duration-150 cursor-pointer select-none"
-                >
-                  {isSuggestionsPromptExpanded
-                    ? "Скрыть промпт"
-                    : "Показать промпт"}
-                </button>
-              </div>
-
-              <AnimatePresence initial={false}>
-                {isSuggestionsPromptExpanded && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0, marginTop: 0 }}
-                    animate={{ height: "auto", opacity: 1, marginTop: 10 }}
-                    exit={{ height: 0, opacity: 0, marginTop: 0 }}
-                    transition={SPRING_COLLAPSE}
-                    className="overflow-hidden space-y-2"
-                  >
-                    <TextArea
-                      rows={8}
-                      showTokenHint
-                      value={
-                        settings.suggestions.customPrompt ??
-                        DEFAULT_SUGGESTIONS_PROMPT
-                      }
-                      placeholder={DEFAULT_SUGGESTIONS_PROMPT}
-                      className="font-mono text-[12px]"
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        updateSettings((prev) => ({
-                          ...prev,
-                          suggestions: {
-                            ...prev.suggestions,
-                            customPrompt:
-                              val.trim() === DEFAULT_SUGGESTIONS_PROMPT.trim()
-                                ? null
-                                : val,
-                          },
-                        }));
-                      }}
-                    />
-
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <span className="text-[11px] text-secondary leading-snug">
-                        Формат JSON для 3 вариантов добавляется приложением автоматически — здесь можно свободно менять длину, тон и стиль.
-                      </span>
-
-                      {isPromptCustomized && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateSettings((prev) => ({
-                              ...prev,
-                              suggestions: {
-                                ...prev.suggestions,
-                                customPrompt: null,
-                              },
-                            }))
-                          }
-                          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-hairline bg-recessed hover:bg-elevated text-[11.5px] text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-                        >
-                          <ResetIcon className="w-3 h-3" strokeWidth={1.6} />
-                          <span>Сбросить по умолчанию</span>
-                        </button>
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </SettingRow>
-        );
-      },
+      render: (badge) => (
+        <SearchJumpRow
+          title="Модель и стиль подсказок («Лампочка»)"
+          description="Настройка модели и стиля для 3 быстрых вариантов ответа по кнопке «Лампочка»."
+          categoryBadge={badge}
+          onClick={() => onNavigate?.("assistants", "suggestions")}
+        />
+      ),
     },
 
-    // 5.7 Voice (TTS)
+    // 5.7 Voice (TTS) (studio-rendered — search jump rows only)
     {
       id: "voice-enabled",
       section: "voice",
-      sectionLabel: "Voice",
+      sectionLabel: "Голос",
       groupTitle: "Озвучка сообщений (TTS)",
       title: "Кнопка озвучки на сообщениях",
       description:
         "Отображать кнопку воспроизведения на сообщениях в чате (Desktop и Android).",
       keywords: "voice tts озвучка голос речь синтез включить",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Кнопка озвучки на сообщениях"
           description="Отображать кнопку воспроизведения на сообщениях в чате (Desktop и Android)."
           categoryBadge={badge}
-        >
-          <Toggle
-            ariaLabel="Показывать кнопку озвучки на сообщениях"
-            checked={settings.tts.enabled}
-            onChange={(checked) =>
-              updateSettings((prev) => ({
-                ...prev,
-                tts: { ...prev.tts, enabled: checked },
-              }))
-            }
-          />
-        </SettingRow>
+          onClick={() => onNavigate?.("voice", "playback")}
+        />
       ),
     },
     {
       id: "voice-provider",
       section: "voice",
-      sectionLabel: "Voice",
+      sectionLabel: "Голос",
       groupTitle: "Провайдер и голос",
       title: "Движок синтеза речи",
       description:
@@ -2253,130 +1401,64 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       keywords:
         "voice tts provider провайдер голос системный openai kokoro piper alltalk silero api url автозапуск autostart start.bat локальный сервер",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Движок синтеза речи"
           description="Системный офлайн TTS работает без API-ключей. OpenAI-совместимый API подходит для OpenAI, Kokoro, AllTalk/XTTS, Silero и Piper."
           categoryBadge={badge}
-          stacked
-        >
-          <div className="space-y-3 pt-0.5">
-            <SegmentedControl<TtsProvider>
-              ariaLabel="Провайдер озвучки TTS"
-              value={settings.tts.provider}
-              options={[
-                { value: "system", label: "Системный (офлайн)" },
-                { value: "openai_compatible", label: "OpenAI-совместимый API" },
-              ]}
-              onChange={(provider) =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  tts: { ...prev.tts, provider },
-                }))
-              }
-            />
-
-            <VoiceProviderPanel />
-          </div>
-        </SettingRow>
+          onClick={() => onNavigate?.("voice", "engine")}
+        />
       ),
     },
     {
       id: "voice-speed",
       section: "voice",
-      sectionLabel: "Voice",
+      sectionLabel: "Голос",
       groupTitle: "Воспроизведение и RP-фильтр",
       title: "Скорость речи",
       description: "Темп произношения от 0.75× до 1.50×.",
       keywords: "voice tts speed скорость темп речи",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Скорость речи"
           description="Темп произношения от 0.75× до 1.50×."
           categoryBadge={badge}
-        >
-          <SliderField
-            ariaLabel="Скорость речи TTS"
-            value={settings.tts.speed}
-            min={0.75}
-            max={1.5}
-            step={0.05}
-            precision={2}
-            unit="×"
-            onChange={(speed) =>
-              updateSettings((prev) => ({
-                ...prev,
-                tts: { ...prev.tts, speed },
-              }))
-            }
-          />
-        </SettingRow>
+          onClick={() => onNavigate?.("voice", "playback")}
+        />
       ),
     },
     {
       id: "voice-volume",
       section: "voice",
-      sectionLabel: "Voice",
+      sectionLabel: "Голос",
       groupTitle: "Воспроизведение и RP-фильтр",
       title: "Громкость озвучки",
       description: "Уровень громкости голоса при воспроизведении сообщений.",
       keywords: "voice tts volume громкость звук",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Громкость озвучки"
           description="Уровень громкости голоса при воспроизведении сообщений."
           categoryBadge={badge}
-        >
-          <SliderField
-            ariaLabel="Громкость озвучки TTS"
-            value={settings.tts.volume}
-            min={0}
-            max={100}
-            step={5}
-            precision={0}
-            unit="%"
-            onChange={(volume) =>
-              updateSettings((prev) => ({
-                ...prev,
-                tts: { ...prev.tts, volume },
-              }))
-            }
-          />
-        </SettingRow>
+          onClick={() => onNavigate?.("voice", "playback")}
+        />
       ),
     },
     {
       id: "voice-filter-mode",
       section: "voice",
-      sectionLabel: "Voice",
+      sectionLabel: "Голос",
       groupTitle: "Воспроизведение и RP-фильтр",
       title: "Режим фильтрации RP-текста",
       description:
         "«Всё сообщение» читает нарратив и реплики без символов Markdown. «Только реплики» пропускает действия в *курсиве* и озвучивает прямую речь.",
       keywords: "voice tts filter rp реплики курсив диалоги действия фильтр",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Режим фильтрации RP-текста"
           description="«Всё сообщение» читает нарратив и реплики без символов Markdown. «Только реплики» пропускает действия в *курсиве* и озвучивает прямую речь."
           categoryBadge={badge}
-          stacked
-        >
-          <div className="pt-0.5">
-            <SegmentedControl<TtsFilterMode>
-              ariaLabel="Режим фильтрации текста для озвучки"
-              value={settings.tts.filterMode}
-              options={[
-                { value: "all", label: "Всё сообщение" },
-                { value: "dialogue_only", label: "Только реплики" },
-              ]}
-              onChange={(filterMode) =>
-                updateSettings((prev) => ({
-                  ...prev,
-                  tts: { ...prev.tts, filterMode },
-                }))
-              }
-            />
-          </div>
-        </SettingRow>
+          onClick={() => onNavigate?.("voice", "playback")}
+        />
       ),
     },
     ...(!isAndroidPlatform()
@@ -2384,29 +1466,19 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
           {
             id: "voice-duck-music",
             section: "voice" as const,
-            sectionLabel: "Voice",
+            sectionLabel: "Голос",
             groupTitle: "Воспроизведение и RP-фильтр",
             title: "Приглушать фоновую музыку",
             description:
               "Плавно снижает громкость фоновой музыки на ПК во время озвучки и возвращает её после окончания фразы.",
             keywords: "voice tts ducking музыка приглушать фоновая",
             render: (badge?: string) => (
-              <SettingRow
+              <SearchJumpRow
                 title="Приглушать фоновую музыку"
                 description="Плавно снижает громкость фоновой музыки на ПК во время озвучки и возвращает её после окончания фразы."
                 categoryBadge={badge}
-              >
-                <Toggle
-                  ariaLabel="Приглушать фоновую музыку во время озвучки"
-                  checked={settings.tts.duckBackgroundMusic}
-                  onChange={(checked) =>
-                    updateSettings((prev) => ({
-                      ...prev,
-                      tts: { ...prev.tts, duckBackgroundMusic: checked },
-                    }))
-                  }
-                />
-              </SettingRow>
+                onClick={() => onNavigate?.("voice", "playback")}
+              />
             ),
           },
         ]
@@ -2414,21 +1486,19 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "voice-preview-cache",
       section: "voice",
-      sectionLabel: "Voice",
+      sectionLabel: "Голос",
       groupTitle: "Проверка и кеш",
       title: "Тест голоса и локальный кеш",
       description:
         "Прослушайте тестовую RP-фразу с текущими параметрами и управляйте дисковым кешем HTTP-озвучки.",
       keywords: "voice tts test preview проверить голос кеш очистить",
       render: (badge) => (
-        <SettingRow
+        <SearchJumpRow
           title="Тест голоса и локальный кеш"
           description="Прослушайте тестовую RP-фразу с текущими параметрами и управляйте дисковым кешем HTTP-озвучки."
           categoryBadge={badge}
-          stacked
-        >
-          <VoiceTestAndCachePanel />
-        </SettingRow>
+          onClick={() => onNavigate?.("voice", "playback")}
+        />
       ),
     },
 
@@ -2629,7 +1699,7 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
     {
       id: "data-reset",
       section: "data",
-      sectionLabel: "Data",
+      sectionLabel: "Данные и бэкапы",
       groupTitle: "Сброс",
       title: "Сбросить все настройки",
       description:
@@ -2689,74 +1759,6 @@ export function useSearchableSettingsItems(): SearchableSettingItem[] {
       render: () => <DbStatsPanel />,
     },
   ];
-}
-
-function ArchivistTestPanel() {
-  const { updateSettingsImmediate, settings } = useSettings();
-  const [state, setState] = useState<ConnectionTestState>({ status: "idle" });
-
-  const handleTest = async () => {
-    setState({ status: "testing" });
-    try {
-      // Flush latest profile/model override to disk so Rust reads current Archivist settings
-      await updateSettingsImmediate(settings);
-      if (isTauriRuntime()) {
-        const msg = await testArchivistConnection();
-        setState({ status: "success", message: msg });
-      } else {
-        setState({
-          status: "success",
-          message: "Тест JSON-вызова доступен в десктопном окне Tauri",
-        });
-      }
-    } catch (err) {
-      setState({
-        status: "error",
-        message: err instanceof Error ? err.message : String(err),
-      });
-    }
-  };
-
-  return (
-    <div className="pt-1 flex items-center justify-between gap-3 flex-wrap">
-      <button
-        type="button"
-        onClick={() => void handleTest()}
-        disabled={state.status === "testing"}
-        className="h-8 px-3 rounded-[var(--radius-sm)] bg-elevated hover:bg-elevated/80 border border-hairline text-[12.5px] font-medium text-primary inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-60"
-      >
-        {state.status === "testing" ? (
-          <LoaderIcon
-            className="w-3.5 h-3.5 animate-spin text-accent"
-            strokeWidth={1.6}
-          />
-        ) : (
-          <JournalIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.6} />
-        )}
-        <span>Проверить модель Архивариуса</span>
-      </button>
-
-      {state.status === "success" && (
-        <div className="flex items-center gap-1.5 text-[12px] text-primary">
-          <CheckCircleIcon
-            className="w-3.5 h-3.5 text-accent shrink-0"
-            strokeWidth={1.6}
-          />
-          <span>{state.message}</span>
-        </div>
-      )}
-
-      {state.status === "error" && (
-        <div
-          role="alert"
-          className="rounded-[var(--radius-sm)] border border-danger/35 bg-danger-subtle px-3 py-2 flex items-start gap-1.5 text-[12px] text-danger max-w-[380px]"
-        >
-          <XCircleIcon className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.6} />
-          <span>{state.message}</span>
-        </div>
-      )}
-    </div>
-  );
 }
 
 function DbStatsPanel() {
@@ -3660,10 +2662,24 @@ function AppearancePreviewCard() {
   );
 }
 
-function PromptsTabbedView() {
+function PromptsTabbedView({
+  initialTab,
+  tabNonce,
+}: {
+  initialTab?: "standard" | "gm";
+  tabNonce?: number;
+} = {}) {
   const { settings, updateSettings } = useSettings();
-  const [promptTab, setPromptTab] = useState<"standard" | "gm">("standard");
+  const [promptTab, setPromptTab] = useState<"standard" | "gm">(
+    initialTab ?? "standard"
+  );
   const [showMatureText, setShowMatureText] = useState(false);
+
+  useEffect(() => {
+    if (initialTab) {
+      setPromptTab(initialTab);
+    }
+  }, [initialTab, tabNonce]);
 
   const isStandard = promptTab === "standard";
   const currentPrompt = isStandard
@@ -3857,9 +2873,13 @@ function PromptsTabbedView() {
 export function SettingsSectionView({
   sectionId,
   items,
+  subTab,
+  subTabNonce,
 }: {
   sectionId: SettingsSectionId;
   items: SearchableSettingItem[];
+  subTab?: string;
+  subTabNonce?: number;
 }) {
   const { settings } = useSettings();
   const [showUnsupported, setShowUnsupported] = useState(false);
@@ -3876,15 +2896,48 @@ export function SettingsSectionView({
   }
 
   if (sectionId === "prompts") {
-    return <PromptsTabbedView />;
+    return (
+      <PromptsTabbedView
+        initialTab={
+          subTab === "gm"
+            ? "gm"
+            : subTab === "standard"
+              ? "standard"
+              : undefined
+        }
+        tabNonce={subTabNonce}
+      />
+    );
   }
 
   if (sectionId === "assistants") {
-    return <AssistantsSettingsSection />;
+    return (
+      <AssistantsSettingsSection
+        initialTab={
+          subTab === "suggestions"
+            ? "suggestions"
+            : subTab === "archivist"
+              ? "archivist"
+              : undefined
+        }
+        tabNonce={subTabNonce}
+      />
+    );
   }
 
   if (sectionId === "voice") {
-    return <VoiceSettingsSection />;
+    return (
+      <VoiceSettingsSection
+        initialTab={
+          subTab === "engine"
+            ? "engine"
+            : subTab === "playback"
+              ? "playback"
+              : undefined
+        }
+        tabNonce={subTabNonce}
+      />
+    );
   }
 
   const activeProfile =

@@ -245,6 +245,17 @@ const SETTINGS_INDEX: MobileSettingIndexEntry[] = [
 
   // Внешний вид и чтение
   {
+    id: "appearance-theme",
+    title: "Тема оформления и палитра",
+    description:
+      "Светлые и тёмные пресеты, а также свои цвета фона, текста и акцента",
+    section: "Внешний вид и чтение",
+    keywords:
+      "тема theme пресет preset палитра цвет color светлая тёмная латунь серебро полночь хвоя слива медь пергамент туман brass silver midnight pine plum copper parchment mist custom своя фон текст акцент",
+    icon: AppearanceIcon,
+    route: { name: "appearance" },
+  },
+  {
     id: "appearance-typography",
     title: "Размер текста и межстрочный интервал",
     description: "Кегль шрифта и интерлиньяж с живым предпросмотром",

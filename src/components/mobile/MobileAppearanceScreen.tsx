@@ -1,5 +1,7 @@
-import { ArrowLeftIcon } from "../ui/Icons";
+import { CheckIcon, ArrowLeftIcon } from "../ui/Icons";
+import { ColorPickerPill } from "../ui";
 import { useSettings } from "../../context/SettingsContext";
+import { THEME_PRESETS, getThemePreset } from "../../lib/themes";
 import { MobileHeader } from "./MobileHeader";
 import { MobileSlider } from "./MobileSlider";
 import { MobileSwitch } from "./MobileSwitch";
@@ -13,8 +15,42 @@ interface MobileAppearanceScreenProps {
  */
 export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) {
   const { settings, updateSettings } = useSettings();
-  const { readingFontSize, readingLineHeight, showTimestamps, showTokenCount } =
-    settings.appearance;
+  const {
+    themePreset,
+    customTheme,
+    readingFontSize,
+    readingLineHeight,
+    showTimestamps,
+    showTokenCount,
+  } = settings.appearance;
+
+  const displayedColors =
+    themePreset === "custom"
+      ? customTheme
+      : getThemePreset(themePreset).colors;
+
+  const activePresetName =
+    themePreset === "custom" ? "Своя" : getThemePreset(themePreset).name;
+
+  const updateCustomColor = (
+    key: "background" | "foreground" | "accent",
+    hex: string
+  ) => {
+    updateSettings((prev) => {
+      const base =
+        prev.appearance.themePreset === "custom"
+          ? prev.appearance.customTheme
+          : getThemePreset(prev.appearance.themePreset).colors;
+      return {
+        ...prev,
+        appearance: {
+          ...prev.appearance,
+          themePreset: "custom",
+          customTheme: { ...base, [key]: hex },
+        },
+      };
+    });
+  };
 
   const lineText = Number(readingLineHeight).toFixed(2).replace(".", ",");
 
@@ -42,7 +78,7 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
         {/* Live message preview card */}
         <section
           aria-label="Пример сообщения"
-          className="h-[232px] shrink-0 overflow-hidden px-5 py-4 rounded-[20px] border border-hairline bg-canvas flex flex-col gap-2"
+          className="min-h-[200px] shrink-0 px-5 py-4 rounded-[20px] border border-hairline bg-canvas flex flex-col gap-2"
         >
           <p
             style={{
@@ -62,9 +98,103 @@ export function MobileAppearanceScreen({ onBack }: MobileAppearanceScreenProps) 
           >
             — Вы опоздали на последний паром с материка.
           </p>
-          <div className="mt-auto flex items-center gap-3 text-[12px] text-secondary">
+          <div className="mt-auto pt-2 flex items-center gap-3 text-[12px] text-secondary">
             {showTimestamps && <span>13:24</span>}
             {showTokenCount && <span>~164 токена</span>}
+          </div>
+        </section>
+
+        {/* Theme preset & custom palette */}
+        <section
+          aria-label="Тема оформления"
+          className="px-4 py-3.5 rounded-[20px] bg-surface flex flex-col gap-3 shrink-0"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[16px] font-medium text-primary">
+              Тема оформления
+            </h2>
+            <span className="text-[13px] text-secondary truncate">
+              {activePresetName}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {THEME_PRESETS.map((preset) => {
+              const isActive = themePreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  data-press="card"
+                  aria-pressed={isActive}
+                  onClick={() =>
+                    updateSettings((prev) => ({
+                      ...prev,
+                      appearance: {
+                        ...prev.appearance,
+                        themePreset: preset.id,
+                        customTheme: { ...preset.colors },
+                      },
+                    }))
+                  }
+                  className={[
+                    "min-h-[48px] px-2.5 py-2.5 rounded-[14px] border flex items-center gap-2 text-left transition-colors cursor-pointer min-w-0",
+                    isActive
+                      ? "border-accent bg-accent-subtle text-primary"
+                      : "border-hairline bg-canvas text-primary active:bg-hover",
+                  ].join(" ")}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-5 h-5 rounded-full border border-hairline shrink-0 flex items-center justify-center"
+                    style={{ backgroundColor: preset.colors.background }}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: preset.colors.accent }}
+                    />
+                  </span>
+                  <span className="text-[13.5px] font-medium truncate flex-1 min-w-0">
+                    {preset.name}
+                  </span>
+                  {isActive && (
+                    <CheckIcon
+                      className="w-3.5 h-3.5 text-accent shrink-0"
+                      strokeWidth={2.2}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="h-[1px] bg-divider" />
+
+          <div className="flex flex-col">
+            <div className="min-h-[48px] flex items-center justify-between gap-3">
+              <span className="text-[15px] text-primary">Фон</span>
+              <ColorPickerPill
+                ariaLabel="Фон"
+                value={displayedColors.background}
+                onChange={(hex) => updateCustomColor("background", hex)}
+              />
+            </div>
+            <div className="min-h-[48px] flex items-center justify-between gap-3">
+              <span className="text-[15px] text-primary">Текст</span>
+              <ColorPickerPill
+                ariaLabel="Текст"
+                value={displayedColors.foreground}
+                onChange={(hex) => updateCustomColor("foreground", hex)}
+              />
+            </div>
+            <div className="min-h-[48px] flex items-center justify-between gap-3">
+              <span className="text-[15px] text-primary">Акцент</span>
+              <ColorPickerPill
+                ariaLabel="Акцент"
+                value={displayedColors.accent}
+                onChange={(hex) => updateCustomColor("accent", hex)}
+              />
+            </div>
           </div>
         </section>
 

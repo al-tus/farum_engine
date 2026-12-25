@@ -10,7 +10,6 @@ import {
 
 interface ThemePresetSelectProps {
   value: ThemeSelectionId;
-  customColors?: { background: string; accent: string };
   onSelect: (preset: ThemePreset) => void;
 }
 

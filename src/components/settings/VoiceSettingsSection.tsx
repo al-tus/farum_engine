@@ -41,7 +41,15 @@ import { SettingGroup, SettingRow } from "./SettingRow";
 const DEFAULT_PREVIEW_SAMPLE =
   "*Дождь стучит по стеклу маяка.* — Вы опоздали на последний паром. Проходите, пока не остыл чай.";
 
-export function VoiceSettingsSection() {
+export interface VoiceSettingsSectionProps {
+  initialTab?: "playback" | "engine";
+  tabNonce?: number;
+}
+
+export function VoiceSettingsSection({
+  initialTab,
+  tabNonce,
+}: VoiceSettingsSectionProps = {}) {
   const { settings, updateSettings } = useSettings();
   const {
     status,
@@ -54,7 +62,15 @@ export function VoiceSettingsSection() {
   } = useTts();
   const tts = settings.tts;
 
-  const [activeTab, setActiveTab] = useState<"playback" | "engine">("playback");
+  const [activeTab, setActiveTab] = useState<"playback" | "engine">(
+    initialTab ?? "playback"
+  );
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab, tabNonce]);
   const [sampleText, setSampleText] = useState(DEFAULT_PREVIEW_SAMPLE);
   const [cacheStats, setCacheStats] = useState<TtsCacheStats | null>(null);
   const [clearingCache, setClearingCache] = useState(false);
@@ -274,17 +290,18 @@ export function VoiceSettingsSection() {
             >
               <SliderField
                 ariaLabel="Громкость озвучки"
-                value={Math.round(tts.volume * 100)}
+                value={tts.volume}
                 min={0}
                 max={100}
                 step={5}
+                precision={0}
                 unit="%"
-                onChange={(pct) =>
+                onChange={(volume) =>
                   updateSettings((prev) => ({
                     ...prev,
                     tts: {
                       ...prev.tts,
-                      volume: Math.max(0, Math.min(1, pct / 100)),
+                      volume: Math.max(0, Math.min(100, Math.round(volume))),
                     },
                   }))
                 }

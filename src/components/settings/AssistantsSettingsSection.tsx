@@ -382,11 +382,25 @@ function CompactConnectionFields({
   );
 }
 
-export function AssistantsSettingsSection() {
+export interface AssistantsSettingsSectionProps {
+  initialTab?: "archivist" | "suggestions";
+  tabNonce?: number;
+}
+
+export function AssistantsSettingsSection({
+  initialTab,
+  tabNonce,
+}: AssistantsSettingsSectionProps = {}) {
   const { settings, updateSettings } = useSettings();
   const [activeTab, setActiveTab] = useState<"archivist" | "suggestions">(
-    "archivist"
+    initialTab ?? "archivist"
   );
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab, tabNonce]);
 
   const archivist = settings.archivist;
   const suggestions = settings.suggestions;

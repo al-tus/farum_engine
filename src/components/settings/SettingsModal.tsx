@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CloseIcon, SearchIcon } from "../ui/Icons";
 import { useCompactLayout } from "../../hooks/useCompactLayout";
@@ -45,15 +45,34 @@ export function SettingsModal({
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(
     initialSection ?? "general"
   );
+  const [sectionSubTab, setSectionSubTab] = useState<{
+    section: SettingsSectionId;
+    tab?: string;
+    nonce: number;
+  } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const items = useSearchableSettingsItems();
+  const handleNavigateFromSearch = useCallback(
+    (section: SettingsSectionId, subTab?: string) => {
+      setSearchQuery("");
+      setActiveSection(section);
+      setSectionSubTab(
+        subTab ? { section, tab: subTab, nonce: Date.now() } : null
+      );
+    },
+    []
+  );
+
+  const items = useSearchableSettingsItems({
+    onNavigate: handleNavigateFromSearch,
+  });
 
   useEffect(() => {
     if (isOpen) {
       if (initialSection) {
         setActiveSection(initialSection);
+        setSectionSubTab(null);
         setSearchQuery("");
       }
     }
@@ -197,6 +216,7 @@ export function SettingsModal({
                             type="button"
                             onClick={() => {
                               setSearchQuery("");
+                              setSectionSubTab(null);
                               setActiveSection(id);
                             }}
                             className={[
@@ -302,6 +322,16 @@ export function SettingsModal({
                       <SettingsSectionView
                         sectionId={activeSection}
                         items={items}
+                        subTab={
+                          sectionSubTab?.section === activeSection
+                            ? sectionSubTab.tab
+                            : undefined
+                        }
+                        subTabNonce={
+                          sectionSubTab?.section === activeSection
+                            ? sectionSubTab.nonce
+                            : undefined
+                        }
                       />
                     </>
                   )}
